@@ -11,7 +11,7 @@ Current product priority is the MVP workflow:
 1. Store discovery and trust signals
 2. Purchase and item tracking
 3. Pre-order payment tracking (paid vs remaining)
-4. Shipment tracking (including split shipments)
+4. Delivery receipt and correction (including split arrivals)
 5. Dashboard clarity (status, upcoming payments, totals)
 
 Use this priority order when making tradeoffs.

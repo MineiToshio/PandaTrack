@@ -12,7 +12,6 @@ describe("hasStickyBarActions", () => {
         status: "CANCELLED",
         hasUnpaidBalance: false,
         remainingAmount: 0,
-        canCreateDelivery: false,
       }),
     ).toBe(true);
   });
@@ -23,7 +22,6 @@ describe("hasStickyBarActions", () => {
         status: "COMPLETED",
         hasUnpaidBalance: true,
         remainingAmount: 5000,
-        canCreateDelivery: false,
       }),
     ).toBe(true);
   });
@@ -34,31 +32,26 @@ describe("hasStickyBarActions", () => {
         status: "OPEN",
         hasUnpaidBalance: true,
         remainingAmount: 5000,
-        canCreateDelivery: false,
       }),
     ).toBe(true);
   });
 
-  it("keeps the bar when the order is paid but a delivery can still be created", () => {
+  it("drops the bar on a paid open order", () => {
     expect(
       hasStickyBarActions({
         status: "OPEN",
         hasUnpaidBalance: false,
         remainingAmount: 0,
-        canCreateDelivery: true,
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
-  it("drops the bar once the order is fully paid and no product can join a delivery", () => {
-    // The reported case: everything delivered and settled, so "Crear entrega" was the only action
-    // left and it led nowhere.
+  it("drops the bar once the order is fully paid and completed", () => {
     expect(
       hasStickyBarActions({
         status: "COMPLETED",
         hasUnpaidBalance: false,
         remainingAmount: 0,
-        canCreateDelivery: false,
       }),
     ).toBe(false);
   });
@@ -69,7 +62,6 @@ describe("hasStickyBarActions", () => {
         status: "IN_TRANSIT",
         hasUnpaidBalance: false,
         remainingAmount: 0,
-        canCreateDelivery: false,
       }),
     ).toBe(false);
   });

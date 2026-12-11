@@ -33,6 +33,7 @@ Typical sequence:
 
 - `delivery_quick_arrival_logged` sets `entry_point` to the launcher’s `source`: `actions_card`, `mobile_actions`, `dashboard_activity`, or `order_list`. Legacy or unrecognized inputs are recorded as `unknown`.
 - `delivery_store_arrival_logged` uses `entry_point: "orders_store_view"`.
+- The formal delivery wizard was retired on 2026-12-11. Its events (`delivery_create_flow_opened`, `delivery_created`, and `order_create_delivery_clicked`) are historical. Use the two arrival success events above to measure newly recorded arrivals.
 - For photo-to-order conversion, join the attempt ledger to the order using the existing nullable `image_intake_usage.orderId`. New saves link the attempt during order creation, including saves through the manual form prefilled from photo review. Historical rows are not backfilled.
 
 ## Environment variables

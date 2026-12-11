@@ -27,6 +27,7 @@ describe("isFabEligibleRoute", () => {
 
   it("is not eligible on delivery detail", () => {
     expect(isFabEligibleRoute("/en/deliveries/dlv-1", "en")).toBe(false);
+    expect(isFabEligibleRoute("/en/deliveries/dlv-1/edit", "en")).toBe(false);
   });
 
   it("does not match a route from a different locale", () => {

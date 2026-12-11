@@ -113,8 +113,7 @@ export default function DeliveryListFilterChips({
 
   const handleClearAll = () => {
     posthog.capture(POSTHOG_EVENTS.DELIVERY.LIST_FILTERS_RESET);
-    // Explicit empty `status=` — a bare URL would canonicalize back to the default chip.
-    router.push(`${basePath}?status=`);
+    router.push(basePath);
   };
 
   if (chips.length === 0) return null;

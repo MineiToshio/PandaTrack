@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Ban, PackageCheck, Pencil, RotateCcw, Store, Trash2, Truck, Zap } from "lucide-react";
+import { Ban, PackageCheck, Pencil, RotateCcw, Store, Trash2, Zap } from "lucide-react";
 import Button from "@/components/core/Button/Button";
 import Eyebrow from "@/components/core/Eyebrow";
 import Tooltip from "@/components/core/Tooltip";
@@ -135,19 +135,6 @@ export default function OrderActionsCard({
             >
               {t("detail.actions.viewStore")}
             </Button>
-            {/* Demo cancelled state still shows "Crear entrega" (disabled) so the lifecycle
-                action set is consistent across cancelled / open. */}
-            <Button
-              type="button"
-              variant="ghost"
-              size="md"
-              fullWidth
-              disabled
-              leadingIcon={<Truck size={16} aria-hidden />}
-              className="justify-start"
-            >
-              {t("detail.actions.createDelivery")}
-            </Button>
             <DeleteAction
               tooltip={deleteTooltip}
               onClick={() => setModal("delete")}
@@ -156,8 +143,6 @@ export default function OrderActionsCard({
           </>
         ) : (
           <>
-            {/* Quick arrival outranks the wizard: the common miss is a box already in hand, not a
-                shipment being tracked in flight. The wizard stays one tap away as the tonal action. */}
             {canQuickArrive && (
               <Button
                 type="button"
@@ -169,25 +154,6 @@ export default function OrderActionsCard({
                 className="justify-start"
               >
                 {t("detail.actions.quickArrival")}
-              </Button>
-            )}
-
-            {/* Both delivery actions need a product that is not yet in a delivery, so they appear
-                and disappear together: with everything delivered (or already in transit) the wizard
-                would only lead to its own empty state. */}
-            {canQuickArrive && (
-              <Button
-                as="a"
-                href={`/${locale}${ROUTES.deliveriesNew}?sourceOrderId=${orderId}`}
-                variant="tonal"
-                size="md"
-                fullWidth
-                leadingIcon={<Truck size={16} aria-hidden />}
-                className="justify-start"
-                posthogEvent={POSTHOG_EVENTS.ORDER.CREATE_DELIVERY_CLICKED}
-                posthogProps={{ orderId, status }}
-              >
-                {t("detail.actions.createDelivery")}
               </Button>
             )}
 

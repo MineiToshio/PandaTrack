@@ -14,7 +14,7 @@ children:
   - WO-06
   - WO-07
   - WO-08
-last_updated: 2026-08-20
+last_updated: 2026-12-11
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
@@ -22,7 +22,7 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 ## Purpose
 
-Define the end-to-end delivery experience: persistence, eligibility, product-state transitions, create/edit flows, detail view, detail actions, list, and filtering. One single blueprint covers the full vertical of the delivery domain for the collector app.
+Define the end-to-end delivery experience: persistence, eligibility, product-state transitions, quick arrival and edit flows, detail view, detail actions, list, and filtering. One single blueprint covers the full vertical of the delivery domain for the collector app.
 
 ## Runtime Components
 
@@ -33,7 +33,7 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
 - `deriveOrderStatus` integration wrapper (calls the pure function from [`FRD-05 · BP-01 · WO-02`](../../frd-05-order-payment-shipment/bp-01-order-domain-foundation/work-orders/wo-02-order-item-model-totals-fx-and-derived-order-state-rules.md) within the same transaction as any delivery mutation)
 - delivery routes under `src/app/[locale]/(app)/deliveries`
 - delivery detail route and route-level components
-- delivery create and edit routes (single form, mode-aware)
+- quick-arrival actions from Orders and Dashboard, plus a delivery edit route with the shared product picker
 - expandable delivery cards in the list
 - filter sidebar patterned after `Stores`
 - inline private-note component patterned after order and store notes
@@ -51,7 +51,7 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
 - Delivery detail uses grouped source-order sections, one private note section, and no automatic history timeline in MVP, for visual and interaction parity with orders.
 - Source-order grouping in delivery detail exists for traceability of product origin, but the delivery remains the primary visual subject of the page.
 - Product-name search remains a list-filter concern rather than a separate top-level search surface.
-- The deliveries list opens in an active-deliveries default state: when no filter params are present, the route canonicalizes to an explicit `status=IN_TRANSIT` query, the sidebar shows that status selected, and the chip row reflects the same visible default.
+- The menu and bare list URL open all deliveries, newest received first. In transit remains a filter for follow-up.
 - Deliveries list filtering uses two distinct date concepts instead of one combined date control: shipping date (`Delivery.deliveryDate`) uses a manual range, while `expectedArrival` supports both a manual range and collector-oriented presets (`Overdue`, `Due today`, `Next 7 days`, `Next 14 days`, `This month`).
 - Expected-arrival presets and manual expected-arrival ranges are mutually exclusive within the same filter block. Choosing a preset updates the visible calendar range; manually editing that range clears the preset.
 - Expected-arrival manual range filtering uses interval-overlap semantics: a delivery matches when any portion of its expected-arrival range overlaps the user-selected filter range.
@@ -107,16 +107,16 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
   - grouped source-order sections are expanded by default in the read-only detail view
 - deliveries list contract
   - route: `/{locale}/deliveries`
-  - visible primary action: `New delivery`, following the same collector-listing hero pattern used by orders and stores
-  - output: paginated delivery cards sorted from oldest date to newest by default (`DELIVERY_LIST_PAGE_SIZE` = `DEFAULT_PAGE_SIZE` = 25 per page by default, user-selectable among 10/25/50/100 — `PAGE_SIZE_OPTIONS` — via `?perPage=`. **Updated 2026-07-23, owner-approved:** replaces the earlier fixed 30/page; see [ADR 0018](../../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md))
+  - initial empty state links to Orders to log an arrival
+  - output: paginated delivery cards sorted by received date descending by default, with missing dates last and ties broken by shipping date descending then ID ascending (`DELIVERY_LIST_PAGE_SIZE` = `DEFAULT_PAGE_SIZE` = 25 per page by default, user-selectable among 10/25/50/100 — `PAGE_SIZE_OPTIONS` — via `?perPage=`. **Updated 2026-07-23, owner-approved:** replaces the earlier fixed 30/page; see [ADR 0018](../../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md))
   - each card shows store, shipping date, expected arrival range, and status; delivered cards also show received date
   - card expansion renders a flat product list only; it does not group by source order and does not show source-order secondary metadata in this slice
-  - sort: a `sort` param selects one of `oldest` (default), `recent`, `eta-asc`, `store-asc`; it is omitted from the URL when it equals the default (`FR-08-35`)
+  - sort: `recent` (default), `oldest`, `eta-asc`, `store-asc`, or `store-desc`. The URL omits the default (`FR-08-35`).
 - list filter contract
   - input: status, one store, product-name text, shipping-date range, `expectedArrival` manual range or `OVERDUE` toggle
   - output: URL-canonical filter state and removable chips patterned after `Stores`
   - URL params (actual): `q` (free text over delivery id + product name), `status` (repeatable), `store`, `product` (product-name-only text), `overdue` (boolean), `arrivalFrom` / `arrivalTo`, `shippedFrom` / `shippedTo`, `sort`, `page`
-  - default state: `status=IN_TRANSIT` is applied and materialized in the URL when no filter params are present; an explicit empty `status=` means "all statuses" and is preserved
+  - default state: a bare URL opens all statuses. Existing links with an empty `status=` still open all statuses.
   - product-name query matches any included product by substring, case-insensitive and accent-insensitive
   - expected-arrival manual range matches by interval overlap rather than full containment
   - expected-arrival presets (`Due today`, `Next 7 days`, `Next 14 days`, `This month`) only populate the manual `arrivalFrom` / `arrivalTo` range and do not persist as their own param; they are mutually exclusive with a manually edited range
@@ -168,7 +168,7 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
 ```mermaid
 flowchart LR
   WO01["WO-01 Delivery Foundation<br/>(persistence, eligibility, transitions, deriveOrderStatus wrapper)"]
-  WO02["WO-02 Delivery Create<br/>(from-order and standalone)"]
+  WO02["WO-02 Delivery persistence<br/>(wizard retired)"]
   WO03["WO-03 Delivery Detail (Read-only)"]
   WO04["WO-04 Delivery Detail Actions<br/>(note edit, delivered, reopen, cancel, delete)"]
   WO05["WO-05 Delivery Edit"]
@@ -186,7 +186,7 @@ flowchart LR
 ```
 
 - `WO-01` is the foundation slice: Prisma schema, enums, Zod schemas, eligibility helpers, product-state transition helpers, and the `deriveOrderStatus` integration wrapper. No UI, no routes. It is the only slice exempt from the "must include an E2E acceptance path" rule because by design it ships no UI; it is validated with unit tests.
-- `WO-02` Delivery Create must happen immediately after `WO-01` because every downstream slice assumes delivery records can exist.
+- `WO-02` supplied persistence reused by quick arrival. Its formal wizard was removed on 2026-12-11 after zero measured production use.
 - After `WO-02`, three slices unlock in parallel: `WO-03` (detail read-only), `WO-05` (edit), and `WO-06` (list). They can be implemented concurrently.
 - `WO-04` (detail actions) depends on `WO-03` because it operates from the detail view surface.
 - `WO-07` (filters) depends on `WO-06` (list).

@@ -3861,7 +3861,7 @@
 <!-- ════════════════════════════════════════════════════════════════════
      PROTOTIPO SELF-CONTAINED · FRD-08 Delivery Management (Entregas)
      Generado en S15 a partir del demo del subproyecto de rediseño (histórico)
-     (anchors #deliveries, #delivery-create, #s9-delivery-*). El CSS y el JS
+     (anchors #deliveries, #s9-delivery-*). El CSS y el JS
      compartidos del demo están inlineados; este archivo abre solo, sin
      dependencias externas. Verdad visual del FRD-08.
      ════════════════════════════════════════════════════════════════════ -->
@@ -3886,9 +3886,6 @@
         <a href="#s9-delivery-detail-delivered" data-screen="s9-delivery-detail-delivered">Detalle · Llegó</a>
         <a href="#s9-delivery-detail-cancelled" data-screen="s9-delivery-detail-cancelled">Detalle · Cancelada</a>
         <div class="demo-nav-sep"></div>
-        <a href="#delivery-create" data-screen="delivery-create">Nueva · Desde pedido</a>
-        <a href="#s9-delivery-create-standalone" data-screen="s9-delivery-create-standalone">Nueva · Standalone</a>
-        <a href="#s9-delivery-create-empty" data-screen="s9-delivery-create-empty">Nueva · Sin elegibles</a>
         <a href="#s9-delivery-edit" data-screen="s9-delivery-edit">Editar entrega</a>
         <div class="demo-nav-sep"></div>
         <span class="demo-nav-label">── Escritorio · Modales ──</span>
@@ -3899,7 +3896,6 @@
         <span class="demo-nav-label">── Móvil ──</span>
         <a href="#s9-deliveries-list-mobile" data-screen="s9-deliveries-list-mobile">Lista de entregas</a>
         <a href="#s9-delivery-detail-mobile" data-screen="s9-delivery-detail-mobile">Detalle · En camino</a>
-        <a href="#s9-delivery-create-mobile" data-screen="s9-delivery-create-mobile">Nueva · Paso 2 productos</a>
         <a href="#s9-mark-delivered-sheet-mobile" data-screen="s9-mark-delivered-sheet-mobile">Sheet · Marcar llegada</a>
         <a href="#s9-delivery-actions-sheet-mobile" data-screen="s9-delivery-actions-sheet-mobile">Sheet · Más acciones</a>
       </div>
@@ -3969,277 +3965,6 @@
 
 <main>
 
-<section id="delivery-create" class="screen" aria-labelledby="delivery-create-title">
-  <div class="app-shell">
-    <aside class="app-sidebar" aria-label="Navegación principal">
-      <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Hoy</a>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#deliveries" class="app-nav-link is-active"><i data-lucide="truck"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
-      <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
-      </div>
-    </aside>
-    <div class="app-content">
-      <div class="app-topbar">
-        <div class="app-topbar-left">
-          <nav class="app-breadcrumb" aria-label="Navegación"><a href="#deliveries" data-screen-link="deliveries" class="app-breadcrumb-link">Entregas</a></nav>
-          <i data-lucide="chevron-right" class="app-breadcrumb-sep" aria-hidden="true"></i>
-          <p class="app-topbar-title" id="delivery-create-title">Nueva entrega</p>
-        </div>
-        <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
-      </div>
-      <a href="#s7-order-detail-active" class="back-link" data-screen-link="s7-order-detail-active"><i data-lucide="arrow-left"></i> Volver al pedido</a>
-      <div class="page-heading">
-        <div class="page-heading-title">
-          <h1>Nueva entrega</h1>
-          <span class="page-heading-meta">Los productos elegibles del pedido origen vienen preseleccionados</span>
-        </div>
-      </div>
-
-      <div class="stepper" id="dc-stepper">
-        <button class="step is-done" data-step="1"><span class="step-dot"><i data-lucide="check" style="width: 14px; height: 14px;"></i></span><span>Tienda</span></button>
-        <button class="step is-active" data-step="2"><span class="step-dot">2</span><span>Productos</span></button>
-        <button class="step" data-step="3"><span class="step-dot">3</span><span>Datos de la entrega</span></button>
-        <button class="step" data-step="4"><span class="step-dot">4</span><span>Confirmar</span></button>
-      </div>
-
-      <div class="form-grid">
-        <div class="section-cards" id="dc-wizard" data-wizard data-wizard-start="2">
-
-          <!-- Paso 1 · Tienda (prefilled FR-08-15, field-as-attribute ADR 0001) -->
-          <div class="section-card section-card-wizard is-done" data-step="1" data-summary-static="Solaris Books &amp; Records · ↳ Desde ORD-20260428-01">
-            <button class="section-card-head" type="button" data-wizard-step="1">
-              <span class="step-num"><span class="num">1</span></span>
-              <div class="step-titles">
-                <span class="eyebrow">Paso 1 · Tienda</span>
-                <h3 class="card-title">Tienda</h3>
-                <div class="step-summary" data-summary>Solaris Books &amp; Records · ↳ Desde ORD-20260428-01</div>
-              </div>
-              <span class="step-chev"><i data-lucide="chevron-down"></i></span>
-            </button>
-            <div class="section-card-body">
-              <div class="section-card-inner">
-                <p class="card-helper">Pre-llenada desde el pedido origen. Una entrega agrupa productos de una sola tienda.</p>
-                <div class="field-as-attribute">
-                  <div class="store-avatar s40">S</div>
-                  <div class="body">
-                    <div class="badge">↳ Desde ORD-20260428-01</div>
-                    <div class="name">Solaris Books &amp; Records</div>
-                  </div>
-                  <button class="btn link sm" type="button"><i data-lucide="pencil"></i> Cambiar</button>
-                </div>
-                <div class="wizard-actions">
-                  <button class="btn primary" type="button" data-wizard-next>Continuar <i data-lucide="arrow-right"></i></button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Paso 2 · Productos (FR-08-18 agrupados por pedido origen · FR-08-04a binario · FR-08-34 búsqueda) -->
-          <div class="section-card section-card-wizard is-active" data-step="2">
-            <button class="section-card-head" type="button" data-wizard-step="2">
-              <span class="step-num"><span class="num">2</span></span>
-              <div class="step-titles">
-                <span class="eyebrow">Paso 2 · Productos</span>
-                <h3 class="card-title">¿Qué viene en esta entrega?</h3>
-                <div class="step-summary" data-summary>—</div>
-              </div>
-              <span class="step-chev"><i data-lucide="chevron-down"></i></span>
-            </button>
-            <div class="section-card-body">
-              <div class="section-card-inner">
-                <p class="card-helper">Los del pedido origen vienen preseleccionados; puedes deseleccionar o sumar de otros pedidos de la misma tienda.</p>
-
-                <div class="orders-search" style="margin-bottom: 14px;">
-                  <i data-lucide="search"></i>
-                  <input class="input" type="text" placeholder="Buscar producto…" aria-label="Buscar producto" />
-                </div>
-
-                <div class="product-group">
-                  <button class="product-group-head" type="button">
-                    <span class="id">ORD-20260428-01</span>
-                    <span class="count">· 28 abr 26 · 3 elegibles</span>
-                    <span class="all"><span class="check is-checked"><i data-lucide="check"></i></span> Todo</span>
-                  </button>
-                  <div class="product-row">
-                    <span class="check is-checked" data-toggle-check><i data-lucide="check"></i></span>
-                    <div class="icon-tile"><i data-lucide="disc"></i></div>
-                    <div class="name">NGE OST Vol. 2<br><small class="text-muted" style="font-size: 12px;"><span class="chip success" style="padding: 2px 8px; font-size: 11px;"><i data-lucide="check-circle"></i> Listo en tienda</span></small></div>
-                    <span class="qty">×1</span>
-                    <span></span>
-                  </div>
-                  <div class="product-row">
-                    <span class="check is-checked" data-toggle-check><i data-lucide="check"></i></span>
-                    <div class="icon-tile"><i data-lucide="book-open"></i></div>
-                    <div class="name">Berserk Vol. 41<br><small class="text-muted" style="font-size: 12px;"><span class="chip neutral" style="padding: 2px 8px; font-size: 11px;"><i data-lucide="clock"></i> Pendiente en tienda</span></small></div>
-                    <span class="qty">×1</span>
-                    <span></span>
-                  </div>
-                  <div class="product-row">
-                    <span class="check is-checked" data-toggle-check><i data-lucide="check"></i></span>
-                    <div class="icon-tile"><i data-lucide="palette"></i></div>
-                    <div class="name">Evangelion Art Book — Platinum Ed.<br><small class="text-muted" style="font-size: 12px;"><span class="chip neutral" style="padding: 2px 8px; font-size: 11px;"><i data-lucide="clock"></i> Pendiente en tienda</span></small></div>
-                    <span class="qty">×1</span>
-                    <span></span>
-                  </div>
-                </div>
-
-                <!-- Otros pedidos de la misma tienda: elegibles, sin preselección (FR-08-18) -->
-                <div class="product-group">
-                  <button class="product-group-head" type="button">
-                    <span class="id">ORD-20260315-02</span>
-                    <span class="count">· 15 mar 26 · 2 elegibles</span>
-                    <span class="all"><span class="check"></span> Todo</span>
-                  </button>
-                  <div class="product-row">
-                    <span class="check" data-toggle-check></span>
-                    <div class="icon-tile"><i data-lucide="disc"></i></div>
-                    <div class="name">FLCL Vinyl EP<br><small class="text-muted" style="font-size: 12px;"><span class="chip success" style="padding: 2px 8px; font-size: 11px;"><i data-lucide="check-circle"></i> Listo en tienda</span></small></div>
-                    <span class="qty">×1</span>
-                    <span></span>
-                  </div>
-                  <div class="product-row">
-                    <span class="check" data-toggle-check></span>
-                    <div class="icon-tile"><i data-lucide="book-open"></i></div>
-                    <div class="name">Akira 35th Anniversary Box<br><small class="text-muted" style="font-size: 12px;"><span class="chip neutral" style="padding: 2px 8px; font-size: 11px;"><i data-lucide="clock"></i> Pendiente en tienda</span></small></div>
-                    <span class="qty">×1</span>
-                    <span></span>
-                  </div>
-                </div>
-
-                <p class="text-muted" style="font-size: 12px; margin: 10px 0 0;"><i data-lucide="info" style="width:12px;height:12px;vertical-align:-2px;"></i> Puedes sumar productos de cualquier pedido de esta tienda. Los ya entregados o en otra entrega activa no aparecen acá.</p>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-                  <span class="text-muted" style="font-size: 12.5px;">3 productos seleccionados</span>
-                  <button class="btn link sm" id="dc-undo" type="button"><i data-lucide="undo-2"></i> Deshacer</button>
-                </div>
-
-                <div class="wizard-actions">
-                  <button class="btn ghost" type="button" data-wizard-prev>Atrás</button>
-                  <button class="btn primary" type="button" data-wizard-next>Continuar <i data-lucide="arrow-right"></i></button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Paso 3 · Datos de la entrega (FR-08-05/06/07/08/10/11) -->
-          <div class="section-card section-card-wizard" data-step="3">
-            <button class="section-card-head" type="button" data-wizard-step="3">
-              <span class="step-num"><span class="num">3</span></span>
-              <div class="step-titles">
-                <span class="eyebrow">Paso 3 · Datos de la entrega</span>
-                <h3 class="card-title">Fechas y costo</h3>
-                <div class="step-summary" data-summary>—</div>
-              </div>
-              <span class="step-chev"><i data-lucide="chevron-down"></i></span>
-            </button>
-            <div class="section-card-body">
-              <div class="section-card-inner">
-                <div class="grid-2">
-                  <div class="field">
-                    <label class="field-label">Fecha de envío <span style="color:var(--destructive);">*</span></label>
-                    <input class="input" type="date" value="2026-05-08" aria-label="Fecha de envío" />
-                    <p class="card-helper" style="margin-top:6px;">Solo fechas pasadas o de hoy.</p>
-                  </div>
-                  <div class="field">
-                    <label class="field-label">Llegada estimada <span class="text-muted" style="font-size:11px;font-weight:400;">(opcional)</span></label>
-                    <button type="button" class="input" style="display:flex;align-items:center;justify-content:space-between;text-align:left;cursor:pointer;height:40px;" aria-haspopup="dialog" aria-expanded="false" aria-label="Seleccionar ventana de llegada">
-                      <span style="font-size:13px;">15 may – 22 may 2026</span>
-                      <i data-lucide="calendar-days" style="width:15px;height:15px;color:var(--text-muted);flex-shrink:0;"></i>
-                    </button>
-                    <p class="card-helper" style="margin-top:6px;">Se usará para avisarte si la entrega está atrasada.</p>
-                  </div>
-                </div>
-                <div class="grid-3">
-                  <div class="field">
-                    <label class="field-label">Costo de envío <span style="color:var(--destructive);">*</span></label>
-                    <input class="input num" type="text" value="3.800" />
-                    <p class="card-helper" style="margin-top:6px;">Usa 0 si no tiene costo.</p>
-                  </div>
-                  <div class="field">
-                    <label class="field-label">Moneda <span style="color:var(--destructive);">*</span></label>
-                    <select class="select"><option selected>JPY</option><option>USD</option><option>EUR</option></select>
-                    <p class="card-helper" style="margin-top:6px;">Tu moneda base es USD.</p>
-                  </div>
-                  <!-- FR-08-10: el tipo de cambio solo aparece cuando la moneda difiere de la base del usuario -->
-                  <div class="field">
-                    <label class="field-label">Tipo de cambio <span style="color:var(--destructive);">*</span></label>
-                    <input class="input num" type="text" value="0,0065" />
-                    <p class="card-helper" style="margin-top:6px;">1 JPY = 0,0065 USD. Solo te lo pedimos porque la moneda difiere de tu base.</p>
-                  </div>
-                </div>
-                <div class="wizard-actions">
-                  <button class="btn ghost" type="button" data-wizard-prev>Atrás</button>
-                  <button class="btn primary" type="button" data-wizard-next>Continuar <i data-lucide="arrow-right"></i></button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Paso 4 · Confirmar (review real per M04) -->
-          <div class="section-card section-card-wizard" data-step="4" data-summary-static="Revisa y crea la entrega">
-            <button class="section-card-head" type="button" data-wizard-step="4">
-              <span class="step-num"><span class="num">4</span></span>
-              <div class="step-titles">
-                <span class="eyebrow">Paso 4 · Confirmar</span>
-                <h3 class="card-title">Revisa y crea</h3>
-                <div class="step-summary" data-summary>—</div>
-              </div>
-              <span class="step-chev"><i data-lucide="chevron-down"></i></span>
-            </button>
-            <div class="section-card-body">
-              <div class="section-card-inner">
-                <div class="summary-list">
-                  <div class="row"><span class="label">Tienda</span><span class="value">Solaris Books &amp; Records</span></div>
-                  <div class="row"><span class="label">Productos</span><span class="value">NGE OST Vol. 2 · Berserk Vol. 41 · Evangelion Art Book</span></div>
-                  <div class="row"><span class="label">Fecha de envío</span><span class="value">8 may 2026</span></div>
-                  <div class="row"><span class="label">Llegada estimada</span><span class="value">15 – 22 may 2026</span></div>
-                  <div class="row"><span class="label">Costo</span><span class="value num">¥3.800 (≈ $24,70 USD)</span></div>
-                </div>
-                <p class="card-helper" style="margin-top:10px;">Los 3 productos pasarán a <strong>En camino</strong> y el pedido origen se actualizará. Cuando confirmes, te llevamos a la entrega.</p>
-                <div class="wizard-actions">
-                  <button class="btn ghost" type="button" data-wizard-prev>Atrás</button>
-                  <button class="btn primary" type="button"><i data-lucide="check"></i> Crear entrega</button>
-                  <span class="text-muted" style="font-size:12px;align-self:center;">o presiona ⌘ Enter</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <aside class="form-sidebar">
-          <div class="card elevated">
-            <span class="eyebrow">Resumen</span>
-            <div class="summary-list" style="margin-top: 8px;">
-              <div class="row"><span class="label">Tienda</span><span class="value">Solaris Books &amp; Records</span></div>
-              <div class="row"><span class="label">Pedidos origen</span><span class="value mono">ORD-20260428-01</span></div>
-              <div class="row"><span class="label">Productos</span><span class="value">3</span></div>
-              <div class="row"><span class="label">Fecha de envío</span><span class="value">8 may 2026</span></div>
-              <div class="row"><span class="label">Llegada est.</span><span class="value">15 – 22 may</span></div>
-              <div class="row"><span class="label">Costo envío</span><span class="value num">¥3.800</span></div>
-              <div class="row"><span class="label">En tu base</span><span class="value num">$24,70 USD</span></div>
-            </div>
-          </div>
-          <div class="card">
-            <span class="eyebrow">Atajos</span>
-            <div class="summary-list" style="margin-top: 8px;">
-              <div class="row"><span class="label">Enviar</span><span class="value"><span class="kbd">⌘</span> <span class="kbd">↵</span></span></div>
-              <div class="row"><span class="label">Toggle item</span><span class="value"><span class="kbd">Space</span></span></div>
-              <div class="row"><span class="label">Select-all</span><span class="value"><span class="kbd">A</span></span></div>
-              <div class="row"><span class="label">Buscar</span><span class="value"><span class="kbd">/</span></span></div>
-              <div class="row"><span class="label">Cancelar</span><span class="value"><span class="kbd">Esc</span></span></div>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </div>
-
-  </div>
-</section>
 <section id="deliveries" class="screen" aria-labelledby="deliveries-title">
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
@@ -4271,21 +3996,17 @@
           <i data-lucide="search"></i>
           <input class="input" type="search" placeholder="Código o producto (DLV-20260508-01, NGE OST…)" aria-label="Buscar entregas" />
         </div>
-        <button class="btn ghost" data-open-filters="deliveries" style="background:color-mix(in oklch,var(--accent) 10%,transparent);color:var(--accent);border-color:color-mix(in oklch,var(--accent) 28%,transparent);"><i data-lucide="sliders-horizontal"></i> Filtrar <span style="background:var(--accent);color:var(--text-on-accent);font-size:10px;font-weight:700;border-radius:999px;padding:1px 5px;margin-left:2px;">1</span></button>
+        <button class="btn ghost" data-open-filters="deliveries"><i data-lucide="sliders-horizontal"></i> Filtrar</button>
         <select class="input" style="min-width:148px;width:auto;" aria-label="Ordenar por">
-          <option selected>Más antiguas</option>
-          <option>Más recientes</option>
+          <option>Más antiguas</option>
+          <option selected>Más recientes</option>
           <option>ETA más próxima</option>
           <option>Tienda A–Z</option>
         </select>
-        <a href="#s9-delivery-create-standalone" class="btn primary" data-screen-link="s9-delivery-create-standalone"><i data-lucide="plus"></i> Nueva entrega</a>
       </div>
 
-      <div class="orders-filter-chips" aria-label="Filtros activos">
-        <span class="filter-chip">En camino <i data-lucide="x"></i></span>
-      </div>
 
-      <!-- Lista tabular (patrón S7) · FR-08-30 default más antiguas → más nuevas · FR-08-31 card fields -->
+      <!-- Lista tabular (patrón S7) · FR-08-30 recepciones más recientes primero · FR-08-31 card fields -->
       <div class="card" style="padding: 4px;">
         <div class="orders-table-head" role="row">
           <div></div>
@@ -4297,22 +4018,20 @@
           <div></div>
         </div>
 
-        <!-- Row 1: IN_TRANSIT atrasada (derivada ADR 0002 D3) -->
-        <div class="order-row" data-expandable data-target="s9-delivery-detail" style="view-transition-name:dlv-20260430-01;">
-          <div class="store-avatar s32">H</div>
-          <div class="col-store"><strong>HMV Japan</strong><small>DLV-20260430-01 · enviada 30 abr 26</small></div>
-          <div class="col-product"><span class="count num">2</span> productos</div>
-          <div class="col-status"><span class="chip warning"><i data-lucide="alert-circle"></i> Atrasada 3d</span></div>
-          <div class="col-total num">¥3.200</div>
-          <div class="col-progress text-muted" style="font-size: 12px;">esperada 25–30 abr</div>
-          <div class="mobile-extra"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="chip warning"><i data-lucide="alert-circle"></i> Atrasada 3d</span><span class="text-muted" style="font-size:12px;">2 productos · ¥3.200</span></div></div>
+        <!-- Row 1: DELIVERED (FR-08-31: muestra fecha de recepción) -->
+        <div class="order-row" data-expandable data-target="s9-delivery-detail-delivered" style="view-transition-name:dlv-20260427-01;opacity:0.75;">
+          <div class="store-avatar s32">S</div>
+          <div class="col-store"><strong>Solaris Books &amp; Records</strong><small>DLV-20260427-01 · enviada 27 abr 26</small></div>
+          <div class="col-product"><span class="count num">1</span> producto</div>
+          <div class="col-status"><span class="chip success"><i data-lucide="check-circle"></i> Llegó</span></div>
+          <div class="col-total num">$12,00</div>
+          <div class="col-progress text-muted" style="font-size: 12px;">Recibida 2 may</div>
+          <div class="mobile-extra"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="chip success"><i data-lucide="check-circle"></i> Llegó</span><span class="text-muted" style="font-size:12px;">1 producto · Recibida 2 may</span></div></div>
           <button class="expand-toggle" type="button" aria-label="Ver productos" data-expand-btn><i data-lucide="chevron-down"></i></button>
           <div class="order-items">
             <div class="order-items-inner">
-              <!-- FR-08-32: expansión plana, sin agrupar por pedido origen -->
-              <div class="item-row"><div class="item-icon" title="Álbumes / Vinilo"><i data-lucide="disc"></i></div><div class="item-name">Spirited Away OST (2LP)</div><span class="item-qty">×1</span><span class="item-price num">—</span></div>
-              <div class="item-row"><div class="item-icon" title="Álbumes / Vinilo"><i data-lucide="disc"></i></div><div class="item-name">Macross Plus OST</div><span class="item-qty">×1</span><span class="item-price num">—</span></div>
-              <div style="margin-top:10px;"><a href="#s9-delivery-detail" class="btn link sm" data-screen-link="s9-delivery-detail">Abrir detalle <i data-lucide="arrow-right"></i></a></div>
+              <div class="item-row"><div class="item-icon" title="Funkos"><i data-lucide="package"></i></div><div class="item-name">Evangelion Funko Pop! Rei #02</div><span class="item-qty">×1</span><span class="item-price num">—</span></div>
+              <div style="margin-top:10px;"><a href="#s9-delivery-detail-delivered" class="btn link sm" data-screen-link="s9-delivery-detail-delivered">Abrir detalle <i data-lucide="arrow-right"></i></a></div>
             </div>
           </div>
         </div>
@@ -4355,20 +4074,22 @@
           </div>
         </div>
 
-        <!-- Row 4: DELIVERED (FR-08-31: muestra fecha de recepción) -->
-        <div class="order-row" data-expandable data-target="s9-delivery-detail-delivered" style="view-transition-name:dlv-20260427-01;opacity:0.75;">
-          <div class="store-avatar s32">S</div>
-          <div class="col-store"><strong>Solaris Books &amp; Records</strong><small>DLV-20260427-01 · enviada 27 abr 26</small></div>
-          <div class="col-product"><span class="count num">1</span> producto</div>
-          <div class="col-status"><span class="chip success"><i data-lucide="check-circle"></i> Llegó</span></div>
-          <div class="col-total num">$12,00</div>
-          <div class="col-progress text-muted" style="font-size: 12px;">Recibida 2 may</div>
-          <div class="mobile-extra"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="chip success"><i data-lucide="check-circle"></i> Llegó</span><span class="text-muted" style="font-size:12px;">1 producto · Recibida 2 may</span></div></div>
+        <!-- Row 4: IN_TRANSIT atrasada (derivada ADR 0002 D3) -->
+        <div class="order-row" data-expandable data-target="s9-delivery-detail" style="view-transition-name:dlv-20260430-01;">
+          <div class="store-avatar s32">H</div>
+          <div class="col-store"><strong>HMV Japan</strong><small>DLV-20260430-01 · enviada 30 abr 26</small></div>
+          <div class="col-product"><span class="count num">2</span> productos</div>
+          <div class="col-status"><span class="chip warning"><i data-lucide="alert-circle"></i> Atrasada 3d</span></div>
+          <div class="col-total num">¥3.200</div>
+          <div class="col-progress text-muted" style="font-size: 12px;">esperada 25–30 abr</div>
+          <div class="mobile-extra"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="chip warning"><i data-lucide="alert-circle"></i> Atrasada 3d</span><span class="text-muted" style="font-size:12px;">2 productos · ¥3.200</span></div></div>
           <button class="expand-toggle" type="button" aria-label="Ver productos" data-expand-btn><i data-lucide="chevron-down"></i></button>
           <div class="order-items">
             <div class="order-items-inner">
-              <div class="item-row"><div class="item-icon" title="Funkos"><i data-lucide="package"></i></div><div class="item-name">Evangelion Funko Pop! Rei #02</div><span class="item-qty">×1</span><span class="item-price num">—</span></div>
-              <div style="margin-top:10px;"><a href="#s9-delivery-detail-delivered" class="btn link sm" data-screen-link="s9-delivery-detail-delivered">Abrir detalle <i data-lucide="arrow-right"></i></a></div>
+              <!-- FR-08-32: expansión plana, sin agrupar por pedido origen -->
+              <div class="item-row"><div class="item-icon" title="Álbumes / Vinilo"><i data-lucide="disc"></i></div><div class="item-name">Spirited Away OST (2LP)</div><span class="item-qty">×1</span><span class="item-price num">—</span></div>
+              <div class="item-row"><div class="item-icon" title="Álbumes / Vinilo"><i data-lucide="disc"></i></div><div class="item-name">Macross Plus OST</div><span class="item-qty">×1</span><span class="item-price num">—</span></div>
+              <div style="margin-top:10px;"><a href="#s9-delivery-detail" class="btn link sm" data-screen-link="s9-delivery-detail">Abrir detalle <i data-lucide="arrow-right"></i></a></div>
             </div>
           </div>
         </div>
@@ -4736,104 +4457,6 @@
      S9 · NUEVA ENTREGA — ENTRADA STANDALONE (FR-08-16/17)
      Paso 1 activo: combobox de tienda (solo tiendas con elegibles)
      ═══════════════════════════════════════════════════════════════ -->
-<section id="s9-delivery-create-standalone" class="screen" aria-labelledby="s9-delivery-create-standalone-title">
-  <div class="app-shell">
-    <aside class="app-sidebar" aria-label="Navegación principal">
-      <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Hoy</a>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#deliveries" class="app-nav-link is-active"><i data-lucide="truck"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
-      <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
-      </div>
-    </aside>
-    <div class="app-content">
-      <div class="app-topbar">
-        <div class="app-topbar-left">
-          <nav class="app-breadcrumb" aria-label="Navegación"><a href="#deliveries" data-screen-link="deliveries" class="app-breadcrumb-link">Entregas</a></nav>
-          <i data-lucide="chevron-right" class="app-breadcrumb-sep" aria-hidden="true"></i>
-          <p class="app-topbar-title" id="s9-delivery-create-standalone-title" style="">Nueva entrega</p>
-        </div>
-        <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
-      </div>
-      <a href="#deliveries" class="back-link" data-screen-link="deliveries"><i data-lucide="arrow-left"></i> Entregas</a>
-      <div class="page-heading">
-        <div class="page-heading-title">
-          <h1>Nueva entrega</h1>
-          <span class="page-heading-meta">Elige una tienda, selecciona productos elegibles y registra la entrega hasta su llegada</span>
-        </div>
-      </div>
-      <div class="stepper">
-        <button class="step is-active" type="button"><span class="step-dot">1</span><span>Tienda</span></button>
-        <button class="step" type="button"><span class="step-dot">2</span><span>Productos</span></button>
-        <button class="step" type="button"><span class="step-dot">3</span><span>Datos de la entrega</span></button>
-        <button class="step" type="button"><span class="step-dot">4</span><span>Confirmar</span></button>
-      </div>
-      <div class="form-grid">
-        <div class="section-cards" data-wizard data-wizard-start="1">
-          <div class="section-card section-card-wizard is-active" data-step="1">
-            <button class="section-card-head" type="button" data-wizard-step="1">
-              <span class="step-num"><span class="num">1</span></span>
-              <div class="step-titles"><span class="eyebrow">Paso 1 · Tienda</span><h3 class="card-title">¿De qué tienda llega?</h3><div class="step-summary" data-summary>—</div></div>
-              <span class="step-chev"><i data-lucide="chevron-up"></i></span>
-            </button>
-            <div class="section-card-body"><div class="section-card-inner">
-              <div class="field">
-                <label class="field-label">Tienda <span style="color:var(--destructive);">*</span></label>
-                <div style="position:relative;">
-                  <div class="input" style="display:flex;align-items:center;gap:8px;cursor:text;" role="combobox" aria-expanded="true" aria-haspopup="listbox">
-                    <i data-lucide="search" style="width:14px;height:14px;color:var(--text-muted);flex-shrink:0;"></i>
-                    <span style="font-size:13px;color:var(--text-primary);">hm<span style="display:inline-block;width:1px;height:14px;background:var(--accent);vertical-align:-2px;margin-left:1px;"></span></span>
-                  </div>
-                  <!-- Dropdown abierto: solo tiendas con productos sin entregar (FR-08-17) -->
-                  <div role="listbox" aria-label="Tiendas con productos elegibles" style="margin-top:6px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-elevated);box-shadow:0 12px 32px color-mix(in oklab,var(--text-primary) 12%,transparent);overflow:hidden;">
-                    <div role="option" aria-selected="true" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:color-mix(in oklch,var(--accent) 8%,transparent);cursor:pointer;">
-                      <div class="store-avatar" style="width:28px;height:28px;font-size:11px;flex-shrink:0;">H</div>
-                      <span style="flex:1;font-size:13px;font-weight:500;color:var(--text-primary);">HMV Japan</span>
-                      <span class="text-muted" style="font-size:12px;">4 productos sin entregar</span>
-                      <i data-lucide="check" style="width:14px;height:14px;color:var(--accent);"></i>
-                    </div>
-                    <div role="option" aria-selected="false" style="display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;border-top:1px solid var(--border);">
-                      <div class="store-avatar" style="width:28px;height:28px;font-size:11px;flex-shrink:0;">S</div>
-                      <span style="flex:1;font-size:13px;font-weight:500;color:var(--text-primary);">Solaris Books &amp; Records</span>
-                      <span class="text-muted" style="font-size:12px;">5 productos sin entregar</span>
-                    </div>
-                    <div role="option" aria-selected="false" style="display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;border-top:1px solid var(--border);">
-                      <div class="store-avatar" style="width:28px;height:28px;font-size:11px;flex-shrink:0;">M</div>
-                      <span style="flex:1;font-size:13px;font-weight:500;color:var(--text-primary);">Mercado MX</span>
-                      <span class="text-muted" style="font-size:12px;">1 producto sin entregar</span>
-                    </div>
-                  </div>
-                </div>
-                <p class="card-helper" style="margin-top:8px;">Solo aparecen tiendas con productos pendientes de entrega. Las tiendas sin pedidos abiertos no se listan.</p>
-              </div>
-              <div class="wizard-actions" style="margin-top:16px;">
-                <button class="btn primary" type="button" data-wizard-next>Continuar <i data-lucide="arrow-right"></i></button>
-              </div>
-            </div></div>
-          </div>
-          <div class="section-card section-card-wizard" data-step="2"><button class="section-card-head" type="button" data-wizard-step="2"><span class="step-num"><span class="num">2</span></span><div class="step-titles"><span class="eyebrow">Paso 2 · Productos</span><h3 class="card-title">¿Qué viene en esta entrega?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num"><span class="num">3</span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Datos de la entrega</span><h3 class="card-title">Fechas y costo</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Confirmar</span><h3 class="card-title">Revisa y crea</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-        </div>
-        <aside class="form-sidebar">
-          <div class="card elevated">
-            <span class="eyebrow">Resumen</span>
-            <div class="summary-list" style="margin-top:8px;">
-              <div class="row"><span class="label">Tienda</span><span class="value">HMV Japan</span></div>
-              <div class="row"><span class="label">Productos</span><span class="value text-muted">—</span></div>
-              <div class="row"><span class="label">Fecha de envío</span><span class="value text-muted">—</span></div>
-              <div class="row"><span class="label">Costo envío</span><span class="value text-muted">—</span></div>
-            </div>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- ═══════════════════════════════════════════════════════════════
      S9 · LISTA DE ENTREGAS — VACÍA INICIAL
@@ -4863,10 +4486,9 @@
       <div class="card" style="padding:56px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;">
         <div style="width:64px;height:64px;border-radius:20px;background:color-mix(in oklch,var(--accent) 10%,transparent);display:grid;place-items:center;color:var(--accent);margin-bottom:8px;"><i data-lucide="truck" style="width:30px;height:30px;"></i></div>
         <h3 style="margin:0;font-size:17px;">Sin entregas todavía</h3>
-        <p class="text-secondary" style="margin:0;font-size:13.5px;max-width:420px;line-height:1.55;">Sigue cada entrega de tus pedidos, incluso cuando llegan por partes. Crea la primera desde el detalle de un pedido, o empieza acá.</p>
+        <p class="text-secondary" style="margin:0;font-size:13.5px;max-width:420px;line-height:1.55;">Consulta las entregas que has recibido, incluidas las llegadas parciales. Registra tu primera llegada desde Pedidos.</p>
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center;">
-          <a href="#s9-delivery-create-standalone" data-screen-link="s9-delivery-create-standalone" class="btn primary"><i data-lucide="plus"></i> Nueva entrega</a>
-          <a href="#s7-orders-list-default" data-screen-link="s7-orders-list-default" class="btn ghost"><i data-lucide="package"></i> Ver mis pedidos</a>
+          <a href="#s7-orders-list-default" data-screen-link="s7-orders-list-default" class="btn primary"><i data-lucide="package"></i> Ver mis pedidos</a>
         </div>
       </div>
     </div>
@@ -5024,23 +4646,35 @@
           <i data-lucide="search" aria-hidden="true"></i>
           <input class="input" type="search" placeholder="Código o producto (DLV-20260508-01…)" aria-label="Buscar entregas" />
         </label>
-        <button class="topbar-iconbtn s7-mob-filter-trigger is-active" type="button" aria-label="Filtros (1 activo)" aria-haspopup="dialog" aria-expanded="false" style="flex-shrink:0;">
+        <button class="topbar-iconbtn s7-mob-filter-trigger" type="button" aria-label="Filtros" aria-haspopup="dialog" aria-expanded="false" style="flex-shrink:0;">
           <i data-lucide="sliders-horizontal"></i>
-          <span class="s7-mob-filter-badge" aria-hidden="true">1</span>
         </button>
-        <a href="#s9-delivery-create-mobile" data-screen-link="s9-delivery-create-mobile" class="btn primary sm" aria-label="Nueva entrega" style="flex-shrink:0;">
-          <i data-lucide="plus"></i><span>Nueva</span>
-        </a>
       </div>
 
-      <div class="orders-filter-chips s7-mob-chips" aria-label="Filtros activos">
-        <span class="filter-chip">
-          En camino
-          <button type="button" class="s7-mob-chip-close" aria-label="Quitar filtro En camino"><i data-lucide="x" aria-hidden="true"></i></button>
-        </span>
-      </div>
 
       <div class="s7-mob-cards" role="list" aria-label="Entregas">
+
+        <a class="s7-order-card s7-mob-card" role="listitem" href="#s9-delivery-detail-mobile" data-screen-link="s9-delivery-detail-mobile" style="opacity:0.78;" aria-label="Entrega DLV-20260427-01 de Solaris Books and Records, recibida el 2 de mayo. 1 producto.">
+          <div class="s7-card-head">
+            <div class="store-avatar s40" aria-hidden="true">S</div>
+            <div class="s7-mob-card-title-wrap">
+              <div class="s7-card-title">Solaris Books &amp; Records</div>
+              <div class="s7-card-date">DLV-20260427-01 · enviada 27 abr 2026</div>
+            </div>
+          </div>
+          <div class="s7-card-chips">
+            <span class="chip success"><i data-lucide="check-circle" aria-hidden="true"></i> Llegó</span>
+          </div>
+          <div class="s7-card-meta s7-mob-card-meta">
+            <span>1 producto</span>
+            <span class="s7-meta-dot" aria-hidden="true">·</span>
+            <span>Recibida 2 may</span>
+            <span class="s7-mob-card-total num">$12,00</span>
+          </div>
+          <div class="s7-mob-card-expand-row" role="button" tabindex="0" aria-expanded="false" aria-label="Ver productos">
+            <i data-lucide="chevron-down" aria-hidden="true"></i> Ver 1 producto
+          </div>
+        </a>
 
         <a class="s7-order-card s7-mob-card is-expanded" role="listitem" href="#s9-delivery-detail-mobile" data-screen-link="s9-delivery-detail-mobile" style="view-transition-name:dlv-m-20260508-01;" aria-label="Entrega DLV-20260508-01 de Solaris Books and Records, en camino, llega 15 a 22 de mayo. 3 productos listados.">
           <div class="s7-card-head">
@@ -5088,28 +4722,6 @@
           </div>
           <div class="s7-mob-card-expand-row" role="button" tabindex="0" aria-expanded="false" aria-label="Ver productos">
             <i data-lucide="chevron-down" aria-hidden="true"></i> Ver 2 productos
-          </div>
-        </a>
-
-        <a class="s7-order-card s7-mob-card" role="listitem" href="#s9-delivery-detail-mobile" data-screen-link="s9-delivery-detail-mobile" style="opacity:0.78;" aria-label="Entrega DLV-20260427-01 de Solaris Books and Records, recibida el 2 de mayo. 1 producto.">
-          <div class="s7-card-head">
-            <div class="store-avatar s40" aria-hidden="true">S</div>
-            <div class="s7-mob-card-title-wrap">
-              <div class="s7-card-title">Solaris Books &amp; Records</div>
-              <div class="s7-card-date">DLV-20260427-01 · enviada 27 abr 2026</div>
-            </div>
-          </div>
-          <div class="s7-card-chips">
-            <span class="chip success"><i data-lucide="check-circle" aria-hidden="true"></i> Llegó</span>
-          </div>
-          <div class="s7-card-meta s7-mob-card-meta">
-            <span>1 producto</span>
-            <span class="s7-meta-dot" aria-hidden="true">·</span>
-            <span>Recibida 2 may</span>
-            <span class="s7-mob-card-total num">$12,00</span>
-          </div>
-          <div class="s7-mob-card-expand-row" role="button" tabindex="0" aria-expanded="false" aria-label="Ver productos">
-            <i data-lucide="chevron-down" aria-hidden="true"></i> Ver 1 producto
           </div>
         </a>
 
@@ -5213,84 +4825,6 @@
      S9 · MÓVIL — NUEVA ENTREGA (paso 2 · productos)
      Stepper compacto eyebrow · sticky footer CTA
      ═══════════════════════════════════════════════════════════════ -->
-<section id="s9-delivery-create-mobile" class="screen" aria-labelledby="s9-delivery-create-mobile-title">
-  <div class="app-shell" style="--sidebar-width:0px;">
-    <div class="app-content" style="padding:0 0 calc(84px + env(safe-area-inset-bottom));">
-      <div class="app-topbar" style="padding:0 12px 0 8px;gap:6px;position:sticky;top:0;z-index:20;">
-        <div class="app-topbar-left" style="min-width:0;gap:6px;">
-          <button class="topbar-iconbtn" type="button" aria-label="Abrir menú" style="width:36px;height:36px;flex-shrink:0;"><i data-lucide="menu"></i></button>
-          <nav class="app-breadcrumb" aria-label="Navegación" style="min-width:0;display:flex;align-items:center;gap:6px;"><a href="#s9-deliveries-list-mobile" data-screen-link="s9-deliveries-list-mobile" class="app-breadcrumb-link" style="font-size:13px;color:var(--text-secondary);">Entregas</a></nav>
-          <i data-lucide="chevron-right" class="app-breadcrumb-sep" aria-hidden="true" style="flex-shrink:0;width:14px;height:14px;color:var(--text-muted);"></i>
-          <p class="app-topbar-title" id="s9-delivery-create-mobile-title" style="font-size:14px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Nueva entrega</p>
-        </div>
-      </div>
-
-      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
-        <div class="text-muted" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;">Paso 2 de 4 · Productos</div>
-
-        <div class="field-as-attribute" style="margin:0;">
-          <div class="store-avatar s40">S</div>
-          <div class="body">
-            <div class="badge">↳ Desde ORD-20260428-01</div>
-            <div class="name">Solaris Books &amp; Records</div>
-          </div>
-          <button class="btn link sm" type="button"><i data-lucide="pencil"></i></button>
-        </div>
-
-        <label class="orders-search" style="display:flex;align-items:center;">
-          <i data-lucide="search" aria-hidden="true"></i>
-          <input class="input" type="search" placeholder="Buscar producto…" aria-label="Buscar producto" />
-        </label>
-
-        <div class="product-group">
-          <button class="product-group-head" type="button">
-            <span class="id">ORD-20260428-01</span>
-            <span class="count">· 3 elegibles</span>
-            <span class="all"><span class="check is-checked"><i data-lucide="check"></i></span> Todo</span>
-          </button>
-          <div class="product-row">
-            <span class="check is-checked" data-toggle-check><i data-lucide="check"></i></span>
-            <div class="icon-tile"><i data-lucide="disc"></i></div>
-            <div class="name">NGE OST Vol. 2<br><small class="text-muted" style="font-size:12px;"><span class="chip success" style="padding:2px 8px;font-size:11px;"><i data-lucide="check-circle"></i> Listo en tienda</span></small></div>
-            <span class="qty">×1</span>
-            <span></span>
-          </div>
-          <div class="product-row">
-            <span class="check is-checked" data-toggle-check><i data-lucide="check"></i></span>
-            <div class="icon-tile"><i data-lucide="book-open"></i></div>
-            <div class="name">Berserk Vol. 41<br><small class="text-muted" style="font-size:12px;"><span class="chip neutral" style="padding:2px 8px;font-size:11px;"><i data-lucide="clock"></i> Pendiente en tienda</span></small></div>
-            <span class="qty">×1</span>
-            <span></span>
-          </div>
-          <div class="product-row">
-            <span class="check is-checked" data-toggle-check><i data-lucide="check"></i></span>
-            <div class="icon-tile"><i data-lucide="palette"></i></div>
-            <div class="name">Evangelion Art Book<br><small class="text-muted" style="font-size:12px;"><span class="chip neutral" style="padding:2px 8px;font-size:11px;"><i data-lucide="clock"></i> Pendiente en tienda</span></small></div>
-            <span class="qty">×1</span>
-            <span></span>
-          </div>
-        </div>
-
-        <div class="product-group">
-          <button class="product-group-head" type="button">
-            <span class="id">ORD-20260315-02</span>
-            <span class="count">· 2 elegibles</span>
-            <span class="all"><span class="check"></span> Todo</span>
-          </button>
-        </div>
-
-        <p class="text-muted" style="font-size:12px;margin:0;"><i data-lucide="info" style="width:12px;height:12px;vertical-align:-2px;"></i> Los productos ya entregados o en otra entrega activa no aparecen acá.</p>
-      </div>
-
-      <!-- Sticky footer CTA -->
-      <div style="position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;gap:10px;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in oklab,var(--background) 92%, transparent);backdrop-filter:blur(12px);border-top:1px solid var(--border);">
-        <button class="btn ghost" style="flex-shrink:0;">Atrás</button>
-        <span class="text-muted" style="font-size:12px;flex-shrink:0;">3 seleccionados</span>
-        <button class="btn primary" style="flex:1;justify-content:center;">Continuar <i data-lucide="arrow-right"></i></button>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- ═══════════════════════════════════════════════════════════════
      S9 · MÓVIL — SHEET MARCAR COMO LLEGADA (FR-08-22)
@@ -5555,8 +5089,7 @@
           <input class="input" type="search" value="nendoroid" aria-label="Buscar entregas" />
         </div>
         <button class="btn ghost" data-open-filters="deliveries" style="background:color-mix(in oklch,var(--accent) 10%,transparent);color:var(--accent);border-color:color-mix(in oklch,var(--accent) 28%,transparent);"><i data-lucide="sliders-horizontal"></i> Filtrar <span style="background:var(--accent);color:var(--text-on-accent);font-size:10px;font-weight:700;border-radius:999px;padding:1px 5px;margin-left:2px;">2</span></button>
-        <select class="input" style="min-width:148px;width:auto;" aria-label="Ordenar por"><option selected>Más antiguas</option></select>
-        <a href="#s9-delivery-create-standalone" class="btn primary" data-screen-link="s9-delivery-create-standalone"><i data-lucide="plus"></i> Nueva entrega</a>
+        <select class="input" style="min-width:148px;width:auto;" aria-label="Ordenar por"><option selected>Más recientes</option></select>
       </div>
       <div class="orders-filter-chips" aria-label="Filtros activos">
         <span class="filter-chip">En camino <i data-lucide="x"></i></span>
@@ -5648,45 +5181,6 @@
      S9 · NUEVA ENTREGA — SIN PRODUCTOS ELEGIBLES (standalone)
      Copy del FRD-08 (empty state de elegibilidad)
      ═══════════════════════════════════════════════════════════════ -->
-<section id="s9-delivery-create-empty" class="screen" aria-labelledby="s9-delivery-create-empty-title">
-  <div class="app-shell">
-    <aside class="app-sidebar" aria-label="Navegación principal">
-      <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Hoy</a>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#deliveries" class="app-nav-link is-active"><i data-lucide="truck"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
-      <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
-      </div>
-    </aside>
-    <div class="app-content">
-      <div class="app-topbar">
-        <div class="app-topbar-left">
-          <nav class="app-breadcrumb" aria-label="Navegación"><a href="#deliveries" data-screen-link="deliveries" class="app-breadcrumb-link">Entregas</a></nav>
-          <i data-lucide="chevron-right" class="app-breadcrumb-sep" aria-hidden="true"></i>
-          <p class="app-topbar-title" id="s9-delivery-create-empty-title">Nueva entrega</p>
-        </div>
-        <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
-      </div>
-      <a href="#deliveries" class="back-link" data-screen-link="deliveries"><i data-lucide="arrow-left"></i> Entregas</a>
-      <div class="page-heading">
-        <div class="page-heading-title"><h1>Nueva entrega</h1></div>
-      </div>
-      <div class="card" style="padding:56px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;">
-        <div style="width:64px;height:64px;border-radius:20px;background:color-mix(in oklch,var(--accent) 8%,transparent);display:grid;place-items:center;color:var(--text-muted);margin-bottom:8px;"><i data-lucide="package-x" style="width:30px;height:30px;"></i></div>
-        <h3 style="margin:0;font-size:17px;">Sin productos elegibles</h3>
-        <p class="text-secondary" style="margin:0;font-size:13.5px;max-width:440px;line-height:1.55;">No hay productos de pedidos disponibles para una nueva entrega. Los productos actuales ya están entregados, ya están en otra entrega o aún no están disponibles.</p>
-        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center;">
-          <a href="#s7-orders-list-default" data-screen-link="s7-orders-list-default" class="btn primary"><i data-lucide="package"></i> Ver mis pedidos</a>
-          <a href="#deliveries" data-screen-link="deliveries" class="btn ghost">Volver a entregas</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
 </main>
 
@@ -5848,7 +5342,7 @@
     'orders':          [['Inicio', '#dashboard'], ['Pedidos', '#orders']],
     'order-detail':    [['Inicio', '#dashboard'], ['Pedidos', '#orders'], ['PT-002418', null]],
     'order-create':    [['Inicio', '#dashboard'], ['Pedidos', '#orders'], ['Anotar pedido', null]],
-    // 'deliveries' y 'delivery-create' fueron refactorizadas en S9 con topbar inline (patrón S7) — sin inyección JS.
+    // 'deliveries' fue refactorizada en S9 con topbar inline (patrón S7) — sin inyección JS.
     'stores':          [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
     'store-detail':    [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
     'store-create':                      [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Sumar tienda', null]],
@@ -6006,7 +5500,6 @@
     'order-detail':                     'Detalle pedido',
     'order-create':                     'Nuevo pedido',
     'deliveries':                       'Entregas',
-    'delivery-create':                  'Nueva entrega',
     'stores':                           'Tiendas',
     'store-detail':                     'Detalle tienda',
     'store-create':                     'Nueva tienda',
@@ -6204,7 +5697,7 @@
     });
   });
 
-  // ── Step indicator click (delivery-create + store-create) ──
+  // ── Step indicator click (store-create) ──
   document.querySelectorAll('#dc-stepper .step, #sc-stepper .step').forEach(step => {
     step.addEventListener('click', () => {
       const stepper = step.closest('.stepper');

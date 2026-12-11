@@ -9,7 +9,7 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/constants";
 
 const BASE_FILTERS: DeliveryListActiveFilters = {
   nameQuery: undefined,
-  statuses: ["IN_TRANSIT"],
+  statuses: [],
   overdueOnly: false,
   arrivalFromIso: undefined,
   arrivalToIso: undefined,
@@ -17,22 +17,21 @@ const BASE_FILTERS: DeliveryListActiveFilters = {
   productQuery: undefined,
   shippedFromIso: undefined,
   shippedToIso: undefined,
-  sort: "oldest",
+  sort: "recent",
   perPage: DEFAULT_PAGE_SIZE,
 };
 
 describe("parseDeliveryListingParams", () => {
-  it("leaves statuses empty when no status param is present and flags the missing key", () => {
+  it("opens the bare list with all statuses, most recently received first", () => {
     const result = parseDeliveryListingParams({});
     expect(result.statuses).toEqual([]);
-    expect(result.hasStatusParam).toBe(false);
+    expect(result.sort).toBe("recent");
     expect(result.page).toBe(1);
   });
 
-  it("flags an explicit empty status key without applying defaults", () => {
+  it("honors existing links with an explicitly empty status key", () => {
     const result = parseDeliveryListingParams({ status: "" });
     expect(result.statuses).toEqual([]);
-    expect(result.hasStatusParam).toBe(true);
   });
 
   it("parses one or many statuses and drops invalid values", () => {
@@ -71,7 +70,7 @@ describe("parseDeliveryListingParams", () => {
   });
 
   it("falls back to the default sort for unknown values", () => {
-    expect(parseDeliveryListingParams({ sort: "bogus" }).sort).toBe("oldest");
+    expect(parseDeliveryListingParams({ sort: "bogus" }).sort).toBe("recent");
     expect(parseDeliveryListingParams({ sort: "eta-asc" }).sort).toBe("eta-asc");
   });
 
@@ -97,9 +96,9 @@ describe("parseDeliveryListingParams", () => {
 });
 
 describe("buildDeliveryListFilterUrl", () => {
-  it("always keeps the status key present, as explicit empty when no status filter", () => {
-    const url = buildDeliveryListFilterUrl("/es/deliveries", { ...BASE_FILTERS, statuses: [] });
-    expect(url).toBe("/es/deliveries?status=");
+  it("returns the bare list URL when the last status filter is cleared", () => {
+    const url = buildDeliveryListFilterUrl("/es/deliveries", { ...BASE_FILTERS, statuses: ["IN_TRANSIT"] }, { statuses: [] });
+    expect(url).toBe("/es/deliveries");
   });
 
   it("serializes statuses as repeated params", () => {
@@ -159,9 +158,9 @@ describe("hasOnlyDefaultDeliveryFilters", () => {
 
   it("returns false when any filter beyond the default is active", () => {
     expect(hasOnlyDefaultDeliveryFilters({ ...BASE_FILTERS, nameQuery: "x" })).toBe(false);
-    expect(hasOnlyDefaultDeliveryFilters({ ...BASE_FILTERS, statuses: [] })).toBe(false);
+    expect(hasOnlyDefaultDeliveryFilters({ ...BASE_FILTERS, statuses: ["IN_TRANSIT"] })).toBe(false);
     expect(hasOnlyDefaultDeliveryFilters({ ...BASE_FILTERS, statuses: ["DELIVERED"] })).toBe(false);
     expect(hasOnlyDefaultDeliveryFilters({ ...BASE_FILTERS, overdueOnly: true })).toBe(false);
-    expect(hasOnlyDefaultDeliveryFilters({ ...BASE_FILTERS, sort: "recent" })).toBe(false);
+    expect(hasOnlyDefaultDeliveryFilters({ ...BASE_FILTERS, sort: "oldest" })).toBe(false);
   });
 });

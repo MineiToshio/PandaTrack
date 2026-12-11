@@ -5,17 +5,14 @@ slug: delivery-management
 title: Delivery Management — Feature Design Document
 status: ACTIVE
 parent: FRD-08
-last_updated: 2026-08-03
+last_updated: 2026-12-11
 prototype: ./prototype/delivery-management.html
 design_system: ../../../design/README.md
 demo_anchors:
   - "#deliveries"
-  - "#delivery-create"
   - "#s9-delivery-detail"
   - "#s9-delivery-detail-delivered"
   - "#s9-delivery-detail-cancelled"
-  - "#s9-delivery-create-standalone"
-  - "#s9-delivery-create-empty"
   - "#s9-delivery-edit"
   - "#s9-deliveries-list-empty"
   - "#s9-deliveries-list-empty-filtered"
@@ -25,7 +22,6 @@ demo_anchors:
   - "#s9-delivery-delete-modal"
   - "#s9-deliveries-list-mobile"
   - "#s9-delivery-detail-mobile"
-  - "#s9-delivery-create-mobile"
   - "#s9-mark-delivered-sheet-mobile"
   - "#s9-delivery-actions-sheet-mobile"
 ---
@@ -57,7 +53,7 @@ demo_anchors:
 Delivery Management is the store-scoped workspace where a collector consolidates eligible
 order products into one `entrega` (delivery), tracks its lifecycle, and resolves delivered
 products back into the order domain. It is the third collector workspace and is designed as
-a **sibling of the Orders workspace** (FRD-05): same shell, same list/detail/wizard
+a **sibling of the Orders workspace** (FRD-05): same shell, same list/detail/form
 grammar, same action hierarchy. A returning user should recognize Deliveries as "the same
 app, a different noun" — this parity is the primary design constraint, not a nice-to-have.
 
@@ -76,16 +72,12 @@ leads with "when does it land", and cost is demoted to a caption.
 | 5   | Delivery detail · `IN_TRANSIT` | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail`                |
 | 6   | Delivery detail · `DELIVERED`  | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail-delivered`      |
 | 7   | Delivery detail · `CANCELLED`  | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail-cancelled`      |
-| 8   | Create · from order            | `/{locale}/deliveries/new?sourceOrderId=…` | `#delivery-create`                   |
-| 9   | Create · standalone            | `/{locale}/deliveries/new`                 | `#s9-delivery-create-standalone`     |
-| 10  | Create · no eligible products  | `/{locale}/deliveries/new`                 | `#s9-delivery-create-empty`          |
 | 11  | Edit delivery                  | `/{locale}/deliveries/[id]/edit`           | `#s9-delivery-edit`                  |
 | 12  | Modal · mark delivered         | (detail overlay)                           | `#s9-delivery-mark-delivered-modal`  |
 | 13  | Modal · cancel delivery        | (detail overlay)                           | `#s9-delivery-cancel-modal`          |
 | 14  | Modal · delete delivery        | (detail overlay)                           | `#s9-delivery-delete-modal`          |
 | 15  | Mobile · list                  | `/{locale}/deliveries`                     | `#s9-deliveries-list-mobile`         |
 | 16  | Mobile · detail                | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail-mobile`         |
-| 17  | Mobile · create (step 2)       | `/{locale}/deliveries/new`                 | `#s9-delivery-create-mobile`         |
 | 18  | Mobile · mark-delivered sheet  | (detail overlay)                           | `#s9-mark-delivered-sheet-mobile`    |
 | 19  | Mobile · more-actions sheet    | (detail overlay)                           | `#s9-delivery-actions-sheet-mobile`  |
 
@@ -110,8 +102,8 @@ Vertical rhythm, top to bottom:
 ```
 app-topbar (sticky)     título "Entregas" (desktop, no breadcrumb at list root)
 page-heading            <h1>Entregas</h1> + meta "3 en camino · 24 recibidas"
-orders-toolbar          search · FilterTriggerButton · sort select · [+ Nueva entrega]
-orders-filter-chips     removable chips for active filters (default: "En camino")
+orders-toolbar          search · FilterTriggerButton · sort select
+orders-filter-chips     removable chips for active filters (none by default)
 card (tabular list)     header row + expandable rows + pagination
 ```
 
@@ -128,7 +120,7 @@ The list reuses the Orders tabular pattern verbatim. **Desktop columns** (left�
 
 Each row is `data-expandable`; the chevron expands an inline **flat** product list (no
 source-order grouping at list level — FR-08-32) ending in an `"Abrir detalle →"` link. The
-default sort is **oldest → newest** (`deliveryDate ASC`, FR-08-30).
+default includes all statuses and sorts by **latest receipt first** (`receivedDate DESC`, missing dates last, FR-08-30). The optional "En camino" filter stays in the drawer.
 
 A thin right-aligned row above the list (below `orders-filter-chips`, shown only from 2 rows
 up) carries a single `Expand all` / `Collapse all` toggle (`ExpandAllToggle`), the same
@@ -194,37 +186,17 @@ product name, an item-state chip (`s7-istate`: `En camino` / `Entregado` / `List
 and read-only qty. Source-order grouping here is _traceability context_, not the primary
 hierarchy: the collector reads one delivery first, then the origin of its products.
 
-### 2.3 Create & edit (`#delivery-create`, `#s9-delivery-create-standalone`, `#s9-delivery-edit`)
+### 2.3 Edit (`#s9-delivery-edit`)
 
-**Create** is a 4-step `WizardAccordion` (one step open at a time; "Continuar" always
-enabled, inline-validated on click — see [interface-patterns.md → Forms](../../../design/interface-patterns.md)
-and the PLAYBOOK):
+The edit route presents stacked, always-visible section cards with "Guardar cambios"
+and "Descartar cambios". The store is read-only. In the product selector, removing an
+item uses a warning tint with the hint "Al guardar vuelve a Listo en tienda". The aside
+shows Resumen, and the save shortcut is `⌘/Ctrl + Enter`.
 
-```
-stepper      Tienda · Productos · Datos de la entrega · Confirmar
-form-grid    wizard accordion (left)  +  form-sidebar (right: live Resumen only)
-```
-
-Two entry points share the wizard:
-
-- **From order** (`#delivery-create`, `?sourceOrderId=…`): Step 1 is pre-completed via
-  **field-as-attribute** (badge `"↳ Desde ORD-…"` + store + a "Cambiar" button — ADR 0001
-  D2). Step 2 is active with the source order's products pre-selected; other eligible orders
-  of the same store appear as **expanded, unchecked** groups (visible, not hidden). Back-link
-  `"← Volver al pedido"`.
-- **Standalone** (`#s9-delivery-create-standalone`, no params): Step 1 active with the
-  `StoreCombobox` open; it lists **only stores with ≥1 eligible product** (FR-08-17), each
-  option showing `"N productos sin entregar"`. Back-link `"← Entregas"`.
-
-**Edit** (`#s9-delivery-edit`, `/[id]/edit`) is **not** a wizard: stacked, always-visible
-section cards (parity with order-edit), CTA `"Guardar cambios"` + `"Descartar cambios"`. The
-**store is immutable** (field-as-attribute with an explanatory helper); removed products take
-a `--warning` tint with an inline `"Al guardar vuelve a Listo en tienda"`. Edit is only
-reachable while `IN_TRANSIT` (FR-08-24).
-
-The aside in both flows is a single **Resumen** card (AsideSummary). The "Atajos" card was
-removed (R3, 2026-06-14); the only surviving shortcut is `⌘/Ctrl + Enter` to submit, shown
-as plain text beside the step-4 CTA.
+Edit is available while `IN_TRANSIT` (FR-08-24). Reopen a received or cancelled delivery
+from its detail page before editing. The formal create wizard was retired on 2026-12-11.
+Record receipts from Orders with "Ya me llegó", including the "Por tienda" view, or use
+the dashboard's arrival action.
 
 ---
 
@@ -240,7 +212,7 @@ system; the definitions live in
 
 | Role in this FRD                                                | Token / class                        | Where                                  |
 | --------------------------------------------------------------- | ------------------------------------ | -------------------------------------- |
-| Primary CTA (`Marcar como llegada`, `Crear entrega`, `Reabrir`) | `--accent` (Button primary)          | hero aside, wizard step 4              |
+| Primary CTA (`Marcar como llegada`, `Reabrir`) | `--accent` (Button primary)          | hero aside              |
 | Hero / Acciones surface accent                                  | `s8-card-accent` (top-accent border) | detail hero, Acciones card             |
 | Resumen / Productos surface                                     | `s8-card-cool` (`--accent-cool`)     | aside Resumen, Productos subcard       |
 | Private note surface                                            | `s8-card-warm` (`--accent-warm`)     | aside Tu nota privada                  |
@@ -293,7 +265,6 @@ existing components**; it must not fork or reinvent any of them.
 | `FilterTriggerButton` + `FilterDrawer` | module | list filtering (FR-08-28/29)                                                                                                                                                    |
 | `AppliedFilterChip`                    | core   | removable active-filter chips                                                                                                                                                   |
 | `ListPagination` / `PerPageSelect`     | module | desktop summary + page-size select + numbered nav / mobile summary + "Cargar más" ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)) |
-| `WizardAccordion`                      | module | 4-step create flow                                                                                                                                                              |
 | `StoreCombobox`                        | module | standalone store selection (eligible stores only)                                                                                                                               |
 | `Checkbox`                             | core   | binary per-product selection (atomic unit, no qty selector — FR-08-04a)                                                                                                         |
 | `DateInput` / `DateRangePickerInput`   | core   | shipping date / estimated arrival range                                                                                                                                         |
@@ -345,12 +316,10 @@ Owned by the system — see [states.md](../../../design/states.md) and
 - **Loading** (`#s9-deliveries-list-loading`): table skeleton (3 shimmer rows) + toolbar
   skeleton, `aria-busy="true"`. SSR-delivered — no fake client fallback.
 - **Empty, initial** (`#s9-deliveries-list-empty`): `truck` accent icon-tile, `"Sin entregas
-todavía"`, FRD copy, CTAs `[+ Nueva entrega]` (primary) + `[Ver mis pedidos]` (ghost).
+todavía"`, with `[Ver mis pedidos]` as the primary action.
 - **Empty, filtered** (`#s9-deliveries-list-empty-filtered`): `search-x` muted icon, `"Sin
 resultados con estos filtros"`, an echo of the search term, CTA `[Limpiar filtros]`; toolbar
   and chips stay visible.
-- **No eligible products** (`#s9-delivery-create-empty`): `package-x` icon, `"Sin productos
-elegibles"`, FRD copy, CTAs `[Ver mis pedidos]` (primary) + `[Volver a entregas]` (ghost).
 
 There is **no route-error / 404 mock specific to deliveries** — those are system screens
 (S10) and live in `docs/design`, not here.
@@ -404,7 +373,6 @@ All mutations are **optimistic** — see
   rollback).
 - List row → detail uses **View Transitions** keyed `dlv-{humanId}` (the row's
   `view-transition-name` matches the detail hero).
-- Within the wizard, only one step is expanded; advancing animates the accordion.
 - Hover/press, reduced-motion, and the transform/opacity rule are all system-level and
   inherited unchanged.
 
@@ -453,7 +421,7 @@ specifics:
 - **List → cards** (`#s9-deliveries-list-mobile`): the tabular rows collapse into vertical
   `s7-mob-card`s (StoreAvatar s40, store title, `DLV-… · enviada {fecha}`, status chip, meta
   `"N productos · llega X–Y"` + cost). The action row is search + icon-only
-  `FilterTriggerButton` (with count badge) + `[+ Nueva]`; chips stay removable; footer is a
+  `FilterTriggerButton` (with count badge when filters apply); chips stay removable; footer is a
   results summary + `"Cargar más"` — the shared `ListPagination` mobile layout, no numbered
   pages or per-page selector on mobile ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)).
 - **Detail → stacked** (`#s9-delivery-detail-mobile`): hero → grouped products → Resumen →
@@ -461,9 +429,6 @@ specifics:
 primary]`); `⋯` opens the more-actions sheet (`#s9-delivery-actions-sheet-mobile`). The
   bar background uses `color-mix(in oklab, …)` + blur — **`oklab`, not `oklch`** (lesson
   L074); the main column gets bottom padding so the bar never occludes content.
-- **Create → mobile wizard** (`#s9-delivery-create-mobile`): a compact `"Paso 2 de 4 ·
-Productos"` eyebrow, compact field-as-attribute, sticky footer `[Atrás] [counter]
-[Continuar →]`; date/currency use `MobilePicker`.
 - **Modals → sheets**: mark-delivered (`#s9-mark-delivered-sheet-mobile`) and more-actions
   (`#s9-delivery-actions-sheet-mobile`) render as `ModalSheet` (vaul) on mobile.
 
@@ -487,12 +452,11 @@ matters specifically here:
   type-to-confirm delete input is a real labelled field.
 - **Copy button**: the hero `DLV-…` copy control has an `aria-label` (`"Copiar código de
 entrega"`).
-- **Product selection** in the wizard: each `Checkbox` is keyboard-operable (Space); eligible
+- **Product selection** in the editor: each `Checkbox` is keyboard-operable (Space); eligible
   groups expose `aria-expanded`; inline validation is announceable (`role="alert"`).
 - **Sticky mobile bar**: does not trap focus and does not cover content (padding-bottom on
   the scroll container).
-- **Forms**: every field labelled; the required asterisk has accessible text; the
-  `StoreCombobox` uses `role="combobox/listbox/option"`.
+- **Forms**: every field labelled; the required asterisk has accessible text.
 
 ---
 

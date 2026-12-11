@@ -156,59 +156,22 @@ function quickArrivalModal(page: Page) {
   return page.getByRole("dialog", { name: /^it arrived$/i });
 }
 
-/**
- * Creates a delivery from `orderUrl` through the formal wizard and marks it delivered from the
- * delivery detail page. This launcher renders NO settlement checkbox at all (`markDeliveredAction`'s
- * own doc: "this formal-flow launcher renders no settlement checkbox, so it never enables the
- * settlement half"), so an order delivered this way stays exactly as unpaid as it was before,
- * whatever its balance. Used to seed a genuinely delivered-with-a-balance order for the
- * reconciliation sheet's "Delivered orders with a balance" group (`ADR 0034` §7).
- */
-async function deliverOrderFormally(page: Page, orderUrl: string): Promise<string> {
+/** Records receipt without settling the order so reconciliation can surface its balance. */
+async function receiveOrderWithoutSettlement(page: Page, orderUrl: string): Promise<void> {
   await page.goto(orderUrl);
-  await page
-    .getByRole("link", { name: /create delivery/i })
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/en\/deliveries\/new\?sourceOrderId=/);
-  await page
-    .getByRole("button", { name: /^continue$/i })
-    .first()
-    .click();
+  await page.getByRole("button", { name: /^it arrived$/i }).click();
 
-  await page.getByLabel(/shipping cost/i).fill("5.00");
-  await page
-    .getByRole("button", { name: /^continue$/i })
-    .first()
-    .click();
+  const dialog = quickArrivalModal(page);
+  const settlement = dialog.getByRole("checkbox", { name: /i already paid the rest/i });
+  await expect(settlement).toBeChecked({ timeout: 30_000 });
+  await settlement.uncheck();
+  await dialog.getByRole("button", { name: /^log arrival$/i }).click();
 
-  await page
-    .getByRole("button", { name: /create delivery/i })
-    .last()
-    .click();
-  await expect(page).toHaveURL(/\/en\/deliveries\/(?!new)[a-z0-9]+$/i, { timeout: 15_000 });
-  const deliveryUrl = page.url();
-
-  await page
-    .getByRole("button", { name: /mark as delivered/i })
-    .first()
-    .click();
-  const markDialog = page.getByRole("dialog", { name: /mark as delivered/i });
-  await expect(markDialog).toBeVisible();
-  await markDialog.getByRole("button", { name: /mark as delivered/i }).click();
-  await expect(page.getByText(/delivery received/i)).toBeVisible();
-
-  // The optimistic modal closes before the server transaction commits (`deliveries.spec.ts`'s own
-  // documented race), so the source order's re-derived COMPLETED status is not guaranteed to be
-  // visible yet even on a fresh navigation. Poll the ORDER page itself, exactly like the existing
-  // "Delivery lifecycle journey" test does, so every caller of this helper inherits a store whose
-  // debt figures are already settled by the time it returns.
+  await expect(page.getByRole("button", { name: /^view delivery$/i })).toBeVisible();
   await expect(async () => {
     await page.goto(orderUrl);
     await expect(page.getByText(/^completed$/i).first()).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
-
-  return deliveryUrl;
 }
 
 /**
@@ -739,11 +702,10 @@ test.describe("The delivered-orders group writes off a back-catalogue balance wi
 
     const storeSlug = await createFixtureStore(page, DELIVERED_BALANCE_STORE_NAME);
     const orderUrl = await createFixtureOrder(page, DELIVERED_BALANCE_STORE_NAME, DELIVERED_BALANCE_ITEM, "90.00");
-    await deliverOrderFormally(page, orderUrl);
+    await receiveOrderWithoutSettlement(page, orderUrl);
 
-    // The order closed to COMPLETED with its 90.00 balance never paid or settled (the formal
-    // mark-delivered launcher offers no settlement checkbox), so the store already reads "All
-    // settled" before any reconciliation: a delivered order is outside `openOrderDebtMinor` by
+    // The order closed to COMPLETED with its 90.00 balance still outstanding, so the store already
+    // reads "All settled" before reconciliation: a delivered order is outside `openOrderDebtMinor` by
     // construction (`ADR 0033`, `WO-09`).
     await expect(async () => {
       await page.goto(`/en/stores/${storeSlug}`);

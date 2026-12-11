@@ -1,4 +1,4 @@
-import { Box, Truck } from "lucide-react";
+import { Box } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/styles";
@@ -16,7 +16,6 @@ type OrderItemsReadOnlyListProps = {
   currencyCode: string;
   locale: string;
   isOrderCancelled: boolean;
-  showCreateDeliveryLink: boolean;
   /** This order's own total, so a product can be resolved against its order's balance. */
   totalCost: number;
   allocatedAmountMinor: number;
@@ -50,7 +49,6 @@ export default async function OrderItemsReadOnlyList({
   currencyCode,
   locale,
   isOrderCancelled,
-  showCreateDeliveryLink,
   totalCost,
   allocatedAmountMinor,
   undetailedPaidMinor,
@@ -175,18 +173,6 @@ export default async function OrderItemsReadOnlyList({
             );
           })}
         </ul>
-      )}
-
-      {showCreateDeliveryLink && items.length > 0 && (
-        <div className="pt-3">
-          <Link
-            href={`/${locale}${ROUTES.deliveriesNew}?sourceOrderId=${orderId}`}
-            className="text-accent inline-flex items-center gap-1.5 text-[13px] [font-weight:var(--font-weight-medium-body)] underline-offset-2 hover:underline"
-          >
-            <Truck className="size-3.5" aria-hidden />
-            {t("detail.items.createDeliveryWithProducts")}
-          </Link>
-        </div>
       )}
     </div>
   );

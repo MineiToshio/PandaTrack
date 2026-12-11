@@ -37,7 +37,7 @@ Define how collectors create, inspect, edit, filter, and act on orders across th
 - The order detail view should keep the private note editable outside full edit mode, matching the mental model already established in `Stores`, including clearing the note by saving an empty trimmed value.
 - Action overload should be reduced by using one primary action and one secondary affordance. When edit is the clearly dominant secondary task, that affordance should be a split pattern: visible `Edit` plus a small adjacent overflow trigger for the remaining actions.
 - The detail-view action bar must adapt to the order status so collectors always see a meaningful primary action:
-  - `OPEN`, `PARTIALLY_IN_TRANSIT`, `IN_TRANSIT`, `PARTIALLY_DELIVERED`: primary `Create delivery` · visible `Edit` · overflow with `View store`, `Cancel`, and `Delete`.
+  - `OPEN`, `PARTIALLY_IN_TRANSIT`, `IN_TRANSIT`, `PARTIALLY_DELIVERED`: primary `It arrived` when at least one product is eligible · visible `Edit` · overflow with `View store`, `Cancel`, and `Delete`.
   - `COMPLETED`: same visible layout as above; overflow still includes `View store`, while `Cancel` and `Delete` remain visible but disabled with a tooltip that explains the eligibility rule.
   - `CANCELLED`: primary `Reactivate` · `More` with `View store` and `Delete` only (edit is not offered on cancelled orders; reactivate first if the collector needs to mutate data).
 - The detail view uses a two-column layout on `lg` and above: **left (main)** column — `OrderDetailHero`, then the **items** subcard, then the **read-only order history** as a `CollapsibleSubcard` matching the items subcard. **Right** column (sticky) — **payment summary + payment list/add form** (`OrderPaymentsAsideCard`), then the actions card, then the **private note**. On smaller breakpoints the grid stacks: **hero → items → payments → note → actions** (no sticky rail; the sticky action bar owns the primary CTA), and **history is not rendered below `lg`**. See [`WO-05`](work-orders/wo-05-order-detail-view-private-note-payments-panel-and-action-menu.md).
@@ -57,8 +57,8 @@ Define how collectors create, inspect, edit, filter, and act on orders across th
   - if the collector typed a store name that yielded no results, the redirect also carries `&name={value}` to prefill the store name field
   - after the store is saved, the collector is redirected to `/orders/new?store={id}` with the new store preselected
 - detail action contract:
-  - input: current order state, payment records, delivery associations, and feature-flag-style availability (for example whether the delivery-create flow is live)
-  - output: availability and disabled-state reasons for `Create delivery`, `Edit`, `View store`, `Cancel`, `Delete`, and `Reactivate` so the UI can render each affordance enabled, disabled with tooltip, or hidden according to the status-driven action bar above
+  - input: current order state, payment records, delivery associations, and product eligibility
+  - output: availability and disabled-state reasons for `It arrived`, `Edit`, `View store`, `Cancel`, `Delete`, and `Reactivate` so the UI can render each affordance enabled, disabled with tooltip, or hidden according to the status-driven action bar above
   - shared eligibility rule: `Cancel` and `Delete` share the same block condition — at least one item linked to a non-cancelled delivery — and must surface the same unlink-first tooltip when disabled
 - list filter contract:
   - input: date range, store, product type, status, free-text product query, `fxPending` reconciliation flag

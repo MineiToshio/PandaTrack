@@ -18,7 +18,7 @@ children:
   - FRD-10
   - FRD-11
   - FRD-12
-last_updated: 2026-11-19
+last_updated: 2026-12-11
 ---
 
 # PRD-02 PandaTrack Collector App
@@ -193,11 +193,11 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 3. User adds items with quantity, optional unit price, and optional product type.
 4. User records payment progress over time from the order detail view.
 
-### Track delivery progress
+### Record and correct deliveries
 
-1. User creates or updates a delivery for one store.
-2. User links one or more eligible order items from that store to that delivery.
-3. User updates delivery state until delivery or reopens it when corrections are needed.
+1. User records an arrival from an order, the dashboard, or the By store view. The arrival creates a delivered record for eligible products from one store.
+2. User opens Deliveries to browse all records or filter by status.
+3. User reopens a delivery when corrections are needed and marks it delivered again once the details are correct. See [FRD-08 Delivery Management](frd-08-delivery-management/frd-08-delivery-management.md).
 4. User sees which orders are fully or partially delivered and which delivered orders still have pending payment.
 
 ### Use the dashboard

@@ -99,11 +99,11 @@ describe("OrderListRowActions", () => {
     });
   });
 
-  it("offers both delivery affordances while a product can still join a delivery", () => {
+  it("offers only quick arrival while a product can still join a delivery", () => {
     renderActions(makeOrder());
 
     expect(screen.getByRole("button", { name: "rowActions.quickArrivalAriaLabel" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "rowActions.createDeliveryAriaLabel" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "rowActions.createDeliveryAriaLabel" })).not.toBeInTheDocument();
   });
 
   it("always keeps the detail link, which is the row's escape hatch", () => {
@@ -112,14 +112,14 @@ describe("OrderListRowActions", () => {
     expect(screen.getByRole("link", { name: /card.openDetail/ })).toHaveAttribute("href", "/es/orders/order-1");
   });
 
-  it("retires both delivery affordances once every product is delivered", () => {
+  it("hides quick arrival once every product is delivered", () => {
     renderActions(makeOrder({ items: [makeItem({ deliveryState: "delivered" })], status: "COMPLETED" }));
 
     expect(screen.queryByRole("button", { name: "rowActions.quickArrivalAriaLabel" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "rowActions.createDeliveryAriaLabel" })).not.toBeInTheDocument();
   });
 
-  it("retires them for a product already in transit inside another delivery", () => {
+  it("hides quick arrival for a product already in another active delivery", () => {
     renderActions(makeOrder({ items: [makeItem({ deliveryState: "in_transit" })], status: "IN_TRANSIT" }));
 
     expect(screen.queryByRole("button", { name: "rowActions.quickArrivalAriaLabel" })).not.toBeInTheDocument();
@@ -178,10 +178,8 @@ describe("OrderListRowActions", () => {
     renderActions(makeOrder());
 
     const primary = screen.getByRole("button", { name: "rowActions.quickArrivalAriaLabel" });
-    const secondary = screen.getByRole("link", { name: "rowActions.createDeliveryAriaLabel" });
 
     expect(primary.className).toContain("[color:var(--accent)]");
-    expect(secondary.className).toContain("[color:var(--text-secondary)]");
     expect(primary.className).not.toContain("background");
   });
 

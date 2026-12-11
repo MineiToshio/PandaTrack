@@ -35,16 +35,12 @@ const BASE_PROPS = {
   baseCurrencyCode: "PEN",
 };
 
-function createDeliveryLink() {
-  return screen.queryAllByRole("link").find((node) => node.getAttribute("href")?.includes("/deliveries/new"));
-}
-
 describe("OrderActionsCard delivery affordances", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("offers both delivery actions while a product can still join a delivery", () => {
+  it("offers quick arrival as the only delivery action while a product is eligible", () => {
     render(
       <OrderActionsCard
         {...BASE_PROPS}
@@ -54,22 +50,13 @@ describe("OrderActionsCard delivery affordances", () => {
     );
 
     expect(screen.getByRole("button", { name: "detail.actions.quickArrival" })).toBeInTheDocument();
-    expect(createDeliveryLink()).toBeDefined();
+    expect(screen.queryByRole("link", { name: "detail.actions.createDelivery" })).not.toBeInTheDocument();
   });
 
-  it("retires 'Crear entrega' once every product is already delivered", () => {
-    // The reported bug: a COMPLETED order kept offering a wizard that could only reach its own
-    // empty state, because nothing was left to put in a delivery.
-    render(<OrderActionsCard {...BASE_PROPS} status="COMPLETED" quickArrivalItems={[]} />);
+  it.each(["COMPLETED", "IN_TRANSIT"] as const)("hides quick arrival on %s when no products are eligible", (status) => {
+    render(<OrderActionsCard {...BASE_PROPS} status={status} quickArrivalItems={[]} />);
 
-    expect(createDeliveryLink()).toBeUndefined();
     expect(screen.queryByRole("button", { name: "detail.actions.quickArrival" })).not.toBeInTheDocument();
-  });
-
-  it("retires it too when the products are in transit inside another delivery", () => {
-    render(<OrderActionsCard {...BASE_PROPS} status="IN_TRANSIT" quickArrivalItems={[]} />);
-
-    expect(createDeliveryLink()).toBeUndefined();
   });
 
   it("keeps editing and deleting available when the delivery actions are gone", () => {
@@ -99,5 +86,6 @@ describe("OrderActionsCard view store", () => {
     render(<OrderActionsCard {...BASE_PROPS} status="CANCELLED" quickArrivalItems={[]} />);
 
     expect(screen.getByRole("link", { name: /detail.actions.viewStore/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "detail.actions.createDelivery" })).not.toBeInTheDocument();
   });
 });

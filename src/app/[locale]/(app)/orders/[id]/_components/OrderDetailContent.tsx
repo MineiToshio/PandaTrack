@@ -61,16 +61,12 @@ export default async function OrderDetailContent({
   const t = await getTranslations({ locale, namespace: "orders" });
 
   const isCancelled = order.status === "CANCELLED";
-  // Products the quick-arrival flow can close: the same eligibility the delivery wizard uses
-  // (nothing already in transit or delivered).
+  // Quick arrival can only include products still waiting for shipment.
   const quickArrivalItems = order.items
     .filter((item) => isItemEligibleForDelivery(item.deliveryState))
     .map((item) => ({ id: item.id, name: item.name }));
   // See `QuickArrivalModal.settledItemCount`: the modal states what it left out.
   const settledItemCount = order.items.length - quickArrivalItems.length;
-  // One condition behind every delivery affordance on this page (aside card, sticky bar, products
-  // list): there has to be a product a delivery could still take.
-  const canCreateDelivery = !isCancelled && quickArrivalItems.length > 0;
   // The collector's CIVIL day, never a wall-clock instant: `expectedDeliveryTo` is a calendar day
   // stored at UTC midnight, and comparing an instant against it read "atrasado" from 19:00 in Lima.
   // Same helper, same resolution as the orders list this page is opened from.
@@ -156,7 +152,6 @@ export default async function OrderDetailContent({
           openBalanceMinor={openBalanceMinor}
           quickArrivalItems={quickArrivalItems}
           settledItemCount={settledItemCount}
-          canCreateDelivery={canCreateDelivery}
           baseCurrencyCode={baseCurrencyCode}
           mainColumnExtras={
             <>
@@ -184,7 +179,6 @@ export default async function OrderDetailContent({
                   currencyCode={order.currencyCode}
                   locale={locale}
                   isOrderCancelled={isCancelled}
-                  showCreateDeliveryLink={canCreateDelivery}
                   totalCost={order.totalCost}
                   allocatedAmountMinor={order.paidAmount}
                   undetailedPaidMinor={order.undetailedPaidMinor}

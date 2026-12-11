@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-01
 source_features:
   - FEAT-0015
-last_updated: 2026-08-20
+last_updated: 2026-12-11
 implementation_status: IMPLEMENTED
 ---
 
 # WO-08 Settlement on Arrival
+
+> The formal creation wizard was retired on 2026-12-11. References to the wizard below describe its original implementation. The delivery detail’s "Marcar como llegada" correction action still consumes unassigned money on order close. Whether that action should also offer the settlement checkbox remains open under [`FR-08-45`](../../frd-08-delivery-management.md#settlement-on-arrival-added-2026-08-20-adr-0032).
 
 ## Summary
 
