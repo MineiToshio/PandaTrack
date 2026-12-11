@@ -284,8 +284,6 @@
   "list": {
     "title": "Deliveries",
     "description": "Follow every delivery from your orders, even when they arrive in parts.",
-    "newDelivery": "New delivery",
-    "newDeliveryShort": "New",
     "heading": {
       "meta": "{inTransit} in transit · {delivered, plural, one {# received} other {# received}}",
       "zeroResults": "0 results"
@@ -373,8 +371,7 @@
     "empty": {
       "noDeliveries": {
         "title": "No deliveries yet",
-        "description": "Follow every delivery from your orders, even when they arrive in parts. Create the first one from an order's detail page, or start here.",
-        "cta": "New delivery",
+        "description": "See the deliveries you have received, including partial arrivals. Log your first arrival from Orders.",
         "secondaryCta": "View my orders"
       },
       "noResults": {

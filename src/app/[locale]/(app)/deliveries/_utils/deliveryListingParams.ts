@@ -8,18 +8,9 @@ import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/constants";
 
 const ALL_DELIVERY_STATUSES: DeliveryStatus[] = ["IN_TRANSIT", "DELIVERED", "CANCELLED"];
 
-/** Canonical default applied when the URL carries no `status` key at all (BP-01). */
-export const DEFAULT_DELIVERY_STATUS: DeliveryStatus = "IN_TRANSIT";
-
 export type ParsedDeliveryListingParams = {
   nameQuery: string | undefined;
   statuses: DeliveryStatus[];
-  /**
-   * True when the raw URL contained a `status` key (even empty). The page canonicalizes
-   * bare URLs (no key) to `?status=IN_TRANSIT`; an explicit empty `status=` means
-   * "all statuses" and must NOT be re-defaulted.
-   */
-  hasStatusParam: boolean;
   overdueOnly: boolean;
   arrivalFrom: Date | undefined;
   arrivalTo: Date | undefined;
@@ -52,9 +43,6 @@ export function parseDeliveryListingParams(
 ): ParsedDeliveryListingParams {
   const nameQuery = typeof raw.q === "string" ? raw.q.trim() || undefined : undefined;
 
-  // Parse never auto-applies defaults — the canonical default lives in the nav href and
-  // in the page-level redirect for bare URLs (parity with the orders post-S8 decision).
-  const hasStatusParam = raw.status !== undefined;
   const statuses = arrayFromParam(raw.status).filter((value): value is DeliveryStatus =>
     (ALL_DELIVERY_STATUSES as string[]).includes(value),
   );
@@ -78,7 +66,6 @@ export function parseDeliveryListingParams(
   return {
     nameQuery,
     statuses,
-    hasStatusParam,
     overdueOnly,
     arrivalFrom,
     arrivalTo,
@@ -115,9 +102,6 @@ export function buildDeliveryListFilterUrl(
   const params = new URLSearchParams();
   if (next.nameQuery && next.nameQuery.trim()) params.set("q", next.nameQuery.trim());
   next.statuses.forEach((value) => params.append("status", value));
-  // Always keep the `status` key present: a bare URL canonicalizes back to the default
-  // chip, so "no status filter" must be encoded as an explicit empty `status=`.
-  if (next.statuses.length === 0) params.set("status", "");
   if (next.overdueOnly) params.set("overdue", "true");
   if (next.arrivalFromIso) params.set("arrivalFrom", next.arrivalFromIso);
   if (next.arrivalToIso) params.set("arrivalTo", next.arrivalToIso);
@@ -135,7 +119,7 @@ export function buildDeliveryListFilterUrl(
   return qs ? `${basePath}?${qs}` : basePath;
 }
 
-/** True when the only active state is the canonical default (`status=IN_TRANSIT`, default sort). */
+/** True when the only active state is the canonical default (all statuses, default sort). */
 export function hasOnlyDefaultDeliveryFilters(filters: DeliveryListActiveFilters): boolean {
   return (
     !filters.nameQuery &&
@@ -147,8 +131,7 @@ export function hasOnlyDefaultDeliveryFilters(filters: DeliveryListActiveFilters
     !filters.shippedFromIso &&
     !filters.shippedToIso &&
     filters.sort === DEFAULT_DELIVERY_LIST_SORT &&
-    filters.statuses.length === 1 &&
-    filters.statuses[0] === DEFAULT_DELIVERY_STATUS
+    filters.statuses.length === 0
   );
 }
 

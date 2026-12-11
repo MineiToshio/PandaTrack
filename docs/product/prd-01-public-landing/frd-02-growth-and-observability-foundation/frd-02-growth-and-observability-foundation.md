@@ -7,7 +7,7 @@ status: ACTIVE
 parent: PRD-01
 children:
   - BP-01
-last_updated: 2026-06-16
+last_updated: 2026-12-11
 source_features:
   - FEAT-0002
   - FEAT-0003
@@ -60,7 +60,7 @@ This is an infrastructure FRD with no dedicated UI routes. The implementation sp
 Two capture paths are used throughout the app:
 
 - **Declarative (client):** Any element decorated with `data-ph-event` / `data-ph-props` attributes is captured by a single delegated `click` listener registered at app boot in `src/instrumentation-client.ts`. Helpers in `src/lib/analytics/posthogDataAttributes.ts` (`getPosthogDataAttributes`, `serializePosthogProps`) make it ergonomic to set these attributes in React components. This is the default pattern for simple CTA and navigation clicks.
-- **Imperative server-side:** Server Actions that own conversion outcomes call `getPostHogClient()` from `src/lib/analytics/posthog-server.ts` and use `posthog-node` to fire events server-side. Callsites span stores (create, edit, review save/delete, note, report, product-type request), orders (`orderActions`, `orderLifecycleActions`, `orderNoteActions`, `orderPaymentActions`, `orderItemActions`), deliveries (`createDeliveryAction`, `editDeliveryAction`, `deliveryLifecycleActions`, `deliveryNoteActions`), and auth (password recovery, email verification). This path is used when the client cannot be trusted as the final source of truth for the outcome (e.g., the server action may fail after the client already saw a loading state).
+- **Imperative server-side:** Server Actions that own conversion outcomes call `getPostHogClient()` from `src/lib/analytics/posthog-server.ts` and use `posthog-node` to fire events server-side. Callsites span stores (create, edit, review save/delete, note, report, product-type request), orders (`orderActions`, `orderLifecycleActions`, `orderNoteActions`, `orderPaymentActions`, `orderItemActions`), deliveries (`quickArrivalAction`, `storeArrivalAction`, `editDeliveryAction`, `deliveryLifecycleActions`, `deliveryNoteActions`), and auth (password recovery, email verification). This path is used when the client cannot be trusted as the final source of truth for the outcome (e.g., the server action may fail after the client already saw a loading state).
 
 The PostHog client uses a first-party reverse proxy (`/ingest`) configured in `next.config.ts` (`rewrites()`) so requests route through the app domain and are less likely to be blocked by ad-blockers. The `posthog.init()` call in `src/instrumentation-client.ts` also sets `capture_exceptions: true`, so PostHog captures client-side exceptions in parallel with Sentry (dual exception capture). It is configured with `api_host: "/ingest"`, `ui_host: "https://us.posthog.com"`, and `defaults: "2025-11-30"`; the `/ingest` proxy requires `skipTrailingSlashRedirect: true` in `next.config.ts` so PostHog's trailing-slash API requests are not redirected.
 
@@ -124,6 +124,8 @@ The capture-point inventory of record lives in `docs/development/sentry.md`.
 | `NOTIFICATIONS` | 8 | `pwa_install_prompt_shown`, `pwa_installed`, `notifications_enabled`, `notifications_disabled`, `notification_type_toggled`, `notification_test_sent`, `notification_dispatch_run`, `notification_store_rejected_sent` |
 | `DASHBOARD` | 14 | `dashboard_cash_zone_viewed`, `dashboard_reconcile_cta_clicked`, `dashboard_obligation_orders_cta_clicked`, `dashboard_budget_zone_viewed`, `dashboard_configure_budget_cta_clicked`, `dashboard_spend_zone_viewed`, `dashboard_range_preset_selected`, `dashboard_range_custom_applied`, `dashboard_activity_zone_viewed`, `dashboard_activity_tab_changed`, `dashboard_activity_item_cta_clicked`, `dashboard_collection_zone_viewed`, `dashboard_top_store_cta_clicked`, `dashboard_product_type_segment_clicked` |
 | `ADMIN` | 3 | `admin_space_entered`, `admin_audit_viewed`, `admin_inbox_item_opened` |
+
+**Wizard emitters retired on 2026-12-11:** `order_create_delivery_clicked`, `delivery_create_flow_opened`, and `delivery_created`. These names remain in the registry pending cleanup.
 
 **Defined but unwired (no callsites in `src/` outside tests, verified 2026-08-13):** 15 event names exist in `POSTHOG_EVENTS` but are never captured.
 

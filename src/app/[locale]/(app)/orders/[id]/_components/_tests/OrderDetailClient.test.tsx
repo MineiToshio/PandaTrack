@@ -125,7 +125,6 @@ function renderDetail(
       openOrderDebtMinor={0}
       openBalanceMinor={openBalanceMinor}
       quickArrivalItems={[]}
-      canCreateDelivery={false}
       baseCurrencyCode="PEN"
       mainColumnExtras={null}
       actionsCard={null}

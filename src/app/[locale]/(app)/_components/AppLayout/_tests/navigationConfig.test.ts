@@ -67,6 +67,12 @@ describe("getPrivateAppNavItems", () => {
     expect(items[0].href("es")).toBe("/es/dashboard");
     expect(items[1].href("en")).toBe("/en/stores");
   });
+
+  it("opens Deliveries without a status filter in both locales", () => {
+    const deliveries = getPrivateAppNavItems().find(({ id }) => id === "deliveries");
+    expect(deliveries?.href("es")).toBe("/es/deliveries");
+    expect(deliveries?.href("en")).toBe("/en/deliveries");
+  });
 });
 
 describe("getAllNavItems", () => {

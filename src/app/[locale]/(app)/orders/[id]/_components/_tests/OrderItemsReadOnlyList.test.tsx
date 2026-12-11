@@ -56,7 +56,6 @@ async function renderList(
     currencyCode: "PEN",
     locale: "es",
     isOrderCancelled,
-    showCreateDeliveryLink: true,
     totalCost: balance.totalCost ?? 10000,
     allocatedAmountMinor: balance.allocatedAmountMinor ?? 0,
     undetailedPaidMinor: balance.undetailedPaidMinor ?? 0,

@@ -9,7 +9,6 @@ import { editDelivery } from "@/lib/data/deliveries/deliveryMutations";
 import { deliveryEditSchema } from "@/lib/deliveries/deliveryValidation";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { getUserCurrencyContext } from "@/lib/data/user-settings/userSettingsQueries";
-import type { DeliveryCreateActionResult } from "../../../new/_actions/createDeliveryAction";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 
 function parseProductIds(raw: FormDataEntryValue | null): string[] {
@@ -23,11 +22,14 @@ function parseProductIds(raw: FormDataEntryValue | null): string[] {
   }
 }
 
-/** Same result contract as create so the shared form consumes one shape. */
+export type DeliveryEditActionResult =
+  | { success: true; deliveryId: string }
+  | { success: false; error: string; fieldErrors?: Record<string, string[]>; ineligibleProductIds?: string[] };
+
 export async function editDeliveryAction(
-  _prev: DeliveryCreateActionResult | null,
+  _prev: DeliveryEditActionResult | null,
   formData: FormData,
-): Promise<DeliveryCreateActionResult> {
+): Promise<DeliveryEditActionResult> {
   const session = await getSession();
   if (!session?.user?.id) {
     return { success: false, error: "unauthorized" };

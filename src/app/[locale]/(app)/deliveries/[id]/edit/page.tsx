@@ -47,7 +47,6 @@ export default async function DeliveryEditPage({ params }: DeliveryEditPageProps
     <>
       <SetHeaderTitle title={delivery.humanReadableId} />
       <DeliveryForm
-        mode="edit"
         action={editDeliveryAction}
         initialDelivery={{
           id: delivery.id,

@@ -470,8 +470,6 @@
     "metaFxBadge": "1 {from} = {rate} {to}",
     "actions": {
       "viewStore": "Ver tienda",
-      "createDelivery": "Crear entrega",
-      "createDeliveryTooltip": "Próximamente: podrás crear entregas para este pedido.",
       "edit": "Editar pedido",
       "cancel": "Cancelar pedido",
       "delete": "Eliminar pedido",
@@ -496,7 +494,6 @@
       "arrivedToggleDisabledLive": "Este producto está vinculado a una entrega activa.",
       "arrivedToggleDisabledCancelled": "El pedido está cancelado.",
       "arrivedToggleError": "No se pudo actualizar el estado del producto.",
-      "createDeliveryWithProducts": "Crear entrega con estos productos",
       "quantity": "×{qty}",
       "priceWithUnit": "{unit} c/u · {total}",
       "unitContext": "×{qty} · {unit} c/u",
@@ -671,8 +668,7 @@
       "payRemaining": "Pagar saldo",
       "settle": "Saldar {amount}",
       "reactivate": "Reactivar pedido",
-      "delivery": "Entrega",
-      "createDelivery": "Crear entrega"
+      "delivery": "Entrega"
     },
     "mobileActions": {
       "sectionTitle": "Acciones",

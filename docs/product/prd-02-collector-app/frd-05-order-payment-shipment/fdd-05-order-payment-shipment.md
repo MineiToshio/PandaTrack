@@ -310,8 +310,7 @@ demo_anchors:
 >   are 210px against the 228px a 320px viewport leaves inside the card, so below ~507px the button
 >   pair wraps to its own line (`flex-wrap` + a `13rem` flex basis on the count, sized off the
 >   widest string the message can produce) and the count takes the bar's full width, costing ~24px
->   of bar height on phones and nothing above. The delivery wizard is deliberately not offered:
->   its first two steps are what the selection just did, and `FR-08-36` already demoted it. The
+>   of bar height on phones and nothing above. The
 >   group `<section>` lost its `overflow-hidden` for this (a clipping ancestor turns the card into a
 >   scrollport and kills `sticky`); nothing painted to the corners, so the rounding never depended
 >   on it. A separate `sr-only role="status"` node carries the live count, never the toolbar
@@ -970,6 +969,8 @@ leading `refresh-cw` in `--accent`) sits between the chips and the list when
 `pendingFxCount > 0`; its tonal CTA opens the FX reconciliation modal (§5.6).
 
 ### 2.2 Order detail (`#s7-order-detail-active` and state variants)
+
+Since 2026-12-11, eligible orders offer "Ya me llegó" in the actions card on desktop and mobile. The mobile sticky bar retains payment and reactivation actions while they apply.
 
 Two-column `detail-grid`: a main column + a **sticky aside** (ADR 0003 Decision 7).
 

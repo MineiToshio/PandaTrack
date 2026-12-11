@@ -8,11 +8,13 @@ parent: BP-01
 source_features:
   - FEAT-0015
 source_issue: 98
-last_updated: 2026-04-30
+last_updated: 2026-12-11
 implementation_status: IMPLEMENTED
 ---
 
 # WO-02 Delivery Create
+
+> **Wizard retired 2026-12-11.** The owner approved removal after zero measured production use. The remainder of this work order is a historical record. The shared persistence and eligibility rules continue to serve arrival and correction under [FRD-08](../../frd-08-delivery-management.md).
 
 ## Summary
 

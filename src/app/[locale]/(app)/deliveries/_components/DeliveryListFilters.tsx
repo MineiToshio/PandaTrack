@@ -3,15 +3,14 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Ban, CheckCircle, Plus, Truck } from "lucide-react";
+import { Ban, CheckCircle, Truck } from "lucide-react";
 import posthog from "posthog-js";
-import Button from "@/components/core/Button/Button";
 import FilterTriggerButton from "@/components/core/FilterTriggerButton/FilterTriggerButton";
 import SearchInput from "@/components/core/SearchInput";
 import Select from "@/components/core/Select";
 import FilterDrawer, { type FilterDrawerValues, type FilterSection } from "@/components/modules/FilterDrawer";
 import { useHasDesktopToolbar } from "@/hooks/useMediaQuery";
-import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import { addDays, endOfMonth, startOfMonth, toIsoDateString } from "@/lib/localDate";
 import {
   DEFAULT_DELIVERY_LIST_SORT,
@@ -24,7 +23,6 @@ import { buildDeliveryListFilterUrl, type DeliveryListActiveFilters } from "../_
 type StoreOption = { id: string; name: string };
 
 type DeliveryListFiltersProps = {
-  locale: string;
   storeOptions: StoreOption[];
   initial: DeliveryListActiveFilters;
 };
@@ -58,7 +56,7 @@ function resolveArrivalPreset(value: string): { from?: string; to?: string } {
   }
 }
 
-export default function DeliveryListFilters({ locale, storeOptions, initial }: DeliveryListFiltersProps) {
+export default function DeliveryListFilters({ storeOptions, initial }: DeliveryListFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations("deliveries");
@@ -270,8 +268,6 @@ export default function DeliveryListFilters({ locale, storeOptions, initial }: D
     });
   };
 
-  const newDeliveryHref = `/${locale}${ROUTES.deliveriesNew}`;
-
   return (
     <>
       {/* Desktop toolbar */}
@@ -304,22 +300,12 @@ export default function DeliveryListFilters({ locale, storeOptions, initial }: D
             options={[{ heading: t("list.sort.label"), options: sortOptions }]}
             className="w-max"
           />
-          <Button
-            as="a"
-            href={newDeliveryHref}
-            variant="primary"
-            size="md"
-            leadingIcon={<Plus size={16} aria-hidden />}
-          >
-            {t("list.newDelivery")}
-          </Button>
         </div>
       </div>
 
-      {/* Mobile sticky action row — below the topbar (h-14 = 56px) */}
       {/* Mobile sticky action row — the search wrapper takes `min-w-0 flex-1` so it absorbs all
           shrink (an input's intrinsic min-content otherwise keeps the row wider than the viewport
-          — S9.1 overflow); the two buttons stay `shrink-0`. */}
+          on narrow screens); the filter button stays `shrink-0`. */}
       <div className="sticky top-14 z-30 -mx-4 flex items-center gap-2 px-4 py-2 [background:color-mix(in_oklab,var(--background)_92%,transparent)] supports-[backdrop-filter:blur(8px)]:backdrop-blur lg:hidden">
         <div className="min-w-0 flex-1">
           <SearchInput
@@ -337,16 +323,6 @@ export default function DeliveryListFilters({ locale, storeOptions, initial }: D
           aria-label={t("list.filters.iconLabel")}
           className="shrink-0 [background:var(--surface-elevated)] [border:1px_solid_var(--border-strong)] hover:[background:color-mix(in_oklab,var(--text-primary)_4%,var(--surface-elevated))]"
         />
-        <Button
-          as="a"
-          href={newDeliveryHref}
-          variant="primary"
-          size="md"
-          leadingIcon={<Plus size={16} aria-hidden />}
-          className="shrink-0"
-        >
-          {t("list.newDeliveryShort")}
-        </Button>
       </div>
 
       <FilterDrawer

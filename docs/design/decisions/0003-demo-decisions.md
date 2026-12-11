@@ -9,6 +9,8 @@ supersedes: parts of S1 direction-chosen
 
 # ADR 0003 — Decisiones consolidadas del demo visual
 
+> As of 2026-12-11, references below to the delivery creation wizard are historical. The product selector remains in the delivery editor. See [ADR 0042](0042-retire-formal-delivery-creation.md).
+
 ## Contexto
 
 Después de cerrar S2 con los 6 wireframes lo-fi y el ADR 0001, se construyó un demo HTML self-contained en el subproyecto de rediseño (histórico) que **renderiza la dirección Atelier en pixeles reales**. Durante la iteración del demo con feedback humano se tomaron decisiones que afectan la dirección visual elegida en S1, la consistencia cross-pantalla, el comportamiento de componentes core (sidebar, wizard, drawer) y la organización de información (sidebar derecha en pantallas de detalle).

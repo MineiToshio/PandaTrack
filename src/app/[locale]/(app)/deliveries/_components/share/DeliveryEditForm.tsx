@@ -25,7 +25,7 @@ import { formatAmountWithSymbol, formatCentsForInput } from "@/lib/currency";
 import { toLocalIsoDateString, utcDomainDateToLocal } from "@/lib/domainDate";
 import { isValidNonNegativeDecimal, isValidRate } from "@/lib/decimalInput";
 import type { EligibleProductsResult } from "@/lib/data/deliveries/deliveryQueries";
-import type { DeliveryCreateActionResult } from "../../new/_actions/createDeliveryAction";
+import type { DeliveryEditActionResult } from "../../[id]/edit/_actions/editDeliveryAction";
 import DeliveryDataFields, { type DeliveryDataErrors, type DeliveryDataValues } from "./DeliveryDataFields";
 import DeliveryProductsPicker from "./DeliveryProductsPicker";
 import FieldErrorMsg from "@/components/core/FieldErrorMsg";
@@ -46,7 +46,7 @@ export type DeliveryEditInitialData = {
 };
 
 export type DeliveryEditFormProps = {
-  action: (prev: DeliveryCreateActionResult | null, formData: FormData) => Promise<DeliveryCreateActionResult>;
+  action: (prev: DeliveryEditActionResult | null, formData: FormData) => Promise<DeliveryEditActionResult>;
   initialDelivery: DeliveryEditInitialData;
   /** Eligible products for the delivery's store, queried with `excludeDeliveryId`. */
   products: EligibleProductsResult;

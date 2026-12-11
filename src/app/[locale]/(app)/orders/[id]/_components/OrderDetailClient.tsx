@@ -107,8 +107,6 @@ type OrderDetailClientProps = {
   quickArrivalItems: QuickArrivalItem[];
   /** Forwarded to `QuickArrivalModal`; see its own prop. */
   settledItemCount?: number;
-  /** False once no product can join a new delivery, which retires every delivery affordance. */
-  canCreateDelivery: boolean;
   baseCurrencyCode: string | null;
   /** Main-column content rendered directly under the hero (cancellation callout, productos, history). */
   mainColumnExtras: ReactNode;
@@ -136,7 +134,6 @@ export default function OrderDetailClient({
   openBalanceMinor,
   quickArrivalItems,
   settledItemCount,
-  canCreateDelivery,
   baseCurrencyCode,
   mainColumnExtras,
   actionsCard,
@@ -181,7 +178,6 @@ export default function OrderDetailClient({
     status: order.status,
     hasUnpaidBalance,
     remainingAmount: summary.remainingAmount,
-    canCreateDelivery,
   });
 
   const isMobileBreakpoint = () => typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
@@ -452,13 +448,10 @@ export default function OrderDetailClient({
       <OrderDetailStickyActionBar
         orderId={order.id}
         status={order.status}
-        isOverdue={isOverdue}
         remainingAmount={summary.remainingAmount}
         allocatedAmountMinor={summary.paidAmount}
         currencyCode={order.currencyCode}
         hasUnpaidBalance={hasUnpaidBalance}
-        canCreateDelivery={canCreateDelivery}
-        locale={locale}
         onAnnotatePayment={handleAnnotatePayment}
       />
 

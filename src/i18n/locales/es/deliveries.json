@@ -284,8 +284,6 @@
   "list": {
     "title": "Entregas",
     "description": "Sigue cada entrega de tus pedidos, incluso cuando llegan por partes.",
-    "newDelivery": "Nueva entrega",
-    "newDeliveryShort": "Nueva",
     "heading": {
       "meta": "{inTransit} en camino · {delivered, plural, one {# recibida} other {# recibidas}}",
       "zeroResults": "0 resultados"
@@ -373,8 +371,7 @@
     "empty": {
       "noDeliveries": {
         "title": "Sin entregas todavía",
-        "description": "Sigue cada entrega de tus pedidos, incluso cuando llegan por partes. Crea la primera desde el detalle de un pedido, o empieza aquí.",
-        "cta": "Nueva entrega",
+        "description": "Consulta las entregas que has recibido, incluidas las llegadas parciales. Registra tu primera llegada desde Pedidos.",
         "secondaryCta": "Ver mis pedidos"
       },
       "noResults": {

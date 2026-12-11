@@ -1,4 +1,4 @@
-import { Package, Plus, SearchX, Truck } from "lucide-react";
+import { Package, SearchX, Truck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Button from "@/components/core/Button/Button";
 import EmptyState from "@/components/modules/EmptyState";
@@ -9,14 +9,12 @@ type DeliveryListEmptyStateProps = {
   variant: "noDeliveries" | "noResults";
   /** Echoed search term for the filtered-empty copy. */
   searchTerm?: string;
-  resetHref?: string;
 };
 
 export default async function DeliveryListEmptyState({
   locale,
   variant,
   searchTerm,
-  resetHref,
 }: DeliveryListEmptyStateProps) {
   const t = await getTranslations({ locale, namespace: "deliveries" });
 
@@ -37,7 +35,7 @@ export default async function DeliveryListEmptyState({
             : t("list.empty.noResults.description")
         }
         actions={
-          <Button as="a" href={resetHref ?? `/${locale}${ROUTES.deliveries}?status=`} variant="ghost" size="md">
+          <Button as="a" href={`/${locale}${ROUTES.deliveries}`} variant="primary" size="md">
             {t("list.empty.noResults.cta")}
           </Button>
         }
@@ -54,26 +52,15 @@ export default async function DeliveryListEmptyState({
       title={t("list.empty.noDeliveries.title")}
       subtitle={t("list.empty.noDeliveries.description")}
       actions={
-        <>
-          <Button
-            as="a"
-            href={`/${locale}${ROUTES.deliveriesNew}`}
-            variant="primary"
-            size="md"
-            leadingIcon={<Plus size={16} aria-hidden />}
-          >
-            {t("list.empty.noDeliveries.cta")}
-          </Button>
-          <Button
-            as="a"
-            href={`/${locale}${ROUTES.orders}`}
-            variant="ghost"
-            size="md"
-            leadingIcon={<Package size={16} aria-hidden />}
-          >
-            {t("list.empty.noDeliveries.secondaryCta")}
-          </Button>
-        </>
+        <Button
+          as="a"
+          href={`/${locale}${ROUTES.orders}`}
+          variant="primary"
+          size="md"
+          leadingIcon={<Package size={16} aria-hidden />}
+        >
+          {t("list.empty.noDeliveries.secondaryCta")}
+        </Button>
       }
     />
   );

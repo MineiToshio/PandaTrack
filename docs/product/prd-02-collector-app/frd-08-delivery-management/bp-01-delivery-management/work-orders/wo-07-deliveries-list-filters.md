@@ -8,7 +8,7 @@ parent: BP-01
 source_features:
   - FEAT-0015
 source_issue: 103
-last_updated: 2026-06-16
+last_updated: 2026-12-11
 implementation_status: IMPLEMENTED
 ---
 
@@ -16,7 +16,7 @@ implementation_status: IMPLEMENTED
 
 ## Summary
 
-Add URL-backed filters to the deliveries list with an active-deliveries default view, URL canonicalization, preserved return context, and two distinct date-filter blocks. The collector can narrow deliveries by status, one store, product-name free text, shipping-date range, and expected-arrival range or preset. Active filters render as removable chips using the same collector-workspace interaction pattern as `Stores`.
+Add URL-backed filters to the deliveries list with an all-status default view sorted by most recent reception, preserved return context, and two distinct date-filter blocks. The collector can narrow deliveries by status, one store, product-name free text, shipping-date range, and expected-arrival range or preset. Active filters render as removable chips using the same collector-workspace interaction pattern as `Stores`.
 
 This slice is separate from the list because the filter behavior now includes URL-backed defaults, status-aware preset logic, two date dimensions, chip management, and back-navigation preservation — enough complexity to be an independent vertical slice rather than a folded-in concern of the list.
 
@@ -27,9 +27,8 @@ This slice is separate from the list because the filter behavior now includes UR
 ## In Scope
 
 - filter sidebar patterned after `Stores`
-- default filtered view for active deliveries only (`IN_TRANSIT`) when the route is opened without filter params
-- URL canonicalization of that default so the route resolves to an explicit `?status=IN_TRANSIT`
-- status filter with one grouped default chip/state for `IN_TRANSIT`
+- all delivery statuses and the `recent` sort by default
+- optional status filter, including `IN_TRANSIT`
 - store filter with single selection only
 - product-name free-text filter applied inside the filter sidebar rather than as a separate top-level search
 - product-name matching against any product included in the delivery using substring, case-insensitive, accent-insensitive search
@@ -43,7 +42,7 @@ This slice is separate from the list because the filter behavior now includes UR
 - preserved `returnTo` navigation so detail → list returns the collector to the same filtered deliveries URL
 - empty-filter state messaging
 - PostHog analytics events for filter interactions
-- automated tests covering the filter path (at minimum one E2E that applies filters, verifies the URL reflects the state, removes a chip, and observes the list updating, plus coverage for the default `IN_TRANSIT` state and expected-arrival presets)
+- automated tests covering the filter path (at minimum one E2E that applies filters, verifies the URL reflects the state, removes a chip, and observes the list updating, plus coverage for the all-status default and the explicit `IN_TRANSIT` filter and expected-arrival presets)
 
 ## Out of Scope
 
@@ -67,30 +66,20 @@ The deliveries list route remains `/{locale}/deliveries`.
 > Implementation note (S16 sync): the param names below reflect what the route actually parses in `deliveryListingParams.ts`. Earlier drafts of this WO used `shippingDateFrom/To`, `expectedArrivalFrom/To`, and a single `expectedArrivalPreset` param; the shipped contract differs and is authoritative.
 
 - `q` — free-text search over the delivery identifier and included product names
-- `status` — repeatable; bare URL canonicalizes to `IN_TRANSIT`, explicit empty `status=` means all statuses
+- `status` is repeatable. A bare URL and an explicit empty `status=` both include all statuses.
 - `store` — single store id
 - `product` — product-name-only free text
 - `overdue` — boolean (`true` / `1`); the only persisted expected-arrival preset
 - `arrivalFrom` / `arrivalTo` — manual expected-arrival range (interval overlap)
 - `shippedFrom` / `shippedTo` — shipping-date range (backed by `Delivery.deliveryDate`)
-- `sort` — `oldest` (default, omitted from URL) / `recent` / `eta-asc` / `store-asc`
+- `sort` accepts `recent` (default, omitted), `oldest`, `eta-asc`, `store-asc`, or `store-desc`.
 - `page`
 
 The non-overdue expected-arrival presets (`Due today`, `Next 7 days`, `Next 14 days`, `This month`) do not persist as their own param: choosing one populates `arrivalFrom` / `arrivalTo`, and editing that range manually clears the preset selection in the UI.
 
 ### Default route behavior
 
-When the collector opens `/{locale}/deliveries` with no filter state present, the page applies the active-deliveries default:
-
-- `status=IN_TRANSIT`
-
-That default must be visible in all three places:
-
-- the canonical URL
-- the filter sidebar state
-- the active chip row
-
-The route canonicalizes to the explicit query string rather than leaving the default implicit, so shared links and back/forward navigation always represent the actual visible results.
+As of 2026-12-11, the menu links to the bare deliveries URL. It shows all statuses and orders by received date descending, followed by deliveries without a received date. There is no active status chip. An explicit `?status=IN_TRANSIT` applies and displays the In transit filter.
 
 ## Assumptions
 
@@ -100,8 +89,8 @@ The route canonicalizes to the explicit query string rather than leaving the def
 ## UX Notes
 
 - The filter sidebar follows the same drawer mental model already used by the collector workspace listings: the collector opens filters, changes selections, applies them, and sees the chip shell above the results update immediately.
-- The deliveries list should open focused on follow-up work, not historical browsing. For that reason, the default list state is one active-status chip for `IN_TRANSIT` rather than an unfiltered all-status view.
-- The status filter still allows the collector to broaden the view beyond `IN_TRANSIT`, but the no-param route should always land on active deliveries first.
+- The default shows recent history because production had zero deliveries in transit when the default was reviewed.
+- In transit remains available for active follow-up and reopened deliveries.
 - Store uses single selection only. This keeps the filter aligned with the one-delivery-one-store domain rule and avoids widening the slice into multi-store comparison behavior.
 - Product-name search is scoped to products included in each delivery, not to store name.
 - The date UI is split into two blocks because the two date concepts answer different collector questions:
@@ -163,8 +152,8 @@ Preset behavior:
 
 - Invalid filter values are ignored rather than causing a hard error.
 - Valid filter values from the same URL are preserved.
-- After parsing, the route canonicalizes the URL to only the valid, effective filter state.
-- Hydrating from a shared filtered URL should restore the same effective sidebar state and chip shell after canonicalization.
+- Generated filter URLs include only the effective, non-default state.
+- Hydrating from a shared filtered URL should restore the same effective sidebar state and chip shell after parsing.
 
 ### Back navigation preservation
 
@@ -178,7 +167,7 @@ When a collector opens a delivery detail page from the filtered list, the detail
 
 ## E2E Acceptance Tests
 
-- Opening `/{locale}/deliveries` with no filter params canonicalizes the URL to an explicit `status=IN_TRANSIT` state, shows the `IN_TRANSIT` filter as selected in the sidebar, and renders the matching default chip.
+- Opening `/{locale}/deliveries` shows all statuses with the newest receptions first. Applying In transit adds `status=IN_TRANSIT` and renders its chip.
 - Applying a store filter, a product-name text filter, a shipping-date range, or an expected-arrival range narrows the list and reflects the filter state in the URL.
 - Reloading the page with a filtered URL restores the same filter state in the sidebar and chips.
 - Removing a chip clears the corresponding filter and updates both the list and the URL.

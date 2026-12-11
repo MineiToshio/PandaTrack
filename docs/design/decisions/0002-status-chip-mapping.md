@@ -8,6 +8,8 @@ owner: Sergio Minei
 
 # ADR 0002 — Mapeo de estados a chips visuales
 
+> As of 2026-12-11, references below to the delivery creation wizard are historical. The product selector remains in the delivery editor. See [ADR 0042](0042-retire-formal-delivery-creation.md).
+
 ## Contexto
 
 Los wireframes lo-fi de S2 del subproyecto (histórico) usan chips de status con copy mock: "Activo", "Aún no llega", "Pagado", "Atrasado N días". Al revisar el demo del subproyecto de rediseño (histórico) con feedback humano, varios de esos chips no se mapean limpiamente al modelo de Prisma. "Activo" no existe como estado, "Aún no llega" es semánticamente débil, "Pagado" y "Atrasado" son derivados (no enum values).

@@ -13,11 +13,7 @@ import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSe
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
 import { domainDateToIsoString } from "@/lib/domainDate";
 import { DEFAULT_PAGE_SIZE, POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
-import {
-  DEFAULT_DELIVERY_STATUS,
-  parseDeliveryListingParams,
-  type DeliveryListActiveFilters,
-} from "./_utils/deliveryListingParams";
+import { parseDeliveryListingParams, type DeliveryListActiveFilters } from "./_utils/deliveryListingParams";
 import DeliveryListContent from "./_components/DeliveryListContent";
 import DeliveryListFilters from "./_components/DeliveryListFilters";
 import DeliveryListFilterChips from "./_components/DeliveryListFilterChips";
@@ -127,25 +123,9 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
   const rawParams = await searchParams;
   const basePath = `/${locale}${ROUTES.deliveries}`;
 
-  // Canonical default (BP-01): a bare URL (no `status` key) redirects to the "En camino" view.
-  if (rawParams.status === undefined) {
-    const canonicalParams = new URLSearchParams();
-    Object.entries(rawParams).forEach(([key, value]) => {
-      if (value == null) return;
-      if (Array.isArray(value)) {
-        value.forEach((item) => canonicalParams.append(key, item));
-        return;
-      }
-      canonicalParams.set(key, value);
-    });
-    canonicalParams.set("status", DEFAULT_DELIVERY_STATUS);
-    redirect(`${basePath}?${canonicalParams.toString()}`);
-  }
-
   const parsed = parseDeliveryListingParams(rawParams);
   const activeFilters = buildActiveFilters(parsed);
   const fingerprint = JSON.stringify(rawParams);
-  const resetHref = `${basePath}?status=`;
 
   // Chrome data only (no heavy list query): store options feed the filter drawer + chips.
   const [storeOptions, t, tc] = await Promise.all([
@@ -180,7 +160,6 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
         </div>
 
         <DeliveryListFilters
-          locale={locale}
           storeOptions={storeOptions.map((store) => ({ id: store.storeId, name: store.storeName }))}
           initial={activeFilters}
         />
@@ -222,7 +201,6 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
               parsed={parsed}
               rawParams={rawParams}
               basePath={basePath}
-              resetHref={resetHref}
             />
           </Suspense>
         </ListExpansionProvider>
@@ -251,14 +229,12 @@ async function DeliveriesTableSection({
   parsed,
   rawParams,
   basePath,
-  resetHref,
 }: {
   locale: string;
   userId: string;
   parsed: ReturnType<typeof parseDeliveryListingParams>;
   rawParams: Record<string, string | string[] | undefined>;
   basePath: string;
-  resetHref: string;
 }) {
   const preferences = await getCollectorPreferencesSnapshot(userId);
 
@@ -296,7 +272,6 @@ async function DeliveriesTableSection({
         searchTerm={parsed.nameQuery}
         today={today}
         returnTo={currentListUrl}
-        resetHref={resetHref}
       />
 
       <DeliveryListPagination

@@ -223,6 +223,8 @@ dashboard until a user asks for it. All 531 deliveries carry 0.
 
 ### 12. One variant stays OPEN, and is recorded as open
 
+As of 2026-12-11, the wizard discussed below is historical. The open choice still applies to the delivery detail’s "Marcar como llegada" action. See [ADR 0042](0042-retire-formal-delivery-creation.md).
+
 **Undecided:** whether the settlement checkbox also belongs in the **formal shipment flow** (the
 create-delivery wizard, `createDeliveryAction.ts`, and "Marcar como llegada",
 `DeliveryDetailClient.tsx`), or only in the five "Ya me llegó" launchers.

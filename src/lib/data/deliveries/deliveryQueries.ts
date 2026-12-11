@@ -3,7 +3,7 @@ import { needsFxReconciliation } from "@/lib/fx/reconciliation";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
 import { OrderItemDeliveryState, type DeliveryStatus, type OrderStatus } from "../../../../generated/prisma/client";
-import type { DeliveryListSort } from "@/lib/deliveries/deliveryListSort";
+import { DEFAULT_DELIVERY_LIST_SORT, type DeliveryListSort } from "@/lib/deliveries/deliveryListSort";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/constants";
 
 export type EligibleStore = {
@@ -42,37 +42,6 @@ export type DeliverySourceOrder = {
   /** Lets a caller refuse to attach a delivery to a cancelled order server-side. */
   status: OrderStatus;
 };
-
-export async function getStoresWithEligibleProducts(userId: string): Promise<EligibleStore[]> {
-  const rows = await prisma.orderItem.findMany({
-    where: {
-      userId,
-      deliveryState: {
-        in: [OrderItemDeliveryState.NONE, OrderItemDeliveryState.ARRIVED_AT_STORE],
-      },
-    },
-    select: {
-      order: {
-        select: {
-          store: {
-            select: { id: true, name: true },
-          },
-        },
-      },
-    },
-    orderBy: [{ order: { store: { name: "asc" } } }],
-  });
-
-  const storesById = new Map<string, EligibleStore>();
-  for (const row of rows) {
-    storesById.set(row.order.store.id, {
-      storeId: row.order.store.id,
-      storeName: row.order.store.name,
-    });
-  }
-
-  return Array.from(storesById.values()).sort((a, b) => a.storeName.localeCompare(b.storeName));
-}
 
 export async function getDeliverySourceOrder(orderId: string, userId: string): Promise<DeliverySourceOrder | null> {
   const order = await prisma.order.findFirst({
@@ -227,7 +196,11 @@ const DELIVERY_ID_TIEBREAKER = { id: "asc" as const };
 function resolveDeliveryOrderBy(sort: DeliveryListSort) {
   switch (sort) {
     case "recent":
-      return [{ deliveryDate: "desc" as const }, DELIVERY_ID_TIEBREAKER];
+      return [
+        { receivedDate: { sort: "desc" as const, nulls: "last" as const } },
+        { deliveryDate: "desc" as const },
+        DELIVERY_ID_TIEBREAKER,
+      ];
     case "eta-asc":
       return [{ expectedArrivalFrom: { sort: "asc" as const, nulls: "last" as const } }, DELIVERY_ID_TIEBREAKER];
     case "store-asc":
@@ -255,7 +228,7 @@ export async function getDeliveriesList(
     shippedFrom,
     shippedTo,
     timeZone,
-    sort = "oldest",
+    sort = DEFAULT_DELIVERY_LIST_SORT,
     page,
     pageSize: requestedPageSize,
   } = filters;

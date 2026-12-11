@@ -8,7 +8,7 @@ parent: PRD-02
 children:
   - BP-01
   - BP-02
-last_updated: 2026-08-20
+last_updated: 2026-12-11
 source_features:
   - FEAT-0014
 implementation_status: PARTIALLY_IMPLEMENTED
@@ -80,6 +80,8 @@ As a collector, I want the orders list to show overdue estimated-arrival ranges 
 
 ## Functional Requirements
 
+The formal delivery wizard and its order CTAs were retired on 2026-12-11. Quick arrival remains available in the detail action card, expanded rows, and the By store view.
+
 - `FR-05-01`: The system must use `Order` as the primary tracked transaction entity for the collector workspace.
 - `FR-05-02`: An order must belong to exactly one store.
 - `FR-05-03`: An order must expose a human-readable identifier in the format `ORD-YYYYMMDD-NN`.
@@ -103,7 +105,7 @@ As a collector, I want the orders list to show overdue estimated-arrival ranges 
 - `FR-05-20` **(revised 2026-08-08):** The order detail view must show the amount **assigned** to this order (`Order.allocatedAmountMinor`: the sum of this order's `PaymentAllocation` rows) against its total, and the remaining unassigned balance. A per-order payment **percentage** is no longer shown as a standalone figure; the hero instead shows "Asignado {X} de {Y}" with a progress bar while something is assigned, or a link into the store's own debt when nothing is (`FR-05-41`).
 - `FR-05-21`: The order detail view must expose one inline-editable private note field that can be saved without entering full order edit mode, including saving an empty value to clear the note. **Redesign note:** the note autosaves on blur with a ~800ms debounce and shows a "saved Ns ago" indicator; the save waits for server confirmation (not optimistic).
 - `FR-05-22`: The order detail view must expose an automatic history list that records major order lifecycle events. **As implemented (2026-04-24):** the list is **read-only**; users cannot delete individual history entries from the UI (aligned with [`WO-05`](bp-02-order-workspace-and-list-experience/work-orders/wo-05-order-detail-view-private-note-payments-panel-and-action-menu.md) and migration `20260423000000_simplify_order_history_event_types`).
-- `FR-05-23`: The order detail view must expose `Create delivery` as the primary action plus secondary affordances for `Edit`, `View store`, `Cancel`, and `Delete` as appropriate for the order status. **Redesign change (ADR 0011, 2026-05-12):** the secondary affordances are presented as an inline "Actions" card at the foot of the detail scroll (action rows: Edit, Cancel, Delete in red), not as a split button or an overflow (`⋯`) trigger in the header. This applies on both desktop and mobile.
+- `FR-05-23`: The order detail view must expose `It arrived` as the primary delivery action when the order has eligible products plus secondary affordances for `Edit`, `View store`, `Cancel`, and `Delete` as appropriate for the order status. **Redesign change (ADR 0011, 2026-05-12):** the secondary affordances are presented as an inline "Actions" card at the foot of the detail scroll (action rows: Edit, Cancel, Delete in red), not as a split button or an overflow (`⋯`) trigger in the header. This applies on both desktop and mobile.
 - `FR-05-24`: An order may be physically deleted only when none of its items is linked to a non-cancelled delivery. When the rule is not met, the delete affordance must be rendered as disabled with a tooltip that explains the collector must first unlink the affected items from their delivery.
 - `FR-05-25`: An order may be cancelled only when none of its items is linked to a non-cancelled delivery. When the rule is not met, the cancel affordance must be rendered as disabled with a tooltip that explains the collector must first unlink the affected items from their delivery. Cancelling an order moves it to `CANCELLED` without removing its historical record.
 - `FR-05-26`: The orders list must support filters for order-date range, store, product type, status, and free-text product-name matching.
@@ -340,7 +342,7 @@ Each detail action has a distinct confirmation and feedback contract. The visual
 | Reactivate            | none (reversible, `BR-05-17`)                                                                                                                          | executes directly; returns the order to `OPEN` and re-derives the FX-pending count naturally                                                                                                                                                      | stays on detail                                    |
 | Delete                | confirmation modal (`tone-destructive`; type-to-confirm)                                                                                               | awaited (not optimistic, because it is irreversible): the modal stays until the server confirms                                                                                                                                                   | redirects to the orders list                       |
 | Edit                  | (separate `/[id]/edit` route)                                                                                                                          | discard-changes guard modal on cancel-with-pending-changes; save is awaited                                                                                                                                                                       | back to detail                                     |
-| Create delivery       | (navigates to `FRD-08` create flow)                                                                                                                    | navigation only — no order mutation                                                                                                                                                                                                               | delivery create (`/deliveries/new?sourceOrderId=`) |
+| It arrived | Records the selected products as received per [`FRD-08 · FR-08-36`](../frd-08-delivery-management/frd-08-delivery-management.md) | Re-derives the order from its received products | Arrival confirmation and a link to the delivery |
 
 Disabled-action rules: `Cancelar` and `Eliminar` share one eligibility gate (`FR-05-24` / `FR-05-25`) — both render disabled with a `title` tooltip when any item is linked to a non-cancelled delivery. In `CANCELLED` state, `Editar` and `Crear entrega` are disabled with an explanatory helper, and `Cancelar` is absent (the order is already cancelled). A `COMPLETED` order has no `Cancelar`.
 
@@ -378,7 +380,7 @@ Order events are namespaced under `POSTHOG_EVENTS.ORDER` in `src/lib/constants.t
 - lifecycle: `order_cancelled`, `order_deleted`, `order_reactivated`
 - item readiness: `order_item_marked_arrived`, `order_item_reverted_pending`
 - note: `order_note_saved`, `order_note_deleted` (emitted only when the stored value actually changed)
-- detail navigation / chrome: `order_create_delivery_clicked`, `order_view_store_clicked`, `order_detail_more_menu_opened`, `order_detail_sticky_primary_clicked`
+- detail navigation / chrome: `order_view_store_clicked`, `order_detail_more_menu_opened`, `order_detail_sticky_primary_clicked`
 - list: `orders_list_filtered`, `orders_list_filter_chip_removed`, `orders_list_filters_reset`, `orders_list_card_expanded`, `orders_list_card_collapsed`, `orders_list_page_changed`
 
 (The FX reconciliation flow is not separately instrumented under `POSTHOG_EVENTS.ORDER`; it is surfaced via the list FX banner and the shared `FxReconciliationModal`.)
@@ -459,7 +461,7 @@ Payment progress is tracked separately from `OrderStatus` (`FR-05-33`) and is **
 - payment records store amount and date and may be deleted
 - **(2026-08-08, revised 2026-08-14)** payments belong to the store, not to a single order; what a payment covers is a separate, optional `PaymentAllocation` declaration (`docs/design/decisions/0025-store-level-payments-declared-allocations.md`); a payment can sit undeclared. Declaring a producto covered **without a known price** no longer goes through `settlesTarget`: that flag is deprecated write-strict / read-tolerant and the claim lives on the producto as `OrderItem.paidDeclaredAt` (`docs/design/decisions/0026-declared-product-payment-coverage.md`, `BR-05-19`…`BR-05-21`), on an axis that carries no amount and moves no figure
 - discrepancy handling is a save-time modal, not a passive warning
-- order actions in detail view follow the pattern: primary action (`Create delivery`) plus an inline "Actions" card that groups secondary navigation and destructive actions (ADR 0011 replaced the earlier "single More menu" affordance — see `FR-05-23`)
+- order actions in detail view follow the pattern: primary arrival action (`It arrived`) when eligible plus an inline "Actions" card that groups secondary navigation and destructive actions (ADR 0011 replaced the earlier "single More menu" affordance — see `FR-05-23`)
 - the order detail header displays store name and order date as the primary title; the human-readable identifier (`ORD-YYYYMMDD-NN`) appears as secondary metadata
 - when the collector opens store detail from order detail, the store page back link honors the encoded `?returnTo=` order-detail URL so the collector can return to the same order context instead of falling back to the store listing
 - a cancelled order may be reactivated to `OPEN`; allocations kept at cancel time (`lost`) remain attached and visible after reactivation, while allocations freed at cancel time (`credit`) do not reappear on this order, though the underlying payment still exists and can be re-declared (`BR-05-15`)

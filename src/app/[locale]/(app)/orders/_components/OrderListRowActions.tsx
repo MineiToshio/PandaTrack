@@ -1,11 +1,10 @@
 "use client";
 
-import { ChevronRight, PackageCheck, Truck } from "lucide-react";
+import { ChevronRight, PackageCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import ViewTransitionLink from "@/components/core/ViewTransitionLink";
 import { QuickArrivalModal } from "@/components/modules/QuickArrival";
 import { useQuickArrival } from "@/components/modules/QuickArrival/useQuickArrival";
-import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { isItemEligibleForDelivery } from "@/lib/orders/orderState";
 import { cn } from "@/lib/styles";
 import type { OrdersListPageItem } from "@/lib/data/orders/orderQueries";
@@ -67,11 +66,11 @@ export default function OrderListRowActions({
   // Products the modal cannot offer because they already shipped or arrived. Passed so it can say
   // so, rather than silently showing fewer products than the row's own count.
   const settledItemCount = order.items.length - quickArrivalItems.length;
-  // Same gate as the order detail (FR-08-15a): no product a delivery could take, no delivery action.
-  const canCreateDelivery = order.status !== "CANCELLED" && quickArrivalItems.length > 0;
+  // Match the order detail eligibility for quick arrival.
+  const canQuickArrive = order.status !== "CANCELLED" && quickArrivalItems.length > 0;
   const showDetailLink = surface === "table";
 
-  if (!canCreateDelivery && !showDetailLink && !onCollapse) return null;
+  if (!canQuickArrive && !showDetailLink && !onCollapse) return null;
 
   const labelArgs = { code: order.humanReadableId, store: order.store.name };
   // Shared shape for every action in the row: same height, same rhythm, differing only in colour.
@@ -84,37 +83,24 @@ export default function OrderListRowActions({
       className={cn(
         "pointer-events-auto relative flex flex-wrap items-center gap-x-5",
         // A hairline seam, not a second tinted box: the row belongs to the band it closes.
-        canCreateDelivery && "mt-1 pt-0.5 [border-top:1px_solid_var(--border)]",
+        canQuickArrive && "mt-1 pt-0.5 [border-top:1px_solid_var(--border)]",
       )}
     >
-      {canCreateDelivery && (
-        <>
-          <button
-            type="button"
-            onClick={quickArrival.open}
-            aria-label={tList("rowActions.quickArrivalAriaLabel", labelArgs)}
-            className={cn(
-              actionClass,
-              // The single accent in the band, which is what makes it read as the primary action
-              // without any fill.
-              "[font-weight:var(--font-weight-medium-body)] [color:var(--accent)] hover:underline hover:underline-offset-4",
-            )}
-          >
-            <PackageCheck width={15} height={15} aria-hidden />
-            {t("detail.actions.quickArrival")}
-          </button>
-
-          <a
-            href={`/${locale}${ROUTES.deliveriesNew}?sourceOrderId=${order.id}`}
-            aria-label={tList("rowActions.createDeliveryAriaLabel", labelArgs)}
-            data-ph-event={POSTHOG_EVENTS.ORDER.CREATE_DELIVERY_CLICKED}
-            data-ph-props={JSON.stringify({ orderId: order.id, status: order.status, source: "order_list" })}
-            className={cn(actionClass, "[color:var(--text-secondary)] hover:[color:var(--text-primary)]")}
-          >
-            <Truck width={14} height={14} aria-hidden />
-            {t("detail.actions.createDelivery")}
-          </a>
-        </>
+      {canQuickArrive && (
+        <button
+          type="button"
+          onClick={quickArrival.open}
+          aria-label={tList("rowActions.quickArrivalAriaLabel", labelArgs)}
+          className={cn(
+            actionClass,
+            // The single accent in the band, which is what makes it read as the primary action
+            // without any fill.
+            "[font-weight:var(--font-weight-medium-body)] [color:var(--accent)] hover:underline hover:underline-offset-4",
+          )}
+        >
+          <PackageCheck width={15} height={15} aria-hidden />
+          {t("detail.actions.quickArrival")}
+        </button>
       )}
 
       {showDetailLink && (
@@ -138,7 +124,7 @@ export default function OrderListRowActions({
         </button>
       )}
 
-      {canCreateDelivery && (
+      {canQuickArrive && (
         <QuickArrivalModal
           isOpen={quickArrival.isOpen}
           onClose={quickArrival.close}
