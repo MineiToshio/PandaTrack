@@ -1,5 +1,6 @@
 "use client";
 
+import posthog from "posthog-js";
 import { clearAllPendingSettlements } from "@/lib/deliveries/pendingSettlementStore";
 import { clearShareStash } from "@/lib/pwa/shareStash";
 import { authClient } from "./auth-client";
@@ -28,6 +29,7 @@ export async function signOutClient(options?: { onSuccess?: () => void }): Promi
   await authClient.signOut({
     fetchOptions: {
       onSuccess: () => {
+        posthog.reset();
         options?.onSuccess?.();
       },
     },

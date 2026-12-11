@@ -147,6 +147,9 @@ export const deliveryCreateSchema = z
  * from the owned order server-side. `shippedDate` is optional because it is genuinely unknowable
  * after the fact; when omitted the arrival date stands in for it (see FR-08-36).
  */
+export const quickArrivalSourceSchema = z.enum(["actions_card", "mobile_actions", "dashboard_activity", "order_list"]);
+export type QuickArrivalSource = z.infer<typeof quickArrivalSourceSchema>;
+
 export const deliveryQuickArrivalSchema = z
   .object({
     orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),

@@ -360,8 +360,8 @@ Delivery events are namespaced under `POSTHOG_EVENTS.DELIVERY` in `src/lib/const
 - lifecycle: `delivery_marked_delivered`, `delivery_reopened`, `delivery_cancelled`, `delivery_deleted`, `delivery_note_saved`, `delivery_note_deleted`
 - list: `deliveries_list_filtered`, `deliveries_list_filter_chip_removed`, `deliveries_list_filters_reset`, `deliveries_list_card_expanded`, `deliveries_list_card_collapsed`, `deliveries_list_expanded_all`, `deliveries_list_collapsed_all`
 - mobile detail chrome: `delivery_detail_sticky_primary_clicked`, `delivery_detail_actions_sheet_opened`
-- quick arrival: `delivery_quick_arrival_opened` (client, carries the launcher `source`), `delivery_quick_arrival_logged` (server)
-- store-scoped arrival (`FR-08-38`): `delivery_store_arrival_logged` (server, carries `store_id`, `product_count`, `order_count`, `had_shipped_date`, `backdated`) and `delivery_store_selection_started` (client). The modal open reuses `delivery_quick_arrival_opened` with `source: "orders_store_view"`, so the entry points stay comparable in one funnel.
+- quick arrival: `delivery_quick_arrival_opened` (client, carries the launcher `source`), `delivery_quick_arrival_logged` (server, sets `entry_point` to the launcher `source`: `actions_card`, `mobile_actions`, `dashboard_activity`, or `order_list`. Older callers without a recognized source are recorded as `unknown`)
+- store-scoped arrival (`FR-08-38`): `delivery_store_arrival_logged` (server, carries `entry_point: "orders_store_view"`, `store_id`, `product_count`, `order_count`, `had_shipped_date`, `backdated`) and `delivery_store_selection_started` (client). The modal open reuses `delivery_quick_arrival_opened` with `source: "orders_store_view"`, so the entry points stay comparable in one funnel.
 
 Mutation events carry counts (product / affected-order / added / removed) but never the free-text note value.
 

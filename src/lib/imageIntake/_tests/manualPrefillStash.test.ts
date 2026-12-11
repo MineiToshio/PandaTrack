@@ -46,9 +46,10 @@ beforeEach(() => {
 describe("writeManualPrefillStash / readAndClearManualPrefillStash", () => {
   it("hands back exactly what was stashed", () => {
     const draft = buildDraft();
-    writeManualPrefillStash(draft);
+    const usageId = "clh1234567890abcdefghijklm";
+    writeManualPrefillStash(draft, usageId);
 
-    expect(readAndClearManualPrefillStash()).toEqual(draft);
+    expect(readAndClearManualPrefillStash()).toEqual({ draft, usageId });
   });
 
   it("clears the stash on read: a second read in the same session returns null", () => {

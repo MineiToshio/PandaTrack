@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import posthog from "posthog-js";
+
+vi.mock("posthog-js", () => ({ default: { reset: vi.fn() } }));
+
 type SignOutOptions = { fetchOptions?: { onSuccess?: () => void } };
 
 const { signOutMock, clearShareStashMock, clearAllPendingSettlementsMock, callOrder } = vi.hoisted(() => {
@@ -35,6 +39,7 @@ describe("signOutClient", () => {
   it("drops the share stash before ending the session, so shared screenshots cannot outlive their owner", async () => {
     await signOutClient();
 
+    expect(posthog.reset).not.toHaveBeenCalled();
     expect(clearShareStashMock).toHaveBeenCalledTimes(1);
     expect(callOrder).toEqual(["clearShareStash", "clearAllPendingSettlements", "signOut"]);
   });
@@ -49,7 +54,7 @@ describe("signOutClient", () => {
     expect(callOrder.indexOf("clearAllPendingSettlements")).toBeLessThan(callOrder.indexOf("signOut"));
   });
 
-  it("forwards the caller's redirect to the auth client's success callback", async () => {
+  it("resets analytics after sign-out succeeds and before the redirect", async () => {
     const onSuccess = vi.fn();
     signOutMock.mockImplementationOnce(async (options: SignOutOptions) => {
       options.fetchOptions?.onSuccess?.();
@@ -57,6 +62,8 @@ describe("signOutClient", () => {
 
     await signOutClient({ onSuccess });
 
+    expect(posthog.reset).toHaveBeenCalledExactlyOnceWith();
+    expect(posthog.reset).toHaveBeenCalledBefore(onSuccess);
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 });

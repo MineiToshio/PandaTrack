@@ -90,7 +90,7 @@ describe("DashboardActivityQuickArrival", () => {
     await userEvent.click(screen.getByRole("button", { name: "detail.quickArrival.confirm" }));
 
     expect(quickArrivalActionMock).toHaveBeenCalledWith(
-      expect.objectContaining({ orderId: "order-1", productIds: ["item-1"], cost: 0, shippedDate: null }),
+      expect.objectContaining({ orderId: "order-1", productIds: ["item-1"], cost: 0, shippedDate: null, source: "dashboard_activity" }),
     );
     // Server-derived lists: the row disappears on refresh rather than being patched locally.
     expect(refreshMock).toHaveBeenCalled();

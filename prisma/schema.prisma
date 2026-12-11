@@ -893,9 +893,8 @@ model ImageIntakeUsage {
   inputTokens  Int
   outputTokens Int
   costMicroUsd Int
-  /// Weak reference only: this WO-01 slice never writes an order (enforced by
-  /// image-intake-no-persistence-guard.test.ts), so no relation/FK is declared here and every row
-  /// is created with `orderId: null`. A later slice may backfill it once a save action exists.
+  /// Weak reference set when confirmation creates an order. Unconfirmed attempts remain null,
+  /// and the reference survives order deletion for historical conversion measurement.
   orderId      String?
   createdAt    DateTime               @default(now())
   user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)

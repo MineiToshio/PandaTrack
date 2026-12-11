@@ -9,7 +9,12 @@ import { getDeliverySourceOrder } from "@/lib/data/deliveries/deliveryQueries";
 import { getOrderDetail } from "@/lib/data/orders/orderQueries";
 import { runOrderCloseMoneyTransaction, type ClosedOrderInput } from "@/lib/data/orders/storePaymentMutations";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
-import { deliveryQuickArrivalSchema, type SettlementOrderIntent } from "@/lib/deliveries/deliveryValidation";
+import {
+  deliveryQuickArrivalSchema,
+  quickArrivalSourceSchema,
+  type QuickArrivalSource,
+  type SettlementOrderIntent,
+} from "@/lib/deliveries/deliveryValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
 import {
@@ -22,6 +27,7 @@ import {
 
 export type QuickArrivalActionInput = {
   orderId: string;
+  source?: QuickArrivalSource;
   productIds: string[];
   receivedDate: Date;
   /** Omitted when the collector does not know when the store dispatched it. */
@@ -67,6 +73,7 @@ export async function quickArrivalAction(input: QuickArrivalActionInput): Promis
     return { ok: false, error: parsed.error.issues[0]?.message ?? "validation" };
   }
 
+  const source = quickArrivalSourceSchema.safeParse(input.source);
   const sourceOrder = await getDeliverySourceOrder(parsed.data.orderId, userId);
   if (!sourceOrder) {
     return { ok: false, error: "ORDER_NOT_FOUND" };
@@ -174,6 +181,7 @@ export async function quickArrivalAction(input: QuickArrivalActionInput): Promis
         deliveryId: result.deliveryId,
         product_count: result.productCount,
         order_id: parsed.data.orderId,
+        entry_point: source.success ? source.data : "unknown",
         had_shipped_date: parsed.data.shippedDate != null,
         backdated: parsed.data.receivedDate.toDateString() !== new Date().toDateString(),
         settled: summary.settled,

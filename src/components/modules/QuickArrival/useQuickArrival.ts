@@ -17,13 +17,13 @@ import {
   type PendingSettlementEntry,
 } from "@/lib/deliveries/pendingSettlementStore";
 
-export type QuickArrivalSubmitInput = Omit<QuickArrivalActionInput, "orderId">;
+export type QuickArrivalSubmitInput = Omit<QuickArrivalActionInput, "orderId" | "source">;
 
 type UseQuickArrivalParams = {
   orderId: string;
   locale: string;
   /** Where the launcher lives, so the funnel can compare the entry points against each other. */
-  source: "actions_card" | "mobile_actions" | "dashboard_activity" | "order_list";
+  source: NonNullable<QuickArrivalActionInput["source"]>;
   /** Extra granularity for launchers that appear in more than one list (upcoming vs overdue). */
   sourceList?: string;
 };
@@ -150,7 +150,7 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
 
   const submit = useCallback(
     (input: QuickArrivalSubmitInput) => {
-      void quickArrivalAction({ orderId, ...input }).then(
+      void quickArrivalAction({ orderId, ...input, source }).then(
         (result) => {
           if (!result.ok) {
             const key = `detail.quickArrival.error.${result.error}` as const;
@@ -234,7 +234,7 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
         },
       );
     },
-    [addToast, announceProgression, locale, orderId, retryPending, router, t, tPayment],
+    [addToast, announceProgression, locale, orderId, retryPending, router, source, t, tPayment],
   );
 
   return { isOpen, open, close, submit };

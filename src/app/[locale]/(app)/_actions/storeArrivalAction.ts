@@ -196,6 +196,7 @@ export async function storeArrivalAction(input: StoreArrivalActionInput): Promis
       properties: {
         deliveryId: result.deliveryId,
         store_id: parsed.data.storeId,
+        entry_point: "orders_store_view",
         product_count: result.productCount,
         order_count: result.orderCount,
         had_shipped_date: parsed.data.shippedDate != null,

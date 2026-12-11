@@ -186,6 +186,8 @@ The shell delegates all data-layer/typed errors to the workspace FRDs it frames.
 
 ## Analytics
 
+The browser resolves the Better Auth session before capturing a pageview, including the first navigation after sign-in. Authenticated pageviews use the internal `session.user.id` as the PostHog distinct ID, matching authenticated server events. The browser sends no email or name for identification. Successful sign-out resets the browser identity before navigation.
+
 Shell events live under `POSTHOG_EVENTS.APP_SHELL` in `src/lib/constants.ts`. Real event names:
 
 - sidebar / nav: `app_shell_sidebar_toggled` (props: `state` collapsed/expanded, `viewport`, `route`), `app_shell_nav_clicked` (declarative `data-ph-event`; props: `destination`, `navigation_level: "primary"`, `viewport` on desktop, and `stores_href_kind` for the Stores row — `preference_filters` | `plain`).

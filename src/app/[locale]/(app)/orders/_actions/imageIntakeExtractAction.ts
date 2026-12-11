@@ -264,16 +264,15 @@ export async function extractOrderFromImagesAction(formData: FormData): Promise<
       },
     });
 
-    const { guard, readUsage } = withUsageCapture(
-      createImageIntakeSpendGuard({
-        userId,
-        entrySource,
-        imageCount,
-        model: modelId,
-        now: new Date(),
-        isAdmin,
-      }),
-    );
+    const spendGuard = createImageIntakeSpendGuard({
+      userId,
+      entrySource,
+      imageCount,
+      model: modelId,
+      now: new Date(),
+      isAdmin,
+    });
+    const { guard, readUsage } = withUsageCapture(spendGuard);
 
     const outcome = await extract(
       validated.images.map((image) => ({ data: image.buffer, mimeType: `image/${image.format}` })),
@@ -489,7 +488,10 @@ export async function extractOrderFromImagesAction(formData: FormData): Promise<
       });
     }
 
-    return { ok: true, draft: draftWithStoreMatch, baseCurrencyCode };
+    const usageId = spendGuard.readSuccessfulUsageId();
+    if (!usageId) return { ok: false, code: "ledger-error" };
+
+    return { ok: true, draft: draftWithStoreMatch, baseCurrencyCode, usageId };
   } catch (error) {
     Sentry.captureException(error, { tags: { feature: "imageIntake", action: "extract" } });
     return { ok: false, code: "server-error" };

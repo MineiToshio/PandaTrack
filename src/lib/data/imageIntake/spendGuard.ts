@@ -229,7 +229,9 @@ export type CreateImageIntakeSpendGuardInput = {
  * forever. That is intentional: the ceiling exists to bound liability, so silently over-counting a
  * request that may well have been billed is safer than under-counting one that was.
  */
-export function createImageIntakeSpendGuard(input: CreateImageIntakeSpendGuardInput): SpendGuard {
+export function createImageIntakeSpendGuard(
+  input: CreateImageIntakeSpendGuardInput,
+): SpendGuard & { readSuccessfulUsageId: () => string | null } {
   const env = parseSpendGuardEnv();
   const now = resolveTrustedNow(input.now, new Date());
   const periodKey = formatPeriodKey(now);
@@ -237,6 +239,7 @@ export function createImageIntakeSpendGuard(input: CreateImageIntakeSpendGuardIn
   const estimatedCostMicroUsd = estimateReservationMicroUsd(input.imageCount);
 
   let reservationId: string | null = null;
+  let successfulUsageId: string | null = null;
 
   async function settleReservation(
     status: typeof ImageIntakeUsageStatus.SUCCEEDED | typeof ImageIntakeUsageStatus.FAILED,
@@ -261,6 +264,7 @@ export function createImageIntakeSpendGuard(input: CreateImageIntakeSpendGuardIn
 
     // Cleared only after the write committed: a failed settlement leaves the row PENDING at its
     // estimate, which still counts against the ceiling.
+    successfulUsageId = status === ImageIntakeUsageStatus.SUCCEEDED ? reservationId : null;
     reservationId = null;
 
     // Read from the same locked transaction that performed the settlement, so only the write that
@@ -283,6 +287,8 @@ export function createImageIntakeSpendGuard(input: CreateImageIntakeSpendGuardIn
   }
 
   return {
+    readSuccessfulUsageId: () => successfulUsageId,
+
     async assertCanSpend(): Promise<void> {
       let result: Awaited<ReturnType<typeof reserveImageIntakeUsage>>;
 

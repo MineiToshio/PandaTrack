@@ -234,6 +234,7 @@ export default function ImageIntakeScreen({
    * cleared whenever a new extraction replaces the draft, which is a genuinely different order.
    */
   const saveTokenRef = useRef<string | null>(null);
+  const usageIdRef = useRef<string | null>(null);
 
   const previewUrlsRef = useRef<string[]>([]);
 
@@ -555,6 +556,7 @@ export default function ImageIntakeScreen({
           return;
         }
         saveTokenRef.current = null;
+        usageIdRef.current = result.usageId;
         setDraft(result.draft);
         setSpentPhotoCount(segments.length);
         setPhase("review");
@@ -685,7 +687,13 @@ export default function ImageIntakeScreen({
       setError(null);
       saveTokenRef.current ??= newImageIntakeSaveToken();
       try {
-        const result = await saveOrderFromDraftAction(confirmedDraft, exchangeRate, saveTokenRef.current, breakdown);
+        const result = await saveOrderFromDraftAction(
+          confirmedDraft,
+          exchangeRate,
+          saveTokenRef.current,
+          breakdown,
+          usageIdRef.current,
+        );
         if (!result.ok) {
           setError({ messageKey: saveErrorMessageKey(result.code) });
           return;
@@ -733,7 +741,7 @@ export default function ImageIntakeScreen({
   const handleManualClick = useCallback(
     (confirmedDraft?: ImageIntakeDraft) => {
       if (confirmedDraft) {
-        writeManualPrefillStash(confirmedDraft);
+        writeManualPrefillStash(confirmedDraft, usageIdRef.current ?? undefined);
       }
       router.push(`/${locale}${ROUTES.ordersNew}`);
     },
@@ -749,6 +757,7 @@ export default function ImageIntakeScreen({
   const handleAddProductSheet = useCallback(() => {
     setError(null);
     saveTokenRef.current = null;
+    usageIdRef.current = null;
     setDraft(null);
     setPhase("upload");
   }, []);

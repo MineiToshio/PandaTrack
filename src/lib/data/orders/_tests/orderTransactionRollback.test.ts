@@ -34,6 +34,8 @@ import type { OrderCreateInput, OrderEditInput } from "@/lib/orders/orderValidat
  * nor the outcome under concurrency.
  */
 type FakeTx = {
+  $queryRaw: ReturnType<typeof vi.fn>;
+  imageIntakeUsage: { update: ReturnType<typeof vi.fn> };
   store: { findFirst: ReturnType<typeof vi.fn> };
   storeProductType: { findMany: ReturnType<typeof vi.fn> };
   order: {
@@ -66,6 +68,8 @@ type FakeTx = {
 
 function makeFakeTx(): FakeTx {
   return {
+    $queryRaw: vi.fn().mockResolvedValue([{ status: "SUCCEEDED", orderId: null }]),
+    imageIntakeUsage: { update: vi.fn().mockResolvedValue({}) },
     store: { findFirst: vi.fn().mockResolvedValue({ id: "store-1" }) },
     // Empty catalog by default: every referenced productTypeKey resolves as invalid.
     storeProductType: { findMany: vi.fn().mockResolvedValue([]) },
@@ -143,6 +147,43 @@ const editInput: OrderEditInput = {
 describe("createOrder transaction integrity", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("links the collector's photo attempt within the order transaction", async () => {
+    const tx = makeFakeTx();
+    runInTx(tx);
+
+    const result = await createOrder("user-1", { ...createInput, items: [] }, "attempt-1");
+
+    expect(result).toMatchObject({ ok: true, orderId: "order-1" });
+    expect(tx.$queryRaw).toHaveBeenCalledWith(expect.any(Array), "attempt-1", "user-1");
+    expect(tx.imageIntakeUsage.update).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "attempt-1", userId: "user-1" },
+      data: { orderId: "order-1" },
+    });
+  });
+
+  it("returns the already linked order without creating another on retry", async () => {
+    const tx = makeFakeTx();
+    tx.$queryRaw.mockResolvedValue([{ status: "SUCCEEDED", orderId: "original" }]);
+    tx.order.findFirst.mockResolvedValue({ id: "original" });
+    runInTx(tx);
+
+    const result = await createOrder("user-1", createInput, "attempt-1");
+
+    expect(result).toEqual({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: "original" });
+    expectNoWrites(tx);
+    expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
+  });
+
+  it("rolls back the order if the attempt link cannot be written", async () => {
+    const tx = makeFakeTx();
+    tx.imageIntakeUsage.update.mockRejectedValue(new Error("Write failed"));
+    const transaction = runInTx(tx);
+
+    await expect(createOrder("user-1", { ...createInput, items: [] }, "attempt-1")).rejects.toThrow("Write failed");
+    expect(tx.order.create).toHaveBeenCalledOnce();
+    expect(transaction.callbackRejected()).toBe(true);
   });
 
   it("refuses an invalid category without creating the order row (no phantom order)", async () => {

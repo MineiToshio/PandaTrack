@@ -240,17 +240,20 @@ describe("quickArrivalAction", () => {
     expect(result).toEqual({ ok: false, error: "PRODUCT_NOT_ELIGIBLE" });
   });
 
-  it("captures the funnel event with the backdating flag", async () => {
-    await quickArrivalAction(buildInput());
+  it.each(["actions_card", "mobile_actions", "dashboard_activity", "order_list"] as const)(
+    "records the %s source on the successful arrival",
+    async (source) => {
+      await quickArrivalAction(buildInput({ source }));
 
-    expect(posthogCaptureMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        distinctId: "user-1",
-        event: POSTHOG_EVENTS.DELIVERY.QUICK_ARRIVAL_LOGGED,
-        properties: expect.objectContaining({ deliveryId: "delivery-1", product_count: 1, backdated: true }),
-      }),
-    );
-  });
+      expect(posthogCaptureMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          distinctId: "user-1",
+          event: POSTHOG_EVENTS.DELIVERY.QUICK_ARRIVAL_LOGGED,
+          properties: expect.objectContaining({ deliveryId: "delivery-1", product_count: 1, backdated: true, entry_point: source }),
+        }),
+      );
+    },
+  );
 
   it("reports a server error without leaking the exception", async () => {
     createDeliveryMock.mockRejectedValue(new Error("boom"));

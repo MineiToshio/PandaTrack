@@ -169,7 +169,11 @@ beforeEach(() => {
   window.sessionStorage.clear();
   window.localStorage.clear();
   vi.clearAllMocks();
-  extractOrderFromImagesActionMock.mockResolvedValue({ ok: true, draft: buildDraft() });
+  extractOrderFromImagesActionMock.mockResolvedValue({
+    ok: true,
+    draft: buildDraft(),
+    usageId: "clh1234567890abcdefghijklm",
+  });
 });
 
 /** Attaches, extracts, and presses the review screen's save button of the given name. */
@@ -201,6 +205,7 @@ describe("ImageIntakeScreen · the breakdown reaches the action (T13, client hal
 
     expect(saveOrderFromDraftActionMock).toHaveBeenCalledTimes(1);
     expect(saveOrderFromDraftActionMock.mock.calls[0][3]).toEqual(DECLARED_BREAKDOWN);
+    expect(saveOrderFromDraftActionMock.mock.calls[0][4]).toBe("clh1234567890abcdefghijklm");
   });
 
   it("sends nothing when the collector split nothing", async () => {
