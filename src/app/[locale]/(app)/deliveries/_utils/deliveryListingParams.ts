@@ -43,13 +43,13 @@ export function parseDeliveryListingParams(
 ): ParsedDeliveryListingParams {
   const nameQuery = typeof raw.q === "string" ? raw.q.trim() || undefined : undefined;
 
-  const statuses = arrayFromParam(raw.status).filter((value): value is DeliveryStatus =>
+  const overdueOnly = parseBoolean(raw.overdue);
+  const statuses = overdueOnly ? ["IN_TRANSIT" as const] : arrayFromParam(raw.status).filter((value): value is DeliveryStatus =>
     (ALL_DELIVERY_STATUSES as string[]).includes(value),
   );
 
-  const overdueOnly = parseBoolean(raw.overdue);
-  const arrivalFrom = parseDateParam(raw.arrivalFrom);
-  const arrivalTo = parseDateParam(raw.arrivalTo);
+  const arrivalFrom = overdueOnly ? undefined : parseDateParam(raw.arrivalFrom);
+  const arrivalTo = overdueOnly ? undefined : parseDateParam(raw.arrivalTo);
   const storeId = typeof raw.store === "string" && raw.store.trim() ? raw.store.trim() : undefined;
   const productQuery = typeof raw.product === "string" ? raw.product.trim() || undefined : undefined;
   const shippedFrom = parseDateParam(raw.shippedFrom);
@@ -101,10 +101,11 @@ export function buildDeliveryListFilterUrl(
 
   const params = new URLSearchParams();
   if (next.nameQuery && next.nameQuery.trim()) params.set("q", next.nameQuery.trim());
-  next.statuses.forEach((value) => params.append("status", value));
+  const statuses = next.overdueOnly ? ["IN_TRANSIT"] : next.statuses;
+  statuses.forEach((value) => params.append("status", value));
   if (next.overdueOnly) params.set("overdue", "true");
-  if (next.arrivalFromIso) params.set("arrivalFrom", next.arrivalFromIso);
-  if (next.arrivalToIso) params.set("arrivalTo", next.arrivalToIso);
+  if (!next.overdueOnly && next.arrivalFromIso) params.set("arrivalFrom", next.arrivalFromIso);
+  if (!next.overdueOnly && next.arrivalToIso) params.set("arrivalTo", next.arrivalToIso);
   if (next.storeId) params.set("store", next.storeId);
   if (next.productQuery && next.productQuery.trim()) params.set("product", next.productQuery.trim());
   if (next.shippedFromIso) params.set("shippedFrom", next.shippedFromIso);

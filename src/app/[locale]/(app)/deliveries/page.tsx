@@ -13,7 +13,7 @@ import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSe
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
 import { domainDateToIsoString } from "@/lib/domainDate";
 import { DEFAULT_PAGE_SIZE, POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
-import { parseDeliveryListingParams, type DeliveryListActiveFilters } from "./_utils/deliveryListingParams";
+import { buildDeliveryListFilterUrl, parseDeliveryListingParams, type DeliveryListActiveFilters } from "./_utils/deliveryListingParams";
 import DeliveryListContent from "./_components/DeliveryListContent";
 import DeliveryListFilters from "./_components/DeliveryListFilters";
 import DeliveryListFilterChips from "./_components/DeliveryListFilterChips";
@@ -125,6 +125,9 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
 
   const parsed = parseDeliveryListingParams(rawParams);
   const activeFilters = buildActiveFilters(parsed);
+  if (parsed.overdueOnly && (rawParams.status !== "IN_TRANSIT" || rawParams.arrivalFrom || rawParams.arrivalTo)) {
+    redirect(buildDeliveryListFilterUrl(basePath, activeFilters, { page: parsed.page }));
+  }
   const fingerprint = JSON.stringify(rawParams);
 
   // Chrome data only (no heavy list query): store options feed the filter drawer + chips.

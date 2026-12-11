@@ -51,6 +51,7 @@ import OrderStoreField, { type OrderStoreOption } from "./OrderStoreField";
 import OrderCreateSummarySidebar from "./OrderCreateSummarySidebar";
 
 type Props = {
+  userId: string;
   stores: OrderStoreOption[];
   productTypeKeys: string[];
   baseCurrencyCode: string | null;
@@ -72,7 +73,7 @@ function resolveStoreCurrency(stores: OrderStoreOption[], id: string | null): st
   return PRIMARY_CURRENCY_BY_COUNTRY[upper] ?? null;
 }
 
-export default function OrderCreateForm({ stores, productTypeKeys, baseCurrencyCode, action }: Props) {
+export default function OrderCreateForm({ userId, stores, productTypeKeys, baseCurrencyCode, action }: Props) {
   const t = useTranslations("orders");
   const tCreate = useTranslations("orders.create");
   const tForm = useTranslations("orders.form");
@@ -161,7 +162,7 @@ export default function OrderCreateForm({ stores, productTypeKeys, baseCurrencyC
      sessionStorage hand-off (mirrors useSidebarState's localStorage hydration): the read can only
      happen post-mount, and every setter below is guarded to run once, not on a later re-render. */
   useEffect(() => {
-    const handoff = readAndClearManualPrefillStash();
+    const handoff = readAndClearManualPrefillStash(userId);
     if (!handoff) return;
     imageIntakeUsageId.current = handoff.usageId;
 

@@ -176,7 +176,7 @@ When a collector opens a delivery detail page from the filtered list, the detail
 - Choosing an expected-arrival preset updates the visible calendar range to the derived dates for that preset.
 - Manually editing the expected-arrival range after choosing a preset clears the preset selection and uses the manual range instead.
 - An expected-arrival manual range matches deliveries by interval overlap rather than by full containment.
-- Choosing the `Overdue` expected-arrival preset narrows the status state to active deliveries in the visible filter UI as well as in the results.
+- Choosing `Overdue` selects `IN_TRANSIT` in the drawer and in the query. Direct links normalize to `status=IN_TRANSIT&overdue=true` and clear the arrival range. Changing the status selection turns off `Overdue`.
 - Invalid URL params are dropped during canonicalization while valid params remain active.
 - Opening a delivery from the filtered list and then returning from detail restores the same filtered deliveries URL and visible list state.
 

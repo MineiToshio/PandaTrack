@@ -257,11 +257,8 @@ export async function getDeliveriesList(
   };
 
   if (overdueOnly) {
-    // Overdue is only meaningful for active deliveries; do not override an explicit status filter.
     baseWhere.expectedArrivalTo = { lt: now };
-    if (!statuses || statuses.length === 0) {
-      baseWhere.status = "IN_TRANSIT" satisfies DeliveryStatus;
-    }
+    baseWhere.status = "IN_TRANSIT" satisfies DeliveryStatus;
   } else if (arrivalFrom || arrivalTo) {
     // Window overlap: delivery window touches [from, to]; null endpoints are open-ended.
     const conditions: Array<Record<string, unknown>> = [];

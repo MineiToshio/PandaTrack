@@ -1,3 +1,4 @@
+import { PostHogShellIdentity } from "../_components/PostHogPageviews";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
@@ -99,9 +100,11 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
   if (snapshot?.state !== "grace") {
     return (
       <div
+        data-analytics-user-id={session.user.id}
         className="from-background via-primary/3 to-accent/3 min-h-screen bg-linear-to-b"
         style={{ ["--app-banner-offset" as string]: "0px" } as React.CSSProperties}
       >
+        <PostHogShellIdentity userId={session.user.id} />
         <AppLayout
           locale={locale}
           signOutLabel={tAuth("signOut")}
@@ -125,9 +128,11 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
 
   return (
     <div
+      data-analytics-user-id={session.user.id}
       className="from-background via-primary/3 to-accent/3 min-h-screen bg-linear-to-b"
       style={{ ["--app-banner-offset" as string]: `${VERIFICATION_BANNER_HEIGHT_PX}px` } as React.CSSProperties}
     >
+      <PostHogShellIdentity userId={session.user.id} />
       <div className="sticky top-0 z-50 w-full">
         <VerifyEmailBanner
           locale={locale}

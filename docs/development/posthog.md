@@ -13,7 +13,9 @@ Technical reference for analytics instrumentation in PandaTrack.
 
 ## Client-side tracking pattern
 
-`PostHogPageviews` requests the current Better Auth session on each pathname change before capturing the pageview. This keeps the first view after sign-in tied to the new account even if the cached session has not refreshed yet. It identifies the browser with `session.user.id`, the same internal ID used by authenticated server events, without sending email or name. On successful sign-out, `signOutClient` resets PostHog before navigation. A later visit with no session clears any persisted account identity before capturing an anonymous pageview.
+The private layout supplies the validated internal user ID. `PostHogPageviews` synchronizes that identity before pageviews and client effects run. The SDK keeps identity in memory. Sign-out closes the capture gate before the request, and changes in another tab or returning to a protected tab trigger session revalidation. Pageviews waiting on revalidation keep their original pathname and are captured in order for the same account. Public navigation uses an anonymous identity, with successful email authentication captured under the account ID returned by the auth endpoint.
+
+Autocapture, session recording, and PostHog exception capture are disabled. Declared click events continue to work. The SDK's `before_send` gate checks the account and strips query strings, fragments, and sensitive properties from events, including pageleave and person properties. See the [PostHog JavaScript SDK configuration](https://posthog.com/docs/libraries/js/1.x.x).
 
 1. Add event constant under `POSTHOG_EVENTS`.
 2. Attach analytics to clickable elements via:
@@ -34,7 +36,17 @@ Typical sequence:
 - `delivery_quick_arrival_logged` sets `entry_point` to the launcher’s `source`: `actions_card`, `mobile_actions`, `dashboard_activity`, or `order_list`. Legacy or unrecognized inputs are recorded as `unknown`.
 - `delivery_store_arrival_logged` uses `entry_point: "orders_store_view"`.
 - The formal delivery wizard was retired on 2026-12-11. Its events (`delivery_create_flow_opened`, `delivery_created`, and `order_create_delivery_clicked`) are historical. Use the two arrival success events above to measure newly recorded arrivals.
-- For photo-to-order conversion, join the attempt ledger to the order using the existing nullable `image_intake_usage.orderId`. New saves link the attempt during order creation, including saves through the manual form prefilled from photo review. Historical rows are not backfilled.
+- For photo-to-order conversion, join the attempt ledger to the order using the existing nullable `image_intake_usage.orderId`. Review confirmation requires a valid successful attempt and links it during order creation. A manual form prefilled from photo review links an eligible attempt in the same way and can save independently if the optional link is unavailable. Historical rows are not backfilled.
+
+## Pending emission
+
+The registry retains these 13 reserved names for future instrumentation. They have no product emitter today.
+
+| Namespace | Event names |
+| --- | --- |
+| Settings | `settings_account_email_change_modal_opened`, `settings_account_email_change_submitted`, `settings_account_password_change_submitted`, `settings_account_password_set_submitted`, `settings_profile_username_saved`, `settings_profile_display_name_saved`, `settings_profile_avatar_uploaded`, `settings_profile_avatar_removed`, `settings_preferences_saved` |
+| Orders | `order_create_discarded`, `orders_list_page_changed` |
+| Photo intake | `image_intake_opened`, `image_intake_completed_manually_clicked` |
 
 ## Environment variables
 

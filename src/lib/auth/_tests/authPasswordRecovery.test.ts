@@ -66,6 +66,7 @@ describe("authPasswordRecovery", () => {
 
   it("prefers the locale from the reset URL path", async () => {
     await handlePasswordRecoveryRequest({
+      userId: "user-1",
       email: "collector@example.com",
       token: "unused-token",
       request: new Request("https://pandatrack.app/api/auth/request-password-reset", {
@@ -83,7 +84,7 @@ describe("authPasswordRecovery", () => {
       "https://pandatrack.app/en/reset-password?token=abc",
     );
     expect(posthogCaptureMock).toHaveBeenCalledWith({
-      distinctId: "collector@example.com",
+      distinctId: "user-1",
       event: POSTHOG_EVENTS.AUTH.FORGOT_PASSWORD_EMAIL_SENT,
       properties: {
         locale: "en",
@@ -101,6 +102,7 @@ describe("authPasswordRecovery", () => {
 
   it("falls back through callbackURL, cookie, accept-language, and finally the default locale", async () => {
     await handlePasswordRecoveryRequest({
+      userId: "user-1",
       email: "callback@example.com",
       token: "unused-token",
       request: new Request("https://pandatrack.app/api/auth/request-password-reset", {
@@ -117,6 +119,7 @@ describe("authPasswordRecovery", () => {
     );
 
     await handlePasswordRecoveryRequest({
+      userId: "user-1",
       email: "cookie@example.com",
       token: "unused-token",
       url: "https://pandatrack.app/reset-password",
@@ -131,6 +134,7 @@ describe("authPasswordRecovery", () => {
     expect(buildAuthPasswordResetEmailMock).toHaveBeenLastCalledWith("en", "https://pandatrack.app/reset-password");
 
     await handlePasswordRecoveryRequest({
+      userId: "user-1",
       email: "language@example.com",
       token: "unused-token",
       url: "https://pandatrack.app/reset-password",
@@ -145,6 +149,7 @@ describe("authPasswordRecovery", () => {
     expect(buildAuthPasswordResetEmailMock).toHaveBeenLastCalledWith("en", "https://pandatrack.app/reset-password");
 
     await handlePasswordRecoveryRequest({
+      userId: "user-1",
       email: "default@example.com",
       token: "unused-token",
       request: new Request("https://pandatrack.app/api/auth/request-password-reset", {
@@ -170,6 +175,7 @@ describe("authPasswordRecovery", () => {
 
     await expect(
       handlePasswordRecoveryRequest({
+        userId: "user-1",
         email: "collector@example.com",
         token: "unused-token",
         request: new Request("https://pandatrack.app/api/auth/request-password-reset", {
@@ -195,11 +201,11 @@ describe("authPasswordRecovery", () => {
       }),
     );
     expect(posthogCaptureMock).toHaveBeenCalledWith({
-      distinctId: "collector@example.com",
+      distinctId: "user-1",
       event: POSTHOG_EVENTS.AUTH.FORGOT_PASSWORD_EMAIL_FAILED,
       properties: {
         locale: "en",
-        reason: "Resend unavailable",
+        reason: "delivery_failed",
       },
     });
     // The token was never delivered, so invalidating it here does not take anything away from
@@ -218,6 +224,7 @@ describe("authPasswordRecovery", () => {
 
     await expect(
       handlePasswordRecoveryRequest({
+        userId: "user-1",
         email: "collector@example.com",
         token: "unused-token",
         request: new Request("https://pandatrack.app/api/auth/request-password-reset", {
@@ -253,6 +260,7 @@ describe("authPasswordRecovery", () => {
     });
 
     await handlePasswordRecoveryRequest({
+      userId: "user-1",
       email: "collector@example.com",
       token: "unused-token",
       request: new Request("https://pandatrack.app/api/auth/request-password-reset", {
@@ -268,7 +276,7 @@ describe("authPasswordRecovery", () => {
     expect(sendEmailWithResendMock).not.toHaveBeenCalled();
     expect(deletePasswordResetVerificationTokenMock).toHaveBeenCalledWith("unused-token");
     expect(posthogCaptureMock).toHaveBeenCalledWith({
-      distinctId: "collector@example.com",
+      distinctId: "user-1",
       event: POSTHOG_EVENTS.AUTH.FORGOT_PASSWORD_FAILED,
       properties: {
         reason: "rate_limited",

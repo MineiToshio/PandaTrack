@@ -46,7 +46,9 @@ export default async function OrdersNewPage({ params }: Props) {
 
   return (
     <OrderForm
+      key={userId}
       mode="create"
+      userId={userId}
       stores={stores}
       productTypeKeys={productTypeKeys}
       baseCurrencyCode={user?.baseCurrencyCode ?? null}

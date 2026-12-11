@@ -34,7 +34,7 @@ It combines:
 - `Sentry.captureRequestError` wired via `onRequestError` export in `instrumentation.ts` (captures all server/edge request errors)
 - `Sentry.captureRouterTransitionStart` wired via `onRouterTransitionStart` export in `instrumentation-client.ts` (client navigation traces)
 - `global-error.tsx` captures root-layout render failures with `Sentry.captureException`; `(app)/error.tsx` captures app-shell subtree failures with `area: "app_shell"` tag
-- `POSTHOG_EVENTS` constants in `src/lib/constants.ts` cover 224 events across 14 categories; `FEATURE_FLAGS` in the same file holds runtime PostHog feature flags
+- `POSTHOG_EVENTS` constants in `src/lib/constants.ts` cover 216 events across 14 categories; `FEATURE_FLAGS` in the same file holds runtime PostHog feature flags
 - Server-side capture via `getPostHogClient()` is used by Server Actions in stores, orders, deliveries, and auth (password recovery, verification) — see "PostHog Capture Pattern" below
 - `src/lib/analytics/posthogDataAttributes.ts` provides `getPosthogDataAttributes()` and `serializePosthogProps()` helpers for declarative `data-ph-event`/`data-ph-props` attributes on React elements
 
@@ -46,7 +46,7 @@ The pre-release waitlist and its associated analytics were removed when the land
 
 - `FR-02-01`: Public CTA and interaction events must be measurable through centralized PostHog event names defined in `POSTHOG_EVENTS` (`src/lib/constants.ts`).
 - `FR-02-02`: ~~Waitlist submit, success, and failure outcomes must be captured as analytics events.~~ **Superseded** — waitlist removed 2026-06-15; sign-up conversion is now tracked via `AUTH.SIGNUP_SUBMITTED` / `AUTH.SIGNUP_SUCCESS` / `AUTH.SIGNUP_FAILED`.
-- `FR-02-03`: ~~Successful waitlist submits must identify the user by email for segmentation.~~ **Superseded** — waitlist removed 2026-06-15; the browser identifies signed-in sessions by internal user ID through `PostHogPageviews`, which resolves the session before capturing each pathname change.
+- `FR-02-03`: ~~Successful waitlist submits must identify the user by email for segmentation.~~ **Superseded** — waitlist removed 2026-06-15; the browser identifies signed-in sessions by internal user ID through the server-validated private shell before any capture for that account.
 - `FR-02-04`: Runtime exceptions must be capturable in client, server, and edge execution contexts.
 - `FR-02-05`: Global App Router errors must be captured through the product error boundary path.
 - `FR-02-06`: Instrumentation must remain non-blocking for normal user interactions.
@@ -112,7 +112,7 @@ The capture-point inventory of record lives in `docs/development/sentry.md`.
 
 | Category | Count | Events |
 | -------- | ----- | ------ |
-| `PAGEVIEW` | 9 | `$`, `p`, `a`, `g`, `e`, `v`, `i`, `e`, `w` |
+| `PAGEVIEW` | 1 | `$pageview` |
 | `LANDING` | 8 | `hero_cta_clicked`, `banner_cta_clicked`, `header_cta_clicked`, `header_nav_clicked`, `mobile_menu_opened`, `mobile_menu_nav_clicked`, `faq_item_toggled`, `social_link_clicked` |
 | `AUTH` | 21 | `auth_signup_submitted`, `auth_signup_success`, `auth_signup_failed`, `auth_signin_submitted`, `auth_signin_success`, `auth_signin_failed`, `auth_forgot_password_submitted`, `auth_forgot_password_email_sent`, `auth_forgot_password_email_failed`, `auth_forgot_password_failed`, `auth_reset_password_viewed`, `auth_reset_password_submitted`, `auth_reset_password_success`, `auth_reset_password_failed`, `auth_google_signin_clicked`, `auth_signout`, `auth_verify_banner_shown`, `auth_verify_email_sent`, `auth_verify_email_failed`, `auth_private_access_blocked_unverified`, `auth_verify_email_resent_clicked` |
 | `APP_SHELL` | 7 | `app_shell_sidebar_toggled`, `app_shell_nav_clicked`, `app_shell_drawer_opened`, `app_shell_account_menu_toggled`, `app_shell_account_menu_item_clicked`, `app_shell_theme_changed`, `app_shell_locale_changed` |
@@ -138,7 +138,9 @@ Two event definitions were retired with their original controls. The order detai
 
 Retiring the formal delivery wizard also removed `order_create_delivery_clicked`, `delivery_create_flow_opened`, and `delivery_created` from the event registry. New arrivals emit `delivery_quick_arrival_logged` or `delivery_store_arrival_logged`.
 
-**Emit when the remaining flows are instrumented**
+**Pending emission**
+
+These reserved definitions remain in the registry. The technical inventory is maintained in [PostHog implementation notes](../../../development/posthog.md#pending-emission).
 
 | Event | Capture point |
 | ----- | ------------- |
@@ -170,7 +172,7 @@ The four delivery events use the authenticated session's internal user ID and aw
 - `BR-02-01`: `POSTHOG_EVENTS` in `src/lib/constants.ts` is the single source of truth for event names. No string literals for PostHog events are allowed outside this object.
 - `BR-02-02`: Server-side PostHog capture is reserved for conversion outcomes where the server action is the authoritative source of truth. Simple clicks and UI interactions use the declarative `data-ph-event` pattern.
 - `BR-02-03`: Sentry capture of unexpected errors must not duplicate reporting. Each catch boundary must capture once; errors caught by the framework hooks (`onRequestError`, `onRouterTransitionStart`) must not be recaptured manually unless enriching with product context.
-- `BR-02-04`: Neither PostHog events nor Sentry captures may include free-text note content, raw user-generated strings, or other PII. Sentry runs with `sendDefaultPii: false` so request headers and session cookies are not attached to captured events.
+- `BR-02-04`: Neither PostHog events nor Sentry captures may include free-text note content, raw user-generated strings, or other PII. The browser disables PostHog autocapture and replay, strips URL queries and fragments before transmission, and gates private events on the validated internal user ID. Server authentication events use that same ID. Sentry runs with `sendDefaultPii: false` so request headers and session cookies are not attached to captured events.
 - `BR-02-05`: The PostHog ingest proxy (`/ingest`) must remain configured in `next.config.ts` so the client-side SDK does not send events directly to `us.posthog.com` from the browser.
 
 ## Acceptance Criteria

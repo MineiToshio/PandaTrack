@@ -189,7 +189,7 @@ hierarchy: the collector reads one delivery first, then the origin of its produc
 ### 2.3 Edit (`#s9-delivery-edit`)
 
 The edit route presents stacked, always-visible section cards with "Guardar cambios"
-and "Descartar cambios". The store is read-only. In the product selector, removing an
+and "Descartar cambios". The store is read-only. The helper explains that product membership depends on the store and directs collectors to Orders or By store for products arriving from another store. In the product selector, removing an
 item uses a warning tint with the hint "Al guardar vuelve a Listo en tienda". The aside
 shows Resumen, and the save shortcut is `⌘/Ctrl + Enter`.
 

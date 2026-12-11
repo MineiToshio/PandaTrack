@@ -1,81 +1,154 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
 import { usePathname } from "next/navigation";
-import posthog from "posthog-js";
+import posthog, { type CaptureResult } from "posthog-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { authClient } from "@/lib/auth/auth-client";
+import { beginPostHogSignOut, finishPostHogSignOut, postHogPrivacyOptions } from "@/lib/analytics/posthogClient";
 import { POSTHOG_EVENTS } from "@/lib/constants";
+import RankLadderViewedCapture from "../../(app)/progress/ranks/_components/RankLadderViewedCapture";
 import PostHogPageviews from "../PostHogPageviews";
 
 type SessionResponse = Awaited<ReturnType<typeof authClient.getSession>>;
 
+const { events, identity } = vi.hoisted(() => ({
+  events: [] as CaptureResult[],
+  identity: { id: "anonymous", state: "anonymous" },
+}));
+
 vi.mock("next/navigation", () => ({ usePathname: vi.fn() }));
 vi.mock("@/lib/auth/auth-client", () => ({ authClient: { getSession: vi.fn() } }));
 vi.mock("posthog-js", () => ({
-  default: { capture: vi.fn(), identify: vi.fn(), reset: vi.fn(), get_distinct_id: vi.fn(), get_property: vi.fn() },
+  default: {
+    config: { token: "test-project" },
+    capture: vi.fn(),
+    identify: vi.fn((id: string) => { identity.id = id; identity.state = "identified"; }),
+    reset: vi.fn(() => { identity.id = "anonymous"; identity.state = "anonymous"; }),
+    get_distinct_id: () => identity.id,
+    get_property: () => identity.state,
+  },
 }));
 
-const collectorSession: SessionResponse = {
-  data: {
-    session: {} as NonNullable<SessionResponse["data"]>["session"],
-    user: {
-      id: "user-1",
-      email: "collector@example.com",
-      name: "Collector",
-      emailVerified: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+function session(userId: string): SessionResponse {
+  return {
+    data: {
+      session: {} as NonNullable<SessionResponse["data"]>["session"],
+      user: {
+        id: userId,
+        email: "collector@example.test",
+        name: "Collector",
+        emailVerified: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
     },
-  },
-  error: null,
-};
+    error: null,
+  };
+}
+
+function notifyAuthChange() {
+  window.dispatchEvent(new StorageEvent("storage", { key: "pandatrack:analytics:auth-change" }));
+}
+
+function surfaces(userId: string, showRanks = false) {
+  return (
+    <>
+      <PostHogPageviews />
+      <div data-analytics-user-id={userId}>
+        {showRanks && <RankLadderViewedCapture currentRankIndex={2} />}
+      </div>
+    </>
+  );
+}
 
 describe("PostHogPageviews", () => {
   beforeEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
+    beginPostHogSignOut();
+    finishPostHogSignOut(true);
+    vi.clearAllMocks();
+    events.length = 0;
+    vi.mocked(posthog.capture).mockImplementation((event, props) => {
+      const prepared = postHogPrivacyOptions.before_send({
+        uuid: "test-event", event, properties: { distinct_id: identity.id, ...props },
+      });
+      if (prepared) events.push(prepared);
+      return prepared ?? undefined;
+    });
     vi.mocked(usePathname).mockReturnValue("/es/dashboard");
-    vi.mocked(posthog.get_distinct_id).mockReturnValue("anonymous-id");
   });
 
-  it("resolves each route's session and identifies with only the internal ID before capture", async () => {
-    vi.mocked(authClient.getSession).mockResolvedValueOnce({ data: null, error: null });
+  it("drops a click during a slow account transition and identifies B before the real rank emitter", async () => {
+    vi.mocked(authClient.getSession).mockResolvedValueOnce(session("A"));
+    const { rerender } = render(surfaces("A"));
+    await waitFor(() => expect(events[0]?.properties.distinct_id).toBe("A"));
+    const response = Promise.withResolvers<SessionResponse>();
+    vi.mocked(authClient.getSession).mockReturnValueOnce(response.promise);
+    act(notifyAuthChange);
+
+    posthog.capture("delegated_click");
+    expect(events.some(({ event }) => event === "delegated_click")).toBe(false);
+
+    await act(async () => response.resolve(session("B")));
+    // The old shell is still on screen, even though the cookie now belongs to B.
+    posthog.capture("delegated_click");
+    expect(events.some(({ event }) => event === "delegated_click")).toBe(false);
+
+    vi.mocked(usePathname).mockReturnValue("/es/progress/ranks");
+    vi.mocked(authClient.getSession).mockResolvedValueOnce(session("B"));
+    rerender(surfaces("B"));
+    await waitFor(() => expect(events.at(-1)?.properties.distinct_id).toBe("B"));
+
+    rerender(surfaces("B", true));
+    expect(events.at(-1)).toMatchObject({
+      event: POSTHOG_EVENTS.PROGRESSION.PROGRESS_RANK_LADDER_VIEWED,
+      properties: { distinct_id: "B" },
+    });
+  });
+
+  it("captures the rank mount under B on the very first navigation from A", async () => {
+    vi.mocked(authClient.getSession).mockResolvedValueOnce(session("A"));
+    const { rerender } = render(surfaces("A"));
+    await waitFor(() => expect(events[0]?.properties.distinct_id).toBe("A"));
+
+    vi.mocked(usePathname).mockReturnValue("/es/progress/ranks");
+    rerender(surfaces("B", true));
+    expect(vi.mocked(posthog.reset).mock.invocationCallOrder.at(-1))
+      .toBeLessThan(vi.mocked(posthog.identify).mock.invocationCallOrder.at(-1)!);
+    expect(events.at(-1)).toMatchObject({
+      event: POSTHOG_EVENTS.PROGRESSION.PROGRESS_RANK_LADDER_VIEWED,
+      properties: { distinct_id: "B" },
+    });
+  });
+
+  it("queues a short visit across a failed lookup and retries in route order", async () => {
+    vi.mocked(authClient.getSession).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(usePathname).mockReturnValue("/es/deliveries");
+    const { rerender } = render(surfaces("B"));
+    await act(async () => {});
+    expect(events).toEqual([]);
+    const response = Promise.withResolvers<SessionResponse>();
+    vi.mocked(authClient.getSession).mockReturnValueOnce(response.promise);
+    vi.mocked(usePathname).mockReturnValue("/es/orders");
+    rerender(surfaces("B"));
+    await act(async () => response.resolve(session("B")));
+
+    expect(events.map(({ properties }) => [properties.$pathname, properties.distinct_id]))
+      .toEqual([["/es/deliveries", "B"], ["/es/orders", "B"]]);
+    expect(authClient.getSession).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops queued visits when sign-out wins a race against session resolution", async () => {
+    const response = Promise.withResolvers<SessionResponse>();
+    vi.mocked(authClient.getSession).mockReturnValueOnce(response.promise);
+    const { rerender } = render(surfaces("A"));
+    beginPostHogSignOut();
+    finishPostHogSignOut(true);
     vi.mocked(usePathname).mockReturnValue("/es/sign-in");
-    const { rerender } = render(<PostHogPageviews />);
-    await waitFor(() => expect(posthog.capture).toHaveBeenCalledTimes(1));
-    expect(posthog.identify).not.toHaveBeenCalled();
-
-    vi.mocked(authClient.getSession).mockResolvedValueOnce(collectorSession);
-    vi.mocked(usePathname).mockReturnValue("/es/dashboard");
     rerender(<PostHogPageviews />);
-
-    await waitFor(() => expect(posthog.capture).toHaveBeenCalledTimes(2));
-    expect(posthog.identify).toHaveBeenCalledExactlyOnceWith("user-1");
-    expect(vi.mocked(posthog.identify).mock.invocationCallOrder[0])
-      .toBeLessThan(vi.mocked(posthog.capture).mock.invocationCallOrder[1]);
-    expect(posthog.capture).toHaveBeenLastCalledWith(POSTHOG_EVENTS.PAGEVIEW);
-  });
-
-  it("clears a persisted account before capturing an anonymous visit", async () => {
-    vi.mocked(posthog.get_distinct_id).mockReturnValue("previous-user");
-    vi.mocked(posthog.get_property).mockReturnValue("identified");
-    vi.mocked(authClient.getSession).mockResolvedValueOnce({ data: null, error: null });
-
-    render(<PostHogPageviews />);
-
-    await waitFor(() => expect(posthog.capture).toHaveBeenCalledTimes(1));
-    expect(posthog.reset).toHaveBeenCalledExactlyOnceWith();
-    expect(posthog.reset).toHaveBeenCalledBefore(vi.mocked(posthog.capture));
-    expect(posthog.identify).not.toHaveBeenCalled();
-  });
-
-  it("discards a session response if sign-out reset the SDK while it was in flight", async () => {
-    const response = Promise.resolve(collectorSession);
-    vi.mocked(authClient.getSession).mockReturnValueOnce(response);
-    render(<PostHogPageviews />);
-
-    vi.mocked(posthog.get_distinct_id).mockReturnValue("after-reset");
-    await response;
+    await act(async () => response.resolve(session("A")));
 
     expect(posthog.identify).not.toHaveBeenCalled();
-    expect(posthog.capture).not.toHaveBeenCalled();
+    expect(events.map(({ properties }) => [properties.$pathname, properties.distinct_id]))
+      .toEqual([["/es/sign-in", "anonymous"]]);
   });
 });

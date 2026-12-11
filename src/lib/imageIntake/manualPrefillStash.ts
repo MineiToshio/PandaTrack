@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { parseImageIntakeDraft, type ImageIntakeDraft } from "./draftSchema";
 
 /**
@@ -24,20 +25,19 @@ const MANUAL_PREFILL_STORAGE_KEY = "pandatrack:imageIntake:manualPrefill";
  */
 const MANUAL_PREFILL_TTL_MS = 15 * 60 * 1000;
 
-type ManualPrefillEnvelope = {
-  createdAt: number;
-  draft: unknown;
-  usageId?: unknown;
-};
+const manualPrefillEnvelopeSchema = z.object({
+  userId: z.string().min(1),
+  createdAt: z.number(),
+  draft: z.unknown(),
+  usageId: z.unknown().optional(),
+});
 
-function isManualPrefillEnvelope(value: unknown): value is ManualPrefillEnvelope {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "createdAt" in value &&
-    typeof (value as { createdAt: unknown }).createdAt === "number" &&
-    "draft" in value
-  );
+export function clearManualPrefillStash(): void {
+  try {
+    window.sessionStorage.removeItem(MANUAL_PREFILL_STORAGE_KEY);
+  } catch {
+    // Storage is best-effort. The owner check still applies on read.
+  }
 }
 
 /**
@@ -45,9 +45,9 @@ function isManualPrefillEnvelope(value: unknown): value is ManualPrefillEnvelope
  * (private browsing, storage disabled, quota exceeded) just means the manual form opens empty,
  * the same outcome as before this hand-off existed, so nothing here needs to surface as an error.
  */
-export function writeManualPrefillStash(draft: ImageIntakeDraft, usageId?: string): void {
+export function writeManualPrefillStash(userId: string, draft: ImageIntakeDraft, usageId?: string): void {
   try {
-    const envelope: ManualPrefillEnvelope = { createdAt: Date.now(), draft, usageId };
+    const envelope = { userId, createdAt: Date.now(), draft, usageId };
     window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, JSON.stringify(envelope));
   } catch {
     // See above: a failed write degrades to "no prefill", never a thrown error on the review screen.
@@ -63,20 +63,21 @@ export function writeManualPrefillStash(draft: ImageIntakeDraft, usageId?: strin
  * shape from a previous release, a tampered value, or an expired entry is silently treated as "no
  * prefill" rather than surfaced to the user or allowed to seed a malformed form.
  */
-export function readAndClearManualPrefillStash(): { draft: ImageIntakeDraft; usageId?: string } | null {
+export function readAndClearManualPrefillStash(userId: string): { draft: ImageIntakeDraft; usageId?: string } | null {
   try {
     const raw = window.sessionStorage.getItem(MANUAL_PREFILL_STORAGE_KEY);
     if (raw === null) return null;
     window.sessionStorage.removeItem(MANUAL_PREFILL_STORAGE_KEY);
 
-    const parsedEnvelope: unknown = JSON.parse(raw);
-    if (!isManualPrefillEnvelope(parsedEnvelope)) return null;
-    if (Date.now() - parsedEnvelope.createdAt > MANUAL_PREFILL_TTL_MS) return null;
+    const parsed = manualPrefillEnvelopeSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success || parsed.data.userId !== userId) return null;
+    if (Date.now() - parsed.data.createdAt > MANUAL_PREFILL_TTL_MS) return null;
 
-    const result = parseImageIntakeDraft(parsedEnvelope.draft);
-    return result.ok
-      ? { draft: result.draft, usageId: typeof parsedEnvelope.usageId === "string" ? parsedEnvelope.usageId : undefined }
-      : null;
+    const result = parseImageIntakeDraft(parsed.data.draft);
+    if (!result.ok) return null;
+
+    const usageId = z.cuid().safeParse(parsed.data.usageId);
+    return { draft: result.draft, usageId: usageId.data };
   } catch {
     return null;
   }

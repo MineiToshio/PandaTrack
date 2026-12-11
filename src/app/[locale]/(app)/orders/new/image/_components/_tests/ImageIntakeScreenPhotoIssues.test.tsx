@@ -164,7 +164,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
     dimensionsByUrl.set("blob:preview-0", { width: 1179, height: 2556 });
     dimensionsByUrl.set("blob:preview-1", { width: 3000, height: 300 });
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), {
       dataTransfer: imageTransfer(screenshot("chat.png"), screenshot("recorte.png")),
@@ -187,7 +187,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
   it("names a genuinely small photo as small, not as one of two possibilities", async () => {
     dimensionsByUrl.set("blob:preview-0", { width: 150, height: 150 });
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), { dataTransfer: imageTransfer(screenshot("miniatura.png")) });
 
@@ -203,7 +203,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
     dimensionsByUrl.set("blob:preview-1", { width: 3000, height: 300 });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), {
       dataTransfer: imageTransfer(screenshot("chat.png"), screenshot("recorte.png")),
@@ -222,7 +222,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
     sourceDimensionsByFileName.set("recorte.png", { width: 3000, height: 300 });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), { dataTransfer: imageTransfer(screenshot("recorte.png")) });
     await screen.findByTestId("thumb");
@@ -238,7 +238,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
     dimensionsByUrl.set("blob:preview-1", { width: 1440, height: 3120 });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), {
       dataTransfer: imageTransfer(screenshot("chat-1.png"), screenshot("chat-2.png")),
@@ -258,7 +258,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
     dimensionsByUrl.set("blob:preview-0", { width: 1179, height: 2556 });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), {
       dataTransfer: imageTransfer(screenshotOfBytes("captura.png", Math.round(2.7 * 1024 * 1024))),
@@ -287,7 +287,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
       preparedBytesByFileName.set(name, 900 * 1024);
     });
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), { dataTransfer: imageTransfer(...names.map(screenshot)) });
     await waitFor(() => expect(screen.getAllByTestId("thumb")).toHaveLength(5));
@@ -306,7 +306,7 @@ describe("ImageIntakeScreen unreadable photos", () => {
     preparedBytesByFileName.set("densa.png", MAX_IMAGE_FILE_BYTES + 1);
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), { dataTransfer: imageTransfer(screenshot("densa.png")) });
     await screen.findByTestId("thumb");

@@ -4,6 +4,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 
+import { postHogPrivacyOptions } from "@/lib/analytics/posthogClient";
 import { getSentryTracesSampleRate } from "@/lib/constants";
 
 const sentryEnvironment = process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV ?? "development";
@@ -52,7 +53,7 @@ posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY!, {
   api_host: "/ingest",
   ui_host: "https://us.posthog.com",
   defaults: "2025-11-30",
-  capture_exceptions: true,
+  ...postHogPrivacyOptions,
   capture_pageview: false,
   capture_pageleave: true,
   // Keep debug off to avoid console noise when PostHog API returns 5xx (e.g. 502).

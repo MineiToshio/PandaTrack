@@ -133,7 +133,7 @@ export async function maybeSendDaySixVerificationReminder(
 
   if (!sendResult.ok) {
     posthog.capture({
-      distinctId: snapshot.email,
+      distinctId: snapshot.userId,
       event: POSTHOG_EVENTS.AUTH.VERIFY_EMAIL_FAILED,
       properties: { reason: "day6_reminder_send_failed" },
     });
@@ -149,7 +149,7 @@ export async function maybeSendDaySixVerificationReminder(
   });
 
   posthog.capture({
-    distinctId: snapshot.email,
+    distinctId: snapshot.userId,
     event: POSTHOG_EVENTS.AUTH.VERIFY_EMAIL_SENT,
     properties: { source: "day6_reminder" },
   });

@@ -5,7 +5,6 @@ const {
   getPostHogClientMock,
   captureMock,
   shutdownMock,
-  findOrderIdByNoteMarkerMock,
   listOrderItemPositionsMock,
   createOrderMock,
   addOrderPaymentMock,
@@ -15,7 +14,6 @@ const {
   getPostHogClientMock: vi.fn(),
   captureMock: vi.fn(),
   shutdownMock: vi.fn(),
-  findOrderIdByNoteMarkerMock: vi.fn(),
   listOrderItemPositionsMock: vi.fn(),
   createOrderMock: vi.fn(),
   addOrderPaymentMock: vi.fn(),
@@ -25,7 +23,6 @@ const {
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 vi.mock("@/lib/analytics/posthog-server", () => ({ getPostHogClient: getPostHogClientMock }));
 vi.mock("@/lib/data/orders/orderQueries", () => ({
-  findOrderIdByNoteMarker: findOrderIdByNoteMarkerMock,
   listOrderItemPositions: listOrderItemPositionsMock,
 }));
 vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder: createOrderMock }));
@@ -37,7 +34,7 @@ import { saveOrderFromDraftAction } from "../imageIntakeSaveAction";
 const USER_SESSION = { user: { id: "user-1" } };
 const STORE_ID = "clh1234567890abcdefghijkl";
 const ORDER_ID = "clo1234567890abcdefghijkl";
-const SAVE_TOKEN = "0f9a1b2c3d4e5f60";
+const USAGE_ID = "clh1234567890abcdefghijklm";
 
 /** Item ids in the shape `orderPaymentCreateSchema` demands of an allocation: real cuids. */
 const ITEM_ID_BY_POSITION: Record<number, string> = {
@@ -95,7 +92,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   getPostHogClientMock.mockReturnValue({ capture: captureMock, shutdown: shutdownMock });
   getSessionMock.mockResolvedValue(USER_SESSION);
-  findOrderIdByNoteMarkerMock.mockResolvedValue(null);
   listOrderItemPositionsMock.mockResolvedValue(shuffledItemRows());
   createOrderMock.mockResolvedValue({ ok: true, orderId: ORDER_ID, humanReadableId: "PT-000001" });
   addOrderPaymentMock.mockResolvedValue({ ok: true, paymentId: "pay-1" });
@@ -106,7 +102,6 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
     const result = await saveOrderFromDraftAction(
       buildDraft([{ amount: 8000, paidAt: "2026-07-21" }]),
       null,
-      SAVE_TOKEN,
       [
         {
           paymentIndex: 0,
@@ -115,7 +110,7 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
             { position: 3, amountMinor: 3000 },
           ],
         },
-      ],
+      ], USAGE_ID,
     );
 
     expect(result).toMatchObject({ ok: true, paymentsRecorded: 1, skippedBreakdownIndexes: [], breakdownDropped: 0 });
@@ -133,8 +128,7 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
         { amount: 4000, paidAt: "2026-07-22" },
       ]),
       null,
-      SAVE_TOKEN,
-      [{ paymentIndex: 1, lines: [{ position: 2, amountMinor: 4000 }] }],
+      [{ paymentIndex: 1, lines: [{ position: 2, amountMinor: 4000 }] }], USAGE_ID,
     );
 
     expect(addOrderPaymentMock).toHaveBeenCalledTimes(2);
@@ -150,7 +144,6 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
     const result = await saveOrderFromDraftAction(
       buildDraft([{ amount: 8000, paidAt: "2026-07-21" }]),
       null,
-      SAVE_TOKEN,
       [
         {
           paymentIndex: 0,
@@ -159,7 +152,7 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
             { position: 3, amountMinor: 3000 },
           ],
         },
-      ],
+      ], USAGE_ID,
     );
 
     expect(result).toMatchObject({ ok: true, paymentsRecorded: 1, breakdownDropped: 1, skippedBreakdownIndexes: [] });
@@ -167,7 +160,7 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
   });
 
   it("never reads the items when nothing was declared, and sends no allocations (T14)", async () => {
-    await saveOrderFromDraftAction(buildDraft([{ amount: 8000, paidAt: "2026-07-21" }]), null, SAVE_TOKEN, undefined);
+    await saveOrderFromDraftAction(buildDraft([{ amount: 8000, paidAt: "2026-07-21" }]), null, undefined, USAGE_ID);
 
     expect(listOrderItemPositionsMock).not.toHaveBeenCalled();
     expect(addOrderPaymentMock.mock.calls[0][0].allocations).toBeUndefined();
@@ -177,8 +170,7 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
     const result = await saveOrderFromDraftAction(
       buildDraft([{ amount: 8000, paidAt: "2026-07-21" }]),
       null,
-      SAVE_TOKEN,
-      [{ paymentIndex: 0, lines: [{ position: 1, amountMinor: 0 }] }],
+      [{ paymentIndex: 0, lines: [{ position: 1, amountMinor: 0 }] }], USAGE_ID,
     );
 
     expect(result).toEqual({ ok: false, code: "invalid-draft" });
@@ -196,15 +188,14 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
         { amount: 4000, paidAt: "2026-07-22" },
       ]),
       null,
-      SAVE_TOKEN,
-      [{ paymentIndex: 1, lines: [{ position: 2, amountMinor: 4000 }] }],
+      [{ paymentIndex: 1, lines: [{ position: 2, amountMinor: 4000 }] }], USAGE_ID,
     );
 
     expect(result).toMatchObject({ ok: true, paymentsRecorded: 1, paymentsSkipped: 1, skippedBreakdownIndexes: [1] });
   });
 
   it("counts the breakdown on the save event", async () => {
-    await saveOrderFromDraftAction(buildDraft([{ amount: 8000, paidAt: "2026-07-21" }]), null, SAVE_TOKEN, [
+    await saveOrderFromDraftAction(buildDraft([{ amount: 8000, paidAt: "2026-07-21" }]), null, [
       {
         paymentIndex: 0,
         lines: [
@@ -212,14 +203,14 @@ describe("saveOrderFromDraftAction · the breakdown reaches the write path", () 
           { position: 3, amountMinor: 3000 },
         ],
       },
-    ]);
+    ], USAGE_ID);
 
     expect(captureMock.mock.calls[0][0].properties).toMatchObject({ breakdown_payments: 1, breakdown_lines: 2 });
   });
 });
 
 describe("saveOrderFromDraftAction · the retry is not mute (T6)", () => {
-  it("names every row that carried a breakdown when the same token resolves to an existing order", async () => {
+  it("names every row that carried a breakdown when the same attempt resolves to an existing order", async () => {
     const draft = buildDraft([
       { amount: 5000, paidAt: "2026-07-21" },
       { amount: 4000, paidAt: "2026-07-22" },
@@ -230,12 +221,12 @@ describe("saveOrderFromDraftAction · the retry is not mute (T6)", () => {
     addOrderPaymentMock
       .mockResolvedValueOnce({ ok: true, paymentId: "pay-1" })
       .mockRejectedValueOnce(new Error("connection lost"));
-    const first = await saveOrderFromDraftAction(draft, null, SAVE_TOKEN, breakdown);
+    const first = await saveOrderFromDraftAction(draft, null, breakdown, USAGE_ID);
     expect(first).toEqual({ ok: false, code: "server-error" });
 
-    // The collector presses save again, with the same token, so the marker resolves.
-    findOrderIdByNoteMarkerMock.mockResolvedValue(ORDER_ID);
-    const second = await saveOrderFromDraftAction(draft, null, SAVE_TOKEN, breakdown);
+    // The collector presses save again, with the same attempt, so the linked order is returned.
+    createOrderMock.mockResolvedValue({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: ORDER_ID });
+    const second = await saveOrderFromDraftAction(draft, null, breakdown, USAGE_ID);
 
     expect(second).toEqual({
       ok: true,
@@ -248,12 +239,12 @@ describe("saveOrderFromDraftAction · the retry is not mute (T6)", () => {
   });
 
   it("reports nothing to redo when the retried save carried no breakdown at all", async () => {
-    findOrderIdByNoteMarkerMock.mockResolvedValue(ORDER_ID);
+    createOrderMock.mockResolvedValue({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: ORDER_ID });
 
     const result = await saveOrderFromDraftAction(
       buildDraft([{ amount: 5000, paidAt: "2026-07-21" }]),
       null,
-      SAVE_TOKEN,
+      undefined, USAGE_ID,
     );
 
     expect(result).toMatchObject({ ok: true, skippedBreakdownIndexes: [] });
@@ -272,42 +263,39 @@ describe("automatic intake breakdown retries", () => {
   };
 
   it("does not warn about an untouched automatic full-payment breakdown on an idempotent retry", async () => {
-    findOrderIdByNoteMarkerMock.mockResolvedValue(ORDER_ID);
+    createOrderMock.mockResolvedValue({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: ORDER_ID });
     const result = await saveOrderFromDraftAction(
       buildDraft([{ amount: 15000, paidAt: "2026-07-21" }]),
       null,
-      SAVE_TOKEN,
-      [automatic],
+      [automatic], USAGE_ID,
     );
     expect(result).toMatchObject({ ok: true, orderId: ORDER_ID, skippedBreakdownIndexes: [] });
-    expect(createOrderMock).not.toHaveBeenCalled();
+    expect(createOrderMock).toHaveBeenCalledWith("user-1", expect.anything(), USAGE_ID);
     expect(addOrderPaymentMock).not.toHaveBeenCalled();
   });
 
   it("still warns about edited breakdowns when automatic and manual rows are retried together", async () => {
-    findOrderIdByNoteMarkerMock.mockResolvedValue(ORDER_ID);
+    createOrderMock.mockResolvedValue({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: ORDER_ID });
     const result = await saveOrderFromDraftAction(
       buildDraft([
         { amount: 15000, paidAt: "2026-07-21" },
         { amount: 4000, paidAt: "2026-07-22" },
       ]),
       null,
-      SAVE_TOKEN,
-      [automatic, { paymentIndex: 1, isAutomatic: false, lines: [{ position: 2, amountMinor: 4000 }] }],
+      [automatic, { paymentIndex: 1, isAutomatic: false, lines: [{ position: 2, amountMinor: 4000 }] }], USAGE_ID,
     );
     expect(result).toMatchObject({ ok: true, skippedBreakdownIndexes: [1] });
     expect(addOrderPaymentMock).not.toHaveBeenCalled();
   });
 
   it("rejects a non-boolean automatic marker before checking an idempotency match", async () => {
-    findOrderIdByNoteMarkerMock.mockResolvedValue(ORDER_ID);
+    createOrderMock.mockResolvedValue({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: ORDER_ID });
     const result = await saveOrderFromDraftAction(
       buildDraft([{ amount: 15000, paidAt: "2026-07-21" }]),
       null,
-      SAVE_TOKEN,
-      [{ ...automatic, isAutomatic: "true" }],
+      [{ ...automatic, isAutomatic: "true" }], USAGE_ID,
     );
     expect(result).toEqual({ ok: false, code: "invalid-draft" });
-    expect(findOrderIdByNoteMarkerMock).not.toHaveBeenCalled();
+    expect(createOrderMock).not.toHaveBeenCalled();
   });
 });

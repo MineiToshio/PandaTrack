@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import posthog from "posthog-js";
+import { beginPostHogSignOut, finishPostHogSignOut } from "@/lib/analytics/posthogClient";
 
-vi.mock("posthog-js", () => ({ default: { reset: vi.fn() } }));
+vi.mock("@/lib/analytics/posthogClient", () => ({
+  beginPostHogSignOut: vi.fn(),
+  finishPostHogSignOut: vi.fn(),
+}));
 
 type SignOutOptions = { fetchOptions?: { onSuccess?: () => void } };
 
@@ -39,7 +42,7 @@ describe("signOutClient", () => {
   it("drops the share stash before ending the session, so shared screenshots cannot outlive their owner", async () => {
     await signOutClient();
 
-    expect(posthog.reset).not.toHaveBeenCalled();
+    expect(beginPostHogSignOut).toHaveBeenCalledOnce();
     expect(clearShareStashMock).toHaveBeenCalledTimes(1);
     expect(callOrder).toEqual(["clearShareStash", "clearAllPendingSettlements", "signOut"]);
   });
@@ -54,6 +57,18 @@ describe("signOutClient", () => {
     expect(callOrder.indexOf("clearAllPendingSettlements")).toBeLessThan(callOrder.indexOf("signOut"));
   });
 
+  it("clears the manual intake draft before the sign-out request", async () => {
+    const key = "pandatrack:imageIntake:manualPrefill";
+    window.sessionStorage.setItem(key, JSON.stringify({ userId: "A", draft: "private screenshot data" }));
+    signOutMock.mockImplementationOnce(async (options: SignOutOptions) => {
+      expect(window.sessionStorage.getItem(key)).toBeNull();
+      options.fetchOptions?.onSuccess?.();
+    });
+
+    await signOutClient();
+    expect(window.sessionStorage.getItem(key)).toBeNull();
+  });
+
   it("resets analytics after sign-out succeeds and before the redirect", async () => {
     const onSuccess = vi.fn();
     signOutMock.mockImplementationOnce(async (options: SignOutOptions) => {
@@ -62,8 +77,8 @@ describe("signOutClient", () => {
 
     await signOutClient({ onSuccess });
 
-    expect(posthog.reset).toHaveBeenCalledExactlyOnceWith();
-    expect(posthog.reset).toHaveBeenCalledBefore(onSuccess);
+    expect(finishPostHogSignOut).toHaveBeenCalledExactlyOnceWith(true);
+    expect(finishPostHogSignOut).toHaveBeenCalledBefore(onSuccess);
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 });

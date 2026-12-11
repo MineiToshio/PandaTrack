@@ -1,38 +1,34 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
-import { deleteDeliveriesById, deleteOrdersById } from "./_helpers/dbCleanup";
+import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
+import { getStoreSnapshotByNamePrefix } from "./_helpers/dbQuery";
+import { createFixtureStore } from "./_helpers/storeFixtures";
 import { expandStoreGroups } from "./_helpers/storeGroups";
 
-/**
- * Orders/deliveries created by the current test, tracked so `afterEach` can hard-delete them as a
- * backstop even if the test fails before reaching its own UI-driven cleanup step (BR: no
- * E2E-created rows may persist in the database, see `.agents/rules/testing-strategy.mdc`).
- */
-let createdOrderIds: string[] = [];
-let createdDeliveryIds: string[] = [];
+let fixtureStoreName: string | undefined;
 
 test.afterEach(async () => {
-  const orderIds = createdOrderIds;
-  const deliveryIds = createdDeliveryIds;
-  createdOrderIds = [];
-  createdDeliveryIds = [];
-  await deleteDeliveriesById(deliveryIds);
-  await deleteOrdersById(orderIds);
+  const name = fixtureStoreName;
+  fixtureStoreName = undefined;
+  if (name) await deleteStoresByNamePrefix(name);
 });
 
-async function createOrder(page: Page, firstItem: string, secondItem?: string): Promise<string> {
+async function createDeliveryStore(page: Page) {
+  fixtureStoreName = `E2E Delivery ${randomUUID()}`;
+  await createFixtureStore(page, fixtureStoreName);
+  return fixtureStoreName;
+}
+
+async function createOrder(page: Page, storeName: string, firstItem: string, secondItem?: string): Promise<string> {
   await page.goto("/en/orders/new");
   await expect(page).toHaveURL(/\/en\/orders\/new/);
 
-  // Step 1 — store (first option), currency + date are prefilled.
-  await page.getByRole("combobox").first().click();
-  const firstStoreOption = page.getByRole("option").first();
-  await expect(firstStoreOption).toBeVisible();
-  await firstStoreOption.click();
-  await page
-    .getByRole("button", { name: /^continue$/i })
-    .first()
-    .click();
+  const storeField = page.locator("#order-store");
+  await storeField.click();
+  await storeField.fill(storeName);
+  await page.getByRole("option", { name: new RegExp(storeName, "i") }).click();
+  await page.getByRole("button", { name: /^continue$/i }).first().click();
 
   // Step 2 — two named items ("Add item" appends a second row) + order-level total.
   await page
@@ -52,9 +48,7 @@ async function createOrder(page: Page, firstItem: string, secondItem?: string): 
   // Step 3 — confirm.
   await page.getByRole("button", { name: /create order/i }).click();
   await expect(page).toHaveURL(/\/en\/orders\/(?!new)[a-z0-9]+$/i, { timeout: 15_000 });
-  const url = page.url();
-  createdOrderIds.push(url.split("/").pop()!);
-  return url;
+  return page.url();
 }
 
 /** Deletes the current entity through the type-to-confirm destructive modal. */
@@ -68,27 +62,37 @@ async function confirmTypeToDelete(page: Page, dialogName: RegExp, confirmButton
 async function openCreatedDelivery(page: Page): Promise<string> {
   await page.getByRole("button", { name: /^view delivery$/i }).click();
   await expect(page).toHaveURL(/\/en\/deliveries\/[a-z0-9]+$/i);
-  const url = page.url();
-  createdDeliveryIds.push(url.split("/").pop()!);
-  return url;
+  return page.url();
+}
+
+async function confirmArrivalOnly(dialog: ReturnType<Page["getByRole"]>, partial = false) {
+  // The partial selection needs its own preview, which asks for an amount because the item has no unit price.
+  if (partial) {
+    await expect(dialog.getByText(/these products have no price/i)).toBeVisible({ timeout: 30_000 });
+  }
+  await expect(dialog.getByText(/calculating the payment/i)).toBeHidden({ timeout: 30_000 });
+  const paid = dialog.getByRole("checkbox", { name: /^i already paid the rest$/i });
+  await expect(paid).toBeVisible({ timeout: 30_000 });
+  await paid.uncheck();
+  await dialog.getByRole("button", { name: /^log (arrival|the arrival of 1 product)$/i }).click();
+  await expect(dialog).toBeHidden();
 }
 
 async function logQuickArrival(page: Page, excludedItem?: string) {
   await page.getByRole("button", { name: /^it arrived$/i }).click();
   const dialog = page.getByRole("dialog", { name: /^it arrived$/i });
   if (excludedItem) await dialog.getByRole("checkbox", { name: excludedItem, exact: true }).uncheck();
-  await expect(dialog.getByText(/calculating the payment/i)).toBeHidden({ timeout: 30_000 });
-  await dialog.getByRole("button", { name: /^log (arrival|the arrival of 1 product)$/i }).click();
+  await confirmArrivalOnly(dialog, Boolean(excludedItem));
   return openCreatedDelivery(page);
 }
 
-async function logStoreArrival(page: Page, selectedItem: string) {
-  await page.goto("/en/orders?view=store");
+async function logStoreArrival(page: Page, storeName: string, selectedItem: string, partial = false) {
+  await page.goto(`/en/orders?view=store&sq=${encodeURIComponent(storeName)}`);
   await expandStoreGroups(page);
   await page.getByRole("checkbox", { name: `Select ${selectedItem}`, exact: true }).first().check();
   const toolbar = page.getByRole("toolbar", { name: /actions for the selected products/i });
   await toolbar.getByRole("button", { name: /log the arrival of the selected products/i }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /^log (arrival|the arrival of 1 product)$/i }).click();
+  await confirmArrivalOnly(page.getByRole("dialog", { name: /^it arrived$/i }), partial);
   return openCreatedDelivery(page);
 }
 
@@ -114,8 +118,9 @@ test("a received delivery can be reopened, corrected, received again, cancelled 
   test.setTimeout(180_000);
   await signInAndLandOnDashboard(page);
 
+  const storeName = await createDeliveryStore(page);
   const item = `E2E Delivery Correction ${Date.now()}`;
-  const orderUrl = await createOrder(page, item);
+  const orderUrl = await createOrder(page, storeName, item);
   const deliveryUrl = await logQuickArrival(page);
   await expect(page.getByText(/delivery received/i)).toBeVisible();
   await expect(page.getByText(item).first()).toBeVisible();
@@ -124,6 +129,7 @@ test("a received delivery can be reopened, corrected, received again, cancelled 
   await page.getByRole("link", { name: /^edit delivery$/i }).click();
   await expect(page).toHaveURL(`${deliveryUrl}/edit`);
   await expect(page.getByRole("checkbox", { name: new RegExp(item, "i") })).toBeChecked();
+  await expect(page.getByText(/the store is fixed for this delivery/i)).toBeVisible();
   await page.getByLabel(/shipping cost/i).fill("12.00");
   await page.getByRole("button", { name: /^save changes$/i }).click();
   await expect(page).toHaveURL(deliveryUrl);
@@ -159,24 +165,27 @@ for (const flow of ["order detail", "By store"] as const) {
     test.setTimeout(180_000);
     await signInAndLandOnDashboard(page);
 
+    const storeName = await createDeliveryStore(page);
     const stamp = Date.now();
     const firstItem = `E2E Split Item A ${stamp}`;
     const secondItem = `E2E Split Item B ${stamp}`;
-    const orderUrl = await createOrder(page, firstItem, secondItem);
+    const orderUrl = await createOrder(page, storeName, firstItem, secondItem);
 
     const firstDelivery = flow === "order detail"
       ? await logQuickArrival(page, secondItem)
-      : await logStoreArrival(page, firstItem);
+      : await logStoreArrival(page, storeName, firstItem, true);
     await expect(page.getByText(firstItem).first()).toBeVisible();
     await expect(page.getByText(secondItem)).toHaveCount(0);
     await expectOrderStatus(page, orderUrl, /^partially delivered$/i);
 
     const secondDelivery = flow === "order detail"
       ? await logQuickArrival(page)
-      : await logStoreArrival(page, secondItem);
+      : await logStoreArrival(page, storeName, secondItem);
     expect(secondDelivery).not.toBe(firstDelivery);
     await expect(page.getByText(secondItem).first()).toBeVisible();
     await expect(page.getByText(firstItem)).toHaveCount(0);
     await expectOrderStatus(page, orderUrl, /^completed$/i);
+    const snapshot = await getStoreSnapshotByNamePrefix(storeName);
+    expect(snapshot.storePayments).toHaveLength(0);
   });
 }

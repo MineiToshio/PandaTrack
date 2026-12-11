@@ -85,35 +85,24 @@ async function main(): Promise<void> {
     assertNotProtected("order", request.orderIds);
     await prisma.order.deleteMany({ where: { id: { in: request.orderIds } } });
   }
-  if (request.storeSlugs?.length) {
-    // Resolved to ids first so the guard can see what the slug filter actually matches: deleting a
-    // `Store` cascades to every order, item, payment and delivery under it.
+  if (request.storeSlugs?.length || request.storeNamePrefix) {
     const targets = await prisma.store.findMany({
-      where: { slug: { in: request.storeSlugs } },
+      where: {
+        OR: [
+          ...(request.storeSlugs?.length ? [{ slug: { in: request.storeSlugs } }] : []),
+          ...(request.storeNamePrefix ? [{ name: { startsWith: request.storeNamePrefix } }] : []),
+        ],
+      },
       select: { id: true },
     });
-    assertNotProtected(
-      "store",
-      targets.map((store) => store.id),
-    );
-    await prisma.store.deleteMany({ where: { slug: { in: request.storeSlugs } } });
-  }
-  if (request.storeNamePrefix) {
-    // Deliberately NOT scoped by `userId` (neither is the `storeSlugs` channel above): this script
-    // runs against the single-owner dev database, and the prefix carries a full millisecond
-    // timestamp, so what it matches is only ever a store this run created. Add the ownership filter
-    // before pointing it at any database with more than one collector in it. Until then the
-    // baseline guard is what makes a mistyped prefix fail loudly instead of cascading through the
-    // collector's real history.
-    const targets = await prisma.store.findMany({
-      where: { name: { startsWith: request.storeNamePrefix } },
-      select: { id: true },
-    });
-    assertNotProtected(
-      "store",
-      targets.map((store) => store.id),
-    );
-    await prisma.store.deleteMany({ where: { name: { startsWith: request.storeNamePrefix } } });
+    const storeIds = targets.map((store) => store.id);
+    assertNotProtected("store", storeIds);
+
+    // Settlement payments restrict deletion of their delivery, even when both belong to the fixture.
+    await prisma.$transaction([
+      prisma.storePayment.deleteMany({ where: { storeId: { in: storeIds } } }),
+      prisma.store.deleteMany({ where: { id: { in: storeIds } } }),
+    ]);
   }
   if (request.pushEndpointPrefix) {
     await prisma.pushSubscription.deleteMany({ where: { endpoint: { startsWith: request.pushEndpointPrefix } } });

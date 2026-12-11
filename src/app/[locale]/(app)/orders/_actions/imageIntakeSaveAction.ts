@@ -6,7 +6,7 @@ import * as Sentry from "@sentry/nextjs";
 import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
-import { findOrderIdByNoteMarker, listOrderItemPositions } from "@/lib/data/orders/orderQueries";
+import { listOrderItemPositions } from "@/lib/data/orders/orderQueries";
 import { createOrder } from "@/lib/data/orders/orderMutations";
 import { addOrderPayment } from "@/lib/data/orders/orderPaymentMutations";
 import { parseImageIntakeDraft, type ImageIntakeDraft } from "@/lib/imageIntake/draftSchema";
@@ -17,45 +17,13 @@ import {
   mapDraftToOrderPaymentCreateInputs,
 } from "@/lib/imageIntake/mapDraftToOrderCreate";
 import { exchangeRateSchema, orderCreateSchema, orderPaymentCreateSchema } from "@/lib/orders/orderValidation";
-import { IMAGE_INTAKE_SAVE_TOKEN_PATTERN, type ImageIntakeSaveResult } from "./imageIntakeContract";
+import type { ImageIntakeSaveResult } from "./imageIntakeContract";
 
 const MARKER_DIGEST_LENGTH = 16;
 
-/**
- * Stable signature of one confirmed save, preferring the review screen's own token.
- *
- * The token is minted once per extracted draft and does not move when the draft is corrected, which
- * is what makes a retry a retry. The content-derived signature below is the fallback for a caller
- * that sends no token: it identifies the purchase rather than the whole object, so a double-tap on
- * an unchanged draft still resolves to one order, but a retry after an edit does not, which is
- * precisely the gap the token closes.
- *
- * The token is hashed, never stored: what lands in the order's note is a digest, like every other
- * marker this namespace writes.
- */
-function buildIdempotencyMarker(userId: string, draft: ImageIntakeDraft, saveToken: string | null): string {
-  if (saveToken !== null) {
-    const tokenDigest = createHash("sha256")
-      .update([userId, saveToken].join("|"))
-      .digest("hex")
-      .slice(0, MARKER_DIGEST_LENGTH);
-    return `[${IMAGE_INTAKE_MARKER_NAMESPACE}:${tokenDigest}]`;
-  }
-
-  const itemSignature = draft.groups
-    .flatMap((group) => group.products.map((product) => `${product.name}:${product.unitPrice ?? ""}`))
-    .join("|");
+function buildIdempotencyMarker(userId: string, usageId: string): string {
   const digest = createHash("sha256")
-    .update(
-      [
-        userId,
-        draft.store.matchedStoreId ?? "",
-        draft.orderDate.value ?? "",
-        draft.currency.value ?? "",
-        String(draft.totalCost.value ?? ""),
-        itemSignature,
-      ].join("|"),
-    )
+    .update([userId, usageId].join("|"))
     .digest("hex")
     .slice(0, MARKER_DIGEST_LENGTH);
   return `[${IMAGE_INTAKE_MARKER_NAMESPACE}:${digest}]`;
@@ -104,7 +72,6 @@ function resolveBreakdown(raw: unknown): { ok: true; value: IntakeBreakdownPaylo
 export async function saveOrderFromDraftAction(
   rawDraft: unknown,
   rawExchangeRate?: unknown,
-  rawSaveToken?: unknown,
   rawBreakdown?: unknown,
   rawUsageId?: unknown,
 ): Promise<ImageIntakeSaveResult> {
@@ -147,14 +114,9 @@ export async function saveOrderFromDraftAction(
     return { ok: false, code: "total-required" };
   }
 
-  // Untrusted like everything else that crosses this hop, and checked for shape rather than
-  // trusted: it is only ever hashed with the caller's own id, so a token belonging to someone else
-  // resolves to a marker no order of theirs carries.
-  const saveToken =
-    typeof rawSaveToken === "string" && IMAGE_INTAKE_SAVE_TOKEN_PATTERN.test(rawSaveToken) ? rawSaveToken : null;
-  const usageId = z.string().cuid().nullish().safeParse(rawUsageId);
+  const usageId = z.cuid().safeParse(rawUsageId);
   if (!usageId.success) return { ok: false, code: "invalid-draft" };
-  const marker = buildIdempotencyMarker(userId, draft, usageId.data ?? saveToken);
+  const marker = buildIdempotencyMarker(userId, usageId.data);
 
   const parsedOrder = orderCreateSchema.safeParse({
     storeId: createInput.storeId,
@@ -173,10 +135,8 @@ export async function saveOrderFromDraftAction(
   }
 
   try {
-    const created = usageId.data ? await createOrder(userId, parsedOrder.data, usageId.data) : null;
-    const existingOrderId = created
-      ? (!created.ok && created.error === "IMAGE_INTAKE_NOT_LINKABLE" ? created.existingOrderId : null)
-      : await findOrderIdByNoteMarker(userId, marker);
+    const order = await createOrder(userId, parsedOrder.data, usageId.data);
+    const existingOrderId = !order.ok && order.error === "IMAGE_INTAKE_NOT_LINKABLE" ? order.existingOrderId : null;
     if (existingOrderId) {
       // The same reviewed draft was already saved. Returning the existing order is the honest
       // outcome: the user asked for one order and there is exactly one.
@@ -201,7 +161,6 @@ export async function saveOrderFromDraftAction(
       };
     }
 
-    const order = created ?? (await createOrder(userId, parsedOrder.data));
     if (!order.ok) {
       if (order.error === "IMAGE_INTAKE_NOT_LINKABLE") return { ok: false, code: "invalid-draft" };
       return { ok: false, code: order.error === "STORE_NOT_FOUND" ? "store-not-found" : "invalid-product-type" };

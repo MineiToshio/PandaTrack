@@ -25,7 +25,6 @@
       "fromOrderBadge": "Desde {order}",
       "changeStore": "Cambiar",
       "storeLabel": "Tienda",
-      "storePlaceholder": "Busca una tienda…",
       "storeNoResults": "Sin tiendas que coincidan.",
       "eligibleCount": "{count, plural, one {# producto sin entregar} other {# productos sin entregar}}",
       "storeListAriaLabel": "Tiendas con productos elegibles",
@@ -117,8 +116,7 @@
     "empty": {
       "title": "Sin productos elegibles",
       "description": "No hay productos de pedidos disponibles para una nueva entrega. Los productos actuales ya están entregados, ya están en otra entrega o aún no están disponibles.",
-      "cta": "Ver mis pedidos",
-      "secondaryCta": "Volver a entregas"
+      "cta": "Ver mis pedidos"
     }
   },
   "edit": {
@@ -126,7 +124,7 @@
     "title": "Editar entrega",
     "backToDetail": "Volver a la entrega",
     "storeSection": "Tienda",
-    "storeLockedHelper": "La tienda no se puede cambiar: los productos de la entrega dependen de ella. Si te equivocaste de tienda, elimina esta entrega y crea otra.",
+    "storeLockedHelper": "La tienda queda fija porque determina los productos de esta entrega. Cuando lleguen productos de otra tienda, anota su llegada desde Pedidos o la vista Por tienda.",
     "productsSection": "Productos",
     "products": {
       "inThisDelivery": "En esta entrega",

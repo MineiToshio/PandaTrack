@@ -1013,8 +1013,7 @@ detail, **order detail keeps the Historial subcard** (`FR-05-22`/`BR-05-09`): an
 
 **Productos subcard** (`subcard.is-open.s8-card-cool`, expanded by default): `item-row`s,
 each with an item-type icon, the product name + optional subtype, an item-state chip
-(`s7-istate`: `none` / `transit` / `delivered`), read-only qty, and unit price. It closes
-with `"Crear entrega con estos productos"`.
+(`s7-istate`: `none` / `transit` / `delivered`), read-only qty, and unit price. Arrival is offered in the action card when eligible products remain.
 
 ### 2.3 Create (`#s7-order-create-step-1/2/3`)
 
@@ -1060,7 +1059,7 @@ definitions live in [visual-foundations.md](../../../design/visual-foundations.m
 
 | Role in this FRD                                             | Token / class                        | Where                                  |
 | ------------------------------------------------------------ | ------------------------------------ | -------------------------------------- |
-| Primary CTA (`Crear pedido`, `Anotar pago`, `Crear entrega`) | `--accent` (Button primary)          | wizard step 3, hero aside, action bar  |
+| Primary CTA (`Crear pedido`, `Anotar pago`, `Ya me llegó`) | `--accent` (Button primary)          | wizard step 3, hero aside, action bar  |
 | Hero / Acciones surface accent                               | `s8-card-accent` (top-accent border) | detail hero, Acciones card             |
 | Pagos / Productos surface                                    | `s8-card-cool` (`--accent-cool`)     | Productos subcard, aside cards         |
 | Private note surface                                         | `s8-card-warm` (`--accent-warm`)     | aside Tu nota privada                  |
@@ -1326,11 +1325,11 @@ no mascot until the graphic assets exist. Today a payment simply updates the bal
 Secondary affordances live in an inline **Acciones card** at the foot of the detail (not a
 split button, not a `⋯` overflow), on both desktop and mobile.
 
-| State            | Primary                     | Rest                                                                                                  |
-| ---------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Active / overdue | **Crear entrega** (`truck`) | Editar (ghost) · Ver tienda (ghost) · Cancelar (ghost) · Eliminar (destructive-ghost)                 |
-| Completed        | **Crear entrega**           | Editar + Ver tienda + Eliminar; **no Cancelar** (a completed order cannot be cancelled)               |
-| Cancelled        | **Reactivar pedido**        | Ver tienda (enabled); Eliminar (enabled); Editar + Crear entrega **disabled** with explanatory helper |
+| State | Primary | Other actions |
+| --- | --- | --- |
+| Active or overdue | **Ya me llegó**, when eligible products remain | Editar, Ver tienda, Cancelar, Eliminar |
+| Completed | **Ya me llegó**, when eligible products remain | Editar, Ver tienda, Eliminar |
+| Cancelled | **Reactivar pedido** | Ver tienda, Eliminar, Editar (disabled) |
 
 `Ver tienda` is never disabled by order status: it is the same store, orderable or not, so viewing it carries no lifecycle precondition. It links to the store's detail page carrying `returnTo`/`returnLabel` so that page's back link reads "Volver al pedido {orderId}" (`order_view_store_clicked`, shared with the store-name link in the hero, §2.4).
 
@@ -1512,9 +1511,7 @@ matters specifically here:
   is keyboard-operable; the desktop chevron is `align-self: start` (L059).
 - **Overdue banner**: `role="alert"`, announced on load.
 - **Progress bar**: `role="progressbar"` with `aria-valuenow/min/max` and an `aria-label`.
-- **Disabled actions explain themselves**: cancelled-state Editar/Crear entrega keep
-  `disabled` + `aria-disabled="true"` plus a textual reason; delete/cancel eligibility
-  tooltips state why (`FR-05-24`/`FR-05-25`).
+- **Disabled actions explain themselves**: delete and cancel eligibility tooltips explain unavailable actions (`FR-05-24`/`FR-05-25`).
 - **Modals**: `role="dialog"` / `alertdialog` + `aria-modal` + `aria-labelledby`; the
   type-to-confirm delete input is a real labelled field; focus returns to the trigger on close.
 - **Payment form**: `aria-label="Formulario de nuevo pago"`; per-field labels; errors via

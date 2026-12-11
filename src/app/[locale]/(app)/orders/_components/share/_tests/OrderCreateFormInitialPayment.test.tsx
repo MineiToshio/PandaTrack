@@ -43,7 +43,7 @@ async function clickFirst(name: string) {
 }
 
 async function goToStep3() {
-  render(<OrderCreateForm stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={actionMock} />);
+  render(<OrderCreateForm userId="user-1" stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={actionMock} />);
 
   await clickFirst("stepContinue");
 

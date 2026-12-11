@@ -111,6 +111,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, token, url }, request) => {
       await handlePasswordRecoveryRequest({
+        userId: user.id,
         email: user.email,
         request,
         token,

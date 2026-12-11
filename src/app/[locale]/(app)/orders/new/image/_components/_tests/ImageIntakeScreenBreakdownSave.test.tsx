@@ -179,7 +179,7 @@ beforeEach(() => {
 /** Attaches, extracts, and presses the review screen's save button of the given name. */
 async function saveThrough(buttonName: string) {
   const user = userEvent.setup();
-  render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+  render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA} baseCurrencyCode="PEN" productTypeKeys={[]} />);
   await user.click(screen.getByRole("button", { name: "attach-one" }));
   await user.click(screen.getByRole("button", { name: "extract-only" }));
   await user.click(await screen.findByRole("button", { name: buttonName }));
@@ -191,7 +191,7 @@ function toastMessages(): string[] {
 }
 
 describe("ImageIntakeScreen · the breakdown reaches the action (T13, client half)", () => {
-  it("forwards the declared lines as the action's fourth argument", async () => {
+  it("forwards the declared lines as the action's third argument", async () => {
     saveOrderFromDraftActionMock.mockResolvedValue({
       ok: true,
       orderId: ORDER_ID,
@@ -204,8 +204,8 @@ describe("ImageIntakeScreen · the breakdown reaches the action (T13, client hal
     await saveThrough("save-with-breakdown");
 
     expect(saveOrderFromDraftActionMock).toHaveBeenCalledTimes(1);
-    expect(saveOrderFromDraftActionMock.mock.calls[0][3]).toEqual(DECLARED_BREAKDOWN);
-    expect(saveOrderFromDraftActionMock.mock.calls[0][4]).toBe("clh1234567890abcdefghijklm");
+    expect(saveOrderFromDraftActionMock.mock.calls[0][2]).toEqual(DECLARED_BREAKDOWN);
+    expect(saveOrderFromDraftActionMock.mock.calls[0][3]).toBe("clh1234567890abcdefghijklm");
   });
 
   it("sends nothing when the collector split nothing", async () => {
@@ -220,7 +220,7 @@ describe("ImageIntakeScreen · the breakdown reaches the action (T13, client hal
 
     await saveThrough("save-plain");
 
-    expect(saveOrderFromDraftActionMock.mock.calls[0][3]).toBeUndefined();
+    expect(saveOrderFromDraftActionMock.mock.calls[0][2]).toBeUndefined();
   });
 });
 

@@ -1,7 +1,8 @@
 "use client";
 
-import posthog from "posthog-js";
+import { beginPostHogSignOut, finishPostHogSignOut } from "@/lib/analytics/posthogClient";
 import { clearAllPendingSettlements } from "@/lib/deliveries/pendingSettlementStore";
+import { clearManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
 import { clearShareStash } from "@/lib/pwa/shareStash";
 import { authClient } from "./auth-client";
 
@@ -24,14 +25,23 @@ import { authClient } from "./auth-client";
  * closes the tab while it is in flight, and it never rejects, so it cannot prevent a sign-out.
  */
 export async function signOutClient(options?: { onSuccess?: () => void }): Promise<void> {
+  beginPostHogSignOut();
+  clearManualPrefillStash();
   await clearShareStash();
   clearAllPendingSettlements();
-  await authClient.signOut({
-    fetchOptions: {
-      onSuccess: () => {
-        posthog.reset();
-        options?.onSuccess?.();
+
+  let succeeded = false;
+  try {
+    await authClient.signOut({
+      fetchOptions: {
+        onSuccess: () => {
+          succeeded = true;
+          finishPostHogSignOut(true);
+          options?.onSuccess?.();
+        },
       },
-    },
-  });
+    });
+  } finally {
+    if (!succeeded) finishPostHogSignOut(false);
+  }
 }

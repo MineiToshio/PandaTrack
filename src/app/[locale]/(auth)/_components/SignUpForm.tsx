@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import posthog from "posthog-js";
+import { capturePostHogAuthSuccess } from "@/lib/analytics/posthogClient";
 import * as Sentry from "@sentry/nextjs";
 import AuthFormLayout from "./AuthFormLayout";
 import EmailPasswordForm from "./EmailPasswordForm";
@@ -65,7 +66,7 @@ export default function SignUpForm({ callbackURL, signInHref }: SignUpFormProps)
       }
 
       if (data) {
-        posthog.capture(POSTHOG_EVENTS.AUTH.SIGNUP_SUCCESS, { locale });
+        capturePostHogAuthSuccess(data.user.id, POSTHOG_EVENTS.AUTH.SIGNUP_SUCCESS, locale);
         router.push(callbackURL);
       }
     } catch (requestError) {

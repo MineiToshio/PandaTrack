@@ -37,7 +37,6 @@ import {
   IMAGE_INTAKE_ENTRY_SOURCE_FIELD,
   IMAGE_INTAKE_FILES_FIELD,
   IMAGE_INTAKE_LOCALE_FIELD,
-  newImageIntakeSaveToken,
 } from "../../../_actions/imageIntakeContract";
 import { extractOrderFromImagesAction } from "../../../_actions/imageIntakeExtractAction";
 import type { IntakeBreakdownPayload } from "@/lib/imageIntake/intakeBreakdownContract";
@@ -60,6 +59,7 @@ import {
 } from "./intakeErrorCopy";
 
 export type ImageIntakeScreenProps = {
+  userId: string;
   storeOptions: StoreComboboxOption[];
   /** The collector's photo balance as of this render, read server-side by the page. */
   quota: ImageIntakeQuotaSnapshot;
@@ -184,6 +184,7 @@ export default function ImageIntakeScreen({
   quota,
   baseCurrencyCode,
   productTypeKeys,
+  userId,
 }: ImageIntakeScreenProps) {
   const t = useTranslations("imageIntake");
   const locale = useLocale();
@@ -233,7 +234,6 @@ export default function ImageIntakeScreen({
    * that correction made the retry look like a different order and produced a second one. It is
    * cleared whenever a new extraction replaces the draft, which is a genuinely different order.
    */
-  const saveTokenRef = useRef<string | null>(null);
   const usageIdRef = useRef<string | null>(null);
 
   const previewUrlsRef = useRef<string[]>([]);
@@ -516,7 +516,7 @@ export default function ImageIntakeScreen({
       const readingTimer = setTimeout(() => setProcessingStep("reading"), uploadStepMs);
 
       try {
-        const result = await extractOrderFromImagesAction(formData);
+        const result = await extractOrderFromImagesAction(formData, userId);
         if (!result.ok) {
           // A dimension refusal from the server carries the position and the measurement, so it is
           // resolved back to the photo the collector attached rather than shown as a rule they have
@@ -555,7 +555,6 @@ export default function ImageIntakeScreen({
           setPhase("upload");
           return;
         }
-        saveTokenRef.current = null;
         usageIdRef.current = result.usageId;
         setDraft(result.draft);
         setSpentPhotoCount(segments.length);
@@ -584,7 +583,7 @@ export default function ImageIntakeScreen({
         clearTimeout(readingTimer);
       }
     },
-    [locale, photoLabel],
+    [locale, photoLabel, userId],
   );
 
   const handleExtract = useCallback(async () => {
@@ -685,12 +684,10 @@ export default function ImageIntakeScreen({
     ) => {
       setIsSaving(true);
       setError(null);
-      saveTokenRef.current ??= newImageIntakeSaveToken();
       try {
         const result = await saveOrderFromDraftAction(
           confirmedDraft,
           exchangeRate,
-          saveTokenRef.current,
           breakdown,
           usageIdRef.current,
         );
@@ -741,11 +738,11 @@ export default function ImageIntakeScreen({
   const handleManualClick = useCallback(
     (confirmedDraft?: ImageIntakeDraft) => {
       if (confirmedDraft) {
-        writeManualPrefillStash(confirmedDraft, usageIdRef.current ?? undefined);
+        writeManualPrefillStash(userId, confirmedDraft, usageIdRef.current ?? undefined);
       }
       router.push(`/${locale}${ROUTES.ordersNew}`);
     },
-    [locale, router],
+    [locale, router, userId],
   );
 
   /**
@@ -756,7 +753,6 @@ export default function ImageIntakeScreen({
    */
   const handleAddProductSheet = useCallback(() => {
     setError(null);
-    saveTokenRef.current = null;
     usageIdRef.current = null;
     setDraft(null);
     setPhase("upload");

@@ -66,7 +66,7 @@ describe("OrderCreateForm domain-date serialization (positive-offset timezone)",
   });
 
   it("submits the collector's LOCAL calendar day as orderDate, not the UTC one", async () => {
-    render(<OrderCreateForm stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={actionMock} />);
+    render(<OrderCreateForm userId="user-1" stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={actionMock} />);
 
     await clickFirst("stepContinue");
     await userEvent.type(screen.getByPlaceholderText("itemNamePlaceholder"), "Figura");

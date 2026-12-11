@@ -1,5 +1,5 @@
 import { forwardRef } from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageIntakeDraft } from "@/lib/imageIntake/draftSchema";
 import { writeManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
@@ -78,7 +78,7 @@ function buildDraft(overrides: Partial<ImageIntakeDraft> = {}): ImageIntakeDraft
 const actionMock = vi.fn();
 
 function renderForm() {
-  return render(<OrderCreateForm stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={actionMock} />);
+  return render(<OrderCreateForm userId="user-1" stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={actionMock} />);
 }
 
 beforeEach(() => {
@@ -98,7 +98,7 @@ describe("OrderCreateForm manual-prefill hand-off", () => {
   });
 
   it("seeds store, currency, date, total, and items from a confirmed intake draft", () => {
-    writeManualPrefillStash(buildDraft());
+    writeManualPrefillStash("user-1", buildDraft());
 
     renderForm();
 
@@ -109,8 +109,29 @@ describe("OrderCreateForm manual-prefill hand-off", () => {
     expect(screen.getByText("150.00 PEN")).toBeTruthy();
   });
 
+  it("submits the validated attempt ID with the prefilled form", async () => {
+    const usageId = "clh1234567890abcdefghijklm";
+    writeManualPrefillStash("user-1", buildDraft(), usageId);
+    actionMock.mockResolvedValue({ success: true, orderId: "order-1" });
+    const { container } = renderForm();
+
+    fireEvent.submit(container.querySelector("form")!);
+
+    await waitFor(() => expect(actionMock).toHaveBeenCalledOnce());
+    const submitted: FormData = actionMock.mock.calls[0][1];
+    expect(submitted.get("imageIntakeUsageId")).toBe(usageId);
+    expect(submitted.get("items")).toContain("Gojo");
+  });
+
+  it("does not prefill from a different account in the same tab", () => {
+    writeManualPrefillStash("user-A", buildDraft());
+    renderForm();
+    expect(screen.queryByText("Pop Dealer")).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
   it("clears the stash after reading it: a second mount never resurfaces the same draft", () => {
-    writeManualPrefillStash(buildDraft());
+    writeManualPrefillStash("user-1", buildDraft());
 
     const { unmount } = renderForm();
     expect(screen.getByText("Pop Dealer")).toBeTruthy();
@@ -123,6 +144,7 @@ describe("OrderCreateForm manual-prefill hand-off", () => {
 
   it("ignores a store match that is not in this collector's own store list", () => {
     writeManualPrefillStash(
+      "user-1",
       buildDraft({
         store: {
           matchedStoreId: "some-other-store",
@@ -150,7 +172,7 @@ describe("OrderCreateForm manual-prefill hand-off", () => {
   });
 
   it("never puts any draft data in the URL", () => {
-    writeManualPrefillStash(buildDraft());
+    writeManualPrefillStash("user-1", buildDraft());
     const before = window.location.href;
 
     renderForm();

@@ -157,6 +157,10 @@ describe("createOrder transaction integrity", () => {
 
     expect(result).toMatchObject({ ok: true, orderId: "order-1" });
     expect(tx.$queryRaw).toHaveBeenCalledWith(expect.any(Array), "attempt-1", "user-1");
+    const [sql] = tx.$queryRaw.mock.calls[0];
+    expect(sql.join("?")).toMatch(/WHERE "id" = \? AND "userId" = \?\s+FOR UPDATE/);
+    expect(tx.$queryRaw).toHaveBeenCalledBefore(tx.order.create);
+    expect(tx.order.create).toHaveBeenCalledBefore(tx.imageIntakeUsage.update);
     expect(tx.imageIntakeUsage.update).toHaveBeenCalledExactlyOnceWith({
       where: { id: "attempt-1", userId: "user-1" },
       data: { orderId: "order-1" },
@@ -172,6 +176,22 @@ describe("createOrder transaction integrity", () => {
     const result = await createOrder("user-1", createInput, "attempt-1");
 
     expect(result).toEqual({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: "original" });
+    expectNoWrites(tx);
+    expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { rows: [], state: "missing or owned by another user" },
+    { rows: [{ status: "PENDING", orderId: null }], state: "pending" },
+    { rows: [{ status: "FAILED", orderId: null }], state: "failed" },
+  ])("refuses an attempt that is $state before writing", async ({ rows }) => {
+    const tx = makeFakeTx();
+    tx.$queryRaw.mockResolvedValue(rows);
+    runInTx(tx);
+
+    const result = await createOrder("user-1", createInput, "attempt-1");
+
+    expect(result).toEqual({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null });
     expectNoWrites(tx);
     expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
   });

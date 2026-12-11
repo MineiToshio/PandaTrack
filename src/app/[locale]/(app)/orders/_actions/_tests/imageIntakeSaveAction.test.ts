@@ -5,7 +5,6 @@ const {
   getPostHogClientMock,
   captureMock,
   shutdownMock,
-  findOrderIdByNoteMarkerMock,
   createOrderMock,
   addOrderPaymentMock,
   createDeliveryMock,
@@ -15,7 +14,6 @@ const {
   getPostHogClientMock: vi.fn(),
   captureMock: vi.fn(),
   shutdownMock: vi.fn(),
-  findOrderIdByNoteMarkerMock: vi.fn(),
   createOrderMock: vi.fn(),
   addOrderPaymentMock: vi.fn(),
   createDeliveryMock: vi.fn(),
@@ -24,7 +22,6 @@ const {
 
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 vi.mock("@/lib/analytics/posthog-server", () => ({ getPostHogClient: getPostHogClientMock }));
-vi.mock("@/lib/data/orders/orderQueries", () => ({ findOrderIdByNoteMarker: findOrderIdByNoteMarkerMock }));
 vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder: createOrderMock }));
 vi.mock("@/lib/data/orders/orderPaymentMutations", () => ({ addOrderPayment: addOrderPaymentMock }));
 // Doubled only so the suite can prove it is never reached: a draft's delivery block is an expected
@@ -37,6 +34,7 @@ import { saveOrderFromDraftAction } from "../imageIntakeSaveAction";
 const USER_SESSION = { user: { id: "user-1" } };
 const STORE_ID = "clh1234567890abcdefghijkl";
 const ORDER_ID = "clo1234567890abcdefghijkl";
+const USAGE_ID = "clh1234567890abcdefghijklm";
 
 function field<T>(value: T | null, source: "read" | "assumed" | null) {
   return { value, source };
@@ -71,7 +69,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   getPostHogClientMock.mockReturnValue({ capture: captureMock, shutdown: shutdownMock });
   getSessionMock.mockResolvedValue(USER_SESSION);
-  findOrderIdByNoteMarkerMock.mockResolvedValue(null);
   createOrderMock.mockResolvedValue({ ok: true, orderId: ORDER_ID, humanReadableId: "PT-000001" });
   addOrderPaymentMock.mockResolvedValue({ ok: true, paymentId: "pay-1" });
 });
@@ -80,14 +77,14 @@ describe("saveOrderFromDraftAction", () => {
   it("refuses an unauthenticated caller before writing anything", async () => {
     getSessionMock.mockResolvedValue(null);
 
-    const result = await saveOrderFromDraftAction(buildDraft());
+    const result = await saveOrderFromDraftAction(buildDraft(), undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "unauthorized" });
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
   it("rejects a payload that does not re-parse against the draft contract", async () => {
-    const result = await saveOrderFromDraftAction({ store: { matchedStoreId: STORE_ID }, injected: true });
+    const result = await saveOrderFromDraftAction({ store: { matchedStoreId: STORE_ID }, injected: true }, undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "invalid-draft" });
     expect(createOrderMock).not.toHaveBeenCalled();
@@ -97,21 +94,21 @@ describe("saveOrderFromDraftAction", () => {
     const base = buildDraft();
     const draft = { ...base, store: { ...base.store, matchedStoreId: null } };
 
-    const result = await saveOrderFromDraftAction(draft);
+    const result = await saveOrderFromDraftAction(draft, undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "store-required" });
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
   it("requires a total before it will write an order", async () => {
-    const result = await saveOrderFromDraftAction(buildDraft({ totalCost: field(null, null) }));
+    const result = await saveOrderFromDraftAction(buildDraft({ totalCost: field(null, null) }), undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "total-required" });
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
   it("writes the order with one item per confirmed product and an idempotency marker on the note", async () => {
-    const result = await saveOrderFromDraftAction(buildDraft());
+    const result = await saveOrderFromDraftAction(buildDraft(), undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({
       ok: true,
@@ -121,6 +118,7 @@ describe("saveOrderFromDraftAction", () => {
       skippedBreakdownIndexes: [],
       breakdownDropped: 0,
     });
+    expect(createOrderMock).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
     const [, input] = createOrderMock.mock.calls[0];
     expect(input.items).toHaveLength(2);
     expect(input.items[0]).toMatchObject({ name: "Gojo", quantity: 1, position: 1 });
@@ -135,7 +133,7 @@ describe("saveOrderFromDraftAction", () => {
           expectedTo: field("2026-08-15", "read"),
           cost: field(2500, "read"),
         },
-      }),
+      }), undefined, undefined, USAGE_ID,
     );
 
     expect(result).toMatchObject({ ok: true });
@@ -145,60 +143,46 @@ describe("saveOrderFromDraftAction", () => {
     expect(createDeliveryMock).not.toHaveBeenCalled();
   });
 
-  it("returns the existing order instead of writing a second one for the same confirmed draft", async () => {
-    findOrderIdByNoteMarkerMock.mockResolvedValue("order-existing");
-
-    const result = await saveOrderFromDraftAction(buildDraft());
-
-    expect(result).toEqual({
-      ok: true,
-      orderId: "order-existing",
-      paymentsRecorded: 0,
-      paymentsSkipped: 0,
-      skippedBreakdownIndexes: [],
-      breakdownDropped: 0,
+  it("saves once for a linked attempt, replays that order and rejects a missing ID", async () => {
+    let writes = 0;
+    createOrderMock.mockImplementation(async (_userId, _input, attemptId) => {
+      if (attemptId === USAGE_ID && writes > 0) {
+        return { ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: ORDER_ID };
+      }
+      writes += 1;
+      return { ok: true, orderId: ORDER_ID };
     });
-    expect(createOrderMock).not.toHaveBeenCalled();
+    const draft = buildDraft();
+
+    await expect(saveOrderFromDraftAction(draft, null, undefined, USAGE_ID)).resolves.toMatchObject({
+      ok: true, orderId: ORDER_ID,
+    });
+    await expect(saveOrderFromDraftAction(draft, null, undefined, USAGE_ID)).resolves.toMatchObject({
+      ok: true, orderId: ORDER_ID,
+    });
+    await expect(saveOrderFromDraftAction(draft, null, undefined, null)).resolves.toEqual({
+      ok: false, code: "invalid-draft",
+    });
+    expect(writes).toBe(1);
+    expect(createOrderMock.mock.calls.map(([, , attemptId]) => attemptId)).toEqual([USAGE_ID, USAGE_ID]);
   });
 
-  it("derives the same marker for the same draft and a different one for a different draft", async () => {
-    await saveOrderFromDraftAction(buildDraft());
-    await saveOrderFromDraftAction(buildDraft());
-    await saveOrderFromDraftAction(buildDraft({ totalCost: field(16000, "read") }));
-
-    const [first, second, third] = findOrderIdByNoteMarkerMock.mock.calls.map((call) => call[1]);
+  it("keeps the note marker stable across edits to the same attempt", async () => {
+    await saveOrderFromDraftAction(buildDraft(), null, undefined, USAGE_ID);
+    await saveOrderFromDraftAction(buildDraft({ totalCost: field(16000, "read") }), null, undefined, USAGE_ID);
+    await saveOrderFromDraftAction(buildDraft(), null, undefined, "clh1234567890abcdefghijkln");
+    const [first, second, third] = createOrderMock.mock.calls.map(([, input]) => input.note);
     expect(first).toBe(second);
-    expect(third).not.toBe(first);
+    expect(first).not.toBe(third);
   });
 
-  it("keeps one marker across a retry the collector corrected, so an edited retry is not a second order", async () => {
-    const saveToken = "0f9c1d2e-3a4b-5c6d-7e8f-90a1b2c3d4e5";
-
-    // The first attempt is the one that may have written the order while reporting failure. The
-    // second is the collector fixing a price and pressing save again — the same order, corrected.
-    await saveOrderFromDraftAction(buildDraft(), null, saveToken);
-    await saveOrderFromDraftAction(buildDraft({ totalCost: field(16000, "read") }), null, saveToken);
-
-    const [first, second] = findOrderIdByNoteMarkerMock.mock.calls.map((call) => call[1]);
-    expect(first).toBe(second);
-    expect(first).toMatch(/^\[image-intake:[0-9a-f]{16}\]$/);
-  });
-
-  it("gives two different drafts two different markers even under the token, since each mints its own", async () => {
-    await saveOrderFromDraftAction(buildDraft(), null, "0f9c1d2e-3a4b-5c6d-7e8f-90a1b2c3d4e5");
-    await saveOrderFromDraftAction(buildDraft(), null, "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d");
-
-    const [first, second] = findOrderIdByNoteMarkerMock.mock.calls.map((call) => call[1]);
-    expect(first).not.toBe(second);
-  });
-
-  it("falls back to the draft signature when the token is missing or malformed, rather than trusting it", async () => {
-    await saveOrderFromDraftAction(buildDraft());
-    await saveOrderFromDraftAction(buildDraft(), null, "not a token");
-    await saveOrderFromDraftAction(buildDraft(), null, 42);
-
-    const markers = findOrderIdByNoteMarkerMock.mock.calls.map((call) => call[1]);
-    expect(new Set(markers).size).toBe(1);
+  it("refuses an attempt without a linkable row", async () => {
+    createOrderMock.mockResolvedValue({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null });
+    await expect(saveOrderFromDraftAction(buildDraft(), null, undefined, USAGE_ID)).resolves.toEqual({
+      ok: false, code: "invalid-draft",
+    });
+    expect(createOrderMock).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
+    expect(addOrderPaymentMock).not.toHaveBeenCalled();
   });
 
   it("records the draft payments and counts the ones the order domain refuses", async () => {
@@ -212,7 +196,7 @@ describe("saveOrderFromDraftAction", () => {
           { amount: field(5000, "read"), paidAt: field("2026-07-21", "read") },
           { amount: field(999999, "read"), paidAt: field("2026-07-22", "read") },
         ],
-      }),
+      }), undefined, undefined, USAGE_ID,
     );
 
     expect(result).toEqual({
@@ -227,7 +211,7 @@ describe("saveOrderFromDraftAction", () => {
 
   it("keeps the created order when a payment cannot even be validated", async () => {
     const result = await saveOrderFromDraftAction(
-      buildDraft({ payments: [{ amount: field(null, null), paidAt: field(null, null) }] }),
+      buildDraft({ payments: [{ amount: field(null, null), paidAt: field(null, null) }] }), undefined, undefined, USAGE_ID,
     );
 
     expect(result).toEqual({
@@ -244,7 +228,7 @@ describe("saveOrderFromDraftAction", () => {
   it("maps a missing store from the mutation to its own code", async () => {
     createOrderMock.mockResolvedValue({ ok: false, error: "STORE_NOT_FOUND" });
 
-    const result = await saveOrderFromDraftAction(buildDraft());
+    const result = await saveOrderFromDraftAction(buildDraft(), undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "store-not-found" });
   });
@@ -252,14 +236,14 @@ describe("saveOrderFromDraftAction", () => {
   it("reports an unexpected failure to Sentry and returns a generic code", async () => {
     createOrderMock.mockRejectedValue(new Error("connection lost"));
 
-    const result = await saveOrderFromDraftAction(buildDraft());
+    const result = await saveOrderFromDraftAction(buildDraft(), undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "server-error" });
     expect(captureExceptionMock).toHaveBeenCalled();
   });
 
   it("stores the exchange rate the review screen confirmed, so the order counts toward base totals", async () => {
-    const result = await saveOrderFromDraftAction(buildDraft(), 3.812345);
+    const result = await saveOrderFromDraftAction(buildDraft(), 3.812345, undefined, USAGE_ID);
 
     expect(result).toMatchObject({ ok: true });
     const [, input] = createOrderMock.mock.calls[0];
@@ -268,7 +252,7 @@ describe("saveOrderFromDraftAction", () => {
   });
 
   it("saves without a rate when the collector left the field empty", async () => {
-    const result = await saveOrderFromDraftAction(buildDraft(), null);
+    const result = await saveOrderFromDraftAction(buildDraft(), null, undefined, USAGE_ID);
 
     expect(result).toMatchObject({ ok: true });
     const [, input] = createOrderMock.mock.calls[0];
@@ -277,15 +261,16 @@ describe("saveOrderFromDraftAction", () => {
 
   it("refuses a rate the order schema would reject rather than writing a corrupt one", async () => {
     // Seven decimals: past the precision `exchangeRateSchema` allows.
-    const result = await saveOrderFromDraftAction(buildDraft(), 3.8123456);
+    const result = await saveOrderFromDraftAction(buildDraft(), 3.8123456, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "invalid-draft" });
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
   it("never attaches extracted content to the confirmation analytics event", async () => {
-    await saveOrderFromDraftAction(buildDraft());
+    await saveOrderFromDraftAction(buildDraft(), undefined, undefined, USAGE_ID);
 
+    expect(captureMock).toHaveBeenCalledOnce();
     const serialized = JSON.stringify(captureMock.mock.calls);
     expect(serialized).not.toContain("Gojo");
     expect(serialized).not.toContain("pack chase");

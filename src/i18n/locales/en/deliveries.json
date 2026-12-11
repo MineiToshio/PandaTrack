@@ -25,7 +25,6 @@
       "fromOrderBadge": "From {order}",
       "changeStore": "Change",
       "storeLabel": "Store",
-      "storePlaceholder": "Search a store…",
       "storeNoResults": "No matching stores.",
       "eligibleCount": "{count, plural, one {# undelivered product} other {# undelivered products}}",
       "storeListAriaLabel": "Stores with eligible products",
@@ -117,8 +116,7 @@
     "empty": {
       "title": "No eligible products",
       "description": "There are no order products available for a new delivery. Current products are already delivered, already in another delivery, or not available yet.",
-      "cta": "View my orders",
-      "secondaryCta": "Back to deliveries"
+      "cta": "View my orders"
     }
   },
   "edit": {
@@ -126,7 +124,7 @@
     "title": "Edit delivery",
     "backToDetail": "Back to the delivery",
     "storeSection": "Store",
-    "storeLockedHelper": "The store cannot be changed: the delivery's products depend on it. If you picked the wrong store, delete this delivery and create another one.",
+    "storeLockedHelper": "The store is fixed for this delivery because it determines which products belong to it. When products from another store arrive, log their arrival from Orders or the By store view.",
     "productsSection": "Products",
     "products": {
       "inThisDelivery": "In this delivery",

@@ -43,7 +43,7 @@ export default function DeliveryListFilterChips({
     chips.push({
       key: `status-${status}`,
       label: t(`list.status.${status}`),
-      onRemove: () => pushOverride({ statuses: filters.statuses.filter((s) => s !== status) }, "status"),
+      onRemove: () => pushOverride({ statuses: filters.statuses.filter((s) => s !== status), overdueOnly: false }, "status"),
     }),
   );
   if (filters.overdueOnly) {

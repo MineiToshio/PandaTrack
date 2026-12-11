@@ -18,6 +18,7 @@ import {
 import { Locale, isLocale } from "@/types/locale";
 
 type PasswordRecoveryRequestContext = {
+  userId: string;
   email: string;
   request?: Request;
   token: string;
@@ -152,6 +153,7 @@ function resolvePasswordRecoveryLocale(resetUrl: string, request: Request | unde
 }
 
 export async function handlePasswordRecoveryRequest({
+  userId,
   email,
   request,
   token,
@@ -163,7 +165,7 @@ export async function handlePasswordRecoveryRequest({
   if (!throttleResult.allowed) {
     await deletePasswordResetVerificationToken(token);
     posthog.capture({
-      distinctId: email,
+      distinctId: userId,
       event: POSTHOG_EVENTS.AUTH.FORGOT_PASSWORD_FAILED,
       properties: {
         reason: "rate_limited",
@@ -201,11 +203,11 @@ export async function handlePasswordRecoveryRequest({
     });
 
     posthog.capture({
-      distinctId: email,
+      distinctId: userId,
       event: POSTHOG_EVENTS.AUTH.FORGOT_PASSWORD_EMAIL_FAILED,
       properties: {
         locale,
-        reason: error instanceof Error ? error.message : "unknown_error",
+        reason: "delivery_failed",
       },
     });
 
@@ -219,7 +221,7 @@ export async function handlePasswordRecoveryRequest({
   // the requester's inbox.
   try {
     posthog.capture({
-      distinctId: email,
+      distinctId: userId,
       event: POSTHOG_EVENTS.AUTH.FORGOT_PASSWORD_EMAIL_SENT,
       properties: {
         locale,

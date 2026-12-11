@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
 import { getStoreSnapshotByNamePrefix } from "./_helpers/dbQuery";
+import { createFixtureStore } from "./_helpers/storeFixtures";
 
 /**
  * Store account reconciliation and settlement-on-arrival, end to end (`ADR 0033`, `ADR 0034`,
@@ -83,36 +84,6 @@ function paymentSheet(page: Page) {
  */
 function outstandingHeadline(page: Page) {
   return page.getByText(/^outstanding on open orders\s/i).first();
-}
-
-/** Creates the spec's own store through the create wizard. Returns its slug from the detail URL. */
-async function createFixtureStore(page: Page, name: string): Promise<string> {
-  await page.goto("/en/stores/new");
-
-  // Step 1 — Type. "Retailer" is the default and needs no interaction.
-  await page.getByRole("button", { name: /^continue$/i }).click();
-
-  // Step 2 — Identity: name + country.
-  await page.getByLabel(/store name|nombre de la tienda/i).fill(name);
-  await page.locator("#store-country").click();
-  await page.getByRole("option", { name: /peru/i }).first().click();
-  await page.getByRole("button", { name: /^continue$/i }).click();
-
-  // Step 3 — Categories: at least one product type and at least one presence.
-  await page.locator('[data-field="productTypeKeys"] button[aria-pressed]').first().click();
-  await page.locator('[data-field="presenceTypes"] button[aria-pressed]').first().click();
-  await page.getByRole("button", { name: /^continue$/i }).click();
-
-  // Step 4 — Channels: entirely optional.
-  await page.getByRole("button", { name: /^continue$/i }).click();
-
-  // Step 5 — Review and confirm.
-  await page.getByRole("button", { name: /^create store$/i }).click();
-
-  await expect(page).toHaveURL(/\/en\/stores\/(?!new$)[a-z0-9-]+$/i, { timeout: 20_000 });
-  const slug = page.url().split("/").pop()!;
-  expect(slug).not.toBe("new");
-  return slug;
 }
 
 /** Creates a single-item order in `storeName` with total (and unit price) `price`, e.g. "180.00". */

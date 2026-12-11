@@ -108,21 +108,20 @@ export async function createOrderAction(
     return { success: false, error: "validation", fieldErrors };
   }
 
-  const usageId = z.string().cuid().nullable().safeParse(formData.get("imageIntakeUsageId"));
-  if (!usageId.success) return { success: false, error: "validation" };
+  const usageId = z.cuid().safeParse(formData.get("imageIntakeUsageId"));
 
   try {
-    const result = usageId.data
+    const linked = usageId.success
       ? await createOrder(userId, parsed.data, usageId.data)
-      : await createOrder(userId, parsed.data);
-    if (!result.ok) {
-      if (result.error === "IMAGE_INTAKE_NOT_LINKABLE") {
-        return result.existingOrderId
-          ? { success: true, orderId: result.existingOrderId }
-          : { success: false, error: "validation" };
-      }
-      return { success: false, error: result.error };
+      : null;
+    if (linked && !linked.ok && linked.error === "IMAGE_INTAKE_NOT_LINKABLE" && linked.existingOrderId) {
+      return { success: true, orderId: linked.existingOrderId };
     }
+    // A rejected optional hand-off wrote nothing. The explicit manual save can still proceed.
+    const result = linked && (linked.ok || linked.error !== "IMAGE_INTAKE_NOT_LINKABLE")
+      ? linked
+      : await createOrder(userId, parsed.data);
+    if (!result.ok) return { success: false, error: result.error };
 
     const posthog = getPostHogClient();
     posthog.capture({ distinctId: userId, event: POSTHOG_EVENTS.ORDER.CREATED });

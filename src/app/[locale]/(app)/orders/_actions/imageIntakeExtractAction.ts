@@ -202,11 +202,11 @@ function reportsMultipleOrders(draft: ImageIntakeDraft): boolean {
  * path: a file that could both produce a draft and write an order would make the review step
  * skippable by accident.
  */
-export async function extractOrderFromImagesAction(formData: FormData): Promise<ImageIntakeExtractResult> {
+export async function extractOrderFromImagesAction(formData: FormData, expectedUserId?: string): Promise<ImageIntakeExtractResult> {
   const posthog = getPostHogClient();
   try {
     const session = await getSession();
-    if (!session?.user?.id) {
+    if (!session?.user?.id || (expectedUserId !== undefined && session.user.id !== expectedUserId)) {
       return { ok: false, code: "unauthorized" };
     }
     const userId = session.user.id;

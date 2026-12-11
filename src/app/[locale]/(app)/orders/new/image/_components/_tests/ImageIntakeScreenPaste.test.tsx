@@ -172,7 +172,7 @@ afterEach(() => {
 
 describe("ImageIntakeScreen clipboard and drop doors", () => {
   it("attaches a pasted screenshot through the same path as the file picker", () => {
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.paste(document.body, { clipboardData: imageTransfer(screenshot()) });
 
@@ -183,7 +183,7 @@ describe("ImageIntakeScreen clipboard and drop doors", () => {
   });
 
   it("attaches dropped screenshots and keeps counting them alongside pasted ones", () => {
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.paste(document.body, { clipboardData: imageTransfer(screenshot("one.png")) });
     fireEvent.drop(dropTarget(), {
@@ -194,7 +194,7 @@ describe("ImageIntakeScreen clipboard and drop doors", () => {
   });
 
   it("shows the shared format error when a drop carries something the picker would never offer", () => {
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.drop(dropTarget(), {
       dataTransfer: imageTransfer(new File(["x"], "receipt.pdf", { type: "application/pdf" })),
@@ -208,7 +208,7 @@ describe("ImageIntakeScreen clipboard and drop doors", () => {
   it("stops listening for pastes once the flow leaves the upload phase", async () => {
     extractOrderFromImagesActionMock.mockResolvedValue({ ok: true, draft: buildDraft() });
     const user = userEvent.setup();
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     fireEvent.paste(document.body, { clipboardData: imageTransfer(screenshot()) });
     await user.click(screen.getByRole("button", { name: "upload.submit" }));

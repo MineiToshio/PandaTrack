@@ -142,7 +142,7 @@ const QUOTA = {
 };
 
 function renderScreen() {
-  return render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+  return render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 }
 
 function currentOrder(): string {

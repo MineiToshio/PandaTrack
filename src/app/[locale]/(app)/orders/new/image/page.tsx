@@ -99,6 +99,8 @@ export default async function OrdersNewImagePage({ params, searchParams }: Props
 
       {preferences?.baseCurrencyCode ? (
         <ImageIntakeScreen
+          key={session.user.id}
+          userId={session.user.id}
           storeOptions={stores.map((store) => ({
             id: store.id,
             name: store.name,

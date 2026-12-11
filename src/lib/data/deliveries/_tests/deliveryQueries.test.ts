@@ -44,4 +44,16 @@ describe("getDeliveriesList ordering", () => {
       }),
     );
   });
+
+  it.each([{ statuses: [] }, { statuses: ["DELIVERED" as const] }])("restricts overdue rows to in transit for $statuses", async ({ statuses }) => {
+    await getDeliveriesList("user-1", { statuses, overdueOnly: true, page: 1, pageSize: 25 });
+
+    const where = expect.objectContaining({
+      userId: "user-1",
+      status: "IN_TRANSIT",
+      expectedArrivalTo: { lt: expect.any(Date) },
+    });
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    expect(count).toHaveBeenCalledWith({ where });
+  });
 });

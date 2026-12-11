@@ -209,7 +209,7 @@ describe("authVerification", () => {
         }),
       });
       expect(posthogCaptureMock).toHaveBeenCalledWith({
-        distinctId: "grace@example.com",
+        distinctId: "user-grace",
         event: POSTHOG_EVENTS.AUTH.VERIFY_EMAIL_SENT,
         properties: { source: "day6_reminder" },
       });
@@ -228,7 +228,7 @@ describe("authVerification", () => {
 
       expect(verificationCreateMock).not.toHaveBeenCalled();
       expect(posthogCaptureMock).toHaveBeenCalledWith({
-        distinctId: "grace@example.com",
+        distinctId: "user-grace",
         event: POSTHOG_EVENTS.AUTH.VERIFY_EMAIL_FAILED,
         properties: { reason: "day6_reminder_send_failed" },
       });

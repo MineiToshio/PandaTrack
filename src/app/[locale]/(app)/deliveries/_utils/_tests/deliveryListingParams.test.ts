@@ -48,7 +48,7 @@ describe("parseDeliveryListingParams", () => {
     expect(parseDeliveryListingParams({ q: "   " }).nameQuery).toBeUndefined();
   });
 
-  it("parses overdue flag, ranges, store, and product", () => {
+  it("normalizes the overdue link and keeps unrelated filters", () => {
     const result = parseDeliveryListingParams({
       overdue: "true",
       arrivalFrom: "2026-05-01",
@@ -60,13 +60,18 @@ describe("parseDeliveryListingParams", () => {
       page: "2",
     });
     expect(result.overdueOnly).toBe(true);
-    expect(result.arrivalFrom?.toISOString().slice(0, 10)).toBe("2026-05-01");
-    expect(result.arrivalTo?.toISOString().slice(0, 10)).toBe("2026-05-15");
+    expect(result.statuses).toEqual(["IN_TRANSIT"]);
+    expect(result.arrivalFrom).toBeUndefined();
+    expect(result.arrivalTo).toBeUndefined();
     expect(result.storeId).toBe("store-1");
     expect(result.productQuery).toBe("nendoroid");
     expect(result.shippedFrom?.toISOString().slice(0, 10)).toBe("2026-04-01");
     expect(result.shippedTo?.toISOString().slice(0, 10)).toBe("2026-04-30");
     expect(result.page).toBe(2);
+  });
+
+  it("replaces an incompatible status on an overdue link", () => {
+    expect(parseDeliveryListingParams({ overdue: "true", status: "DELIVERED" }).statuses).toEqual(["IN_TRANSIT"]);
   });
 
   it("falls back to the default sort for unknown values", () => {
@@ -140,11 +145,14 @@ describe("buildDeliveryListFilterUrl", () => {
     const url = buildDeliveryListFilterUrl("/es/deliveries", {
       ...BASE_FILTERS,
       overdueOnly: true,
+      statuses: ["DELIVERED"],
+      arrivalFromIso: "2026-01-01",
       storeId: "store-1",
       productQuery: "nendoroid",
       shippedFromIso: "2026-04-01",
     });
-    expect(url).toContain("overdue=true");
+    expect(url).toContain("status=IN_TRANSIT&overdue=true");
+    expect(url).not.toMatch(/DELIVERED|arrivalFrom/);
     expect(url).toContain("store=store-1");
     expect(url).toContain("product=nendoroid");
     expect(url).toContain("shippedFrom=2026-04-01");

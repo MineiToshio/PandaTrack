@@ -47,26 +47,38 @@ describe("writeManualPrefillStash / readAndClearManualPrefillStash", () => {
   it("hands back exactly what was stashed", () => {
     const draft = buildDraft();
     const usageId = "clh1234567890abcdefghijklm";
-    writeManualPrefillStash(draft, usageId);
+    writeManualPrefillStash("user-1", draft, usageId);
 
-    expect(readAndClearManualPrefillStash()).toEqual({ draft, usageId });
+    expect(readAndClearManualPrefillStash("user-1")).toEqual({ draft, usageId });
+  });
+
+  it("discards an ownerless draft from an older client", () => {
+    window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, JSON.stringify({ createdAt: Date.now(), draft: buildDraft() }));
+    expect(readAndClearManualPrefillStash("user-1")).toBeNull();
+    expect(window.sessionStorage.getItem(MANUAL_PREFILL_STORAGE_KEY)).toBeNull();
+  });
+
+  it("keeps the fields but drops a malformed attempt ID", () => {
+    const draft = buildDraft();
+    writeManualPrefillStash("user-1", draft, "bad-attempt");
+    expect(readAndClearManualPrefillStash("user-1")).toEqual({ draft, usageId: undefined });
   });
 
   it("clears the stash on read: a second read in the same session returns null", () => {
-    writeManualPrefillStash(buildDraft());
+    writeManualPrefillStash("user-1", buildDraft());
 
-    expect(readAndClearManualPrefillStash()).not.toBeNull();
-    expect(readAndClearManualPrefillStash()).toBeNull();
+    expect(readAndClearManualPrefillStash("user-1")).not.toBeNull();
+    expect(readAndClearManualPrefillStash("user-1")).toBeNull();
     expect(window.sessionStorage.getItem(MANUAL_PREFILL_STORAGE_KEY)).toBeNull();
   });
 
   it("returns null when nothing was ever stashed", () => {
-    expect(readAndClearManualPrefillStash()).toBeNull();
+    expect(readAndClearManualPrefillStash("user-1")).toBeNull();
   });
 
   it("never writes anything to the URL: only sessionStorage is touched", () => {
     const before = window.location.href;
-    writeManualPrefillStash(buildDraft());
+    writeManualPrefillStash("user-1", buildDraft());
 
     expect(window.location.href).toBe(before);
     expect(window.location.search).toBe("");
@@ -75,39 +87,39 @@ describe("writeManualPrefillStash / readAndClearManualPrefillStash", () => {
   it("ignores a corrupt (non-JSON) stash entry instead of throwing", () => {
     window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, "not json at all {");
 
-    expect(() => readAndClearManualPrefillStash()).not.toThrow();
-    expect(readAndClearManualPrefillStash()).toBeNull();
+    expect(() => readAndClearManualPrefillStash("user-1")).not.toThrow();
+    expect(readAndClearManualPrefillStash("user-1")).toBeNull();
   });
 
   it("ignores an entry whose draft fails schema validation (a tampered or stale-shape payload)", () => {
     window.sessionStorage.setItem(
       MANUAL_PREFILL_STORAGE_KEY,
-      JSON.stringify({ createdAt: Date.now(), draft: { totally: "not a draft" } }),
+      JSON.stringify({ userId: "user-1", createdAt: Date.now(), draft: { totally: "not a draft" } }),
     );
 
-    expect(readAndClearManualPrefillStash()).toBeNull();
+    expect(readAndClearManualPrefillStash("user-1")).toBeNull();
   });
 
   it("ignores an entry missing the envelope's own shape (no createdAt)", () => {
-    window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, JSON.stringify({ draft: buildDraft() }));
+    window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, JSON.stringify({ userId: "user-1", draft: buildDraft() }));
 
-    expect(readAndClearManualPrefillStash()).toBeNull();
+    expect(readAndClearManualPrefillStash("user-1")).toBeNull();
   });
 
   it("ignores an entry older than the TTL", () => {
     const fifteenMinutesAndOneSecondAgo = Date.now() - (15 * 60 * 1000 + 1000);
     window.sessionStorage.setItem(
       MANUAL_PREFILL_STORAGE_KEY,
-      JSON.stringify({ createdAt: fifteenMinutesAndOneSecondAgo, draft: buildDraft() }),
+      JSON.stringify({ userId: "user-1", createdAt: fifteenMinutesAndOneSecondAgo, draft: buildDraft() }),
     );
 
-    expect(readAndClearManualPrefillStash()).toBeNull();
+    expect(readAndClearManualPrefillStash("user-1")).toBeNull();
   });
 
   it("still clears an entry it ultimately rejects, so a corrupt value never lingers", () => {
     window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, "not json at all {");
 
-    readAndClearManualPrefillStash();
+    readAndClearManualPrefillStash("user-1");
 
     expect(window.sessionStorage.getItem(MANUAL_PREFILL_STORAGE_KEY)).toBeNull();
   });

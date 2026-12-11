@@ -217,6 +217,18 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
     pushUrl({ sort: next, page: 1 });
   };
 
+  const handleFilterChange = (next: FilterDrawerValues) => {
+    const arrival = (next.arrivalRange ?? {}) as DateRangeWithFlag;
+    const previousArrival = (draft.arrivalRange ?? {}) as DateRangeWithFlag;
+    if (arrival.flag && !previousArrival.flag) {
+      setDraft({ ...next, statuses: ["IN_TRANSIT"] });
+    } else if (arrival.flag && next.statuses !== draft.statuses) {
+      setDraft({ ...next, arrivalRange: { ...arrival, flag: false } });
+    } else {
+      setDraft(next);
+    }
+  };
+
   const handleApply = () => {
     const statuses = ((draft.statuses as string[] | undefined) ?? []).filter(
       (value): value is DeliveryStatus => value === "IN_TRANSIT" || value === "DELIVERED" || value === "CANCELLED",
@@ -331,7 +343,7 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
         title={t("list.filters.dialogTitle")}
         sections={sections}
         values={draft}
-        onChange={setDraft}
+        onChange={handleFilterChange}
         onApply={handleApply}
         onClear={handleClear}
         applyLabel={t("list.filters.apply")}

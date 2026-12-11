@@ -62,6 +62,8 @@ This slice also defines the edit-time guardrails that keep the delivery lifecycl
 
 ## UX Notes
 
+- Explain that a delivery keeps its store because its products depend on it. Direct collectors to Orders or By store to log products from another store when they arrive.
+
 - The edit route returns to the same delivery detail screen after a successful save so the collector can immediately verify the updated delivery contents and metadata.
 - The unsaved-changes confirmation should reuse the existing form pattern already established in the private app, adapted to delivery copy and routing.
 - Removing products during edit is allowed only while at least one product remains selected. The edit flow must not become a hidden shortcut for creating an empty delivery record.

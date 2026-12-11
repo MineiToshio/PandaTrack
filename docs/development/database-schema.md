@@ -281,7 +281,7 @@ Reference for what each table and attribute is for, where it is used, and why it
 - **model** – Model id used for the extraction (e.g. `gemini-3.1-flash-lite`).
 - **inputTokens / outputTokens** – Token usage reported by the provider.
 - **costMicroUsd** – Integer cost in micro-USD, matching the repository's minor-unit convention for money.
-- **orderId** – Optional weak reference only; this foundation slice never writes an order, so no relation/FK is declared and every row is created with `orderId: null`. A later slice may backfill it once a save action exists.
+- **orderId** – Optional weak reference. Reservations start with `orderId: null`. Confirming a successful photo attempt sets it in the same transaction that creates the order, after locking the owned attempt row. Manual creation can use the same link when the attempt is eligible. The attempt ID is the retry key, and the reference remains in the ledger if the order is deleted.
 - **createdAt** – Audit and ordering; also used for the 1-request/10-second rate limit.
 
 **Indexes:** `[userId, periodKey]`, `[userId, dayKey]` (the daily anti-burst cap), `[periodKey]`.

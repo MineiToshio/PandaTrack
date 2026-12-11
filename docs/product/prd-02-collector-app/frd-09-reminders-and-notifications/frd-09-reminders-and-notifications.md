@@ -18,7 +18,7 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 Define how PandaTrack becomes an installable Progressive Web App (PWA) and delivers timely reminder notifications to collectors through the Web Push standard. The reminders cover the three follow-up moments a collector most often misses: an upcoming pre-order payment, an upcoming order or delivery arrival, and an arrival that is already overdue. A fourth, event-driven notification (`WO-07`) tells a store creator when an administrator rejects or removes their store; it reuses this FRD's opt-in, subscription, and dedup model but is not produced by the daily dispatcher.
 
-This FRD is the surface the parent PRD reserved. [`PRD-02`](../prd-02-collector-app.md) lists "Reminders and alerts" as MVP workflow priority 8 and states they are "planned as a separate upcoming FRD delivered as a PWA with Web Push". [`FRD-06`](../frd-06-dashboard/frd-06-dashboard.md#out-of-scope) also defers all reminder and notification behavior to this FRD. This document turns that deferral into a concrete, testable scope.
+[PRD-02](../prd-02-collector-app.md) records the delivered Web Push reminder flow at MVP priority 8. This FRD defines the current notification scope and tracks later enhancements. [FRD-06](../frd-06-dashboard/frd-06-dashboard.md#out-of-scope) delegates notification behavior to this FRD.
 
 The reminder surface is opt-in. A collector enables it from Settings, which extends the settings domain owned by [`FRD-07 user settings`](../frd-07-user-settings/frd-07-user-settings.md). Nothing is sent until the collector grants browser permission and PandaTrack holds an active push subscription for them.
 

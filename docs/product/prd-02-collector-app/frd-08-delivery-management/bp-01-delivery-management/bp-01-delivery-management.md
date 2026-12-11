@@ -120,7 +120,7 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
   - product-name query matches any included product by substring, case-insensitive and accent-insensitive
   - expected-arrival manual range matches by interval overlap rather than full containment
   - expected-arrival presets (`Due today`, `Next 7 days`, `Next 14 days`, `This month`) only populate the manual `arrivalFrom` / `arrivalTo` range and do not persist as their own param; they are mutually exclusive with a manually edited range
-  - the `OVERDUE` shortcut is the one expected-arrival preset that persists (as the `overdue` boolean param). It is an active-follow-up shortcut (IN_TRANSIT deliveries past their expected-arrival end) and keeps the visible status-filter state aligned to active deliveries
+  - the `OVERDUE` shortcut is the one expected-arrival preset that persists (as the `overdue` boolean param). It is an active-follow-up shortcut (IN_TRANSIT deliveries past their expected-arrival end) and selects `IN_TRANSIT` in the drawer, URL, and results. Changing the status selection disables the shortcut
 
 ## Operational Priorities
 

@@ -873,8 +873,8 @@ model NotificationPreference {
 /// Spend ledger for the order image intake AI extraction feature. Every row is one billable
 /// extraction call against the shared, paid-tier Gemini key, successful or not: a call Google
 /// answered with an unusable response still cost money and must still count. A row is inserted
-/// PENDING (as a reservation, with an estimated cost) before the call and updated exactly once
-/// when it settles, so the only mutation a row ever sees is that settlement. The global monthly
+/// PENDING (as a reservation, with an estimated cost) before the call and updated when it settles.
+/// A successful attempt can later link to its order in the order creation transaction. The global monthly
 /// spend guard sums this table across all users because the key is shared, not per-user.
 /// `userId` is duplicated here (see data-layer-user-id-duplication.mdc) so the ledger can be
 /// queried and rate-limited per user without joining back to `User` on every check.
@@ -1009,8 +1009,7 @@ model MedalUnlock {
   medalKey     String
   /// A backfilled unlock carries the backfill date, never a fabricated original one.
   unlockedAt   DateTime
-  /// Null until the celebration has been shown. Backfilled rows are written pre-seen so a migrated
-  /// history does not replay itself as dozens of toasts on first login.
+  /// Deprecated. The backfill stamps this field for compatibility. Live unlocks leave it unset.
   seenAt       DateTime?
   /// Denormalized from the catalogue for query-time grouping into album pages.
   series       String

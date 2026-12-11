@@ -186,7 +186,7 @@ The shell delegates all data-layer/typed errors to the workspace FRDs it frames.
 
 ## Analytics
 
-The browser resolves the Better Auth session before capturing a pageview, including the first navigation after sign-in. Authenticated pageviews use the internal `session.user.id` as the PostHog distinct ID, matching authenticated server events. The browser sends no email or name for identification. Successful sign-out resets the browser identity before navigation.
+The private layout supplies the validated internal user ID. The browser identifies the account before it sends shell events or pageviews. Sign-out resets the SDK before the request. A session change in another tab suspends private capture until the current session matches the rendered shell. Pageviews queued while the session is revalidated retain their original pathname and count only for that account.
 
 Shell events live under `POSTHOG_EVENTS.APP_SHELL` in `src/lib/constants.ts`. Real event names:
 

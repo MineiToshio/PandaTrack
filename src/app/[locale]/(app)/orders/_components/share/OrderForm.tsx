@@ -9,6 +9,7 @@ type StoreOption = { id: string; name: string; countryCode: string };
 export type OrderFormProps =
   | {
       mode: "create";
+      userId: string;
       stores: StoreOption[];
       productTypeKeys: string[];
       baseCurrencyCode: string | null;
@@ -28,6 +29,7 @@ export default function OrderForm(props: OrderFormProps) {
   if (props.mode === "create") {
     return (
       <OrderCreateForm
+        userId={props.userId}
         stores={props.stores}
         productTypeKeys={props.productTypeKeys}
         baseCurrencyCode={props.baseCurrencyCode}

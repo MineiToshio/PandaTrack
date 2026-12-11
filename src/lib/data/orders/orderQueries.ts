@@ -146,20 +146,6 @@ export async function getOrderHeader(
 }
 
 /**
- * Finds an order this user already saved under a given note marker, following the marker precedent
- * of `scripts/local/migrate-pedidos/chat-load.ts`. Scoped by `userId` so one collector's marker can
- * never resolve to another's order, and selected down to the id because the only question the
- * caller has is "does this already exist".
- */
-export async function findOrderIdByNoteMarker(userId: string, marker: string): Promise<string | null> {
-  const row = await prisma.order.findFirst({
-    where: { userId, note: { contains: marker } },
-    select: { id: true },
-  });
-  return row?.id ?? null;
-}
-
-/**
  * The ids of an order's items paired with the position each one was written at.
  *
  * The one read that lets a declaration made against an order that did not exist yet be resolved to

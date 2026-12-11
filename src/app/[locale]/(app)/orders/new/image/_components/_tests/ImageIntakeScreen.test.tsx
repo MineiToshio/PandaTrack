@@ -66,9 +66,9 @@ vi.mock("@/lib/images/compressForIntake", () => ({
   }),
 }));
 
-const writeManualPrefillStashMock = vi.fn();
+const writeManualPrefillStashMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/imageIntake/manualPrefillStash", () => ({
-  writeManualPrefillStash: (draft: ImageIntakeDraft) => writeManualPrefillStashMock(draft),
+  writeManualPrefillStash: writeManualPrefillStashMock,
 }));
 
 const extractOrderFromImagesActionMock = vi.fn();
@@ -208,10 +208,10 @@ beforeEach(() => {
 describe("ImageIntakeScreen manual hand-off", () => {
   it("stashes the confirmed draft and navigates to the plain manual-form path when leaving from review", async () => {
     const draft = buildDraft();
-    extractOrderFromImagesActionMock.mockResolvedValue({ ok: true, draft });
+    extractOrderFromImagesActionMock.mockResolvedValue({ ok: true, draft, usageId: "clh1234567890abcdefghijklm" });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     await user.click(screen.getByRole("button", { name: "attach-one" }));
     await user.click(screen.getByRole("button", { name: "extract-only" }));
@@ -221,7 +221,7 @@ describe("ImageIntakeScreen manual hand-off", () => {
     await user.click(manualButton);
 
     expect(writeManualPrefillStashMock).toHaveBeenCalledTimes(1);
-    expect(writeManualPrefillStashMock).toHaveBeenCalledWith(draft);
+    expect(writeManualPrefillStashMock).toHaveBeenCalledWith("user-1", draft, "clh1234567890abcdefghijklm");
     expect(pushMock).toHaveBeenCalledTimes(1);
     expect(pushMock).toHaveBeenCalledWith("/es/orders/new");
     // No product name, amount, or any other draft data ever rides along in the destination path.
@@ -230,7 +230,7 @@ describe("ImageIntakeScreen manual hand-off", () => {
 
   it("navigates without stashing anything when there was never a draft to carry (quota exhausted before any extraction)", async () => {
     const user = userEvent.setup();
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_EXHAUSTED} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_EXHAUSTED} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     await user.click(screen.getByRole("button", { name: "quota-manual" }));
 
@@ -258,7 +258,7 @@ describe("ImageIntakeScreen preview object URLs", () => {
     try {
       const user = userEvent.setup();
       const { unmount } = render(
-        <ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />,
+        <ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />,
       );
 
       await user.click(screen.getByRole("button", { name: "attach-one" }));
@@ -289,7 +289,7 @@ describe("ImageIntakeScreen product sheet round trip", () => {
     extractOrderFromImagesActionMock.mockResolvedValue({ ok: true, draft: buildDraft() });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     await user.click(screen.getByRole("button", { name: "attach-one" }));
     await user.click(screen.getByRole("button", { name: "extract-only" }));
@@ -303,7 +303,7 @@ describe("ImageIntakeScreen product sheet round trip", () => {
     extractOrderFromImagesActionMock.mockResolvedValue({ ok: true, draft: buildDraft() });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     await user.click(screen.getByRole("button", { name: "attach-one" }));
     await user.click(screen.getByRole("button", { name: "extract-only" }));
@@ -317,7 +317,7 @@ describe("ImageIntakeScreen product sheet round trip", () => {
     extractOrderFromImagesActionMock.mockResolvedValue({ ok: true, draft: buildDraft() });
     const user = userEvent.setup();
 
-    render(<ImageIntakeScreen storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+    render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA_WITH_ROOM} baseCurrencyCode="PEN" productTypeKeys={[]} />);
 
     await user.click(screen.getByRole("button", { name: "attach-one" }));
     await user.click(screen.getByRole("button", { name: "extract-only" }));
