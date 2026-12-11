@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
+import { setCheckbox } from "./_helpers/checkbox";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
 import { getStoreSnapshotByNamePrefix } from "./_helpers/dbQuery";
 import { createFixtureStore } from "./_helpers/storeFixtures";
@@ -73,7 +74,7 @@ async function confirmArrivalOnly(dialog: ReturnType<Page["getByRole"]>, partial
   await expect(dialog.getByText(/calculating the payment/i)).toBeHidden({ timeout: 30_000 });
   const paid = dialog.getByRole("checkbox", { name: /^i already paid the rest$/i });
   await expect(paid).toBeVisible({ timeout: 30_000 });
-  await paid.uncheck();
+  await setCheckbox(paid, false);
   await dialog.getByRole("button", { name: /^log (arrival|the arrival of 1 product)$/i }).click();
   await expect(dialog).toBeHidden();
 }
@@ -81,7 +82,7 @@ async function confirmArrivalOnly(dialog: ReturnType<Page["getByRole"]>, partial
 async function logQuickArrival(page: Page, excludedItem?: string) {
   await page.getByRole("button", { name: /^it arrived$/i }).click();
   const dialog = page.getByRole("dialog", { name: /^it arrived$/i });
-  if (excludedItem) await dialog.getByRole("checkbox", { name: excludedItem, exact: true }).uncheck();
+  if (excludedItem) await setCheckbox(dialog.getByRole("checkbox", { name: excludedItem, exact: true }), false);
   await confirmArrivalOnly(dialog, Boolean(excludedItem));
   return openCreatedDelivery(page);
 }
@@ -130,7 +131,16 @@ test("a received delivery can be reopened, corrected, received again, cancelled 
   await expect(page).toHaveURL(`${deliveryUrl}/edit`);
   await expect(page.getByRole("checkbox", { name: new RegExp(item, "i") })).toBeChecked();
   await expect(page.getByText(/the store is fixed for this delivery/i)).toBeVisible();
-  await page.getByLabel(/shipping cost/i).fill("12.00");
+  // The field is server-rendered before React hydrates. A fill that lands first leaves the DOM at 12.00
+  // while React keeps 0.00 in state and tracks 12.00 as the field's last value, so refilling the same
+  // text never fires onChange again. Clearing first guarantees a real change event on every attempt;
+  // the summary only shows the new figure once React owns the field, so it is the signal to retry on.
+  const cost = page.getByLabel(/shipping cost/i);
+  await expect(async () => {
+    await cost.fill("");
+    await cost.fill("12.00");
+    await expect(page.getByText(/12[.,]00/).first()).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole("button", { name: /^save changes$/i }).click();
   await expect(page).toHaveURL(deliveryUrl);
   await expect(page.getByText(/12[.,]00/).first()).toBeVisible();

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
+import { setCheckbox } from "./_helpers/checkbox";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
 import { getStoreSnapshotByNamePrefix } from "./_helpers/dbQuery";
 import { createFixtureStore } from "./_helpers/storeFixtures";
@@ -135,7 +136,7 @@ async function receiveOrderWithoutSettlement(page: Page, orderUrl: string): Prom
   const dialog = quickArrivalModal(page);
   const settlement = dialog.getByRole("checkbox", { name: /i already paid the rest/i });
   await expect(settlement).toBeChecked({ timeout: 30_000 });
-  await settlement.uncheck();
+  await setCheckbox(settlement, false);
   await dialog.getByRole("button", { name: /^log arrival$/i }).click();
 
   await expect(page.getByRole("button", { name: /^view delivery$/i })).toBeVisible();
