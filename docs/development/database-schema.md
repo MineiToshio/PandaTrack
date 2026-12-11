@@ -334,7 +334,7 @@ Reference for what each table and attribute is for, where it is used, and why it
 
 - **userId / medalKey** – Owner and catalogue key; unique together, which is the unlock idempotency guarantee.
 - **unlockedAt** – A backfilled unlock carries the backfill date, never a fabricated original one.
-- **seenAt** – Null until the celebration has shown. Backfilled rows are written pre-seen so a migrated history does not replay as dozens of toasts.
+- **seenAt** – Deprecated and retained for compatibility. LIVE unlocks leave it null. The backfill stamps newly backfilled rows. Celebration and album behavior do not depend on it.
 - **series / rarity** – Denormalized from the catalogue so the album can group and style without loading it.
 - **numbered / serialNumber** – Support for limited event pieces; the ordinal is stamped at unlock time.
 - **source** – `LIVE` or `BACKFILL`, reusing the ledger's enum.

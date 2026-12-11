@@ -378,7 +378,7 @@ Order events are namespaced under `POSTHOG_EVENTS.ORDER` in `src/lib/constants.t
 - lifecycle: `order_cancelled`, `order_deleted`, `order_reactivated`
 - item readiness: `order_item_marked_arrived`, `order_item_reverted_pending`
 - note: `order_note_saved`, `order_note_deleted` (emitted only when the stored value actually changed)
-- detail navigation / chrome: `order_create_delivery_clicked`, `order_view_store_clicked`, `order_detail_more_menu_opened`, `order_detail_sticky_primary_clicked`
+- detail navigation / chrome: `order_create_delivery_clicked`, `order_view_store_clicked`, `order_detail_sticky_primary_clicked`
 - list: `orders_list_filtered`, `orders_list_filter_chip_removed`, `orders_list_filters_reset`, `orders_list_card_expanded`, `orders_list_card_collapsed`, `orders_list_page_changed`
 
 (The FX reconciliation flow is not separately instrumented under `POSTHOG_EVENTS.ORDER`; it is surfaced via the list FX banner and the shared `FxReconciliationModal`.)

@@ -673,7 +673,7 @@ Store events are namespaced under `POSTHOG_EVENTS.STORE` in `src/lib/constants.t
 - **create / duplicate flow:** `store_created`, `store_duplicate_suggestions_shown`, `store_duplicate_submit_modal_shown`
 - **listing:** `store_searched`
 - **logo:** `store_logo_upload_started`, `store_logo_upload_succeeded`, `store_logo_upload_failed`, `store_logo_removed`
-- **reviews:** `store_review_write_clicked`, `store_review_edit_clicked`, `store_review_saved`, `store_review_deleted`
+- **reviews:** `store_review_edit_clicked`, `store_review_saved`, `store_review_deleted`
 - **private note:** `store_note_saved`
 - **governance — reports:** `store_report_opened`, `store_report_submitted`
 - **governance — product-type requests:** `store_product_type_request_opened`, `store_product_type_request_submitted`

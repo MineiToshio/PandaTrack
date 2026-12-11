@@ -30,21 +30,14 @@ Give collectors dependable, low-noise reminders so they stop relying on chats, s
 
 ### Implemented
 
-- Nothing in this FRD's scope ships yet. There is no service worker, no web app manifest, no PWA icon set, no push subscription model, and no scheduled dispatch. The app is a standard Next.js web app with a single top HTML layout at `src/app/[locale]/layout.tsx` (there is no separate root layout).
-- The foundations this FRD reuses already exist:
-  - `User.timezone` is present in `prisma/schema.prisma`. It is read, validated, and patched server-side, but had no settings UI and no writer on any user-facing path, so in practice the `UTC` fallback applied to every collector (see [`FRD-07 · FR-07-34`](../frd-07-user-settings/frd-07-user-settings.md#functional-requirements)). This FRD's dispatch windowing depends on the same timezone value, inherits the same `UTC` fallback, and now also supplies the value: the silent app-shell capture in `FR-09-23` is what feeds the column. The schema needs no change.
-  - The dashboard aggregation in `src/lib/data/dashboard/dashboardAggregation.ts` already derives the exact concepts this FRD reminds on: `buildUpcomingPayments` (dated outstanding orders), `upcomingArrivals` (not-yet-arrived orders inside a forward window), and `overdueArrivals` (not-yet-arrived orders past their expected-arrival reference date). This FRD reuses the _definitions_ but must not reuse the heavy `getDashboardData` path (see Implementation Notes).
-  - The deliveries data layer already exposes an overdue notion: `getDeliveriesList` supports an `overdueOnly` filter over `IN_TRANSIT` deliveries whose `expectedArrivalTo` is past ([`FRD-08 delivery management`](../frd-08-delivery-management/frd-08-delivery-management.md)).
-  - Session access for server actions and route handlers is provided by `getSession` in `src/lib/auth/auth-server.ts`.
-  - Locale message namespaces are wired in `src/i18n/request.ts`; this FRD adds one namespace (`notifications`).
+- The authenticated app registers a service worker and serves a web app manifest and PWA icons (`92739d21`). The Web Push foundation includes subscription, preference, and send-log models and a VAPID-backed `web-push` wrapper (`77c4e8b2`).
+- Settings mounts `SettingsNotificationsSection.tsx` with master opt-in and opt-out, per-type preferences, and a test notification action (`c31eeec1`). Enabling requires browser permission and a successfully persisted subscription.
+- The guarded `/api/notifications/dispatch` endpoint and the daily 09:00 UTC Vercel cron landed on main on 2026-07-14 (`b74d8418`). Dedicated queries select upcoming payments, upcoming arrivals, and overdue arrivals. Dispatch uses the collector's stored locale and timezone, with the app's default locale and UTC as fallbacks (`fc5715c8`, `3fbfc078`). Sends are deduplicated and link to the relevant order or delivery.
+- Store rejection and removal trigger a separate opt-in push from the moderation action after the state change (`5545ee6b`).
 
-### Planned
+### Production verification
 
-- The full PWA installability layer: web app manifest, PWA icon set, and a hand-rolled service worker registered on authenticated app load.
-- A push subscription platform: Prisma models, a `web-push` wrapper, VAPID key plumbing, and subscribe / unsubscribe server actions.
-- A Notifications section in Settings with a master enable toggle plus per-type toggles and a "send test notification" action.
-- A scheduled, timezone-aware daily dispatcher that sends the three reminder types once each, guarded by a shared secret, with a send-dedup log and localized, deep-linked payloads.
-- A fourth, event-driven notification type, `STORE_REJECTED` (`WO-07`), sent once when an administrator rejects or removes a store, extending `NotificationType`, `NotificationSubjectType`, and `NotificationPreference` and reusing the same subscription/opt-in/dedup model as the three dispatcher-driven types.
+- The 2026-12-11 production audit found zero push subscriptions and no actual reminder sends. The scheduled and opt-in paths exist in code. End-to-end push delivery remains unverified in production.
 
 ## User Stories
 

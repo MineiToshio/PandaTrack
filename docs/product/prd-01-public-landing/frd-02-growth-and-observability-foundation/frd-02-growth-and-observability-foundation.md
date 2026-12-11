@@ -125,24 +125,41 @@ The capture-point inventory of record lives in `docs/development/sentry.md`.
 | `DASHBOARD` | 14 | `dashboard_cash_zone_viewed`, `dashboard_reconcile_cta_clicked`, `dashboard_obligation_orders_cta_clicked`, `dashboard_budget_zone_viewed`, `dashboard_configure_budget_cta_clicked`, `dashboard_spend_zone_viewed`, `dashboard_range_preset_selected`, `dashboard_range_custom_applied`, `dashboard_activity_zone_viewed`, `dashboard_activity_tab_changed`, `dashboard_activity_item_cta_clicked`, `dashboard_collection_zone_viewed`, `dashboard_top_store_cta_clicked`, `dashboard_product_type_segment_clicked` |
 | `ADMIN` | 3 | `admin_space_entered`, `admin_audit_viewed`, `admin_inbox_item_opened` |
 
-**Defined but unwired (no callsites in `src/` outside tests, verified 2026-08-13):** 15 event names exist in `POSTHOG_EVENTS` but are never captured.
-
-| Event | Why it is still declared |
-| ----- | ------------------------ |
-| the whole `SETTINGS` namespace (9): `settings_account_email_change_modal_opened`, `settings_account_email_change_submitted`, `settings_account_password_change_submitted`, `settings_account_password_set_submitted`, `settings_profile_username_saved`, `settings_profile_display_name_saved`, `settings_profile_avatar_uploaded`, `settings_profile_avatar_removed`, `settings_preferences_saved` | The settings screens ship without analytics. `SettingsNotificationsSection.tsx` imports `POSTHOG_EVENTS` but only uses `NOTIFICATIONS.*`, so no `SETTINGS.*` name reaches a `capture` call. |
-| `ORDER.CREATE_DISCARDED` (`order_create_discarded`) | The create form has no discard-tracking callsite. |
-| `ORDER.DETAIL_MORE_MENU_OPENED` (`order_detail_more_menu_opened`) | The overflow menu it was named for was replaced by the actions card / mobile actions card, which do not emit it. |
-| `ORDER.LIST_PAGE_CHANGED` (`orders_list_page_changed`) | Pagination navigates via links; no capture is attached. |
-| `IMAGE_INTAKE.INTAKE_OPENED` (`image_intake_opened`) | FRD-11 is still in flight; the screen entry point does not capture it yet. |
-| `IMAGE_INTAKE.COMPLETED_MANUALLY_CLICKED` (`image_intake_completed_manually_clicked`) | Same: the "complete manually" escape hatch is not instrumented. |
-| `STORE.REVIEW_WRITE_CLICKED` (`store_review_write_clicked`) | Only the *edit* counterpart (`store_review_edit_clicked`) is wired, in `StorePublicReviewsSection.tsx`. |
-
-They are counted in the totals above but emit nothing until a callsite is added.
-
 Two corrections against the previous (2026-06-16) snapshot, both verified against the code:
 
 - `ORDER.VIEW_STORE_CLICKED` (`order_view_store_clicked`) was listed as unwired. It **is** emitted, declaratively, from `src/app/[locale]/(app)/orders/[id]/_components/OrderActionsCard.tsx` (`posthogEvent={POSTHOG_EVENTS.ORDER.VIEW_STORE_CLICKED}` with `posthogProps={{ source: "actions_card" }}`).
 - `APP_SHELL.MASCOT_SHOWN` (`app_shell_mascot_shown`) and `app_shell_mascot_hidden` were listed as declared. Both were **deleted** from `POSTHOG_EVENTS` together with the `MascotBubble` component and no longer exist.
+
+### Capture audit (2026-12-11)
+
+Two event definitions were retired with their original controls. The order detail overflow menu was replaced by direct desktop and mobile actions (`559ae701`). The store review launch CTA was replaced by an inline composer (`31cb290b`).
+
+**Emit when the remaining flows are instrumented**
+
+| Event | Capture point |
+| ----- | ------------- |
+| `IMAGE_INTAKE.INTAKE_OPENED` | On entry to the photo intake screen. Count a screen visit once, including direct and share-target entry. |
+| `ORDER.CREATE_DISCARDED` | On a confirmed exit from an unsaved create draft. Define that signal on the create surface before wiring it. The old callsite was removed in the form split (`e048f439`). |
+| `IMAGE_INTAKE.COMPLETED_MANUALLY_CLICKED` | When the intake's manual completion action navigates to the manual form. |
+| `ORDER.LIST_PAGE_CHANGED` | On an explicit order list pagination action. |
+| `SETTINGS.ACCOUNT_EMAIL_CHANGE_MODAL_OPENED`, `ACCOUNT_EMAIL_CHANGE_SUBMITTED` | On opening the email-change modal and submitting its form. |
+| `SETTINGS.ACCOUNT_PASSWORD_CHANGE_SUBMITTED`, `ACCOUNT_PASSWORD_SET_SUBMITTED` | On submitting the change-password or set-password form, respectively. |
+| `SETTINGS.PROFILE_USERNAME_SAVED`, `PROFILE_DISPLAY_NAME_SAVED`, `PROFILE_AVATAR_UPLOADED`, `PROFILE_AVATAR_REMOVED` | On successful profile mutations. |
+| `SETTINGS.PREFERENCES_SAVED` | On a successful preferences save, including the current autosave flow. |
+
+Capture no emails, names, credentials, or free text. For authenticated server captures, use the internal user ID.
+
+**Reachable emitters with zero recorded rows in the audit**
+
+| Event | Condition for capture |
+| ----- | --------------------- |
+| `delivery_reopen_undone` | The Undo action on the reopen toast calls `undoReopenAction`. The owned delivery's previous status must be restored successfully before capture. |
+| `delivery_settlement_retried` | A failed settlement can leave a pending retry entry. The detail shows Retry while the entry exists and the delivery is delivered. `retrySettlementAction` captures after the transaction returns outcomes. It exits early if the delivery is no longer delivered or nothing remains eligible for retry. |
+| `delivery_note_saved`, `delivery_note_deleted` | The delivery detail's private note card calls `saveDeliveryNoteAction`. It captures a successful changed write, selecting the event by whether the persisted note is non-null or null. Unchanged submissions emit neither. |
+| `notifications_enabled` | The Settings master toggle requires browser push support, permission, a working VAPID key, and successful server persistence before capture. |
+| `notifications_disabled` | The same toggle must already be on. Capture follows the browser unsubscribe attempt and any endpoint removal action. The handler currently ignores an unsuccessful server action result, which can overcount successful disables. |
+
+The four delivery events use the authenticated session's internal user ID and await the server SDK's queue drain. A local mock transport received all four on a reused SDK client. The server SDK uses the configured PostHog host and project key. The two notification events use the browser SDK through `/ingest` and inherit its current identity. An anonymous identity would still count in the project-wide total. A controlled test against the real PostHog project remains necessary to distinguish an unused branch from a delivery or configuration issue.
 
 ## Business Rules
 

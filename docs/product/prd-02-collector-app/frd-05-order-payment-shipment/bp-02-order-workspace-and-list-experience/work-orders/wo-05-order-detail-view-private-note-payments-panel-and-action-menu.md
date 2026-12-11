@@ -196,7 +196,6 @@ When `eligibility.canCancel === false` or `eligibility.canDelete === false`, the
 
 ### Analytics hooks
 
-- `order_detail_more_menu_opened` when the menu opens.
 - `order_create_delivery_clicked` fires even when the action is disabled so we can measure demand for FRD-08.
 
 ## Private Note Panel
@@ -336,6 +335,8 @@ Where `.agents/rules/optimistic-client-updates.mdc` applies:
 - Client-side revert paths emit `console.error` but do not report to Sentry unless the Server Action surfaced an unexpected status.
 
 ## Analytics
+
+This section records the original work-order implementation. The order detail redesign (`559ae701`) replaced the overflow menu with direct actions, and the menu-open event was retired from the catalog.
 
 Event names live under `POSTHOG_EVENTS.ORDER.*` in `src/lib/constants.ts`. **As implemented**, server `capture` calls mostly send `{ orderId }` (note, payment, cancel, delete, reactivate). The disabled **Create delivery** button includes **`{ orderId, status }`** via `posthogProps`. The **More** menu uses `posthogEvent={DETAIL_MORE_MENU_OPENED}` with `{ orderId }` on the chevron `Button`. `order_detail_more_menu_opened` is **not** fired from the placeholder `handleMoreToggle` path on mobile (that branch only calls `fetch("/api/noop")`).
 
