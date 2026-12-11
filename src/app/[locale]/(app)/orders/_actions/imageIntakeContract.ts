@@ -69,7 +69,7 @@ export type ImageIntakeExtractErrorCode =
   | "server-error";
 
 export type ImageIntakeExtractResult =
-  | { ok: true; draft: ImageIntakeDraft; baseCurrencyCode: string }
+  | { ok: true; draft: ImageIntakeDraft; baseCurrencyCode: string; usageId: string }
   | {
       ok: false;
       code: ImageIntakeExtractErrorCode;

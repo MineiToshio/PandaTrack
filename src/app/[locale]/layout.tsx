@@ -9,6 +9,7 @@ import { interFont, logoFont, monoFont, secondaryFont } from "@/lib/fonts";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { getSiteUrl } from "@/lib/seo";
 import { APP_NAME } from "@/lib/constants";
+import PostHogPageviews from "./_components/PostHogPageviews";
 
 type LocaleLayoutProps = {
   children: React.ReactNode;
@@ -107,6 +108,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="antialiased">
+        <PostHogPageviews />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemeProvider>{children}</ThemeProvider>
         </NextIntlClientProvider>

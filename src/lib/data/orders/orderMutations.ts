@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { DeliveryStatus, OrderItemDeliveryState, OrderStatus } from "../../../../generated/prisma/client";
+import {
+  DeliveryStatus,
+  ImageIntakeUsageStatus,
+  OrderItemDeliveryState,
+  OrderStatus,
+} from "../../../../generated/prisma/client";
 import { resolveExchangeRateBaseCode, resolveFxPair } from "@/lib/fx/reconciliation";
 import { isWholeMajorAmount, isZeroDecimalCurrency } from "@/lib/currency";
 import { generateOrderHumanReadableId } from "@/lib/orders/orderIdentifier";
@@ -24,6 +29,8 @@ type CreateOrderResult =
   | { ok: true; orderId: string; humanReadableId: string; progression: ProgressionDelta | null }
   | { ok: false; error: "STORE_NOT_FOUND" | "INVALID_PRODUCT_TYPE" | "INITIAL_PAYMENT_INVALID" };
 
+type ImageIntakeOrderRefusal = { ok: false; error: "IMAGE_INTAKE_NOT_LINKABLE"; existingOrderId: string | null };
+
 /** The transaction's own shape: it carries the raw credit count, which only becomes a delta once
  *  the transaction has committed and the progress cache can safely be re-derived outside it. */
 type CreateOrderTxOutcome =
@@ -36,7 +43,8 @@ type CreateOrderTxOutcome =
        *  (`FR-12-05`). See `deferredOrderPoints` on `ProgressionDelta` for the full contract. */
       deferredOrderPoints: number | null;
     }
-  | { ok: false; error: "STORE_NOT_FOUND" | "INVALID_PRODUCT_TYPE" | "INITIAL_PAYMENT_INVALID" };
+  | Extract<CreateOrderResult, { ok: false }>
+  | ImageIntakeOrderRefusal;
 
 type EditOrderResult =
   | { ok: true }
@@ -105,9 +113,39 @@ async function hasLiveDeliveryLinks(orderId: string): Promise<boolean> {
   return link !== null;
 }
 
-export async function createOrder(userId: string, input: OrderCreateInput): Promise<CreateOrderResult> {
+export function createOrder(userId: string, input: OrderCreateInput): Promise<CreateOrderResult>;
+export function createOrder(
+  userId: string,
+  input: OrderCreateInput,
+  imageIntakeUsageId: string,
+): Promise<CreateOrderResult | ImageIntakeOrderRefusal>;
+export async function createOrder(
+  userId: string,
+  input: OrderCreateInput,
+  imageIntakeUsageId?: string,
+): Promise<CreateOrderResult | ImageIntakeOrderRefusal> {
   const outcome = await prisma
     .$transaction<CreateOrderTxOutcome>(async (tx) => {
+      if (imageIntakeUsageId) {
+        // Serialize confirmations of one attempt before assigning an order number.
+        const [usage] = await tx.$queryRaw<{ orderId: string | null; status: ImageIntakeUsageStatus }[]>`
+          SELECT "orderId", "status"
+          FROM "image_intake_usage"
+          WHERE "id" = ${imageIntakeUsageId} AND "userId" = ${userId}
+          FOR UPDATE
+        `;
+        if (!usage || usage.status !== ImageIntakeUsageStatus.SUCCEEDED) {
+          return { ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null };
+        }
+        if (usage.orderId) {
+          const existingOrder = await tx.order.findFirst({
+            where: { id: usage.orderId, userId },
+            select: { id: true },
+          });
+          return { ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: existingOrder?.id ?? null };
+        }
+      }
+
       // Widened past `id` for the progression credit gate: whether this store may credit anything is
       // read inside the same transaction as the write, never cached from an earlier request, because
       // a store's approval or visibility can change between the page loading and the form landing.
@@ -172,6 +210,13 @@ export async function createOrder(userId: string, input: OrderCreateInput): Prom
           // where a return would commit the phantom order instead of discarding it.
           throw new InvalidProductTypeRollback();
         }
+      }
+
+      if (imageIntakeUsageId) {
+        await tx.imageIntakeUsage.update({
+          where: { id: imageIntakeUsageId, userId },
+          data: { orderId: order.id },
+        });
       }
 
       const storeCreditEligible = isStoreCreditEligible(store);

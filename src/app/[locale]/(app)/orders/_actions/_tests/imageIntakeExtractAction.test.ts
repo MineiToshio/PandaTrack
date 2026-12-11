@@ -143,6 +143,7 @@ beforeEach(() => {
   validateUploadedImagesMock.mockResolvedValue({ ok: true, images: [VALIDATED_IMAGE] });
   findStoreMatchesForIntakeMock.mockResolvedValue({ kind: "unknown" });
   createImageIntakeSpendGuardMock.mockReturnValue({
+    readSuccessfulUsageId: () => "clh1234567890abcdefghijklm",
     assertCanSpend: vi.fn().mockResolvedValue(undefined),
     recordUsage: vi.fn().mockResolvedValue(undefined),
     recordFailure: vi.fn().mockResolvedValue(undefined),
@@ -375,6 +376,7 @@ describe("extractOrderFromImagesAction", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.baseCurrencyCode).toBe("PEN");
+    expect(result.usageId).toBe("clh1234567890abcdefghijklm");
     expect(result.draft.groups[0].products).toHaveLength(2);
   });
 

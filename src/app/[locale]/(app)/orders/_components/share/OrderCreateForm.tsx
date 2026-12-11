@@ -122,6 +122,7 @@ export default function OrderCreateForm({ stores, productTypeKeys, baseCurrencyC
   const [initialPaymentDate, setInitialPaymentDate] = useState<Date | null>(null);
   const [initialPaymentError, setInitialPaymentError] = useState<string | null>(null);
 
+  const imageIntakeUsageId = useRef<string | undefined>(undefined);
   const wizardRef = useRef<WizardAccordionHandle>(null);
   const [activeStep, setActiveStep] = useState(1);
   const [doneSteps, setDoneSteps] = useState<number[]>([]);
@@ -160,11 +161,12 @@ export default function OrderCreateForm({ stores, productTypeKeys, baseCurrencyC
      sessionStorage hand-off (mirrors useSidebarState's localStorage hydration): the read can only
      happen post-mount, and every setter below is guarded to run once, not on a later re-render. */
   useEffect(() => {
-    const prefillDraft = readAndClearManualPrefillStash();
-    if (!prefillDraft) return;
+    const handoff = readAndClearManualPrefillStash();
+    if (!handoff) return;
+    imageIntakeUsageId.current = handoff.usageId;
 
     const prefill = deriveManualFormPrefill(
-      prefillDraft,
+      handoff.draft,
       stores.map((store) => store.id),
     );
     // The draft's own currency, not the form's current default, prices the amounts below: it is
@@ -380,6 +382,7 @@ export default function OrderCreateForm({ stores, productTypeKeys, baseCurrencyC
   const buildFormData = useCallback(
     (form: HTMLFormElement): FormData => {
       const fd = new FormData(form);
+      if (imageIntakeUsageId.current) fd.set("imageIntakeUsageId", imageIntakeUsageId.current);
       const serializedItems = items
         .filter((row) => row.name.trim().length > 0)
         .map((row, index) => ({

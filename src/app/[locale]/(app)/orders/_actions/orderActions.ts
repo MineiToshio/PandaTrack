@@ -1,7 +1,7 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { flattenError } from "zod";
+import { flattenError, z } from "zod";
 import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
@@ -108,9 +108,19 @@ export async function createOrderAction(
     return { success: false, error: "validation", fieldErrors };
   }
 
+  const usageId = z.string().cuid().nullable().safeParse(formData.get("imageIntakeUsageId"));
+  if (!usageId.success) return { success: false, error: "validation" };
+
   try {
-    const result = await createOrder(userId, parsed.data);
+    const result = usageId.data
+      ? await createOrder(userId, parsed.data, usageId.data)
+      : await createOrder(userId, parsed.data);
     if (!result.ok) {
+      if (result.error === "IMAGE_INTAKE_NOT_LINKABLE") {
+        return result.existingOrderId
+          ? { success: true, orderId: result.existingOrderId }
+          : { success: false, error: "validation" };
+      }
       return { success: false, error: result.error };
     }
 

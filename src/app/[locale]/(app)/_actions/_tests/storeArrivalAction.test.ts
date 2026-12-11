@@ -269,6 +269,7 @@ describe("storeArrivalAction", () => {
       properties: {
         deliveryId: "delivery-1",
         store_id: VALID_STORE_ID,
+        entry_point: "orders_store_view",
         product_count: 2,
         order_count: 2,
         had_shipped_date: false,

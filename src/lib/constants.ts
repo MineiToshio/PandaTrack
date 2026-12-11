@@ -136,6 +136,7 @@ export const STORE_REPORT_CLUSTER_THRESHOLD = 2;
 export const TOTALS_ANNOUNCE_DELAY_MS = 700;
 
 export const POSTHOG_EVENTS = {
+  PAGEVIEW: "$pageview",
   LANDING: {
     HERO_CTA_CLICKED: "hero_cta_clicked",
     BANNER_CTA_CLICKED: "banner_cta_clicked",

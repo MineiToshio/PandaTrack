@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { z } from "zod";
 import * as Sentry from "@sentry/nextjs";
 import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
@@ -105,6 +106,7 @@ export async function saveOrderFromDraftAction(
   rawExchangeRate?: unknown,
   rawSaveToken?: unknown,
   rawBreakdown?: unknown,
+  rawUsageId?: unknown,
 ): Promise<ImageIntakeSaveResult> {
   const session = await getSession();
   if (!session?.user?.id) {
@@ -150,7 +152,9 @@ export async function saveOrderFromDraftAction(
   // resolves to a marker no order of theirs carries.
   const saveToken =
     typeof rawSaveToken === "string" && IMAGE_INTAKE_SAVE_TOKEN_PATTERN.test(rawSaveToken) ? rawSaveToken : null;
-  const marker = buildIdempotencyMarker(userId, draft, saveToken);
+  const usageId = z.string().cuid().nullish().safeParse(rawUsageId);
+  if (!usageId.success) return { ok: false, code: "invalid-draft" };
+  const marker = buildIdempotencyMarker(userId, draft, usageId.data ?? saveToken);
 
   const parsedOrder = orderCreateSchema.safeParse({
     storeId: createInput.storeId,
@@ -169,7 +173,10 @@ export async function saveOrderFromDraftAction(
   }
 
   try {
-    const existingOrderId = await findOrderIdByNoteMarker(userId, marker);
+    const created = usageId.data ? await createOrder(userId, parsedOrder.data, usageId.data) : null;
+    const existingOrderId = created
+      ? (!created.ok && created.error === "IMAGE_INTAKE_NOT_LINKABLE" ? created.existingOrderId : null)
+      : await findOrderIdByNoteMarker(userId, marker);
     if (existingOrderId) {
       // The same reviewed draft was already saved. Returning the existing order is the honest
       // outcome: the user asked for one order and there is exactly one.
@@ -194,14 +201,15 @@ export async function saveOrderFromDraftAction(
       };
     }
 
-    const created = await createOrder(userId, parsedOrder.data);
-    if (!created.ok) {
-      return { ok: false, code: created.error === "STORE_NOT_FOUND" ? "store-not-found" : "invalid-product-type" };
+    const order = created ?? (await createOrder(userId, parsedOrder.data));
+    if (!order.ok) {
+      if (order.error === "IMAGE_INTAKE_NOT_LINKABLE") return { ok: false, code: "invalid-draft" };
+      return { ok: false, code: order.error === "STORE_NOT_FOUND" ? "store-not-found" : "invalid-product-type" };
     }
 
     const { recorded, skipped, skippedBreakdownIndexes, breakdownDropped } = await recordDraftPayments(
       draft,
-      created.orderId,
+      order.orderId,
       userId,
       breakdowns,
     );
@@ -224,12 +232,12 @@ export async function saveOrderFromDraftAction(
 
     return {
       ok: true,
-      orderId: created.orderId,
+      orderId: order.orderId,
       paymentsRecorded: recorded,
       paymentsSkipped: skipped,
       skippedBreakdownIndexes,
       breakdownDropped,
-      progression: created.progression,
+      progression: order.progression,
     };
   } catch (error) {
     Sentry.captureException(error, { tags: { feature: "imageIntake", action: "saveOrderFromDraft" } });

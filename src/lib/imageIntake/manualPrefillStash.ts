@@ -27,6 +27,7 @@ const MANUAL_PREFILL_TTL_MS = 15 * 60 * 1000;
 type ManualPrefillEnvelope = {
   createdAt: number;
   draft: unknown;
+  usageId?: unknown;
 };
 
 function isManualPrefillEnvelope(value: unknown): value is ManualPrefillEnvelope {
@@ -44,9 +45,9 @@ function isManualPrefillEnvelope(value: unknown): value is ManualPrefillEnvelope
  * (private browsing, storage disabled, quota exceeded) just means the manual form opens empty,
  * the same outcome as before this hand-off existed, so nothing here needs to surface as an error.
  */
-export function writeManualPrefillStash(draft: ImageIntakeDraft): void {
+export function writeManualPrefillStash(draft: ImageIntakeDraft, usageId?: string): void {
   try {
-    const envelope: ManualPrefillEnvelope = { createdAt: Date.now(), draft };
+    const envelope: ManualPrefillEnvelope = { createdAt: Date.now(), draft, usageId };
     window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, JSON.stringify(envelope));
   } catch {
     // See above: a failed write degrades to "no prefill", never a thrown error on the review screen.
@@ -62,7 +63,7 @@ export function writeManualPrefillStash(draft: ImageIntakeDraft): void {
  * shape from a previous release, a tampered value, or an expired entry is silently treated as "no
  * prefill" rather than surfaced to the user or allowed to seed a malformed form.
  */
-export function readAndClearManualPrefillStash(): ImageIntakeDraft | null {
+export function readAndClearManualPrefillStash(): { draft: ImageIntakeDraft; usageId?: string } | null {
   try {
     const raw = window.sessionStorage.getItem(MANUAL_PREFILL_STORAGE_KEY);
     if (raw === null) return null;
@@ -73,7 +74,9 @@ export function readAndClearManualPrefillStash(): ImageIntakeDraft | null {
     if (Date.now() - parsedEnvelope.createdAt > MANUAL_PREFILL_TTL_MS) return null;
 
     const result = parseImageIntakeDraft(parsedEnvelope.draft);
-    return result.ok ? result.draft : null;
+    return result.ok
+      ? { draft: result.draft, usageId: typeof parsedEnvelope.usageId === "string" ? parsedEnvelope.usageId : undefined }
+      : null;
   } catch {
     return null;
   }
