@@ -21,6 +21,7 @@ import { checkIntakeSourceDimensions, type IntakeDimensionIssue } from "@/lib/im
 import { MAX_IMAGE_HEIGHT, MAX_IMAGE_WIDTH, MIN_IMAGE_DIMENSION } from "@/lib/imageIntake/constants";
 import { computePhotoOverflow, type ImageIntakeQuotaSnapshot } from "@/lib/imageIntake/quota";
 import type { ImageIntakeDraft } from "@/lib/imageIntake/draftSchema";
+import OrderDraftAccountBoundary from "../../../_components/share/OrderDraftAccountBoundary";
 import { writeManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
 import { authClient } from "@/lib/auth/auth-client";
 import {
@@ -179,13 +180,22 @@ function readQuotaExplainerSeen(): boolean {
  * It owns the draft between extraction and confirmation, and that is the only place the draft ever
  * lives. Nothing is persisted before the user presses the primary CTA on the review screen.
  */
-export default function ImageIntakeScreen({
+export default function ImageIntakeScreen(props: ImageIntakeScreenProps) {
+  return (
+    <OrderDraftAccountBoundary userId={props.userId}>
+      {(discardDraft) => <ImageIntakeScreenContent {...props} discardDraft={discardDraft} />}
+    </OrderDraftAccountBoundary>
+  );
+}
+
+function ImageIntakeScreenContent({
   storeOptions,
   quota,
   baseCurrencyCode,
   productTypeKeys,
   userId,
-}: ImageIntakeScreenProps) {
+  discardDraft,
+}: ImageIntakeScreenProps & { discardDraft: () => void }) {
   const t = useTranslations("imageIntake");
   const locale = useLocale();
   const router = useRouter();
@@ -225,15 +235,8 @@ export default function ImageIntakeScreen({
    * uploads the bag is charged for. The review screen states it back before offering to read again.
    */
   const [spentPhotoCount, setSpentPhotoCount] = useState(0);
-  /**
-   * The idempotency token this draft's save attempts share.
-   *
-   * Frozen at the first attempt and held for as long as the review screen shows this draft, because
-   * a save can report failure after the order was written and the collector's next move is usually
-   * to correct something and press save again. With the marker derived from the draft's contents,
-   * that correction made the retry look like a different order and produced a second one. It is
-   * cleared whenever a new extraction replaces the draft, which is a genuinely different order.
-   */
+  // The successful extraction returns the attempt ID. Keep it through review and retries,
+  // and clear it when returning to upload for a new extraction.
   const usageIdRef = useRef<string | null>(null);
 
   const previewUrlsRef = useRef<string[]>([]);
@@ -690,8 +693,13 @@ export default function ImageIntakeScreen({
           exchangeRate,
           breakdown,
           usageIdRef.current,
+          userId,
         );
         if (!result.ok) {
+          if (result.code === "account-changed" || result.code === "unauthorized") {
+            discardDraft();
+            return;
+          }
           setError({ messageKey: saveErrorMessageKey(result.code) });
           return;
         }
@@ -724,7 +732,7 @@ export default function ImageIntakeScreen({
         setIsSaving(false);
       }
     },
-    [addToast, announceProgression, locale, router, t],
+    [addToast, announceProgression, discardDraft, locale, router, t, userId],
   );
 
   /**

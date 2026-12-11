@@ -82,6 +82,8 @@ As a collector, I want the orders list to show overdue estimated-arrival ranges 
 
 The formal delivery wizard and its order CTAs were retired on 2026-12-11. Quick arrival remains available in the detail action card, expanded rows, and the By store view.
 
+The create-order form belongs to the account that opened it. A change of session discards the mounted draft and asks the collector to reload. The save action compares the form's expected account with the current session before creating an order.
+
 - `FR-05-01`: The system must use `Order` as the primary tracked transaction entity for the collector workspace.
 - `FR-05-02`: An order must belong to exactly one store.
 - `FR-05-03`: An order must expose a human-readable identifier in the format `ORD-YYYYMMDD-NN`.

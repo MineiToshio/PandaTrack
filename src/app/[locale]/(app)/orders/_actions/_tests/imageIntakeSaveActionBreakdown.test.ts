@@ -29,7 +29,11 @@ vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder: createOrderMoc
 vi.mock("@/lib/data/orders/orderPaymentMutations", () => ({ addOrderPayment: addOrderPaymentMock }));
 vi.mock("@sentry/nextjs", () => ({ captureException: captureExceptionMock }));
 
-import { saveOrderFromDraftAction } from "../imageIntakeSaveAction";
+import { saveOrderFromDraftAction as saveOrderForAccount } from "../imageIntakeSaveAction";
+
+function saveOrderFromDraftAction(draft: unknown, rate?: unknown, breakdown?: unknown, usageId?: unknown) {
+  return saveOrderForAccount(draft, rate, breakdown, usageId, "user-1");
+}
 
 const USER_SESSION = { user: { id: "user-1" } };
 const STORE_ID = "clh1234567890abcdefghijkl";

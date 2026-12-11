@@ -49,6 +49,7 @@ import OrderItemsGrid, { type ItemRow, createEmptyRow } from "./OrderItemsGrid";
 import OrderItemsMobileList from "./OrderItemsMobileList";
 import OrderStoreField, { type OrderStoreOption } from "./OrderStoreField";
 import OrderCreateSummarySidebar from "./OrderCreateSummarySidebar";
+import OrderDraftAccountBoundary from "./OrderDraftAccountBoundary";
 
 type Props = {
   userId: string;
@@ -73,7 +74,17 @@ function resolveStoreCurrency(stores: OrderStoreOption[], id: string | null): st
   return PRIMARY_CURRENCY_BY_COUNTRY[upper] ?? null;
 }
 
-export default function OrderCreateForm({ userId, stores, productTypeKeys, baseCurrencyCode, action }: Props) {
+export default function OrderCreateForm(props: Props) {
+  return (
+    <OrderDraftAccountBoundary userId={props.userId}>
+      {(discardDraft) => <OrderCreateFormContent {...props} discardDraft={discardDraft} />}
+    </OrderDraftAccountBoundary>
+  );
+}
+
+function OrderCreateFormContent({
+  userId, stores, productTypeKeys, baseCurrencyCode, action, discardDraft,
+}: Props & { discardDraft: () => void }) {
   const t = useTranslations("orders");
   const tCreate = useTranslations("orders.create");
   const tForm = useTranslations("orders.form");
@@ -139,7 +150,12 @@ export default function OrderCreateForm({ userId, stores, productTypeKeys, baseC
     pendingFormData: FormData | null;
   }>({ show: false, enteredCents: 0, calculatedCents: 0, pendingFormData: null });
 
-  const [state, formAction, isPending] = useActionState(action, null);
+  const submitOrder = useCallback(async (previous: OrderActionResult | null, formData: FormData) => {
+    const result = await action(previous, formData);
+    if (!result.success && (result.error === "account_changed" || result.error === "unauthorized")) discardDraft();
+    return result;
+  }, [action, discardDraft]);
+  const [state, formAction, isPending] = useActionState(submitOrder, null);
 
   // Redirect to detail on success with view-transition.
   useEffect(() => {
@@ -383,6 +399,7 @@ export default function OrderCreateForm({ userId, stores, productTypeKeys, baseC
   const buildFormData = useCallback(
     (form: HTMLFormElement): FormData => {
       const fd = new FormData(form);
+      fd.set("expectedUserId", userId);
       if (imageIntakeUsageId.current) fd.set("imageIntakeUsageId", imageIntakeUsageId.current);
       const serializedItems = items
         .filter((row) => row.name.trim().length > 0)
@@ -412,6 +429,7 @@ export default function OrderCreateForm({ userId, stores, productTypeKeys, baseC
       return fd;
     },
     [
+      userId,
       items,
       storeId,
       orderDate,

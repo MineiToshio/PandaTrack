@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { usePathname } from "next/navigation";
 import posthog, { type CaptureResult } from "posthog-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,6 +63,7 @@ function surfaces(userId: string, showRanks = false) {
 describe("PostHogPageviews", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(authClient.getSession).mockReset();
     beginPostHogSignOut();
     finishPostHogSignOut(true);
     vi.clearAllMocks();
@@ -95,10 +96,8 @@ describe("PostHogPageviews", () => {
 
     vi.mocked(usePathname).mockReturnValue("/es/progress/ranks");
     vi.mocked(authClient.getSession).mockResolvedValueOnce(session("B"));
-    rerender(surfaces("B"));
-    await waitFor(() => expect(events.at(-1)?.properties.distinct_id).toBe("B"));
-
     rerender(surfaces("B", true));
+    await waitFor(() => expect(events.at(-1)?.properties.distinct_id).toBe("B"));
     expect(events.at(-1)).toMatchObject({
       event: POSTHOG_EVENTS.PROGRESSION.PROGRESS_RANK_LADDER_VIEWED,
       properties: { distinct_id: "B" },
@@ -118,6 +117,55 @@ describe("PostHogPageviews", () => {
       event: POSTHOG_EVENTS.PROGRESSION.PROGRESS_RANK_LADDER_VIEWED,
       properties: { distinct_id: "B" },
     });
+  });
+
+  it("releases a click and a rank mount after revalidation confirms the same account", async () => {
+    vi.mocked(authClient.getSession).mockResolvedValueOnce(session("B"));
+    const { rerender } = render(surfaces("B"));
+    await waitFor(() => expect(events[0]?.properties.distinct_id).toBe("B"));
+    const response = Promise.withResolvers<SessionResponse>();
+    vi.mocked(authClient.getSession).mockReturnValueOnce(response.promise);
+    act(notifyAuthChange);
+
+    posthog.capture("delegated_click", { source: "orders", $device_id: "stale-device" });
+    vi.mocked(usePathname).mockReturnValue("/es/progress/ranks");
+    rerender(surfaces("B", true));
+    expect(events).toHaveLength(1);
+
+    await act(async () => response.resolve(session("B")));
+
+    expect(events.map(({ event }) => event)).toEqual([
+      POSTHOG_EVENTS.PAGEVIEW,
+      "delegated_click",
+      POSTHOG_EVENTS.PAGEVIEW,
+      POSTHOG_EVENTS.PROGRESSION.PROGRESS_RANK_LADDER_VIEWED,
+    ]);
+    expect(events.every(({ properties }) => properties.distinct_id === "B")).toBe(true);
+    expect(events[1].properties).toMatchObject({ source: "orders" });
+    expect(events[1].properties).not.toHaveProperty("$device_id");
+  });
+
+  it("keeps short visits across a second same-account session signal", async () => {
+    vi.mocked(authClient.getSession).mockResolvedValueOnce(session("B"));
+    const { rerender } = render(surfaces("B"));
+    await waitFor(() => expect(events).toHaveLength(1));
+    const first = Promise.withResolvers<SessionResponse>();
+    const second = Promise.withResolvers<SessionResponse>();
+    vi.mocked(authClient.getSession).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+
+    fireEvent(window, new Event("online"));
+    vi.mocked(usePathname).mockReturnValue("/es/deliveries");
+    rerender(surfaces("B"));
+    act(notifyAuthChange);
+    vi.mocked(usePathname).mockReturnValue("/es/orders");
+    rerender(surfaces("B"));
+
+    await act(async () => first.resolve(session("B")));
+    expect(events).toHaveLength(1);
+    await act(async () => second.resolve(session("B")));
+    expect(events.map(({ properties }) => [properties.$pathname, properties.distinct_id])).toEqual([
+      ["/es/dashboard", "B"], ["/es/deliveries", "B"], ["/es/orders", "B"],
+    ]);
   });
 
   it("queues a short visit across a failed lookup and retries in route order", async () => {

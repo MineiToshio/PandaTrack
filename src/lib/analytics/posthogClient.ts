@@ -1,21 +1,24 @@
 import posthog, { type CaptureResult, type PostHogConfig } from "posthog-js";
-import { authClient } from "@/lib/auth/auth-client";
+import { AUTH_CHANGE_STORAGE_KEY, getFreshBrowserSession, isAuthSessionStorageEvent } from "@/lib/auth/authSessionChanges";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 
-const AUTH_CHANGE_STORAGE_KEY = "pandatrack:analytics:auth-change";
-const BETTER_AUTH_STORAGE_KEY = "better-auth.message";
-
 type Pageview = { pathname: string; userId: string | null };
+type QueuedCapture = {
+  userId: string | null;
+  event: string;
+  properties: Record<string, unknown>;
+  timestamp: Date;
+};
 
 let resolvedUserId: string | null | undefined;
 let invalidated = false;
 let signingOut = false;
 let validation: Promise<void> | undefined;
-let pageviews: Pageview[] = [];
+let pendingCaptures: QueuedCapture[] = [];
 let lastPageview: Pageview | undefined;
 let authCaptureUserId: string | undefined;
 let authGeneration = 0;
-let lastAnnouncedUserId: string | undefined;
+let blockedShellUserId: string | undefined;
 
 function getShellUserId() {
   return document.querySelector<HTMLElement>("[data-analytics-user-id]")?.dataset.analyticsUserId ?? null;
@@ -26,21 +29,20 @@ function synchronizeIdentity(userId: string | null) {
     posthog.reset();
   }
   resolvedUserId = userId;
+  if (blockedShellUserId === userId) blockedShellUserId = undefined;
   if (userId && posthog.get_distinct_id() !== userId) posthog.identify(userId);
-  if (userId && lastAnnouncedUserId !== userId) {
-    lastAnnouncedUserId = userId;
-    broadcastAuthChange();
-  }
 }
 
-function invalidateIdentity(reset = true) {
+function invalidateIdentity() {
   authGeneration++;
   resolvedUserId = undefined;
   invalidated = true;
   validation = undefined;
-  pageviews = [];
+}
+
+function discardPendingCaptures() {
+  pendingCaptures = [];
   lastPageview = undefined;
-  if (reset) posthog.reset();
 }
 
 function broadcastAuthChange() {
@@ -53,13 +55,15 @@ function broadcastAuthChange() {
 
 export function beginPostHogSignOut() {
   signingOut = true;
+  blockedShellUserId = getShellUserId() ?? undefined;
   invalidateIdentity();
+  discardPendingCaptures();
+  posthog.reset();
 }
 
 export function finishPostHogSignOut(succeeded: boolean) {
   signingOut = false;
   if (succeeded) {
-    lastAnnouncedUserId = undefined;
     broadcastAuthChange();
   } else {
     void validateVisibleSession();
@@ -67,7 +71,9 @@ export function finishPostHogSignOut(succeeded: boolean) {
 }
 
 export function capturePostHogAuthSuccess(userId: string, event: string, locale: string) {
-  invalidateIdentity(false);
+  invalidateIdentity();
+  discardPendingCaptures();
+  broadcastAuthChange();
   authCaptureUserId = userId;
   try {
     synchronizeIdentity(userId);
@@ -78,15 +84,12 @@ export function capturePostHogAuthSuccess(userId: string, event: string, locale:
   }
 }
 
-function capturePageviews(userId: string | null) {
-  const queued = pageviews;
-  pageviews = [];
-  for (const pageview of queued) {
-    if (pageview.userId !== userId) continue;
-    posthog.capture(POSTHOG_EVENTS.PAGEVIEW, {
-      $current_url: new URL(pageview.pathname, window.location.origin).href,
-      $pathname: pageview.pathname,
-    });
+function releasePendingCaptures(userId: string | null) {
+  const queued = pendingCaptures;
+  pendingCaptures = [];
+  for (const capture of queued) {
+    if (capture.userId !== userId) continue;
+    posthog.capture(capture.event, capture.properties, { timestamp: capture.timestamp });
   }
 }
 
@@ -97,22 +100,24 @@ function validateVisibleSession() {
 
   validation = (async () => {
     try {
-      const { data, error } = await authClient.getSession({
-        query: { disableRefresh: true, disableCookieCache: true },
-      });
+      const { data, error } = await getFreshBrowserSession();
       if (generation !== authGeneration || error) return;
 
       const sessionUserId = data?.user.id ?? null;
       const currentShellUserId = getShellUserId();
       if (currentShellUserId && currentShellUserId !== sessionUserId) {
         // A different account can be signed in while this tab still displays the old shell.
-        pageviews = [];
+        if (shellUserId === currentShellUserId) {
+          blockedShellUserId = currentShellUserId;
+          discardPendingCaptures();
+          posthog.reset();
+        }
         return;
       }
 
       synchronizeIdentity(currentShellUserId);
       invalidated = false;
-      capturePageviews(currentShellUserId);
+      releasePendingCaptures(currentShellUserId);
     } catch {
       // Keep the gate closed. The next navigation, focus or online event retries.
     } finally {
@@ -128,9 +133,14 @@ function validateVisibleSession() {
 export function recordPostHogPageview(pathname: string) {
   if (signingOut) return;
   const userId = getShellUserId();
-  if (lastPageview?.pathname !== pathname || lastPageview.userId !== userId) {
+  if (userId !== blockedShellUserId && (lastPageview?.pathname !== pathname || lastPageview.userId !== userId)) {
     lastPageview = { pathname, userId };
-    pageviews.push(lastPageview);
+    pendingCaptures.push({
+      event: POSTHOG_EVENTS.PAGEVIEW,
+      userId,
+      properties: { $current_url: new URL(pathname, window.location.origin).href, $pathname: pathname },
+      timestamp: new Date(),
+    });
   }
 
   if (invalidated && userId) {
@@ -139,19 +149,19 @@ export function recordPostHogPageview(pathname: string) {
   }
 
   synchronizeIdentity(userId);
-  capturePageviews(userId);
+  releasePendingCaptures(userId);
 }
 
 export function watchPostHogSession() {
   function onStorage(event: StorageEvent) {
-    if (event.key !== AUTH_CHANGE_STORAGE_KEY && event.key !== BETTER_AUTH_STORAGE_KEY) return;
+    if (!isAuthSessionStorageEvent(event)) return;
     invalidateIdentity();
     void validateVisibleSession();
   }
 
   function revalidate() {
     if (document.visibilityState !== "visible" || !getShellUserId() || signingOut) return;
-    if (!invalidated) invalidateIdentity(false);
+    if (!invalidated) invalidateIdentity();
     void validateVisibleSession();
   }
 
@@ -172,8 +182,18 @@ export function watchPostHogSession() {
 }
 
 const PRIVATE_PROPERTY = /^(?:\$?email|\$?name|\$?username|\$?title|\$?token|\$?code|\$?password|\$elements.*|\$el_text|\$el_attr.*|\$?search_keyword|\$?(?:initial_)?(?:utm_.*|gclid|fbclid|msclkid))$/i;
-const URL_PROPERTY = /(?:url|href|referrer|referer|pathname|link)(?:$|_)/i;
+const URL_PROPERTY = /(?:url|href|referrer|referer|pathname|link|route)(?:$|_)/i;
 const CREDENTIAL_PROPERTY = /(?:email|token|password|authorization)/i;
+
+function normalizePathname(pathname: string): string {
+  return pathname.replace(
+    /^(\/(?:[a-z]{2}\/)?)(stores|orders|deliveries)\/([^/]+)/,
+    (path, prefix: string, resource: string, segment: string) => {
+      if (segment === "new" && resource !== "deliveries") return path;
+      return `${prefix}${resource}/${resource === "stores" ? ":slug" : ":id"}`;
+    },
+  );
+}
 
 function sanitizeProperty(key: string, value: unknown): unknown {
   if (Array.isArray(value)) return value.map((entry) => sanitizeProperty(key, entry));
@@ -185,9 +205,10 @@ function sanitizeProperty(key: string, value: unknown): unknown {
     const url = new URL(stripped);
     url.username = "";
     url.password = "";
+    url.pathname = normalizePathname(url.pathname);
     return url.href;
   } catch {
-    return stripped;
+    return normalizePathname(stripped);
   }
 }
 
@@ -199,15 +220,29 @@ function sanitizeProperties(properties: Record<string, unknown>): Record<string,
   );
 }
 
+const locationProperties = new Set(["$current_url", "$pathname", "$referrer", "$referring_domain"]);
+
 function preparePostHogEvent(event: CaptureResult | null): CaptureResult | null {
-  if (!event || typeof document === "undefined") return null;
-  const userId = authCaptureUserId ?? getShellUserId();
-  if (resolvedUserId === undefined || resolvedUserId !== userId) return null;
-  if (userId && event.properties.distinct_id !== userId) return null;
+  if (!event || typeof document === "undefined" || signingOut) return null;
   // These SDK events can contain raw DOM text, input values, or exception messages.
   if (["$autocapture", "$copy_autocapture", "$rageclick", "$dead_click", "$snapshot", "$exception", "$heatmaps_data"].includes(event.event)) {
     return null;
   }
+
+  const userId = authCaptureUserId ?? getShellUserId();
+  if (resolvedUserId === undefined || resolvedUserId !== userId) {
+    if (invalidated && userId && userId !== blockedShellUserId && !event.event.startsWith("$")) {
+      const safeProperties = sanitizeProperties(event.properties);
+      // Replaying through the SDK supplies fresh identity and session metadata.
+      const properties = Object.fromEntries(Object.entries(safeProperties).filter(([key]) =>
+        key !== "distinct_id" && (!key.startsWith("$") || locationProperties.has(key)),
+      ));
+      pendingCaptures.push({ userId, event: event.event, properties, timestamp: event.timestamp ?? new Date() });
+    }
+    return null;
+  }
+
+  if (userId && event.properties.distinct_id !== userId) return null;
   return {
     ...event,
     properties: {

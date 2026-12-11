@@ -33,6 +33,7 @@
     "backToManual": "Completar a mano"
   },
   "create": {
+    "draftAccountChanged": "Tu cuenta cambió. Se descartó este borrador. Recarga la página para empezar de nuevo.",
     "backToList": "Pedidos",
     "heroEyebrow": "Nuevo pedido",
     "title": "Nuevo pedido",

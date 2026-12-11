@@ -58,3 +58,30 @@ it("removes private DOM text and credentials from the real SDK payload, includin
   });
   expect(JSON.stringify(event)).not.toMatch(/Ada Example|ada[@%]|RESET_SECRET|OAUTH_SECRET|LINK_SECRET|PRIVATE_HASH/);
 });
+
+it("normalizes private dynamic routes in the real SDK payload", () => {
+  const store = "/es/stores/ada-example-7aac12";
+  const order = "/en/orders/clprivateorderid/edit";
+  const previousDelivery = "/es/deliveries/clprivatedeliveryid";
+  window.history.replaceState(null, "", `${store}?code=secret`);
+  recordPostHogPageview(store);
+
+  const event = posthog.capture("synthetic_safe_click", {
+    $pathname: store,
+    $referrer: new URL(previousDelivery, location.origin).href,
+    route: order,
+  }, {
+    $set_once: { $initial_current_url: new URL(store, location.origin).href },
+  });
+
+  expect(event).toMatchObject({
+    properties: {
+      $current_url: new URL("/es/stores/:slug", location.origin).href,
+      $pathname: "/es/stores/:slug",
+      $referrer: new URL("/es/deliveries/:id", location.origin).href,
+      route: "/en/orders/:id/edit",
+    },
+    $set_once: { $initial_current_url: new URL("/es/stores/:slug", location.origin).href },
+  });
+  expect(JSON.stringify(event)).not.toMatch(/ada-example-7aac12|clprivateorderid|clprivatedeliveryid|code=secret/);
+});

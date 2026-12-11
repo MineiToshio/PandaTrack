@@ -186,7 +186,7 @@ The shell delegates all data-layer/typed errors to the workspace FRDs it frames.
 
 ## Analytics
 
-The private layout supplies the validated internal user ID. The browser identifies the account before it sends shell events or pageviews. Sign-out resets the SDK before the request. A session change in another tab suspends private capture until the current session matches the rendered shell. Pageviews queued while the session is revalidated retain their original pathname and count only for that account.
+The private layout supplies the validated internal user ID. The browser identifies the account before it sends shell events or pageviews. Sign-out resets the SDK before the request. A session change in another tab suspends private capture until the current session matches the rendered shell. Pageviews and explicit interactions queued during revalidation retain their order and count only if the same account is confirmed. Analytics normalizes dynamic store, order, and delivery paths before sending them.
 
 Shell events live under `POSTHOG_EVENTS.APP_SHELL` in `src/lib/constants.ts`. Real event names:
 

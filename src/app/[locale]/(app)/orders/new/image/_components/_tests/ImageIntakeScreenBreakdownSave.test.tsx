@@ -206,6 +206,15 @@ describe("ImageIntakeScreen · the breakdown reaches the action (T13, client hal
     expect(saveOrderFromDraftActionMock).toHaveBeenCalledTimes(1);
     expect(saveOrderFromDraftActionMock.mock.calls[0][2]).toEqual(DECLARED_BREAKDOWN);
     expect(saveOrderFromDraftActionMock.mock.calls[0][3]).toBe("clh1234567890abcdefghijklm");
+    expect(saveOrderFromDraftActionMock.mock.calls[0][4]).toBe("user-1");
+  });
+
+  it("discards the review when the save detects a different account", async () => {
+    saveOrderFromDraftActionMock.mockResolvedValue({ ok: false, code: "account-changed" });
+    await saveThrough("save-with-breakdown");
+    expect(await screen.findByRole("alert")).toHaveTextContent("draftAccountChanged");
+    expect(screen.queryByRole("button", { name: "save-with-breakdown" })).not.toBeInTheDocument();
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it("sends nothing when the collector split nothing", async () => {

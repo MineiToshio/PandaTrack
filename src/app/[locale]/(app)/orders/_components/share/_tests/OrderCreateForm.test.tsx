@@ -1,8 +1,9 @@
 import { forwardRef } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageIntakeDraft } from "@/lib/imageIntake/draftSchema";
 import { writeManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
+import { createOrderAction } from "../../../_actions/orderActions";
 import OrderCreateForm from "../OrderCreateForm";
 import type { OrderStoreOption } from "../OrderStoreField";
 
@@ -16,6 +17,18 @@ vi.mock("next-intl", () => {
     useLocale: () => "es",
   };
 });
+
+const { getSession, getBrowserSession, createOrder } = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  getBrowserSession: vi.fn(),
+  createOrder: vi.fn(),
+}));
+vi.mock("@/lib/auth/auth-server", () => ({ getSession }));
+vi.mock("@/lib/auth/auth-client", () => ({ authClient: { getSession: getBrowserSession } }));
+vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder }));
+vi.mock("@/lib/analytics/posthog-server", () => ({
+  getPostHogClient: () => ({ capture: vi.fn(), shutdown: vi.fn() }),
+}));
 
 const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -40,15 +53,16 @@ vi.mock("@/components/modules/WizardAccordion/WizardStep", () => ({
 }));
 vi.mock("../DiscrepancyModal", () => ({ default: () => null }));
 
+const TEST_STORE_ID = "clh1234567890abcdefghijkl";
 const STORES: OrderStoreOption[] = [
-  { id: "store-1", name: "Pop Dealer", countryCode: "PE" },
+  { id: TEST_STORE_ID, name: "Pop Dealer", countryCode: "PE" },
   { id: "store-2", name: "Other Store", countryCode: "PE" },
 ];
 
 function buildDraft(overrides: Partial<ImageIntakeDraft> = {}): ImageIntakeDraft {
   return {
     store: {
-      matchedStoreId: "store-1",
+      matchedStoreId: TEST_STORE_ID,
       name: { value: "Pop Dealer", source: "read" },
       phone: { value: null, source: null },
       candidates: [],
@@ -77,14 +91,17 @@ function buildDraft(overrides: Partial<ImageIntakeDraft> = {}): ImageIntakeDraft
 
 const actionMock = vi.fn();
 
-function renderForm() {
-  return render(<OrderCreateForm userId="user-1" stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={actionMock} />);
+function renderForm(action: typeof createOrderAction = actionMock) {
+  return render(<OrderCreateForm userId="user-1" stores={STORES} productTypeKeys={[]} baseCurrencyCode="USD" action={action} />);
 }
 
 beforeEach(() => {
   window.sessionStorage.clear();
   pushMock.mockClear();
-  actionMock.mockClear();
+  actionMock.mockReset();
+  createOrder.mockReset();
+  getSession.mockResolvedValue({ user: { id: "user-1" } });
+  getBrowserSession.mockReset();
 });
 
 describe("OrderCreateForm manual-prefill hand-off", () => {
@@ -120,7 +137,39 @@ describe("OrderCreateForm manual-prefill hand-off", () => {
     await waitFor(() => expect(actionMock).toHaveBeenCalledOnce());
     const submitted: FormData = actionMock.mock.calls[0][1];
     expect(submitted.get("imageIntakeUsageId")).toBe(usageId);
+    expect(submitted.get("expectedUserId")).toBe("user-1");
     expect(submitted.get("items")).toContain("Gojo");
+  });
+
+  it("refuses a mounted prefilled form after the server session changes, before persistence", async () => {
+    writeManualPrefillStash("user-1", buildDraft(), "clh1234567890abcdefghijklm");
+    const submit = vi.fn(createOrderAction);
+    const { container } = renderForm(submit);
+    expect(screen.getByText("Pop Dealer")).toBeVisible();
+
+    getSession.mockResolvedValue({ user: { id: "user-2" } });
+    createOrder.mockResolvedValue({ ok: true, orderId: "wrong-account" });
+    fireEvent.submit(container.querySelector("form")!);
+
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    await act(async () => { await submit.mock.results[0].value; });
+    expect(createOrder).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("draftAccountChanged");
+    expect(container.querySelector("form")).toBeNull();
+    expect(screen.queryByText("Pop Dealer")).not.toBeInTheDocument();
+  });
+
+  it("discards the mounted draft when another tab changes the account", async () => {
+    writeManualPrefillStash("user-1", buildDraft());
+    const { container } = renderForm();
+    expect(screen.getByText("Pop Dealer")).toBeVisible();
+
+    getBrowserSession.mockResolvedValue({ data: { user: { id: "user-2" } }, error: null });
+    fireEvent(window, new StorageEvent("storage", { key: "pandatrack:analytics:auth-change" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("draftAccountChanged");
+    expect(container.querySelector("form")).toBeNull();
+    expect(actionMock).not.toHaveBeenCalled();
   });
 
   it("does not prefill from a different account in the same tab", () => {

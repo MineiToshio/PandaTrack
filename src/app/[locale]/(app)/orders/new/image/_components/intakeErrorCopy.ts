@@ -145,8 +145,9 @@ const CLIENT_ERROR_KEYS: Record<IntakeClientErrorCode, string> = {
   "compression-failed": "compressionFailed",
 };
 
-const SAVE_ERROR_KEYS: Record<ImageIntakeSaveErrorCode, string> = {
-  unauthorized: "unauthorized",
+type ReviewSaveErrorCode = Exclude<ImageIntakeSaveErrorCode, "account-changed" | "unauthorized">;
+
+const SAVE_ERROR_KEYS: Record<ReviewSaveErrorCode, string> = {
   "invalid-draft": "saveInvalidDraft",
   "store-required": "saveStoreRequired",
   "total-required": "saveTotalRequired",
@@ -199,6 +200,6 @@ export function clientErrorMessageKey(code: IntakeClientErrorCode): string {
   return CLIENT_ERROR_KEYS[code];
 }
 
-export function saveErrorMessageKey(code: ImageIntakeSaveErrorCode): string {
+export function saveErrorMessageKey(code: ReviewSaveErrorCode): string {
   return SAVE_ERROR_KEYS[code];
 }

@@ -29,7 +29,9 @@ type CreateOrderResult =
   | { ok: true; orderId: string; humanReadableId: string; progression: ProgressionDelta | null }
   | { ok: false; error: "STORE_NOT_FOUND" | "INVALID_PRODUCT_TYPE" | "INITIAL_PAYMENT_INVALID" };
 
-type ImageIntakeOrderRefusal = { ok: false; error: "IMAGE_INTAKE_NOT_LINKABLE"; existingOrderId: string | null };
+type ImageIntakeOrderRefusal =
+  | { ok: false; error: "IMAGE_INTAKE_NOT_LINKABLE"; existingOrderId: string | null }
+  | { ok: false; error: "IMAGE_INTAKE_FOREIGN_ATTEMPT" };
 
 /** The transaction's own shape: it carries the raw credit count, which only becomes a delta once
  *  the transaction has committed and the progress cache can safely be re-derived outside it. */
@@ -134,6 +136,13 @@ export async function createOrder(
           WHERE "id" = ${imageIntakeUsageId} AND "userId" = ${userId}
           FOR UPDATE
         `;
+        if (!usage) {
+          const foreignAttempt = await tx.imageIntakeUsage.findFirst({
+            where: { id: imageIntakeUsageId, userId: { not: userId } },
+            select: { id: true },
+          });
+          if (foreignAttempt) return { ok: false, error: "IMAGE_INTAKE_FOREIGN_ATTEMPT" };
+        }
         if (!usage || usage.status !== ImageIntakeUsageStatus.SUCCEEDED) {
           return { ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null };
         }

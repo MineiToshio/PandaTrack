@@ -1,44 +1,5 @@
 {
   "create": {
-    "title": "Nueva entrega",
-    "backToOrder": "Volver al pedido",
-    "backToDeliveries": "Entregas",
-    "metaFromOrder": "Los productos elegibles del pedido origen vienen preseleccionados",
-    "metaStandalone": "Elige una tienda, selecciona productos elegibles y registra la entrega hasta su llegada",
-    "stepperAriaLabel": "Pasos del formulario",
-    "stepperCompactEyebrow": "Paso {current} de {total}",
-    "stepContinue": "Continuar",
-    "stepBack": "Atrás",
-    "submit": "Crear entrega",
-    "submitting": "Creando…",
-    "steps": {
-      "store": "Tienda",
-      "products": "Productos",
-      "data": "Datos de la entrega",
-      "confirm": "Confirmar"
-    },
-    "step1": {
-      "eyebrow": "Paso 1 · Tienda",
-      "title": "¿De qué tienda llega?",
-      "titleFromOrder": "Tienda",
-      "fromOrderHelper": "Pre-llenada desde el pedido origen. Una entrega agrupa productos de una sola tienda.",
-      "fromOrderBadge": "Desde {order}",
-      "changeStore": "Cambiar",
-      "storeLabel": "Tienda",
-      "storeNoResults": "Sin tiendas que coincidan.",
-      "eligibleCount": "{count, plural, one {# producto sin entregar} other {# productos sin entregar}}",
-      "storeListAriaLabel": "Tiendas con productos elegibles",
-      "storeHelper": "Solo aparecen tiendas con productos pendientes de entrega. Las tiendas sin pedidos activos no se listan."
-    },
-    "step2": {
-      "eyebrow": "Paso 2 · Productos",
-      "title": "¿Qué viene en esta entrega?",
-      "helper": "Selecciona los productos que vienen en esta entrega.",
-      "fromOrderHelper": "Los del pedido origen vienen preseleccionados; puedes deseleccionar o sumar de otros pedidos de la misma tienda.",
-      "selectStoreFirst": "Elige una tienda para ver productos elegibles.",
-      "noProductsForStore": "{storeName} no tiene productos elegibles por ahora.",
-      "thisStore": "Esta tienda"
-    },
     "products": {
       "searchPlaceholder": "Buscar producto…",
       "searchAriaLabel": "Buscar producto",
@@ -48,10 +9,6 @@
       "note": "Puedes sumar productos de cualquier pedido de esta tienda. Los ya entregados o en otra entrega activa no aparecen aquí.",
       "selectedCount": "{count, plural, one {# producto seleccionado} other {# productos seleccionados}}",
       "undo": "Deshacer"
-    },
-    "step3": {
-      "eyebrow": "Paso 3 · Datos de la entrega",
-      "title": "Fechas y costo"
     },
     "fields": {
       "shippedDateLabel": "Fecha de envío",
@@ -74,49 +31,22 @@
       "fxHelper": "1 {from} = ? {to}. Solo te lo pedimos porque la moneda difiere de tu base.",
       "fxOutdatedWarning": "El tipo de cambio puede estar desactualizado tras cambiar tu moneda base. Verifícalo."
     },
-    "step4": {
-      "eyebrow": "Paso 4 · Confirmar",
-      "title": "Revisa y crea"
-    },
     "review": {
-      "store": "Tienda",
-      "products": "Productos",
-      "shippedDate": "Fecha de envío",
-      "arrival": "Llegada estimada",
-      "cost": "Costo",
-      "infoBanner": "{count, plural, one {El producto pasará} other {Los # productos pasarán}} a <strong>En camino</strong> y el pedido origen se actualizará. Cuando confirmes, te llevamos a la entrega.",
       "submitShortcutHint": "o presiona ⌘ Enter"
     },
-    "summaries": {
-      "step1FromOrder": "{store} · {order}",
-      "step2": "{count, plural, one {# producto} other {# productos}}"
-    },
     "summary": {
-      "title": "Resumen",
       "store": "Tienda",
-      "sourceOrders": "Pedidos origen",
       "products": "Productos",
       "shippedDate": "Fecha de envío",
       "arrival": "Llegada est.",
-      "cost": "Costo envío",
-      "inBase": "En tu base"
-    },
-    "ineligible": {
-      "removed": "Quitamos de tu selección: {names}. Ya no están disponibles para una entrega (ya están en otra entrega o entregados). Revisa y guarda de nuevo.",
-      "removedGeneric": "Algunos productos ya no están disponibles para una entrega y los quitamos de tu selección. Revisa y guarda de nuevo."
+      "cost": "Costo envío"
     },
     "validation": {
-      "storeRequired": "Selecciona una tienda.",
       "productsRequired": "Selecciona al menos un producto.",
       "shippedDateRequired": "Selecciona la fecha de envío.",
       "costInvalid": "Ingresa un costo válido. Usa 0 si no tiene costo.",
       "currencyRequired": "Selecciona una moneda.",
       "fxRequired": "Ingresa un tipo de cambio válido."
-    },
-    "empty": {
-      "title": "Sin productos elegibles",
-      "description": "No hay productos de pedidos disponibles para una nueva entrega. Los productos actuales ya están entregados, ya están en otra entrega o aún no están disponibles.",
-      "cta": "Ver mis pedidos"
     }
   },
   "edit": {

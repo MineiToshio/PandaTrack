@@ -29,7 +29,11 @@ vi.mock("@/lib/data/orders/orderPaymentMutations", () => ({ addOrderPayment: add
 vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({ createDelivery: createDeliveryMock }));
 vi.mock("@sentry/nextjs", () => ({ captureException: captureExceptionMock }));
 
-import { saveOrderFromDraftAction } from "../imageIntakeSaveAction";
+import { saveOrderFromDraftAction as saveOrderForAccount } from "../imageIntakeSaveAction";
+
+function saveOrderFromDraftAction(draft: unknown, rate?: unknown, breakdown?: unknown, usageId?: unknown) {
+  return saveOrderForAccount(draft, rate, breakdown, usageId, "user-1");
+}
 
 const USER_SESSION = { user: { id: "user-1" } };
 const STORE_ID = "clh1234567890abcdefghijkl";
@@ -80,6 +84,15 @@ describe("saveOrderFromDraftAction", () => {
     const result = await saveOrderFromDraftAction(buildDraft(), undefined, undefined, USAGE_ID);
 
     expect(result).toEqual({ ok: false, code: "unauthorized" });
+    expect(createOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses a confirmation from a previously mounted account before persistence", async () => {
+    getSessionMock.mockResolvedValue({ user: { id: "user-2" } });
+
+    await expect(saveOrderForAccount(buildDraft(), null, undefined, USAGE_ID, "user-1")).resolves.toEqual({
+      ok: false, code: "account-changed",
+    });
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 

@@ -33,6 +33,7 @@
     "backToManual": "Fill it in by hand"
   },
   "create": {
+    "draftAccountChanged": "Your account changed. This draft was cleared. Reload the page to start again.",
     "backToList": "Orders",
     "heroEyebrow": "New order",
     "title": "New order",

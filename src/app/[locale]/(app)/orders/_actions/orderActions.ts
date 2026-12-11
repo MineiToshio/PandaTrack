@@ -10,6 +10,17 @@ import type { ProgressionDelta } from "@/lib/data/progression/accrual";
 import { orderCreateSchema, orderEditSchema } from "@/lib/orders/orderValidation";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 
+type OrderActionError =
+  | "unauthorized"
+  | "account_changed"
+  | "validation"
+  | "server_error"
+  | Exclude<
+      Extract<Awaited<ReturnType<typeof createOrder>>, { ok: false }>["error"],
+      "IMAGE_INTAKE_NOT_LINKABLE" | "IMAGE_INTAKE_FOREIGN_ATTEMPT"
+    >
+  | Extract<Awaited<ReturnType<typeof editOrder>>, { ok: false }>["error"];
+
 export type OrderActionResult =
   | {
       success: true;
@@ -21,7 +32,7 @@ export type OrderActionResult =
        */
       progression?: ProgressionDelta | null;
     }
-  | { success: false; error: string; fieldErrors?: Record<string, string[]> };
+  | { success: false; error: OrderActionError; fieldErrors?: Record<string, string[]> };
 
 function parseItemsJson(raw: FormDataEntryValue | null): unknown[] {
   if (typeof raw !== "string" || !raw) return [];
@@ -62,6 +73,9 @@ export async function createOrderAction(
     return { success: false, error: "unauthorized" };
   }
   const userId = session.user.id;
+  if (formData.get("expectedUserId") !== userId) {
+    return { success: false, error: "account_changed" };
+  }
 
   const currencyCodeRaw = formData.get("currencyCode");
   const currencyCode = typeof currencyCodeRaw === "string" ? currencyCodeRaw : undefined;
@@ -114,6 +128,9 @@ export async function createOrderAction(
     const linked = usageId.success
       ? await createOrder(userId, parsed.data, usageId.data)
       : null;
+    if (linked && !linked.ok && linked.error === "IMAGE_INTAKE_FOREIGN_ATTEMPT") {
+      return { success: false, error: "account_changed" };
+    }
     if (linked && !linked.ok && linked.error === "IMAGE_INTAKE_NOT_LINKABLE" && linked.existingOrderId) {
       return { success: true, orderId: linked.existingOrderId };
     }

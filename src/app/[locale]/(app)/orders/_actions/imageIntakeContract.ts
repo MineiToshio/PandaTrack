@@ -98,6 +98,7 @@ export type ImageIntakeExtractResult =
 /** Every reason confirming a reviewed draft can fail. */
 export type ImageIntakeSaveErrorCode =
   | "unauthorized"
+  | "account-changed"
   | "invalid-draft"
   | "store-required"
   | "total-required"

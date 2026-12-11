@@ -35,7 +35,7 @@ import type { OrderCreateInput, OrderEditInput } from "@/lib/orders/orderValidat
  */
 type FakeTx = {
   $queryRaw: ReturnType<typeof vi.fn>;
-  imageIntakeUsage: { update: ReturnType<typeof vi.fn> };
+  imageIntakeUsage: { update: ReturnType<typeof vi.fn>; findFirst: ReturnType<typeof vi.fn> };
   store: { findFirst: ReturnType<typeof vi.fn> };
   storeProductType: { findMany: ReturnType<typeof vi.fn> };
   order: {
@@ -69,7 +69,7 @@ type FakeTx = {
 function makeFakeTx(): FakeTx {
   return {
     $queryRaw: vi.fn().mockResolvedValue([{ status: "SUCCEEDED", orderId: null }]),
-    imageIntakeUsage: { update: vi.fn().mockResolvedValue({}) },
+    imageIntakeUsage: { update: vi.fn().mockResolvedValue({}), findFirst: vi.fn().mockResolvedValue(null) },
     store: { findFirst: vi.fn().mockResolvedValue({ id: "store-1" }) },
     // Empty catalog by default: every referenced productTypeKey resolves as invalid.
     storeProductType: { findMany: vi.fn().mockResolvedValue([]) },
@@ -181,7 +181,7 @@ describe("createOrder transaction integrity", () => {
   });
 
   it.each([
-    { rows: [], state: "missing or owned by another user" },
+    { rows: [], state: "missing" },
     { rows: [{ status: "PENDING", orderId: null }], state: "pending" },
     { rows: [{ status: "FAILED", orderId: null }], state: "failed" },
   ])("refuses an attempt that is $state before writing", async ({ rows }) => {
@@ -192,6 +192,19 @@ describe("createOrder transaction integrity", () => {
     const result = await createOrder("user-1", createInput, "attempt-1");
 
     expect(result).toEqual({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null });
+    expectNoWrites(tx);
+    expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes a foreign attempt from a missing or deleted link without writing", async () => {
+    const tx = makeFakeTx();
+    tx.$queryRaw.mockResolvedValue([]);
+    tx.imageIntakeUsage.findFirst.mockResolvedValue({ id: "attempt-1" });
+    runInTx(tx);
+
+    await expect(createOrder("user-1", createInput, "attempt-1")).resolves.toEqual({
+      ok: false, error: "IMAGE_INTAKE_FOREIGN_ATTEMPT",
+    });
     expectNoWrites(tx);
     expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
   });

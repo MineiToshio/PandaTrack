@@ -74,12 +74,14 @@ export async function saveOrderFromDraftAction(
   rawExchangeRate?: unknown,
   rawBreakdown?: unknown,
   rawUsageId?: unknown,
+  expectedUserId?: unknown,
 ): Promise<ImageIntakeSaveResult> {
   const session = await getSession();
   if (!session?.user?.id) {
     return { ok: false, code: "unauthorized" };
   }
   const userId = session.user.id;
+  if (expectedUserId !== userId) return { ok: false, code: "account-changed" };
 
   const parsedDraft = parseImageIntakeDraft(rawDraft);
   if (!parsedDraft.ok) {
@@ -162,6 +164,7 @@ export async function saveOrderFromDraftAction(
     }
 
     if (!order.ok) {
+      if (order.error === "IMAGE_INTAKE_FOREIGN_ATTEMPT") return { ok: false, code: "account-changed" };
       if (order.error === "IMAGE_INTAKE_NOT_LINKABLE") return { ok: false, code: "invalid-draft" };
       return { ok: false, code: order.error === "STORE_NOT_FOUND" ? "store-not-found" : "invalid-product-type" };
     }

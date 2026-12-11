@@ -13,6 +13,7 @@ const USAGE_ID = "clh1234567890abcdefghijklm";
 
 function submittedOrder(usageId: string) {
   const formData = new FormData();
+  formData.set("expectedUserId", "user-1");
   formData.set("storeId", "clh1234567890abcdefghijkl");
   formData.set("orderDate", "2026-07-29");
   formData.set("currencyCode", "PEN");
@@ -32,7 +33,7 @@ it("passes the prefilled attempt through to transactional order creation", async
   expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
 });
 
-it("creates a manual order when the source attempt is missing, foreign or orphaned", async () => {
+it("creates a manual order when the source attempt is missing or orphaned", async () => {
   createOrder.mockResolvedValueOnce({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null });
 
   await expect(createOrderAction(null, submittedOrder(USAGE_ID))).resolves.toMatchObject({ success: true });
@@ -52,6 +53,17 @@ it("returns the existing linked order without a second write or conversion event
   });
   await expect(createOrderAction(null, submittedOrder(USAGE_ID)))
     .resolves.toEqual({ success: true, orderId: "existing-order" });
+  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
+  expect(capture).not.toHaveBeenCalled();
+});
+
+
+it("refuses a foreign attempt without falling back to an unlinked order", async () => {
+  createOrder.mockResolvedValueOnce({ ok: false, error: "IMAGE_INTAKE_FOREIGN_ATTEMPT" });
+
+  await expect(createOrderAction(null, submittedOrder(USAGE_ID))).resolves.toEqual({
+    success: false, error: "account_changed",
+  });
   expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
   expect(capture).not.toHaveBeenCalled();
 });
