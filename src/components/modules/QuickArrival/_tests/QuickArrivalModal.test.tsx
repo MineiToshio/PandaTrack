@@ -298,6 +298,37 @@ describe("QuickArrivalModal over a store-scoped selection", () => {
  * opens (mocked here so every scenario controls exactly what the resolver would have said).
  */
 describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
+  it("reloads the changed amount and waits for a fresh confirmation", async () => {
+    const preview = (amountMinor: number, version: string) => ({
+      ok: true,
+      contexts: [
+        {
+          orderId: "order-1",
+          previewVersion: version.repeat(64),
+          currencyCode: "USD",
+          closesOrder: true,
+          unassignedMinor: 0,
+          plan: { kind: "computedFull", amountMinor, appliedUnassignedMinor: 0 },
+          defaultChecked: true,
+        },
+      ],
+    });
+    getSettlementContextActionMock.mockResolvedValueOnce(preview(5000, "a")).mockResolvedValue(preview(6500, "b"));
+    const submit = vi.fn().mockResolvedValueOnce("STALE_PREVIEW").mockResolvedValue(undefined);
+    const { onClose } = renderModal({ items: SINGLE_ITEM, orderId: "order-1", onSubmit: submit });
+    const confirm = () => screen.getByRole("button", { name: /detail\.quickArrival\.confirm/ });
+
+    await screen.findByText(/settlement\.detail.*50/);
+    await userEvent.click(confirm());
+    await screen.findByText(/settlement\.detail.*65/);
+    expect(screen.getByRole("alert")).toHaveTextContent("detail.quickArrival.error.STALE_PREVIEW");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(getSettlementContextActionMock.mock.calls[1][0]).toEqual(getSettlementContextActionMock.mock.calls[0][0]);
+
+    await userEvent.click(confirm());
+    expect(submit.mock.calls[1][0].settlementIntents[0].previewVersion).toBe("b".repeat(64));
+  });
   const SINGLE_ITEM = [{ id: "item-1", name: "Nendoroid Miku", orderId: "order-1" }];
 
   beforeEach(() => {

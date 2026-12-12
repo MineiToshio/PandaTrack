@@ -150,9 +150,10 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
 
   const submit = useCallback(
     (input: QuickArrivalSubmitInput) => {
-      void quickArrivalAction({ orderId, ...input, source }).then(
+      return quickArrivalAction({ orderId, ...input, source }).then(
         (result) => {
           if (!result.ok) {
+            if (result.error === "STALE_PREVIEW") return "STALE_PREVIEW" as const;
             const key = `detail.quickArrival.error.${result.error}` as const;
             addToast(t.has(key as never) ? t(key as never) : t("detail.quickArrival.error.server_error"), {
               variant: "error",

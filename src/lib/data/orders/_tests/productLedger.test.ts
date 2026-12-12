@@ -288,6 +288,19 @@ describe("product lifecycle", () => {
     expect(await deleteOrder("p", "u")).toMatchObject({ error: "ITEM_HAS_ALLOCATION" });
     expect(tx.purchasedProduct.delete).not.toHaveBeenCalled();
   });
+  it.each([{ totalCost: 1000 }, { items: [{ id: "p", name: "Kit", quantity: 1, position: 1, unitPrice: 900 }] }])(
+    "clears the estimate when the collector confirms pricing %j",
+    async (patch) => {
+      tx.purchasedProduct.findMany.mockResolvedValue([product({ isEstimated: true, unitPrice: null })]);
+      expect(await editOrder("p", "u", patch)).toEqual({ ok: true });
+      expect(tx.purchasedProduct.update.mock.calls[0][0].data.isEstimated).toBe(false);
+    },
+  );
+  it("keeps the estimate when editing only a note", async () => {
+    tx.purchasedProduct.findMany.mockResolvedValue([product({ isEstimated: true })]);
+    expect(await editOrder("p", "u", { note: "Updated note" })).toEqual({ ok: true });
+    expect(tx.purchasedProduct.update.mock.calls[0][0].data.isEstimated).toBe(true);
+  });
   it.each([{ currencyCode: "USD" }, { storeId: "other" }, { totalCost: 399 }, { orderDate: new Date("2026-07-01") }])(
     "protects paid products from incompatible edits %j",
     async (patch) => {

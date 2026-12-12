@@ -305,6 +305,7 @@
         "STORE_NOT_FOUND": "No encontramos la tienda de este producto.",
         "NO_PRODUCTS_SELECTED": "Marca al menos un producto.",
         "PRODUCT_NOT_ELIGIBLE": "Algún producto ya está en otra entrega. Recarga la página y vuelve a intentarlo.",
+        "STALE_PREVIEW": "El monto cambió, revísalo de nuevo",
         "PRODUCTS_FROM_DIFFERENT_STORE": "Los productos no son de la misma tienda.",
         "EXCHANGE_RATE_REQUIRED": "Indica el tipo de cambio.",
         "RECEIVED_BEFORE_SHIPPED": "No pudo salir después de haber llegado.",

@@ -277,24 +277,7 @@ export default function DeliveryDetailClient({
       deliveryId: delivery.id,
       previousStatus: prev.status === "CANCELLED" ? "CANCELLED" : "DELIVERED",
       receivedDate: prev.status === "CANCELLED" ? null : prev.receivedDate,
-      // `RestoreSettlementPaymentSnapshot.exchangeRate` is `string | null` (BLOCKER F6): the raw
-      // `Prisma.Decimal` this snapshot carries is stringified once here, at the client boundary,
-      // rather than parsed down to a `number` and losing precision on the round trip.
-      snapshot: prev.revertedSettlementPayments.map((payment) => ({
-        storeId: payment.storeId,
-        amount: payment.amount,
-        paymentDate: payment.paymentDate,
-        currencyCode: payment.currencyCode,
-        note: payment.note,
-        exchangeRate: payment.exchangeRate ? payment.exchangeRate.toString() : null,
-        exchangeRateBaseCode: payment.exchangeRateBaseCode,
-        settledByDeliveryId: payment.settledByDeliveryId,
-        allocations: payment.allocations.map((allocation) => ({
-          orderId: allocation.orderId,
-          orderItemId: allocation.orderItemId,
-          amountMinor: allocation.amountMinor,
-        })),
-      })),
+      snapshot: prev.revertedSettlementPayments,
     }).then(
       (result) => {
         if (!result.ok) {

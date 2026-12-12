@@ -1,6 +1,8 @@
 import { Prisma } from "../../../../../generated/prisma/client";
 import { beforeEach, expect, it, vi } from "vitest";
 import { allocation, day, delivered, product, transaction } from "../../orders/_tests/productFixtures";
+import { projectProduct } from "../../orders/productQueries";
+import { readSettlementPlan } from "../../orders/storePaymentQueries";
 import {
   createDelivery,
   editDelivery,
@@ -140,6 +142,24 @@ it("applies credit before charging only the outstanding amount", async () => {
   });
   expect(tx.storePayment.create.mock.calls[0][0].data).toMatchObject({ amount: 850, settledByDeliveryId: "d" });
 });
+it.each(["new", "in-transit"])("refuses a stale settlement preview for a %s delivery", async (kind) => {
+  const [preview] = await readSettlementPlan(
+    "u",
+    [projectProduct(product())],
+    day,
+    tx as unknown as Prisma.TransactionClient,
+  );
+  tx.purchasedProduct.findMany.mockResolvedValue([product({ lineTotal: 1200 })]);
+  const options = { settlementIntents: [{ orderId: "p", previewVersion: preview.previewVersion }] };
+  tx.delivery.findFirst.mockResolvedValue({ ...delivered, status: "IN_TRANSIT" });
+  const result =
+    kind === "new"
+      ? await createDelivery("u", { ...input, ...options })
+      : await markDeliveryDelivered("d", "u", day, options);
+  expect(result).toEqual({ ok: false, error: "STALE_PREVIEW" });
+  expect(tx.storePayment.create).not.toHaveBeenCalled();
+  expect(tx.paymentAllocation.create).not.toHaveBeenCalled();
+});
 it("does not silently move earlier credit to a later purchase", async () => {
   tx.storePayment.findMany.mockResolvedValue([
     { id: "prior", amount: 150, storeId: "s", currencyCode: "PEN", paymentDate: new Date("2026-05-31") },
@@ -171,7 +191,10 @@ it("undoes a historical two-product payment with its original note and FX", asyn
   tx.delivery.findFirst.mockResolvedValueOnce(parcel).mockResolvedValue({ ...parcel, status: "IN_TRANSIT" });
   tx.purchasedProduct.findMany.mockResolvedValue([product(), product({ id: "q" })]);
   const original = {
-    ...allocation("cash", 2000, "d").payment,
+    ...allocation("mig_cash", 2000, "d").payment,
+    migratedFromOrderId: "batch",
+    createdAt: day,
+    updatedAt: day,
     note: "  paid  ",
     exchangeRate: "3.512300",
     exchangeRateBaseCode: "USD",
@@ -181,7 +204,10 @@ it("undoes a historical two-product payment with its original note and FX", asyn
       ...original,
       allocations: [
         {
-          ...allocation("common", 2000),
+          ...allocation("mig_alloc_common", 2000),
+          orderId: "batch",
+          orderItemId: null,
+          createdAt: day,
           purchasedProductId: null,
           splits: parcel.purchasedProducts.map((p) => ({ ...p, amountMinor: 1000 })),
         },
@@ -201,7 +227,24 @@ it("undoes a historical two-product payment with its original note and FX", asyn
     exchangeRateBaseCode: "USD",
     settledByDeliveryId: "d",
   });
-  expect(tx.paymentAllocation.createMany.mock.calls[0][0].data).toEqual(
-    parcel.purchasedProducts.map((p) => ({ ...p, paymentId: "cash", userId: "u", amountMinor: 1000 })),
-  );
+  expect(tx.storePayment.create.mock.calls[0][0].data).toMatchObject({
+    id: original.id,
+    migratedFromOrderId: original.migratedFromOrderId,
+    createdAt: day,
+    updatedAt: day,
+    allocations: {
+      create: [
+        {
+          id: "mig_alloc_common",
+          orderId: "batch",
+          orderItemId: null,
+          createdAt: day,
+          purchasedProductId: null,
+          amountMinor: 2000,
+          splits: { createMany: { data: parcel.purchasedProducts.map((p) => ({ ...p, amountMinor: 1000 })) } },
+        },
+      ],
+    },
+  });
+  expect(tx.paymentAllocation.createMany).not.toHaveBeenCalled();
 });

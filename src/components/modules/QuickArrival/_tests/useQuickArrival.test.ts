@@ -71,6 +71,17 @@ describe("useQuickArrival", () => {
     vi.clearAllMocks();
   });
 
+  it("reports a changed amount so the dialog can reload its preview", async () => {
+    quickArrivalActionMock.mockResolvedValue({ ok: false, error: "STALE_PREVIEW" });
+    const { result } = renderHook(() => useQuickArrival({ orderId: "order-1", locale: "es", source: "actions_card" }));
+
+    await act(async () => {
+      expect(await result.current.submit(buildSubmitInput())).toBe("STALE_PREVIEW");
+    });
+    expect(addToastMock).not.toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
   // MAJOR F5, 2026-08-20 review: `settlementDate` (falling back to `receivedDate`) is already a
   // UTC-midnight domain date by the time it reaches this hook (`QuickArrivalModal` normalizes it
   // with `toDomainDate` before calling `onSubmit`). Serializing it with the OLD `toLocalIsoDateString`
@@ -99,7 +110,9 @@ describe("useQuickArrival", () => {
         useQuickArrival({ orderId: "order-1", locale: "en", source: "actions_card" }),
       );
 
-      act(() => result.current.submit(buildSubmitInput()));
+      await act(async () => {
+        await result.current.submit(buildSubmitInput());
+      });
       await waitFor(() => expect(writePendingSettlementMock).toHaveBeenCalled());
 
       expect(writePendingSettlementMock).toHaveBeenCalledWith(
@@ -134,7 +147,9 @@ describe("useQuickArrival", () => {
         useQuickArrival({ orderId: "order-1", locale: "en", source: "actions_card" }),
       );
 
-      act(() => result.current.submit(buildSubmitInput()));
+      await act(async () => {
+        await result.current.submit(buildSubmitInput());
+      });
       await waitFor(() => expect(addToastMock).toHaveBeenCalled());
 
       expect(writePendingSettlementMock).not.toHaveBeenCalled();
@@ -171,7 +186,9 @@ describe("useQuickArrival", () => {
         useQuickArrival({ orderId: "order-1", locale: "en", source: "actions_card" }),
       );
 
-      act(() => result.current.submit(buildSubmitInput()));
+      await act(async () => {
+        await result.current.submit(buildSubmitInput());
+      });
       await waitFor(() => expect(addToastMock).toHaveBeenCalled());
 
       expect(addToastMock).toHaveBeenCalledWith(
@@ -193,7 +210,9 @@ describe("useQuickArrival", () => {
         useQuickArrival({ orderId: "order-1", locale: "en", source: "actions_card" }),
       );
 
-      act(() => result.current.submit(buildSubmitInput()));
+      await act(async () => {
+        await result.current.submit(buildSubmitInput());
+      });
       await waitFor(() => expect(writePendingSettlementMock).toHaveBeenCalled());
 
       const successCall = addToastMock.mock.calls.find(([, options]) => options?.action);
@@ -217,7 +236,9 @@ describe("useQuickArrival", () => {
         useQuickArrival({ orderId: "order-1", locale: "en", source: "actions_card" }),
       );
 
-      act(() => result.current.submit(buildSubmitInput()));
+      await act(async () => {
+        await result.current.submit(buildSubmitInput());
+      });
       await waitFor(() => expect(writePendingSettlementMock).toHaveBeenCalled());
 
       const successCall = addToastMock.mock.calls.find(([, options]) => options?.action);
@@ -244,7 +265,9 @@ describe("useQuickArrival", () => {
         useQuickArrival({ orderId: "order-1", locale: "en", source: "actions_card" }),
       );
 
-      act(() => result.current.submit(buildSubmitInput()));
+      await act(async () => {
+        await result.current.submit(buildSubmitInput());
+      });
 
       await waitFor(() =>
         expect(addToastMock).toHaveBeenCalledWith(

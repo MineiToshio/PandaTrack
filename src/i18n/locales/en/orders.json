@@ -305,6 +305,7 @@
         "STORE_NOT_FOUND": "We could not find this product's store.",
         "NO_PRODUCTS_SELECTED": "Select at least one product.",
         "PRODUCT_NOT_ELIGIBLE": "One of the products is already in another delivery. Reload the page and try again.",
+        "STALE_PREVIEW": "The amount changed, review it again",
         "PRODUCTS_FROM_DIFFERENT_STORE": "The products are not from the same store.",
         "EXCHANGE_RATE_REQUIRED": "Enter the exchange rate.",
         "RECEIVED_BEFORE_SHIPPED": "It cannot leave after it arrived.",

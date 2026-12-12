@@ -8,7 +8,6 @@ import { POSTHOG_EVENTS } from "@/lib/constants";
 import { getDeliveryDetail } from "@/lib/data/deliveries/deliveryQueries";
 import { getOrderDetail } from "@/lib/data/orders/orderQueries";
 import { previewSettlement } from "@/lib/data/orders/storePaymentQueries";
-import { type RestoreSettlementPaymentSnapshot } from "@/lib/data/orders/storePaymentMutations";
 import {
   retryDeliverySettlement,
   markDeliveryDelivered,
@@ -19,6 +18,7 @@ import {
   settlementContextRequestSchema,
   undoReopenSchema,
   type SettlementOrderIntent,
+  type UndoReopenInput,
 } from "@/lib/deliveries/deliveryValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import {
@@ -257,7 +257,7 @@ export async function undoReopenAction(input: {
   deliveryId: string;
   previousStatus: "DELIVERED" | "CANCELLED";
   receivedDate: Date | null;
-  snapshot: RestoreSettlementPaymentSnapshot[];
+  snapshot: UndoReopenInput["snapshot"];
 }): Promise<UndoReopenActionResult> {
   const session = await getSession();
   if (!session?.user?.id) return { ok: false, error: "unauthorized" };

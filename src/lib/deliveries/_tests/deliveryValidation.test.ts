@@ -314,6 +314,39 @@ describe("undoReopenSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("preserves a migrated allocation and its splits at the undo boundary", () => {
+    const receivedDate = utcMidnightToday();
+    const payment = {
+      id: `mig_${VALID_CUID}`,
+      storeId: VALID_CUID,
+      amount: 5000,
+      paymentDate: receivedDate,
+      currencyCode: "USD",
+      note: null,
+      exchangeRate: null,
+      exchangeRateBaseCode: null,
+      settledByDeliveryId: VALID_CUID,
+      allocations: [
+        {
+          id: `mig_alloc_${VALID_CUID}`,
+          orderId: VALID_CUID,
+          orderItemId: null,
+          purchasedProductId: null,
+          amountMinor: 5000,
+          createdAt: receivedDate,
+          splits: [{ purchasedProductId: VALID_CUID, amountMinor: 5000 }],
+        },
+      ],
+    };
+    expect(
+      undoReopenSchema.parse({
+        deliveryId: VALID_CUID,
+        previousStatus: "DELIVERED",
+        receivedDate,
+        snapshot: [payment],
+      }).snapshot,
+    ).toEqual([payment]);
+  });
   it("requires receivedDate when the previous status was DELIVERED", () => {
     const result = undoReopenSchema.safeParse({
       deliveryId: VALID_CUID,

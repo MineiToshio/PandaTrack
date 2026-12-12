@@ -303,31 +303,46 @@ export const retrySettlementSchema = z.object({
   settlementIntents: z.array(settlementOrderIntentSchema).max(MAX_SETTLEMENT_ORDERS).optional(),
 });
 
-/**
- * `undoReopenSettlementAction`'s input (`FR-08-43`, `ADR 0032` §9): the exact snapshot
- * `reopenDeliveryAction` returned, replayed back verbatim. Every field is required (no default),
- * matching `restoreSettlementPayments`'s own contract, so an omission is a compile error rather than
- * a silent no-op restore.
- */
-export const restoreSettlementAllocationSchema = z.object({
+// Keep accepting direct allocations from a receipt reopened before snapshots carried their original structure.
+const legacyRestoreAllocationSchema = z.strictObject({
   orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
   orderItemId: z.string().cuid({ message: "INVALID_PRODUCT_ID" }).nullable(),
   amountMinor: z.number().int().min(0).max(MAX_PAYMENT_AMOUNT),
 });
 
+const settlementSnapshotIdSchema = z.string().min(1).max(128);
+const restoreSettlementAllocationSchema = z.union([
+  z.object({
+    id: settlementSnapshotIdSchema,
+    orderId: z.string().cuid().nullable(),
+    orderItemId: z.string().cuid().nullable(),
+    purchasedProductId: z.string().cuid().nullable(),
+    amountMinor: z.number().int().positive().max(MAX_PAYMENT_AMOUNT),
+    createdAt: z.date(),
+    splits: z
+      .array(
+        z.object({
+          purchasedProductId: z.string().cuid(),
+          amountMinor: z.number().int().positive().max(MAX_PAYMENT_AMOUNT),
+        }),
+      )
+      .max(MAX_DELIVERY_PRODUCTS),
+  }),
+  legacyRestoreAllocationSchema,
+]);
+
 /**
- * A stringified `Prisma.Decimal` exchange rate, exactly as `RestoreSettlementPaymentSnapshot`
- * carries it (BLOCKER F6, 2026-08-20 review): a `Decimal` must not cross a Server Action boundary
- * unserialized, so the caller stringifies it once at the client edge and this restore path never
- * re-derives or re-validates the figure itself — it was already a valid rate when the reverted
- * payment was first written. Only the shape is checked here (a finite decimal string), not the
- * numeric bounds `exchangeRateSchema` enforces for a collector's freshly typed input.
+ * Serialize the original decimal without losing precision or applying current limits to a historical rate.
  */
 const decimalStringSchema = z
   .string()
   .refine((value) => value.trim() !== "" && Number.isFinite(Number(value)), { message: "EXCHANGE_RATE_INVALID" });
 
 export const restoreSettlementPaymentSchema = z.object({
+  id: settlementSnapshotIdSchema.optional(),
+  migratedFromOrderId: z.string().cuid().nullable().optional(),
+  createdAt: z.date().optional(),
+  updatedAt: z.date().optional(),
   storeId: z.string().cuid({ message: "INVALID_STORE_ID" }),
   amount: z.number().int().min(0).max(MAX_PAYMENT_AMOUNT),
   paymentDate: domainDateSchema,

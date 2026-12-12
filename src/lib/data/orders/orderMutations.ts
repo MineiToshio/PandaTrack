@@ -277,7 +277,10 @@ export async function editOrder(orderId: string, userId: string, input: OrderEdi
         quantity: item?.quantity,
         unitPrice,
         productTypeKey: item?.productTypeKey,
-        isEstimated: p.isEstimated || unitPrice === null || unitPrice * (item?.quantity ?? p.quantity) !== lineTotal,
+        isEstimated:
+          input.totalCost !== undefined || item?.unitPrice != null
+            ? false
+            : p.isEstimated || unitPrice === null || unitPrice * (item?.quantity ?? p.quantity) !== lineTotal,
       },
     });
     return { ok: true };

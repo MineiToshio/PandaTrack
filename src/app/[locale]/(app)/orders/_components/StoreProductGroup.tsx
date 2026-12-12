@@ -202,14 +202,13 @@ export default function StoreProductGroup({
   }
 
   function handleArrival(input: QuickArrivalSubmitInput) {
-    mutate(
-      (data) => removeProducts(data, input.productIds),
-      async () => {
-        const result = await storeArrivalAction({ storeId: store.id, ...input });
+    const submission = storeArrivalAction({ storeId: store.id, ...input }).then(
+      (result) => {
         if (!result.ok) {
+          if (result.error === "STALE_PREVIEW") return "STALE_PREVIEW" as const;
           const key = `error.${result.error}`;
           addToast(tArrival.has(key) ? tArrival(key) : t("error"), { variant: "error" });
-          return result;
+          return;
         }
         setSelected([]);
         announceProgression(result.progression);
@@ -220,9 +219,14 @@ export default function StoreProductGroup({
             : tArrival("toast.success", { count: result.productCount }),
           { variant: "success" },
         );
-        return result;
       },
+      () => addToast(t("error"), { variant: "error" }),
     );
+    startTransition(async () => {
+      applyOptimistic((data) => removeProducts(data, input.productIds));
+      if ((await submission) !== "STALE_PREVIEW") startTransition(() => router.refresh());
+    });
+    return submission;
   }
 
   function handleReceiveDelivery(deliveryId: string, receivedDate: Date, settleRemainder?: boolean) {

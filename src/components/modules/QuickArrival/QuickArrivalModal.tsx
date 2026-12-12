@@ -74,8 +74,8 @@ export type QuickArrivalModalProps = {
   orderId?: string;
   /** Store name, for the settlement double-counting guard's "En {tienda} tienes..." copy. */
   storeName?: string;
-  /** Optimistic Confirmation: fire-and-forget, the coordinator owns the toast and the refresh. */
-  onSubmit: (input: QuickArrivalSubmitInput) => void;
+  /** Dismiss while submitting and reopen if the amount needs another review. */
+  onSubmit: (input: QuickArrivalSubmitInput) => void | Promise<"STALE_PREVIEW" | void>;
 };
 
 function startOfToday(): Date {
@@ -156,11 +156,15 @@ export default function QuickArrivalModal({
   const [currencyCode, setCurrencyCode] = useState(baseCurrencyCode ?? "");
   const [exchangeRate, setExchangeRate] = useState("");
   const [errors, setErrors] = useState<Record<string, string | null>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [previewRefreshCount, setPreviewRefreshCount] = useState(0);
+  const isVisible = isOpen && !isSubmitting;
 
   // Settlement on arrival (`WO-08`, `ADR 0032`). `settlementContexts` is `null` while loading (or
   // before the first fetch); an empty-after-load array is what tells the render below there is
   // nothing to settle at all, rather than that the fetch simply has not resolved yet.
   const [settlementContexts, setSettlementContexts] = useState<SettlementOrderContext[] | null>(null);
+  const needsFreshPreview = previewRefreshCount > 0 && !settlementContexts?.length;
   const [isLoadingSettlement, setIsLoadingSettlement] = useState(false);
   const [settleRemainder, setSettleRemainder] = useState(initiallySettled);
   const [settlementDate, setSettlementDate] = useState<Date | null>(startOfToday);
@@ -201,7 +205,7 @@ export default function QuickArrivalModal({
   // click; the loading flag flips synchronously so the block reads "Calculando…" immediately rather
   // than quoting the PREVIOUS selection's figures while the debounced request is still pending.
   useEffect(() => {
-    if (!isOpen || !receivedDate || settlementOrderGroups.length === 0) return;
+    if (!isVisible || !receivedDate || settlementOrderGroups.length === 0) return;
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-open/selection-change, not a render-driven sync
     setIsLoadingSettlement(true);
@@ -237,7 +241,7 @@ export default function QuickArrivalModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [isOpen, settlementOrderGroups, receivedDate]);
+  }, [isVisible, settlementOrderGroups, receivedDate, previewRefreshCount]);
 
   const relevantSettlementContexts = useMemo(
     () => (settlementContexts ?? []).filter((context) => context.plan.kind !== "nothingToSettle"),
@@ -268,6 +272,7 @@ export default function QuickArrivalModal({
     setExchangeRate("");
     setErrors({});
     setSettlementContexts(null);
+    setPreviewRefreshCount(0);
     setSettleRemainder(true);
     setSettlementDate(startOfToday());
     setSettlementDateTouched(false);
@@ -330,9 +335,10 @@ export default function QuickArrivalModal({
   const handleConfirm = useCallback(() => {
     if (!validate() || !receivedDate) return;
 
+    if (isLoadingSettlement || needsFreshPreview) return;
     const hasCost = showShippingDetails && cost.trim() !== "" && isValidNonNegativeDecimal(cost, currencyCode);
     const effectiveSettlementDate = settlementDate ?? receivedDate;
-    onSubmit({
+    const submission = onSubmit({
       productIds: selectedIds,
       receivedDate: toDomainDate(receivedDate),
       shippedDate: showShippingDetails && shippedDate ? toDomainDate(shippedDate) : null,
@@ -366,14 +372,36 @@ export default function QuickArrivalModal({
               branchHint: "not_settled" as const,
             })),
     });
-    handleClose();
+    if (!submission) {
+      handleClose();
+      return;
+    }
+    setIsSubmitting(true);
+    void submission.then(
+      (result) => {
+        if (result === "STALE_PREVIEW") {
+          setSettlementContexts(null);
+          setManualAmounts({});
+          setPreviewRefreshCount((count) => count + 1);
+        } else {
+          handleClose();
+        }
+        setIsSubmitting(false);
+      },
+      () => {
+        handleClose();
+        setIsSubmitting(false);
+      },
+    );
   }, [
     baseCurrencyCode,
     cost,
     currencyCode,
     exchangeRate,
     handleClose,
+    isLoadingSettlement,
     manualAmounts,
+    needsFreshPreview,
     onSubmit,
     receivedDate,
     settlementContexts,
@@ -397,7 +425,7 @@ export default function QuickArrivalModal({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen={isVisible}
       onClose={handleClose}
       title={t("detail.quickArrival.title")}
       subtitle={subtitle}
@@ -412,12 +440,16 @@ export default function QuickArrivalModal({
           ? t("detail.quickArrival.confirm")
           : t("detail.quickArrival.confirmCount", { count: selectedCount }),
         onClick: handleConfirm,
-        disabled: isLoadingSettlement && selectedCount > 0,
+        disabled: needsFreshPreview || (isLoadingSettlement && selectedCount > 0),
         variant: "success",
       }}
       secondaryAction={{ label: t("detail.quickArrival.cancel"), onClick: handleClose }}
     >
       <div className="space-y-4">
+        {previewRefreshCount > 0 && <FieldErrorMsg>{t("detail.quickArrival.error.STALE_PREVIEW")}</FieldErrorMsg>}
+        {needsFreshPreview && !isLoadingSettlement && settlementContexts?.length === 0 && (
+          <FieldErrorMsg>{t("detail.quickArrival.error.server_error")}</FieldErrorMsg>
+        )}
         {isSingleItem ? (
           <p className="rounded-xl px-3 py-2.5 text-[13px] [color:var(--text-secondary)] [background:var(--surface-elevated)] [border:1px_solid_var(--border)]">
             {t.rich("detail.quickArrival.singleItem", {

@@ -129,25 +129,6 @@ export type OrderCloseMoneyOutcome =
     }
   | { orderId: string; status: "pending"; consumedMinor: null; settledAmountMinor: null };
 
-export type RestoreSettlementAllocationSnapshot = {
-  orderId: string;
-  orderItemId: string | null;
-  amountMinor: number;
-};
-
-export type RestoreSettlementPaymentSnapshot = {
-  storeId: string;
-  amount: number;
-  paymentDate: Date;
-  currencyCode: string;
-  note: string | null;
-
-  exchangeRate: string | null;
-  exchangeRateBaseCode: string | null;
-  settledByDeliveryId: string | null;
-  allocations: RestoreSettlementAllocationSnapshot[];
-};
-
 export async function recordPayment(
   tx: Prisma.TransactionClient,
   input: {

@@ -47,6 +47,28 @@ it("compares independent cash and freight reads", async () => {
   expect(result.differenceCount).toBeGreaterThan(0);
 });
 
+it("reports an application balance missing for a census group", async () => {
+  const actual = await readTarget(targetDb());
+  expect(census(source, project(source), actual).differenceCount).toBe(0);
+  const result = census(source, project(source), { ...actual, debts: [] });
+  expect(result.differenceCount).toBe(1);
+  expect(result.differences).toEqual([expect.stringContaining("Application balance")]);
+});
+
+it("reports an application balance for a group absent from the census, even with zero amounts", async () => {
+  const actual = await readTarget(targetDb());
+  const extra = {
+    ...actual.debts[0],
+    currencyCode: "USD",
+    paidMinor: 0,
+    debtMinor: 0,
+    unassignedMinor: 0,
+  };
+  expect(census(source, project(source), { ...actual, debts: [...actual.debts, extra] }).differences).toEqual([
+    expect.stringContaining("Application balance"),
+  ]);
+});
+
 it("reopens only the second parcel after migrating a common settlement", async () => {
   const transfer = { ...payment, settledByDeliveryId: "d2" };
   const common = { userId: "u", id: "a", paymentId: "cash", orderItemId: null, orderId: "batch", amountMinor: 5000 };

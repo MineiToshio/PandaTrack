@@ -214,16 +214,21 @@ export function census(source: Source, expected: Projection, actual: Target) {
     }
   }
   const before = summarize(old.groups, true);
-  for (const debt of actual.debts) {
-    const row = current.group(debt);
+  const appBalances = new Map(actual.debts.map((debt) => [key(debt), debt]));
+  const balanceKeys = new Set([...current.groups.keys(), ...appBalances.keys()]);
+  for (const id of balanceKeys) {
+    const debt = appBalances.get(id);
+    const row = current.groups.get(id);
     if (
+      !row ||
+      !debt ||
       debt.unassignedMinor !== row.freeCredit ||
       debt.openOrderDebtMinor !== row.openDebt ||
       debt.unrecordedPaymentsMinor !== row.unrecorded ||
       debt.paidMinor !== row.cash - row.lost ||
       debt.debtMinor !== row.committed - row.cash + row.lost
     )
-      differences.push("Application balance " + anonymous(key(debt)));
+      differences.push("Application balance " + anonymous(id));
   }
   const after = summarize(current.groups);
   const keys = new Set([...old.groups.keys(), ...current.groups.keys()]);

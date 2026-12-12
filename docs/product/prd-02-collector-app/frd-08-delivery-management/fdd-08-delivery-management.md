@@ -30,6 +30,7 @@ demo_anchors:
 
 > Current behavior, 2026-12-12. The Products view records individual or batch arrivals inside the store group. A linked delivery receives or reopens all its products together. Product links open the new details route.
 
+If the amount changes before confirmation, show the amount-changed notice and reopen the arrival dialog with the collector's current selection and dates. Refresh the preview and enable confirmation once the new amount loads.
 
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-08, so the feature's design is
