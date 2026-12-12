@@ -1,13 +1,20 @@
 import { expect, test } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
-import { fillProductForm, productRow, productsPath, saveProducts } from "./_helpers/purchasedProducts";
+import {
+  fillProductForm,
+  productRow,
+  productsPath,
+  saveProducts,
+  waitForProductFormHydration,
+} from "./_helpers/purchasedProducts";
 import { createFixtureStore } from "./_helpers/storeFixtures";
 
 const fixtureStore = `E2E Product Search ${Date.now()}`;
 test.afterAll(() => deleteStoresByNamePrefix(fixtureStore));
 
 test("searches by store or product and edits one product", async ({ page }) => {
+  test.setTimeout(240_000);
   skipUnlessAuthenticatedEnv();
   await signInAndLandOnDashboard(page);
   await createFixtureStore(page, fixtureStore);
@@ -28,8 +35,11 @@ test("searches by store or product and edits one product", async ({ page }) => {
   const href = (await detail.getAttribute("href"))!;
   await detail.click();
   await expect(page).toHaveURL(/\/orders\/product\//);
+  await waitForProductFormHydration(page);
   await page.getByLabel("Name", { exact: true }).fill("E2E Search Edited");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  // Saving is not optimistic: leaving before the redirect would abort the Server Action.
+  await expect(page).not.toHaveURL(/\/orders\/product\//);
   await page.goto(productsPath("E2E Search Edited"));
   await expect(productRow(page, "E2E Search Edited")).toBeVisible();
   await page.goto(href.replace("/orders/product/", "/orders/"));

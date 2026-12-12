@@ -15,6 +15,12 @@ import { prisma } from "@/lib/prisma";
  */
 const SERIALIZATION_FAILURE_CODE = "P2034";
 const MAX_SERIALIZATION_RETRIES = 3;
+/**
+ * Prisma's interactive-transaction default is 5s. A money mutation issues dozens of sequential
+ * queries, so over a remote database round trip (~100ms from a developer machine) it expires
+ * mid-write and the whole mutation surfaces as a generic server error.
+ */
+export const SERIALIZABLE_TRANSACTION_TIMEOUT_MS = 20_000;
 
 export function isSerializationFailure(error: unknown): boolean {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
@@ -41,7 +47,10 @@ function isDeliveryCodeCollision(error: unknown): boolean {
 export async function runSerializableTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await prisma.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      return await prisma.$transaction(work, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        timeout: SERIALIZABLE_TRANSACTION_TIMEOUT_MS,
+      });
     } catch (error) {
       if ((isSerializationFailure(error) || isDeliveryCodeCollision(error)) && attempt < MAX_SERIALIZATION_RETRIES) {
         continue;

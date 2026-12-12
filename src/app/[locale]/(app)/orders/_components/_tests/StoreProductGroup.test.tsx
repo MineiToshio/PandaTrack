@@ -77,6 +77,11 @@ describe("Products by store", () => {
     }
   });
 
+  it("gives each selectable product a checkbox named after it", () => {
+    renderGroup();
+    expect(screen.getByRole("checkbox", { name: "Select Enamel pin" })).toBeInTheDocument();
+  });
+
   it("hides arrival and payment actions in the cancelled view", () => {
     renderGroup("cancelled");
     const row = screen.getByRole("listitem");

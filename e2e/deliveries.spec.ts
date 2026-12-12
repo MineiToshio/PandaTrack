@@ -14,6 +14,7 @@ test("redirects an unauthenticated visitor away from deliveries", async ({ page 
 });
 
 test("records an individual arrival, then a batch, and reopens the whole batch delivery", async ({ page }) => {
+  test.setTimeout(240_000);
   skipUnlessAuthenticatedEnv();
   await signInAndLandOnDashboard(page);
   await createFixtureStore(page, store);
@@ -29,8 +30,11 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   const settlement = dialog.getByRole("checkbox", { name: /paid the rest/i });
   await expect(settlement).toBeVisible();
   await setCheckbox(settlement, false);
-  await dialog.getByRole("button", { name: /log arrival/i }).click();
+  await dialog.getByRole("button", { name: /^log (the )?arrival( of \d+ products?)?$/i }).click();
   await expect(productRow(page, names[0])).toHaveCount(0);
+  // The row leaves optimistically while the arrival transaction still runs; continuing early lets
+  // the refresh that follows it race the next step.
+  await expect(page.getByText(/^Arrival logged: 1 product\./)).toBeVisible({ timeout: 60_000 });
 
   for (const name of names.slice(1)) {
     await setCheckbox(page.getByRole("checkbox", { name: `Select ${name}`, exact: true }), true);
@@ -38,8 +42,9 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   await page.getByRole("button", { name: "They arrived (2)" }).click();
   dialog = page.getByRole("dialog", { name: "It arrived" });
   await setCheckbox(dialog.getByRole("checkbox", { name: /paid the rest/i }), true);
-  await dialog.getByRole("button", { name: /log arrival/i }).click();
+  await dialog.getByRole("button", { name: /^log (the )?arrival( of \d+ products?)?$/i }).click();
   await expect(productRow(page, names[2])).toHaveCount(0);
+  await expect(page.getByText(/^Arrival recorded, and .* logged as a payment\.$/)).toBeVisible({ timeout: 60_000 });
 
   await expect(async () => {
     await page.goto(productsPath(store, "received"));
@@ -50,6 +55,8 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   await expect(productRow(page, names[1])).toHaveCount(0);
   await expect(productRow(page, names[2])).toHaveCount(0);
   await expect(productRow(page, names[0])).toBeVisible();
+  // Reopening is optimistic; wait for the server to confirm before leaving the page.
+  await expect(page.getByText(/^(Reopened\.|Delivery payment reversed: .*\.)$/)).toBeVisible({ timeout: 60_000 });
 
   await page.goto(productsPath(store));
   await expect(productRow(page, names[1])).toContainText("In transit");
@@ -57,6 +64,9 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   const reopenReceipt = page.getByRole("dialog", { name: "Mark as delivered?" });
   await expect(reopenReceipt.getByText(/every product in the delivery/i)).toBeVisible();
   await reopenReceipt.getByRole("button", { name: "Mark as delivered" }).click();
+  await expect(page.getByText(/^(Delivery received\.|Arrival recorded, and .* logged as a payment\.)$/)).toBeVisible({
+    timeout: 60_000,
+  });
   await expect(async () => {
     await page.goto(productsPath(store, "received"));
     await expect(productRow(page, names[1])).toBeVisible();

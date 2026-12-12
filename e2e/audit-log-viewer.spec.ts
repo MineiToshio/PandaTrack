@@ -153,7 +153,10 @@ test.describe("Audit log viewer", () => {
     await expect(resolveDialog).toBeVisible();
     const resolveButton = resolveDialog.getByRole("button", { name: /^resolve$/i }).first();
     await expect(resolveButton).toBeVisible();
+    // The button leaves optimistically; reloading before the Server Action answers would abort it.
+    const resolved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stores/"));
     await resolveButton.click();
+    await resolved;
     await expect(resolveDialog.getByRole("button", { name: /^resolve$/i })).toHaveCount(0, { timeout: 10_000 });
     await page.keyboard.press("Escape");
     await page.reload();
@@ -164,7 +167,9 @@ test.describe("Audit log viewer", () => {
     await expect(dismissDialog).toBeVisible();
     const dismissButton = dismissDialog.getByRole("button", { name: /^dismiss$/i }).first();
     await expect(dismissButton).toBeVisible();
+    const dismissed = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stores/"));
     await dismissButton.click();
+    await dismissed;
     await expect(dismissDialog.getByRole("button", { name: /^dismiss$/i })).toHaveCount(0, { timeout: 10_000 });
     await page.keyboard.press("Escape");
 

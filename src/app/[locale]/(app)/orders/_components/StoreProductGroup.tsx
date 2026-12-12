@@ -395,7 +395,7 @@ export default function StoreProductGroup({
                         checked={selected.includes(product.id)}
                         disabled={busy}
                         onChange={() => toggleSelection(product.id)}
-                        aria-label={t("selectProduct", { name: product.name })}
+                        ariaLabel={t("selectProduct", { name: product.name })}
                       />
                     )}
                     <div className="min-w-0 flex-1 basis-56 space-y-1">

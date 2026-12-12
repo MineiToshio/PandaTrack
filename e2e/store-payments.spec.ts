@@ -8,6 +8,7 @@ const store = `E2E Product Payments ${Date.now()}`;
 test.afterAll(() => deleteStoresByNamePrefix(store));
 
 test("registers a store transfer and pays a product's remaining balance", async ({ page }) => {
+  test.setTimeout(240_000);
   skipUnlessAuthenticatedEnv();
   await signInAndLandOnDashboard(page);
   const slug = await createFixtureStore(page, store);

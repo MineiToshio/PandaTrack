@@ -40,7 +40,10 @@ describe("intake", () => {
     );
     expect(tx.$queryRaw.mock.calls[0].slice(1)).toEqual(["u", "photo"]);
     expect(tx.$queryRaw.mock.calls[0][0].join("")).toContain("FOR UPDATE");
-    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+    expect(db.$transaction).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ isolationLevel: "Serializable" }),
+    );
   });
   it.each([[], [{ status: "PENDING" }], [{ status: "FAILED" }]])("rejects unavailable attempts %#", async (...rows) => {
     tx.$queryRaw.mockResolvedValue(rows);

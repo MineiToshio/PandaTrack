@@ -47,7 +47,7 @@ import { resetProgressionAccountState } from "./_helpers/dbCleanup";
 const CREDITING_STORE_NAME = "Akabane Comics";
 
 /** Phase-1 medals these bodies provoke, by their `en` names (this spec drives the `en` locale). */
-const FIRST_ORDER_MEDAL_NAME = "First order";
+const FIRST_ORDER_MEDAL_NAME = "First product";
 /**
  * Paired with `FIRST_ORDER_MEDAL_NAME` in the first body. NOT `"first-store"`: that medal's
  * condition is a SECOND distinct store (`STORES_ORDERED_2`), which a single order can never satisfy
@@ -56,7 +56,7 @@ const FIRST_ORDER_MEDAL_NAME = "First order";
  * order actually CAN satisfy alongside `first-order`, by also recording an estimated delivery
  * window, and it is exactly as "Tirada normal" as the medal it replaces.
  */
-const FIRST_PREORDER_MEDAL_NAME = "Pre-order logged";
+const FIRST_PREORDER_MEDAL_NAME = "reservation logged";
 const PATIENCE_200_MEDAL_NAME = "The impossible wait";
 const MIDNIGHT_ORDER_MEDAL_NAME = "Night shift";
 
@@ -94,8 +94,11 @@ const SAFE_LOCAL_HOUR = 12;
 const TOAST_SAMPLE_INTERVAL_MS = 100;
 const TOAST_OBSERVATION_BUDGET_MS = 20_000;
 
-/** How many crediting order lifecycles it takes to cross the second rank's 200 point threshold. */
-const ORDERS_TO_CROSS_FIRST_RANK = 3;
+/**
+ * How many crediting product lifecycles it takes to cross the second rank's 200 point threshold:
+ * the first is worth 132 points (store discovery and product type included), the second 95.
+ */
+const ORDERS_TO_CROSS_FIRST_RANK = 2;
 
 function toastRegion(page: Page) {
   return page.getByLabel(TOAST_REGION_NAME_REGEX);
@@ -224,7 +227,7 @@ function normalizeOffsetHours(offsetHours: number): number {
  */
 function pickFixedOffsetTimezoneForLocalHour(targetLocalHour: number, now: Date = new Date()): string {
   const utcHour = now.getUTCHours();
-  const offsetHours = normalizeOffsetHours(utcHour - targetLocalHour);
+  const offsetHours = normalizeOffsetHours(targetLocalHour - utcHour);
   if (offsetHours === 0) return "Etc/GMT";
   const sign = offsetHours >= 0 ? "-" : "+";
   return `Etc/GMT${sign}${Math.abs(offsetHours)}`;
@@ -258,7 +261,7 @@ async function createCreditingOrder(page: Page, purchaseDaysAgo?: number, record
   if (recordPreorderWindow) {
     await page.locator("#arrival-to").click();
     await page.getByRole("button", { name: /next month/i }).click();
-    await page.locator(".rdp-day_button:not([disabled])").first().click();
+    await page.getByRole("grid").getByRole("button", { disabled: false }).first().click();
   }
   await saveProducts(page, [name]);
   return name;
@@ -281,11 +284,11 @@ async function logArrival(page: Page, name: string, settleRemainingBalance = tru
   await expect(dialog.getByText(/calculating the payment/i)).toHaveCount(0);
   const settlement = dialog.getByRole("checkbox", { name: "I already paid the rest" });
   if (await settlement.isVisible()) await setCheckbox(settlement, settleRemainingBalance);
-  await dialog.getByRole("button", { name: "Log arrival" }).click();
-  await expect(async () => {
-    await page.goto(productsPath(name, "received"));
-    await expect(productRow(page, name)).toBeVisible();
-  }).toPass({ timeout: 45_000 });
+  await dialog.getByRole("button", { name: /^log (the )?arrival( of \d+ products?)?$/i }).click();
+  // The row leaves optimistically; leaving the page before the toast would abort the Server Action.
+  await expect(page.getByText(/^Arrival (logged|recorded)/)).toBeVisible({ timeout: 60_000 });
+  // No reload after the toast: a celebration or unlock toast is raised on the page where the arrival
+  // happened and a full reload would lose it. The toast already confirms the server committed.
 }
 
 test.describe("Progression unlock surfaces", () => {
@@ -394,7 +397,7 @@ test.describe("Progression unlock surfaces", () => {
     // twice would read as two unlocks.
     await expect(unlockToasts(page).filter({ hasText: PATIENCE_200_MEDAL_NAME })).toHaveCount(0);
 
-    await dialog.getByRole("button", { name: CELEBRATION_DISMISS_REGEX }).click();
+    await dialog.getByRole("button", { name: CELEBRATION_DISMISS_REGEX }).last().click();
     await expect(dialog).toHaveCount(0);
   });
 

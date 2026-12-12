@@ -53,6 +53,13 @@ test.describe("Rangos ladder", () => {
     const summit = page.locator('figure[data-rank="10"]').first();
     await expect(summit).toBeVisible();
 
+    // The first request for each emblem pays the dev server's image optimizer, so sampling right
+    // after the plate becomes visible reads a still-loading image as a missing one.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("figure[data-rank]")]
+        .filter((plate) => plate.checkVisibility())
+        .every((plate) => plate.querySelector("img")?.complete),
+    );
     const plates = await page.evaluate((floor) => {
       return [...document.querySelectorAll("figure[data-rank]")]
         .filter((plate) => plate.checkVisibility())

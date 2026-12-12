@@ -8,6 +8,7 @@ const store = `E2E Product Cancellation ${Date.now()}`;
 test.afterAll(() => deleteStoresByNamePrefix(store));
 
 test("cancels paid products as a loss or store credit and reopens a product", async ({ page }) => {
+  test.setTimeout(240_000);
   skipUnlessAuthenticatedEnv();
   await signInAndLandOnDashboard(page);
   await createFixtureStore(page, store);
@@ -32,6 +33,8 @@ test("cancels paid products as a loss or store credit and reopens a product", as
   await productRow(page, names[1]).getByRole("button", { name: "Reopen" }).click();
   await page.getByRole("dialog", { name: "Reopen" }).getByRole("button", { name: "Reopen" }).click();
   await expect(productRow(page, names[1])).toHaveCount(0);
+  // The row leaves optimistically; navigating before the toast would abort the Server Action.
+  await expect(page.getByText("Reopened.", { exact: true })).toBeVisible();
   await page.goto(productsPath(store));
   await expect(productRow(page, names[1])).toBeVisible();
 });

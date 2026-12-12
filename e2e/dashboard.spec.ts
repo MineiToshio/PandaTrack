@@ -129,7 +129,7 @@ test.describe("dashboard cash & obligations zone", () => {
     await signInAndLandOnDashboard(page);
     // KPI items render the amount and label in one text node (for example "$1,014.00 Committed"),
     // so the labels are matched as substrings rather than exact standalone nodes.
-    for (const label of [/purchases/i, /products/i, /committed/i, /stores/i]) {
+    for (const label of [/purchases/i, /products/i, /product value/i, /stores/i]) {
       await expect(page.getByText(label).first()).toBeVisible();
     }
   });
