@@ -40,6 +40,7 @@ const PROTECTED_MODELS = [
   { model: "store", updatedAt: true },
   { model: "order", updatedAt: true },
   { model: "orderItem", updatedAt: true },
+  { model: "purchasedProduct", updatedAt: true },
   { model: "orderPayment", updatedAt: true },
   { model: "storePayment", updatedAt: true },
   { model: "paymentAllocation", updatedAt: false },

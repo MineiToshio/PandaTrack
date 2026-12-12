@@ -98,7 +98,7 @@ retain the product's allocations or release them as credit.
 
 ## Development application
 
-Apply `20261212061000_allow_product_only_allocations` before enabling the new writers in an isolated database. They omit the legacy order foreign key. The successful image attempt stores the original response IDs under a row lock. The compatibility layer projects one product per legacy screen record. Historical shared allocations remain readable through splits. The old backfill and parity census compare against the frozen source and must run before accepting new product writes. Never replay the old source over live product changes.
+Apply `20261212061000_allow_product_only_allocations` before enabling the new writers in an isolated database. They omit the legacy order foreign key. The successful image attempt stores the original response IDs under a row lock. The product workspace reads the product projection directly. Legacy detail URLs redirect by product or intake ID. Historical shared allocations remain readable through splits. The old backfill and parity census compare against the frozen source and must run before accepting new product writes. Never replay the old source over live product changes.
 
 ## References
 

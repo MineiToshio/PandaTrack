@@ -119,7 +119,7 @@
         "contactChannels": "Canales de contacto",
         "addresses": "Direcciones",
         "hasStock": "Tiene stock",
-        "receivesOrders": "Recibe pedidos",
+        "receivesOrders": "Recibe productos",
         "isPrivate": "Privada",
         "isActive": "Activa"
       }
@@ -289,18 +289,18 @@
       }
     },
     "rules": {
-      "order_created": "Pedido registrado",
-      "order_registered": "Pedido con datos completos",
-      "order_first_payment": "Primer pago del pedido",
+      "order_created": "Producto registrado",
+      "order_registered": "Producto con datos completos",
+      "order_first_payment": "Primer pago del producto",
       "delivery_received": "Entrega recibida",
-      "order_completed": "Pedido completado",
-      "order_settled": "Pedido saldado",
-      "store_first_order": "Primer pedido en la tienda",
+      "order_completed": "Producto completado",
+      "order_settled": "Producto saldado",
+      "store_first_order": "Primer producto en la tienda",
       "product_type_discovered": "Categoría descubierta",
       "store_reviewed": "Tienda reseñada"
     },
     "entityTypes": {
-      "order": "Pedido",
+      "order": "Producto",
       "delivery": "Entrega",
       "store": "Tienda",
       "productType": "Categoría"

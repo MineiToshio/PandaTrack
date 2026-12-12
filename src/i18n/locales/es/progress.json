@@ -133,8 +133,8 @@
   },
   "medals": {
     "first-order": {
-      "name": "Primer pedido",
-      "hint": "Registra tu primer pedido.",
+      "name": "Primer producto",
+      "hint": "Registra tu primer producto.",
       "lore": "Todo álbum empieza por una ficha."
     },
     "first-payment": {
@@ -149,7 +149,7 @@
     },
     "first-order-closed": {
       "name": "Círculo cerrado",
-      "hint": "Cierra un pedido: pagado por completo y con todo recibido.",
+      "hint": "Cierra un producto: pagado por completo y con todo recibido.",
       "lore": "Pagado, llegado y sin cabos sueltos."
     },
     "first-review": {
@@ -159,38 +159,38 @@
     },
     "first-photo-order": {
       "name": "Del papel a la ficha",
-      "hint": "Crea un pedido a partir de una imagen.",
+      "hint": "Crea un producto a partir de una imagen.",
       "lore": "La foto del chat se convirtió en registro."
     },
     "first-store": {
       "name": "Puerta nueva",
-      "hint": "Haz un pedido en una segunda tienda distinta.",
+      "hint": "Haz un producto en una segunda tienda distinta.",
       "lore": "Una tienda más en tu mapa."
     },
     "first-preorder": {
       "name": "Pre-reserva anotada",
-      "hint": "Registra un pedido con fecha de entrega estimada.",
+      "hint": "Registra un producto con fecha de entrega estimada.",
       "lore": "Ya sabes cuándo esperarlo."
     },
     "patience-60": {
       "name": "Dos meses de espera",
-      "hint": "Recibe un pedido 60 días o más después de haberlo hecho.",
+      "hint": "Recibe un producto 60 días o más después de haberlo hecho.",
       "lore": "Importar se mide en meses, no en días."
     },
     "patience-120": {
       "name": "La espera larga",
-      "hint": "Recibe un pedido 120 días o más después de haberlo hecho.",
+      "hint": "Recibe un producto 120 días o más después de haberlo hecho.",
       "lore": "Cuatro meses mirando el mismo estado."
     },
     "patience-200": {
       "name": "La espera imposible",
-      "hint": "Recibe un pedido 200 días o más después de haberlo hecho.",
+      "hint": "Recibe un producto 200 días o más después de haberlo hecho.",
       "lore": "Ya casi nadie lo esperaba, y llegó."
     },
     "split-arrival": {
       "name": "Llega por partes",
-      "hint": "Recibe un pedido repartido en más de una entrega.",
-      "lore": "Un pedido, varias cajas."
+      "hint": "Recibe un producto repartido en más de una entrega.",
+      "lore": "Un producto, varias cajas."
     },
     "collection-10": {
       "name": "Diez piezas",
@@ -234,8 +234,8 @@
     },
     "clean-record-1": {
       "name": "Ficha impecable",
-      "hint": "Completa todos los datos de los productos de un pedido.",
-      "lore": "Un pedido sin campos vacíos."
+      "hint": "Completa todos los datos de los productos de un producto.",
+      "lore": "Un producto sin campos vacíos."
     },
     "store-charted-1": {
       "name": "Tienda cartografiada",
@@ -249,27 +249,27 @@
     },
     "clean-record-10": {
       "name": "Archivo limpio",
-      "hint": "Completa el registro de 10 pedidos.",
+      "hint": "Completa el registro de 10 productos.",
       "lore": "El registro vale tanto como la vitrina."
     },
     "midnight-order": {
       "name": "Turno de madrugada",
-      "hint": "Registra un pedido entre las 00:00 y las 04:00.",
+      "hint": "Registra un producto entre las 00:00 y las 04:00.",
       "lore": "Nadie te dijo que existía."
     },
     "swift-arrival": {
       "name": "Llegó volando",
-      "hint": "Recibe un pedido completo en 7 días o menos.",
+      "hint": "Recibe un producto completo en 7 días o menos.",
       "lore": "Ni tiempo de acostumbrarte a esperar."
     },
     "same-day-settle": {
       "name": "Cuentas al día",
-      "hint": "Salda y cierra un pedido el mismo día en que llegó.",
+      "hint": "Salda y cierra un producto el mismo día en que llegó.",
       "lore": "Llegó, se pagó y se cerró."
     },
     "year-streak": {
       "name": "Un año contigo",
-      "hint": "Registra al menos un pedido durante 12 meses seguidos.",
+      "hint": "Registra al menos un producto durante 12 meses seguidos.",
       "lore": "Doce meses sin soltar el registro."
     }
   },
@@ -312,8 +312,8 @@
     "ranksTitle": "Rangos",
     "ranksLink": "Ver la escalera completa",
     "emptyTitle": "Empieza tu registro",
-    "emptyBody": "Todavía no tienes puntos. Registra tu primer pedido y empieza.",
-    "emptyCta": "Registrar un pedido",
+    "emptyBody": "Todavía no tienes puntos. Registra tu primer producto y empieza.",
+    "emptyCta": "Agregar productos",
     "howItWorksLink": "Cómo funciona"
   },
   "creation": {
@@ -323,7 +323,7 @@
     }
   },
   "groups": {
-    "orders": "Pedidos registrados",
+    "orders": "Productos registrados",
     "payments": "Pagos registrados",
     "arrivals": "Llegadas y cierres",
     "discovery": "Tiendas y descubrimientos"
@@ -353,27 +353,27 @@
     "blocks": {
       "earn": {
         "title": "Qué suma puntos",
-        "body": "Registrar un pedido, anotar un pago, confirmar una llegada, cerrar el pedido cuando ya está pagado y recibido, reseñar una tienda de la que ya recibiste algo, estrenar tienda y estrenar tipo de producto.",
-        "why": "Son las señales de que llevas tu registro al día. Abrir la app, filtrar listas o volver a editar un pedido que ya sumó no dan puntos."
+        "body": "Agregar productos, anotar un pago, confirmar una llegada, cerrar el producto cuando ya está pagado y recibido, reseñar una tienda de la que ya recibiste algo, estrenar tienda y estrenar tipo de producto.",
+        "why": "Son las señales de que llevas tu registro al día. Abrir la app, filtrar listas o volver a editar un producto que ya sumó no dan puntos."
       },
       "mature": {
-        "title": "Un pedido madura con su primer pago",
-        "body": "Al registrar el pedido sumas algo de inmediato. El resto espera a que ese pedido tenga un pago asignado, y su llegada y su cierre esperan lo mismo.",
-        "why": "No es un error ni un retraso: un pedido sin ningún pago anotado todavía es una intención. El primer pago es lo que lo vuelve real."
+        "title": "Un producto madura con su primer pago",
+        "body": "Al registrar el producto sumas algo de inmediato. El resto espera a que ese producto tenga un pago asignado, y su llegada y su cierre esperan lo mismo.",
+        "why": "No es un error ni un retraso: un producto sin ningún pago anotado todavía es una intención. El primer pago es lo que lo vuelve real."
       },
       "caps": {
         "title": "Hay topes, y repetir vale menos",
-        "body": "Cada regla suma hasta un tope al mes. Y varios pedidos seguidos en la misma tienda dentro del mismo mes valen cada vez un poco menos, aunque nunca llegan a cero.",
+        "body": "Cada regla suma hasta un tope al mes. Y varios productos seguidos en la misma tienda dentro del mismo mes valen cada vez un poco menos, aunque nunca llegan a cero.",
         "why": "Así registrar de más nunca es el atajo. Si anotas a tu ritmo, rara vez vas a topar con un tope. Los números exactos no se publican, justamente para que no se puedan optimizar."
       },
       "recompute": {
         "title": "Lo que deja de existir deja de contar",
-        "body": "Tu saldo se recalcula sobre lo que sigue existiendo. Si borras un pedido, sus puntos se van con él. Si lo cancelas, se van casi todos: se quedan solo los de haberlo registrado.",
+        "body": "Tu saldo se recalcula sobre lo que sigue existiendo. Si borras un producto, sus puntos se van con él. Si lo cancelas, se van casi todos: se quedan solo los de haberlo registrado.",
         "why": "Cancelar es un desenlace real, y anotarlo también es llevar el registro. Por eso nunca vas a ver puntos en negativo: nada se resta, todo se vuelve a calcular."
       },
       "stores": {
         "title": "Una tienda suma cuando es pública y está aprobada",
-        "body": "Puedes registrar la tienda donde compras y sus pedidos suman igual que los de cualquier otra, pero antes tiene que pasar por aprobación y ser pública. Una tienda privada no suma.",
+        "body": "Puedes registrar la tienda donde compras y sus productos suman igual que los de cualquier otra, pero antes tiene que pasar por aprobación y ser pública. Una tienda privada no suma.",
         "why": "La aprobación es el único paso que no puedes dar solo. Sin ella, inventar una tienda y comprarte a ti mismo sería puntos gratis."
       },
       "permanence": {
@@ -393,7 +393,7 @@
     "albumLink": "Ver el álbum {unlocked} de {total}",
     "open": "Ver mi progreso",
     "medalLabel": "Medalla {name}, {rarity}",
-    "empty": "Registra tu primer pedido y empieza a sumar puntos."
+    "empty": "Registra tu primer producto y empieza a sumar puntos."
   },
   "rank": {
     "position": "Rango {index} de 10",

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import * as Sentry from "@sentry/nextjs";
+import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
@@ -111,6 +112,7 @@ export async function saveOrderFromDraftAction(
     }
     const recorded = order.paymentIds.length;
     if (!order.replayed) {
+      revalidateCollectionSurfaces();
       const posthog = getPostHogClient();
       posthog.capture({
         distinctId: userId,

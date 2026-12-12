@@ -1,11 +1,11 @@
 {
   "meta": {
     "title": "PandaTrack",
-    "description": "Bring together your orders from any store and stay on top of pre-orders, payments and deliveries in one place. Your collection, under control."
+    "description": "Bring together your purchases from any store and stay on top of reservations, payments and deliveries in one place. Your collection, under control."
   },
   "ogEyebrow": "For collectors",
   "ogHeadline": "Your whole collection, under control.",
-  "ogSubline": "Bring your orders, pre-orders, payments and deliveries together in one place. Get a heads-up before every key date.",
+  "ogSubline": "Bring your purchases, reservations, payments and deliveries together in one place. Get a heads-up before every key date.",
   "header": {
     "nav": {
       "forYou": "Who it's for",
@@ -23,16 +23,16 @@
   "hero": {
     "eyebrow": "For collectors",
     "title": "Your whole collection, <hl>under control</hl>.",
-    "subtitle": "Bring together your orders from any store, keep tabs on pre-orders, payments and deliveries, and get a heads-up before every key date.",
+    "subtitle": "Bring together your purchases from any store, keep tabs on reservations, payments and deliveries, and get a heads-up before every key date.",
     "ctaPrimary": "Create free account",
     "ctaSecondary": "See how it works",
     "trust": "Free to start · No card",
     "demo": {
-      "windowLabel": "PandaTrack demo: a collectible travels through the cycle (store, order, payment and delivery) and everything is viewed and managed in a single panel.",
+      "windowLabel": "PandaTrack demo: a collectible travels through the cycle (store, purchase, payment and delivery) and everything is viewed and managed in a single panel.",
       "caption": "Your collectible's journey",
       "steps": {
         "store": "Store",
-        "order": "Order",
+        "order": "Purchase",
         "payment": "Payment",
         "delivery": "Delivery"
       },
@@ -46,7 +46,7 @@
       "item1": {
         "title": "Nendoroid Hatsune Miku",
         "store": "Akiba Store · Japan",
-        "chip": "Pre-order"
+        "chip": "reservation"
       },
       "item2": {
         "title": "Chainsaw Man Vol. 11",
@@ -61,39 +61,39 @@
     "subtitle": "When you buy from several stores, it's easy to lose track of what you paid, what's left and what's on the way.",
     "cards": {
       "card1": {
-        "title": "Orders everywhere",
+        "title": "Purchases everywhere",
         "description": "Confirmations in your inbox, screenshots on your phone, messages in chats. Your collection lives in ten different places."
       },
       "card2": {
         "title": "«Did I already pay for this?»",
-        "description": "Between deposits, balances and pre-orders, remembering how much you owe and to whom becomes a headache."
+        "description": "Between deposits, balances and reservations, remembering how much you owe and to whom becomes a headache."
       },
       "card3": {
         "title": "Deliveries you can't keep track of",
-        "description": "Orders that arrive in parts and dates that slip by. You find out late, or never."
+        "description": "Purchases that arrive in parts and dates that slip by. You find out late, or never."
       }
     }
   },
   "features": {
     "eyebrow": "All in one place",
     "title": "Everything you need to keep your collection up to date",
-    "subtitle": "From the order to the moment it reaches your hands, PandaTrack is with you every step of the way.",
+    "subtitle": "From the purchase to the moment it reaches your hands, PandaTrack is with you every step of the way.",
     "cards": {
       "stores": {
         "title": "Trusted stores",
         "description": "Save the stores you buy from and recognize at a glance the ones you already know."
       },
       "orders": {
-        "title": "Your orders, organized",
-        "description": "Log every order from any store, with its products and cost, in one clear list."
+        "title": "Your purchases, organized",
+        "description": "Log every purchase from any store, with its products and cost, in one clear list."
       },
       "preorders": {
-        "title": "Pre-orders without surprises",
-        "description": "Keep track of what you've put a deposit on and what's still left to pay, order by order."
+        "title": "reservations without surprises",
+        "description": "Keep track of what you've put a deposit on and what's still left to pay, purchase by purchase."
       },
       "deliveries": {
         "title": "Deliveries, even split ones",
-        "description": "Follow every delivery and easily handle orders that arrive in parts."
+        "description": "Follow every delivery and easily handle purchases that arrive in parts."
       },
       "reminders": {
         "title": "Reminders on time",
@@ -101,14 +101,14 @@
       },
       "dashboard": {
         "title": "Everything at a glance",
-        "description": "See the status of your orders, upcoming payments and how much you've spent, all on one screen."
+        "description": "See the status of your purchases, upcoming payments and how much you've spent, all on one screen."
       }
     }
   },
   "banner": {
     "eyebrow": "Start today",
-    "title": "Your collection deserves to be in order",
-    "subtitle": "Create your free account and bring your orders, payments and deliveries together in one place. It takes less than a minute.",
+    "title": "Your collection deserves to be in purchase",
+    "subtitle": "Create your free account and bring your purchases, payments and deliveries together in one place. It takes less than a minute.",
     "cta": "Create free account"
   },
   "faqs": {
@@ -117,15 +117,15 @@
     "items": [
       {
         "question": "Is PandaTrack free?",
-        "answer": "Yes, it's free to start and you don't need a card. You can register your stores, orders and deliveries without paying anything."
+        "answer": "Yes, it's free to start and you don't need a card. You can register your stores, purchases and deliveries without paying anything."
       },
       {
         "question": "Does it work with any store?",
-        "answer": "Yes. PandaTrack doesn't depend on any particular store: you log your orders wherever they come from, online or in person."
+        "answer": "Yes. PandaTrack doesn't depend on any particular store: you log your purchases wherever they come from, online or in person."
       },
       {
         "question": "Do I have to enter everything by hand?",
-        "answer": "You add each order to stay in control of what you're tracking. We designed it to be fast: a few taps and it's saved."
+        "answer": "You add each purchase to stay in control of what you're tracking. We designed it to be fast: a few taps and it's saved."
       },
       {
         "question": "Is my data safe?",
@@ -138,7 +138,7 @@
     ]
   },
   "footer": {
-    "tagline": "Your whole collection in one place: orders, pre-orders and deliveries.",
+    "tagline": "Your whole collection in one place: purchases, reservations and deliveries.",
     "cols": {
       "product": "Product",
       "account": "Account",

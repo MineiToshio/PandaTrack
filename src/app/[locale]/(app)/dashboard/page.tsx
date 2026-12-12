@@ -15,7 +15,7 @@ import DashboardActivityZone from "./_components/DashboardActivityZone";
 import DashboardBudgetZone from "./_components/DashboardBudgetZone";
 import DashboardCashZone from "./_components/DashboardCashZone";
 import DashboardCollectionZone from "./_components/DashboardCollectionZone";
-import DashboardCreateOrderButton from "./_components/DashboardCreateOrderButton";
+import AddPurchaseButton from "../_components/AddPurchaseButton";
 import DashboardKpiStrip from "./_components/DashboardKpiStrip";
 import DashboardProgressWidget from "./_components/DashboardProgressWidget";
 import DashboardPunctualityZone from "./_components/DashboardPunctualityZone";
@@ -114,7 +114,7 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
         </div>
         {/* Desktop-only primary CTA: the FAB (`CreateOrderFab`) only covers viewports below
             `1024px`, so `≥1024px` needs its own entry point into the same method selector. */}
-        <DashboardCreateOrderButton locale={locale} source="dashboard_header" className="hidden lg:inline-flex" />
+        <AddPurchaseButton locale={locale} source="dashboard_header" className="hidden lg:inline-flex" />
       </header>
 
       <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-12 lg:items-start lg:gap-5">

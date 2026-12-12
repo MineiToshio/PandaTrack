@@ -2,7 +2,7 @@
 id: FRD-05
 type: FRD
 slug: order-payment-shipment
-title: Order and Payment Tracking
+title: Product and Payment Tracking
 status: ACTIVE
 parent: PRD-02
 children:
@@ -14,7 +14,20 @@ source_features:
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
-# FRD-05 Order and Payment Tracking
+# FRD-05 Product and Payment Tracking
+
+## Current requirements (ADR 0043, 2026-12-12)
+
+- Products belong to a collector and a store. Each product has its own purchase date, expected arrival window, price, balances, readiness and cancellation state. Deliveries determine transit and receipt. The internal batch attributes progression to one intake and identifies split arrivals.
+- Products has one store-grouped view at `/{locale}/orders`. Pending is the default. Received and Cancelled remain distinct because received products can carry a payment gap and cancelled products can carry a loss or store credit. The collector searches by store or product. There is no view switch, pagination or general-purpose filter drawer. Links can scope by store, balance, lateness, category or FX reconciliation.
+- Rows show purchase date, arrival window, paid amount and balance. A quiet label identifies estimates. Each name opens `/{locale}/orders/product/{id}`, with editing for products outside a delivery that have not been cancelled. Old detail and edit URLs redirect to the product or the store group. The previous order history is retired.
+- Add opens the shared photo/manual selector. Manual entry uses one form with inline store creation, separately priced lines, a calculated total and an optional initial payment (none, deposit or 100%). The purchase and payment commit together. Photo confirmation is atomic and returns the same IDs on retry.
+- Record payment at the store or record a product's full balance. An optional distribution applies a transfer to eligible visible products in its currency. Any unassigned remainder is credit. The summary distinguishes active open balance, unrecorded payments on received products, lifetime debt, losses and unassigned credit per currency. Progress uses active paid and active committed amounts.
+- Products can be marked ready at store, received separately or as a batch, and cancelled or reopened. Cancellation with applied funds requires a loss or credit choice. For estimated allocations, confirm the current paid amount. A concurrent change requires a fresh confirmation. A delivery already in progress blocks cancellation. Reopening a receipt affects its entire delivery and reverses only money created by that receipt.
+- Payment amounts follow allocations. The manual paid mark and store account adjustment controls are retired. Cash history stays available on the store page.
+
+> The pre-0043 requirements below are preserved for traceability. The current requirements above govern where they differ.
+
 
 ## Overview
 

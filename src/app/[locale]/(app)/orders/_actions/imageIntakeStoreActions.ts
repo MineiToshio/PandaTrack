@@ -33,6 +33,8 @@ const createStoreFromIntakeInputSchema = z.object({
   wasAmbiguous: z.boolean().optional(),
   /** True to proceed despite a `possible-duplicate` response already shown to the user once. */
   confirmDuplicate: z.boolean().optional(),
+  expectedUserId: z.string().optional(),
+  source: z.enum(["manual", "image"]).default("image"),
 });
 
 export type CreateStoreFromIntakeErrorCode =
@@ -65,7 +67,8 @@ export async function createStoreFromIntakeAction(rawInput: unknown): Promise<Cr
   if (!parsed.success) {
     return { ok: false, code: "invalid-input" };
   }
-  const { name, phone, wasAmbiguous, confirmDuplicate } = parsed.data;
+  const { name, phone, wasAmbiguous, confirmDuplicate, expectedUserId, source } = parsed.data;
+  if (expectedUserId && expectedUserId !== userId) return { ok: false, code: "unauthorized" };
 
   const preferences = await getCollectorPreferencesSnapshot(userId);
   const countryCode = preferences?.preferredCountryCode ?? null;
@@ -102,7 +105,10 @@ export async function createStoreFromIntakeAction(rawInput: unknown): Promise<Cr
     const posthog = getPostHogClient();
     posthog.capture({
       distinctId: userId,
-      event: POSTHOG_EVENTS.IMAGE_INTAKE.STORE_CREATED_INLINE,
+      event:
+        source === "manual"
+          ? POSTHOG_EVENTS.ORDER.PRODUCT_INLINE_STORE_CREATED
+          : POSTHOG_EVENTS.IMAGE_INTAKE.STORE_CREATED_INLINE,
       properties: { had_phone: Boolean(phone), was_ambiguous: Boolean(wasAmbiguous), status },
     });
     if (wasAmbiguous) {

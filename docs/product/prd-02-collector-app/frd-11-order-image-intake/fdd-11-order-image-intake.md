@@ -29,6 +29,9 @@ implementation_status: IMPLEMENTED
 
 # FDD-11 · Order Image Intake - Feature Design Document
 
+> Current behavior, 2026-12-12. The method selector opens photo review or the single-screen manual form. Successful photo review returns to the store group after the atomic save.
+
+
 > **What this document is.** The FDD is "the prototype in words": the durable, text form of
 > the visual and interaction design for FRD-11. It pairs with the self-contained prototype at
 > [`./prototype/order-image-intake.html`](./prototype/order-image-intake.html) (the pixel

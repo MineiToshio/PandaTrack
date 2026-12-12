@@ -2,7 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "stores": "Stores",
-    "purchases": "Orders",
+    "purchases": "Products",
     "deliveries": "Deliveries",
     "progress": "Progress",
     "settings": "Settings"
@@ -15,8 +15,8 @@
     "editStore": "Edit"
   },
   "orders": {
-    "newOrder": "New order",
-    "editOrder": "Edit order",
+    "newOrder": "Add by hand",
+    "editOrder": "Edit product",
     "createFromImage": "Create from image"
   },
   "sidebar": {
@@ -53,7 +53,7 @@
     "title": "This page doesn't exist",
     "description": "The link may be broken or the content may have moved. Let's get you back on track.",
     "homeCta": "Back to home",
-    "ordersCta": "View my orders"
+    "ordersCta": "View my products"
   },
   "placeholder": "Content coming soon.",
   "pageHero": {

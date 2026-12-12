@@ -101,6 +101,8 @@ async function main(): Promise<void> {
     // Settlement payments restrict deletion of their delivery, even when both belong to the fixture.
     await prisma.$transaction([
       prisma.storePayment.deleteMany({ where: { storeId: { in: storeIds } } }),
+      prisma.delivery.deleteMany({ where: { storeId: { in: storeIds } } }),
+      prisma.purchasedProduct.deleteMany({ where: { storeId: { in: storeIds } } }),
       prisma.store.deleteMany({ where: { id: { in: storeIds } } }),
     ]);
   }
@@ -167,6 +169,7 @@ async function resetProgressionAccount(email: string): Promise<void> {
 
   await prisma.storePayment.deleteMany({ where: { userId } });
   await prisma.delivery.deleteMany({ where: { userId } });
+  await prisma.purchasedProduct.deleteMany({ where: { userId } });
   await prisma.order.deleteMany({ where: { userId } });
   await prisma.storeAccountAdjustment.deleteMany({ where: { userId } });
   await prisma.pointLedgerEntry.deleteMany({ where: { userId } });

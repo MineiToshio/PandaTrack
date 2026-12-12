@@ -105,8 +105,6 @@ const expectedRawStatusHits: Record<string, number> = {
   "src/app/[locale]/(app)/orders/_components/FxReconciliationModal.tsx": 3,
   "src/app/[locale]/(app)/orders/_components/share/DiscrepancyModal.tsx": 1,
   "src/app/[locale]/(app)/orders/_components/share/OrderAddProductSheet.tsx": 1,
-  "src/app/[locale]/(app)/orders/_components/share/OrderCreateForm.tsx": 8,
-  "src/app/[locale]/(app)/orders/_components/share/OrderEditForm.tsx": 6,
   "src/app/[locale]/(app)/orders/_components/share/OrderItemsGrid.tsx": 3,
   "src/app/[locale]/(app)/orders/new/image/_components/IntakeReviewScreen.tsx": 3,
   "src/app/[locale]/(app)/orders/new/image/_components/StoreResolutionSection.tsx": 3,
@@ -134,8 +132,6 @@ const expectedRawStatusHits: Record<string, number> = {
   "src/components/modules/Modal/Modal.types.ts": 4,
   "src/components/modules/PrivateNoteCard.tsx": 2,
   "src/components/modules/QuickArrival/QuickArrivalModal.tsx": 1,
-  "src/components/modules/StorePaymentSheet/StorePaymentAllocationPanel.tsx": 2,
-  "src/components/modules/StorePaymentSheet/StorePaymentPanel.tsx": 3,
   "src/components/modules/WizardAccordion/WizardStep.tsx": 2,
 };
 

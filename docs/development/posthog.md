@@ -38,6 +38,10 @@ Typical sequence:
 - The formal delivery wizard was retired on 2026-12-11. Its events (`delivery_create_flow_opened`, `delivery_created`, and `order_create_delivery_clicked`) are historical. Use the two arrival success events above to measure newly recorded arrivals.
 - For photo-to-order conversion, join the attempt ledger to the order using the existing nullable `image_intake_usage.orderId`. Review confirmation requires a valid successful attempt and links it during order creation. A manual form prefilled from photo review links an eligible attempt in the same way and can save independently if the optional link is unavailable. A draft from a different account is discarded instead. Historical rows are not backfilled.
 
+## Product workspace
+
+The current product list emits `products_view_selected`, `products_searched` (without the search text), `purchased_product_opened`, `product_payment_opened`, and `product_cancel_opened`. Manual intake uses `purchase_product_line_added`, `product_inline_store_opened`, and `product_inline_store_created`. Store expansion, intake method selection, and successful writes retain their existing event names.
+
 ## Pending emission
 
 These 13 proposed events are excluded from the active registry until their product flows acquire emitters.

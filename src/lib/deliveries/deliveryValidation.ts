@@ -231,6 +231,7 @@ export const deliveryEditSchema = z
 export const deliveryMarkDeliveredSchema = z.object({
   deliveryId: z.string().cuid({ message: "INVALID_DELIVERY_ID" }),
   receivedDate: domainDateSchema.refine((d) => d <= new Date(), { message: "RECEIVED_DATE_IN_FUTURE" }),
+  settleRemainder: z.boolean().optional(),
 });
 
 export const deliveryReopenSchema = z.object({

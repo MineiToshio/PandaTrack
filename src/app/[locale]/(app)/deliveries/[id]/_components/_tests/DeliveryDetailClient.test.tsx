@@ -122,6 +122,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: {},
+        consumedByCurrency: {},
         totalAmountMinor: 0,
         payments: [],
         survivingConsumedMinor: 0,
@@ -139,6 +141,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: { USD: 5000 },
+        consumedByCurrency: {},
         totalAmountMinor: 5000,
         payments: [{ id: "payment-1", amount: 5000, currencyCode: "USD" }],
         survivingConsumedMinor: 0,
@@ -165,6 +169,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: { USD: 5000 },
+        consumedByCurrency: {},
         totalAmountMinor: 5000,
         payments: [
           {
@@ -212,6 +218,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: { USD: 5000 },
+        consumedByCurrency: {},
         totalAmountMinor: 5000,
         payments: [
           {
@@ -263,6 +271,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: {},
+        consumedByCurrency: {},
         totalAmountMinor: 0,
         payments: [],
         survivingConsumedMinor: 0,
@@ -403,6 +413,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: {},
+        consumedByCurrency: {},
         totalAmountMinor: 0,
         payments: [],
         survivingConsumedMinor: 0,
@@ -437,6 +449,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: { USD: 5000 },
+        consumedByCurrency: { USD: 1200 },
         totalAmountMinor: 5000,
         payments: [{ id: "payment-1", amount: 5000, currencyCode: "USD" }],
         survivingConsumedMinor: 1200,
@@ -466,6 +480,8 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     reopenDeliveryActionMock.mockResolvedValue({
       ok: true,
       revertedSettlements: {
+        totalsByCurrency: {},
+        consumedByCurrency: { USD: 1200 },
         totalAmountMinor: 0,
         payments: [],
         survivingConsumedMinor: 1200,

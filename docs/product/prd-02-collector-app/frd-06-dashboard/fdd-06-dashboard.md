@@ -19,6 +19,9 @@ demo_anchors:
 
 # FDD-06 · Dashboard — Feature Design Document
 
+> Current behavior, 2026-12-12. Dashboard activity links open the product list with the matching scope. Cash diagnostics open Cancelled or Received with a balance. Product names replace order references.
+
+
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-06, so the feature's design is
 > reconstructible without depending on the redesign subproject. It pairs with the

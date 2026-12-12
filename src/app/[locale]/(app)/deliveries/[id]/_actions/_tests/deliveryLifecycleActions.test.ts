@@ -115,8 +115,10 @@ describe("markDeliveredAction", () => {
 
     const result = await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE);
 
-    expect(result).toEqual({ ok: true, consumedUnassignedMinor: 0, moneyTransactionPending: false });
-    expect(markDeliveryDeliveredMock).toHaveBeenCalledWith(VALID_DELIVERY_ID, "user-1", PAST_DATE);
+    expect(result).toEqual({ ok: true, moneyOutcomes: [], consumedUnassignedMinor: 0, moneyTransactionPending: false });
+    expect(markDeliveryDeliveredMock).toHaveBeenCalledWith(VALID_DELIVERY_ID, "user-1", PAST_DATE, {
+      settleRemainder: undefined,
+    });
     expect(posthogCaptureMock).toHaveBeenCalledWith({
       distinctId: "user-1",
       event: POSTHOG_EVENTS.DELIVERY.MARKED_DELIVERED,

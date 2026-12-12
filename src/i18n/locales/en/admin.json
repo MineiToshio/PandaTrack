@@ -119,7 +119,7 @@
         "contactChannels": "Contact channels",
         "addresses": "Addresses",
         "hasStock": "Has stock",
-        "receivesOrders": "Receives orders",
+        "receivesOrders": "Receives products",
         "isPrivate": "Private",
         "isActive": "Active"
       }
@@ -289,18 +289,18 @@
       }
     },
     "rules": {
-      "order_created": "Order registered",
-      "order_registered": "Order fully filled in",
-      "order_first_payment": "First payment on the order",
+      "order_created": "Product registered",
+      "order_registered": "Product fully filled in",
+      "order_first_payment": "First payment on the product",
       "delivery_received": "Delivery received",
-      "order_completed": "Order completed",
-      "order_settled": "Order settled",
-      "store_first_order": "First order at the store",
+      "order_completed": "Product completed",
+      "order_settled": "Product settled",
+      "store_first_order": "First product at the store",
       "product_type_discovered": "Category discovered",
       "store_reviewed": "Store reviewed"
     },
     "entityTypes": {
-      "order": "Order",
+      "order": "Product",
       "delivery": "Delivery",
       "store": "Store",
       "productType": "Category"

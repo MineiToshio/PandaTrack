@@ -15,6 +15,15 @@ implementation_status: IMPLEMENTED
 
 # FRD-06 Dashboard
 
+## Product model links and totals (2026-12-12)
+
+Activity and upcoming payment links open Products grouped by store, scoped to the relevant product and, when applicable, to late arrivals or a positive balance. Lost cash goes to Cancelled. Payments missing from received products go to Received with a positive balance. The FX shortcut opens the affected products. Use product names in descriptions and labels.
+
+Totals use PurchasedProduct for committed amounts, allocation dates for payments, and one shipping cost per delivery. Cancelled losses are separate from active balances. Balances on received products are shown as unrecorded payments. Amounts retain their currency and FX provenance.
+
+> Where the earlier requirements below describe the previous workflow, the product behavior above takes precedence.
+
+
 ## Product model in development
 
 [ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Attribute spend to product allocations on their transfer date. Count freight once per delivery and show retained losses separately. Round conversions per intake, rate, base and reporting period. Keep missing payments on received products separate from open balances.

@@ -75,7 +75,7 @@ describe("DashboardCashZone - pagos que no registraste (WO-07)", () => {
   it("links the diagnostic line into COMPLETED orders with a balance, and carries the PostHog event", async () => {
     await renderZone([makeOrder({ id: "delivered", status: "COMPLETED", totalCost: 8000, openBalanceMinor: 8000 })]);
     const link = screen.getByRole("link", { name: "cash.unrecordedLink" });
-    expect(link).toHaveAttribute("href", expect.stringContaining("status=COMPLETED"));
+    expect(link).toHaveAttribute("href", expect.stringContaining("view=received"));
     expect(link).toHaveAttribute("href", expect.stringContaining("balance=true"));
     expect(link).toHaveAttribute("data-ph-event", POSTHOG_EVENTS.DASHBOARD.UNRECORDED_PAYMENTS_LINK_CLICKED);
   });

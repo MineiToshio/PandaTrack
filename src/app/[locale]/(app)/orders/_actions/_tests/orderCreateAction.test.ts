@@ -5,6 +5,8 @@ const { createOrder, capture } = vi.hoisted(() => ({
   createOrder: vi.fn(),
   capture: vi.fn(),
 }));
+vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({ revalidateCollectionSurfaces: vi.fn() }));
+
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: async () => ({ user: { id: "user-1" } }) }));
 vi.mock("@/lib/analytics/posthog-server", () => ({ getPostHogClient: () => ({ capture, shutdown: vi.fn() }) }));
 vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder }));
@@ -18,7 +20,7 @@ function submittedOrder(usageId: string) {
   formData.set("orderDate", "2026-07-29");
   formData.set("currencyCode", "PEN");
   formData.set("totalCost", "10.00");
-  formData.set("items", JSON.stringify([{ name: "Figure", quantity: 1, position: 1 }]));
+  formData.set("items", JSON.stringify([{ name: "Figure", quantity: 1, unitPrice: "10.00", position: 1 }]));
   formData.set("imageIntakeUsageId", usageId);
   return formData;
 }

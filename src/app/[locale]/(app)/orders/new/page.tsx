@@ -1,57 +1,48 @@
 import { getTranslations } from "next-intl/server";
-import type { Metadata } from "next";
-import { buildPageMetadata } from "@/lib/seo";
-import { getSession } from "@/lib/auth/auth-server";
 import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth/auth-server";
 import { getOrderableStores } from "@/lib/data/stores/storeQueries";
 import { listActiveStoreProductTypeKeysCached } from "@/lib/data/catalog/storeProductTypeQueries";
-import { getUserCurrencyContext } from "@/lib/data/user-settings/userSettingsQueries";
+import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
+import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
+import { ROUTES } from "@/lib/constants";
+import { buildPageMetadata } from "@/lib/seo";
 import { createOrderAction } from "../_actions/orderActions";
-import OrderCreateEmptyStores from "../_components/share/OrderCreateEmptyStores";
-import OrderForm from "../_components/share/OrderForm";
+import ProductForm from "../_components/share/ProductForm";
 
-type Props = {
-  params: Promise<{ locale: string }>;
-};
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ store?: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await params;
+export async function generateMetadata({ params }: Props) {
   return buildPageMetadata({
-    locale,
+    locale: (await params).locale,
     namespace: "orders",
     pathSegment: "orders",
-    titleKey: "create.title",
+    titleKey: "products.manualTitle",
   });
 }
 
-export default async function OrdersNewPage({ params }: Props) {
+export default async function NewProductsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const session = await getSession();
   if (!session?.user?.id) redirect(`/${locale}/sign-in`);
   const userId = session.user.id;
-
-  await getTranslations({ locale, namespace: "orders" });
-
-  const [stores, productTypeRows, user] = await Promise.all([
+  const [stores, types, preferences, tTypes, query] = await Promise.all([
     getOrderableStores(userId),
     listActiveStoreProductTypeKeysCached(),
-    getUserCurrencyContext(userId),
+    getCollectorPreferencesSnapshot(userId),
+    getTranslations({ locale, namespace: "storeProductTypes" }),
+    searchParams,
   ]);
-
-  const productTypeKeys = productTypeRows.map((r) => r.key);
-
-  if (stores.length === 0) {
-    return <OrderCreateEmptyStores />;
-  }
-
   return (
-    <OrderForm
+    <ProductForm
       key={userId}
-      mode="create"
       userId={userId}
       stores={stores}
-      productTypeKeys={productTypeKeys}
-      baseCurrencyCode={user?.baseCurrencyCode ?? null}
+      initialStoreId={stores.find((store) => store.id === query.store)?.id}
+      baseCurrencyCode={preferences?.baseCurrencyCode ?? null}
+      today={getTodayStart(new Date(), preferences?.timezone)}
+      productTypes={types.map(({ key }) => ({ value: key, label: tTypes.has(key) ? tTypes(key) : key }))}
+      returnTo={`/${locale}${ROUTES.orders}`}
       action={createOrderAction}
     />
   );

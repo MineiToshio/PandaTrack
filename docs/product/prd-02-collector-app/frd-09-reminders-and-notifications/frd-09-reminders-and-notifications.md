@@ -16,7 +16,7 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 ## Product model in development
 
-[ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Group reminders by collector, store, currency, notification type and due date. Keep the subscription and local calendar windows. A received sibling leaves the remaining products eligible. An in-transit delivery supplies its own arrival window.
+[ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Group reminders by collector, store, currency, notification type and due date. Keep the subscription and local calendar windows. A received sibling leaves the remaining products eligible. An in-transit delivery supplies its own arrival window. Store reminders open the Products workspace scoped to the store, with a positive-balance or overdue filter when applicable.
 
 ## Overview
 

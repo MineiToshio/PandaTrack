@@ -9,7 +9,7 @@
     "title": "Directorio de tiendas"
   },
   "backToListing": "Tiendas",
-  "backToOrder": "Volver al pedido {orderId}",
+  "backToOrder": "Volver al producto {orderId}",
   "browseStores": "Ver tiendas",
   "searchPlaceholder": "Buscar por nombre de tienda",
   "searchButton": "Buscar",
@@ -20,7 +20,7 @@
     "country": "País",
     "presence": "Canales de venta",
     "importCountry": "País de importación",
-    "commerce": "Modalidad de pedido"
+    "commerce": "Modalidad de producto"
   },
   "presence": {
     "ONLINE": "Tienda online",
@@ -70,8 +70,8 @@
     "card": {
       "ariaLabel": "Ver detalle de {name}",
       "ratingFallback": "Sin reseñas",
-      "ordersForViewer": "{count, plural, one {# pedido tuyo} other {# pedidos tuyos}}",
-      "ordersForViewerLabel": "tus pedidos",
+      "ordersForViewer": "{count, plural, one {# producto tuyo} other {# productos tuyos}}",
+      "ordersForViewerLabel": "tus productos",
       "moreCategories": "+{count} más",
       "privateMarker": "Privada",
       "ariaLabelPrivateSuffix": ", tienda privada"
@@ -83,11 +83,11 @@
     "noProductTypes": "Sin tipos de producto definidos",
     "importCountries": "Países de importación",
     "noImportCountries": "Sin países de importación",
-    "receivesOrdersYes": "Acepta pedidos",
-    "receivesOrdersNo": "No acepta pedidos",
+    "receivesOrdersYes": "Acepta productos",
+    "receivesOrdersNo": "No acepta productos",
     "hasStockYes": "Vende con stock",
     "hasStockNo": "No vende con stock",
-    "receivesOrdersTooltip": "Indica si la tienda acepta pedidos o encargos: puede gestionar el pedido aunque el producto no esté en inventario fijo.",
+    "receivesOrdersTooltip": "Indica si la tienda acepta productos o encargos: puede gestionar el producto aunque el producto no esté en inventario fijo.",
     "hasStockTooltip": "Indica si la tienda vende desde inventario propio: productos disponibles o rotación habitual, sin depender solo de encargos puntuales.",
     "storeTypeBusiness": "Comercio",
     "storeTypePerson": "Persona"

@@ -18,12 +18,6 @@ vi.mock("../StorePaymentStateProvider", () => ({
   useStorePaymentState: () => ({ storeDebtByCurrency: storeDebtByCurrency.rows }),
 }));
 
-const openReconciliationSheet = vi.fn();
-
-vi.mock("../StoreReconciliationProvider", () => ({
-  useStoreReconciliationState: () => ({ openReconciliationSheet }),
-}));
-
 function debtRow(overrides: Partial<StoreDebtRow> = {}): StoreDebtRow {
   return {
     storeId: "store-1",
@@ -41,13 +35,9 @@ function debtRow(overrides: Partial<StoreDebtRow> = {}): StoreDebtRow {
   };
 }
 
-function renderRows(
-  rows: StoreDebtRow[],
-  totalSpent: Array<{ currencyCode: string; totalMinorUnits: number }> = [],
-  storeName = "Akiba Records",
-) {
+function renderRows(rows: StoreDebtRow[], totalSpent: Array<{ currencyCode: string; totalMinorUnits: number }> = []) {
   storeDebtByCurrency.rows = rows;
-  return render(<StorePaymentProgressRows totalSpentByCurrency={totalSpent} storeName={storeName} />);
+  return render(<StorePaymentProgressRows totalSpentByCurrency={totalSpent} />);
 }
 
 describe("StorePaymentProgressRows", () => {
@@ -177,7 +167,6 @@ describe("StorePaymentProgressRows", () => {
     // open right there in the sibling block. The nudge is a STORE-level claim, so it is gated on the
     // whole store having zero open orders across every rendered row, not on this pair alone.
     expect(screen.queryByText(/reconciliation\.nudge/)).not.toBeInTheDocument();
-    expect(screen.getAllByText("stores.redesign.detail.reconciliation.trigger")).toHaveLength(2);
   });
 
   it("names the cancelled slice only when it actually differs from what is committed", () => {
@@ -209,12 +198,7 @@ describe("StorePaymentProgressRows", () => {
         activePaidMinor: 219000,
       }),
     ];
-    rerender(
-      <StorePaymentProgressRows
-        totalSpentByCurrency={[{ currencyCode: "PEN", totalMinorUnits: 219000 }]}
-        storeName="Akiba Records"
-      />,
-    );
+    rerender(<StorePaymentProgressRows totalSpentByCurrency={[{ currencyCode: "PEN", totalMinorUnits: 219000 }]} />);
     expect(screen.queryByText("stores.redesign.detail.aside.cancelledLabel")).not.toBeInTheDocument();
   });
 
@@ -495,168 +479,5 @@ describe("StorePaymentProgressRows - a currency with no activity left in it", ()
     const { container } = renderRows([debtRow({ committedMinor: 0, paidMinor: 0, debtMinor: 0, lostMinor: 0 })]);
 
     expect(container).toBeEmptyDOMElement();
-  });
-});
-
-describe('StorePaymentProgressRows - "cuadrar cuenta" trigger and nudge (WO-11, ADR 0034)', () => {
-  it("offers the reconciliation trigger even while the store still owes money on this currency", () => {
-    renderRows([
-      debtRow({
-        committedMinor: 18000,
-        paidMinor: 0,
-        debtMinor: 18000,
-        openOrderDebtMinor: 18000,
-        activeCommittedMinor: 18000,
-        activePaidMinor: 0,
-      }),
-    ]);
-
-    expect(screen.getByText("stores.redesign.detail.reconciliation.trigger")).toBeInTheDocument();
-    // The nudge is reserved for a store with nothing left open; it must not appear here.
-    expect(screen.queryByText(/reconciliation\.nudge/)).not.toBeInTheDocument();
-  });
-
-  it("surfaces the proactive nudge only once the currency has NO open orders left at all", () => {
-    // Every order in this currency is CANCELLED or COMPLETED: `activeCommittedMinor` is 0, so there
-    // is nothing left open to settle and the nudge's own question ("are we square?") is honest.
-    renderRows([
-      debtRow({
-        committedMinor: 25000,
-        paidMinor: 25000,
-        debtMinor: 0,
-        openOrderDebtMinor: 0,
-        activeCommittedMinor: 0,
-        activePaidMinor: 0,
-      }),
-    ]);
-
-    expect(
-      screen.getByText('stores.redesign.detail.reconciliation.nudge:{"store":"Akiba Records"}'),
-    ).toBeInTheDocument();
-    expect(screen.getByText("stores.redesign.detail.reconciliation.trigger")).toBeInTheDocument();
-  });
-
-  it("does not surface the nudge while the currency still has open orders, even if they are already fully paid (MINOR-8)", () => {
-    // Three OPEN orders, all prepaid: `openOrderDebtMinor` reads 0 (nothing OWED), but
-    // `activeCommittedMinor > 0` means the store still has open orders in flight. The old predicate
-    // (`resolveProgressState(debt) === "settled"`, true whenever `openOrderDebtMinor === 0`) could
-    // not tell this apart from the true "nothing left open" case above and showed the nudge here too
-    // — "No te queda nada abierto" while three orders are, in fact, still open.
-    renderRows([
-      debtRow({
-        committedMinor: 25000,
-        paidMinor: 25000,
-        debtMinor: 0,
-        openOrderDebtMinor: 0,
-        activeCommittedMinor: 25000,
-        activePaidMinor: 25000,
-      }),
-    ]);
-
-    expect(screen.queryByText(/reconciliation\.nudge/)).not.toBeInTheDocument();
-    // The plain trigger must stay reachable regardless: "last resort, not first offer" (`ADR 0034`
-    // §6) is about the NUDGE, not about the collector's own ability to open the sheet.
-    expect(screen.getByText("stores.redesign.detail.reconciliation.trigger")).toBeInTheDocument();
-  });
-
-  it("never surfaces the nudge for a store in credit, even though the bar draws no track there either", () => {
-    renderRows([
-      debtRow({
-        committedMinor: 25000,
-        paidMinor: 41000,
-        debtMinor: -16000,
-        openOrderDebtMinor: 0,
-        activeCommittedMinor: 25000,
-        activePaidMinor: 25000,
-      }),
-    ]);
-
-    // `activeCommittedMinor > 0` here too: the store still has an open order, credit or not, so
-    // `!hasActiveOrderCommitment` already keeps the nudge quiet without needing to special-case
-    // credit at all.
-    expect(screen.queryByText(/reconciliation\.nudge/)).not.toBeInTheDocument();
-  });
-
-  it("opens the sheet scoped to this row's own currency when the trigger is pressed", async () => {
-    const { default: userEvent } = await import("@testing-library/user-event");
-    openReconciliationSheet.mockClear();
-    renderRows([
-      debtRow({
-        currencyCode: "USD",
-        committedMinor: 25000,
-        paidMinor: 25000,
-        debtMinor: 0,
-        openOrderDebtMinor: 0,
-        activeCommittedMinor: 25000,
-        activePaidMinor: 25000,
-      }),
-    ]);
-
-    await userEvent.click(screen.getByText("stores.redesign.detail.reconciliation.trigger"));
-    expect(openReconciliationSheet).toHaveBeenCalledWith("USD");
-  });
-
-  it("renders exactly one block and no nudge when the sibling currency row is genuinely empty", () => {
-    // PEN has an order in flight; USD has never had an order or a payment at all (a row this
-    // component only ever sees synthetically here - the debt query itself would not emit one, see
-    // `getStoreDebtByCurrency`). A row with nothing on it must render nothing, not a settled chip
-    // and a nudge that contradict the PEN block right beside it.
-    renderRows([
-      debtRow({ currencyCode: "USD" }),
-      debtRow({
-        currencyCode: "PEN",
-        committedMinor: 150000,
-        paidMinor: 30000,
-        debtMinor: 120000,
-        openOrderDebtMinor: 120000,
-        activeCommittedMinor: 150000,
-        activePaidMinor: 30000,
-      }),
-    ]);
-
-    expect(screen.queryByText(/reconciliation\.nudge/)).not.toBeInTheDocument();
-    expect(screen.getAllByText("stores.redesign.detail.reconciliation.trigger")).toHaveLength(1);
-    expect(
-      screen.getByText('stores.redesign.detail.aside.paymentProgress.openOrderDebt:{"amount":"1,200.00 PEN"}'),
-    ).toBeInTheDocument();
-  });
-
-  it("surfaces the nudge once on a genuinely zero-open store with a single currency", () => {
-    // The plain single-row case: nothing owed, nothing active anywhere in the store, so the nudge's
-    // own claim is true and shows exactly once.
-    renderRows([
-      debtRow({
-        committedMinor: 25000,
-        paidMinor: 25000,
-        debtMinor: 0,
-        openOrderDebtMinor: 0,
-        activeCommittedMinor: 0,
-        activePaidMinor: 0,
-      }),
-    ]);
-
-    expect(screen.getAllByText(/reconciliation\.nudge/)).toHaveLength(1);
-  });
-
-  it("never renders the trigger as the FIRST control of the block: the unassigned-money line renders above it", () => {
-    renderRows([
-      debtRow({
-        committedMinor: 25000,
-        paidMinor: 15000,
-        debtMinor: 10000,
-        openOrderDebtMinor: 10000,
-        activeCommittedMinor: 25000,
-        activePaidMinor: 5000,
-        unassignedMinor: 10000,
-      }),
-    ]);
-
-    const unassignedLine = screen.getByText(
-      'stores.redesign.detail.aside.paymentProgress.unassignedMoney:{"amount":"100.00 PEN"}',
-    );
-    const trigger = screen.getByText("stores.redesign.detail.reconciliation.trigger");
-    // DOM order is document order here (no CSS `order` used on this block), so comparing node
-    // position is a direct check of what renders first.
-    expect(unassignedLine.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

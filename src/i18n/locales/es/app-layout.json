@@ -2,7 +2,7 @@
   "nav": {
     "dashboard": "Panel",
     "stores": "Tiendas",
-    "purchases": "Pedidos",
+    "purchases": "Productos",
     "deliveries": "Entregas",
     "progress": "Progreso",
     "settings": "Ajustes"
@@ -15,8 +15,8 @@
     "editStore": "Editar"
   },
   "orders": {
-    "newOrder": "Nuevo pedido",
-    "editOrder": "Editar pedido",
+    "newOrder": "Agregar a mano",
+    "editOrder": "Editar producto",
     "createFromImage": "Crear desde imagen"
   },
   "sidebar": {
@@ -53,7 +53,7 @@
     "title": "Esta página no existe",
     "description": "Puede que el enlace esté roto o que el contenido se haya movido. Volvamos a un lugar conocido.",
     "homeCta": "Volver al inicio",
-    "ordersCta": "Ver mis pedidos"
+    "ordersCta": "Ver mis productos"
   },
   "placeholder": "Contenido próximamente.",
   "pageHero": {

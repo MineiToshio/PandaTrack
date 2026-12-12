@@ -72,6 +72,6 @@ it("links store reminders to the existing store filter without passing the curre
     descriptor: "Store",
     translate: (key) => key,
   });
-  expect(payload.url).toBe("/es/orders?store=abc");
+  expect(payload.url).toBe("/es/orders?store=abc&balance=true");
   expect(payload.tag).toBe("PAYMENT_DUE:abc|PEN");
 });

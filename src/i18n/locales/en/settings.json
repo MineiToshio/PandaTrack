@@ -4,7 +4,7 @@
     "description": "Manage your PandaTrack account and preferences."
   },
   "title": "Settings",
-  "returnToOrderCreate": "Back to new order form",
+  "returnToOrderCreate": "Back to new product form",
   "topbar": {
     "menu": "Open menu"
   },
@@ -233,7 +233,7 @@
         "cancel": "Cancel",
         "pending": "Saving…",
         "dirtyHint": "It won't convert your past data.",
-        "reconcileLink": "Update rates · {count, plural, one {# order} other {# orders}}"
+        "reconcileLink": "Update rates · {count, plural, one {# product} other {# products}}"
       },
       "categories": {
         "helper": "Used as default filters when browsing stores.",
@@ -293,11 +293,11 @@
     "types": {
       "PAYMENT_DUE": {
         "label": "Upcoming payment",
-        "helper": "Alert me when a pre-order payment is about to be due."
+        "helper": "Alert me when a reservation payment is about to be due."
       },
       "ARRIVAL_DUE": {
         "label": "Upcoming arrival",
-        "helper": "Alert me when an order or delivery is expected to arrive soon."
+        "helper": "Alert me when a product or delivery is expected to arrive soon."
       },
       "ARRIVAL_OVERDUE": {
         "label": "Overdue arrival",
@@ -336,7 +336,7 @@
     "purge": {
       "title": "Delete your points history",
       "subtitle": "This action is permanent.",
-      "body": "Your points, your medals and your rank are erased. It cannot be undone. Your orders, payments and deliveries do not change.",
+      "body": "Your points, your medals and your rank are erased. It cannot be undone. Your products, payments and deliveries do not change.",
       "confirm": "Delete for good",
       "cancel": "Cancel",
       "success": "We deleted your points history.",

@@ -1,3 +1,5 @@
+import { fillProductForm, productRow, productsPath, saveProducts } from "./_helpers/purchasedProducts";
+import { setCheckbox } from "./_helpers/checkbox";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signInAsProgressionUser, skipUnlessProgressionEnv } from "./_helpers/auth";
 import { resetProgressionAccountState } from "./_helpers/dbCleanup";
@@ -247,136 +249,42 @@ function pickFixedOffsetTimezoneForLocalHour(targetLocalHour: number, now: Date 
  * wipes every order, delivery and store payment it owns wholesale in `beforeAll`/`afterAll` — a
  * coarser but simpler guarantee that needs no id bookkeeping to hold.
  */
-async function createCreditingOrder(
-  page: Page,
-  orderDateDaysAgo?: number,
-  recordPreorderWindow = false,
-): Promise<string> {
-  await page.goto("/en/orders/new");
-  await expect(page).toHaveURL(/\/en\/orders\/new$/);
-
-  await page.locator("#order-store").click();
-  await page.getByRole("option", { name: CREDITING_STORE_NAME }).click();
-  if (orderDateDaysAgo) {
-    const civilDay = await resolvePastCivilDay(page, orderDateDaysAgo);
-    await pickPastCalendarDate(page, page.locator("#order-date"), civilDay);
+async function createCreditingOrder(page: Page, purchaseDaysAgo?: number, recordPreorderWindow = false) {
+  const name = `E2E progression product ${Date.now()}`;
+  await fillProductForm(page, CREDITING_STORE_NAME, [name]);
+  if (purchaseDaysAgo) {
+    await pickPastCalendarDate(page, page.locator("#purchase-date"), await resolvePastCivilDay(page, purchaseDaysAgo));
   }
   if (recordPreorderWindow) {
-    await page.locator("#delivery-range").click();
-    // Desktop viewport renders the SHORT preset labels ("7 days"), not the mobile long form
-    // ("Next 7 days") — `OrderDeliveryRangeField`'s `isMobile` ternary is inverted from what the
-    // labels' own names suggest.
-    await page.getByRole("button", { name: /^7 days$/i }).click();
+    await page.locator("#arrival-to").click();
+    await page.getByRole("button", { name: /next month/i }).click();
+    await page.locator(".rdp-day_button:not([disabled])").first().click();
   }
-  await page
-    .getByRole("button", { name: /^continue$/i })
-    .first()
-    .click();
-
-  await page
-    .getByLabel(/^name$/i)
-    .first()
-    .fill(`E2E progression item ${Date.now()}`);
-  await page.getByLabel(/^total/i).fill("10.00");
-  await page
-    .getByRole("button", { name: /^continue$/i })
-    .first()
-    .click();
-
-  await page.getByRole("button", { name: /create order/i }).click();
-  await expect(page).toHaveURL(/\/en\/orders\/(?!new)[a-z0-9]+$/i, { timeout: 15_000 });
-  return page.url();
+  await saveProducts(page, [name]);
+  return name;
 }
 
-/**
- * Records a full payment of `amount` against `orderUrl` through the order detail's own inline
- * payment panel (`e2e/order-cancellation.spec.ts`'s `recordFullPayment`, extended with an optional
- * backdated payment day). Polls the hero's own "Allocated" readout on a fresh navigation until the
- * server has actually persisted the allocation, since the next step (logging the arrival) needs the
- * order to already carry an assigned payment (`ORDER_HAS_ASSIGNED_PAYMENT`) for `delivery-received`
- * and `order-completed` to credit at all.
- */
-async function recordFullPayment(page: Page, orderUrl: string, amount: string, paymentDateIso?: string): Promise<void> {
-  await page.goto(orderUrl);
-  await page.getByRole("button", { name: /^record payment$/i }).click();
-  if (paymentDateIso) {
-    await page.getByRole("button", { name: /change the payment date/i }).click();
-    await page.getByLabel(/^date$/i).fill(paymentDateIso);
-  }
-  await page.getByLabel(/^amount$/i).fill(amount);
-  await page
-    .locator("form")
-    .filter({ has: page.getByLabel(/^amount$/i) })
-    .getByRole("button", { name: /^record/i })
-    .click();
-
-  await expect(async () => {
-    await page.goto(orderUrl);
-    await expect(page.getByText(/^allocated /i).first()).toContainText(amount, { timeout: 3_000 });
-  }).toPass({ timeout: 20_000 });
+async function recordFullPayment(page: Page, name: string, paymentDateIso: string) {
+  await page.goto(productsPath(name));
+  const row = productRow(page, name);
+  await row.getByRole("button", { name: "I paid the balance" }).click();
+  const dialog = page.getByRole("dialog", { name: "I paid the balance" });
+  await dialog.getByLabel("Payment date").fill(paymentDateIso);
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(page.getByText("Payment recorded.", { exact: true })).toBeVisible({ timeout: 20_000 });
 }
 
-type LogArrivalOptions = {
-  receivedOn?: string;
-  /**
-   * The "It arrived" dialog defaults to "I already paid the rest" CHECKED, which auto-records a
-   * payment dated the SAME day as the arrival the instant an unpaid order logs one. Left at its
-   * default (`true`) that is exactly what `escalates a Holográfica unlock…` (`patience-200`) must
-   * NOT get: a same-day payment plus a same-day arrival is also the whole of `same-day-settle`
-   * (another Holográfica, full-screen medal), and two qualifying unlocks racing for the one
-   * celebration slot is not a scenario either body is written to assert on. Pass `false` to
-   * uncheck it (clicking the visible label, never the `sr-only` input itself — see
-   * `.agents/rules/browser-testing-patterns.mdc`) and leave the order genuinely unpaid.
-   */
-  settleRemainingBalance?: boolean;
-};
-
-/**
- * Logs the arrival of everything in the open order through the one-step arrival flow (`"It
- * arrived"`), which is what credits `delivery-received` and `order-completed` and evaluates the
- * arrival-shaped medals.
- *
- * The dialog dismisses optimistically, before the server has actually answered
- * (`.agents/rules/modal-canonical-pattern.mdc`), and the order page it leaves behind is not proof
- * of anything: it still shows the pre-arrival "Pending at store" state (with a "Create delivery"
- * link, not a link to the real one just created) until a fresh render catches up. Polling a reload
- * for the derived "Completed" status is what turns "the dialog is gone" into "the arrival actually
- * landed" before anything here (a later loop iteration navigating away, or an assertion) can race it.
- */
-async function logArrival(page: Page, orderUrl: string, options?: LogArrivalOptions): Promise<void> {
-  const { receivedOn, settleRemainingBalance = true } = options ?? {};
-  await page.goto(orderUrl);
-  await page
-    .getByRole("button", { name: /^it arrived$/i })
-    .first()
-    .click();
-
-  const dialog = page.getByRole("dialog", { name: /^it arrived$/i });
-  await expect(dialog).toBeVisible();
-  if (receivedOn) {
-    await dialog.getByLabel(/when did it arrive/i).fill(receivedOn);
-  }
-  // The dialog fetches the order's current settlement context in the background ("Calculating the
-  // payment…") and only decides whether to show the "I already paid the rest" checkbox once that
-  // resolves. Submitting before it settles has raced the mutation itself in practice: the arrival
-  // never landed, silently, with no error surfaced anywhere. Waiting it out first is what makes the
-  // submit that follows trustworthy.
-  await expect(dialog.getByText(/calculating the payment/i)).toHaveCount(0, { timeout: 10_000 });
-  if (!settleRemainingBalance) {
-    const payTheRestLabel = dialog.getByText(/^i already paid the rest$/i);
-    if (await payTheRestLabel.isVisible().catch(() => false)) {
-      await payTheRestLabel.click();
-    }
-  }
-  await dialog.getByRole("button", { name: /log (the )?arrival/i }).click();
-  await expect(dialog).toHaveCount(0, { timeout: 15_000 });
-
-  // Dev-sized budgets (`playwright.config.ts`'s own reasoning): a `next dev` reload here pays a
-  // real Neon round-trip and can outrun a short inner timeout on its own, well before the mutation
-  // is even the slow part. A too-short inner check starves every attempt inside `toPass` alike.
+async function logArrival(page: Page, name: string, settleRemainingBalance = true) {
+  await page.goto(productsPath(name));
+  await productRow(page, name).getByRole("button", { name: "It arrived" }).click();
+  const dialog = page.getByRole("dialog", { name: "It arrived" });
+  await expect(dialog.getByText(/calculating the payment/i)).toHaveCount(0);
+  const settlement = dialog.getByRole("checkbox", { name: "I already paid the rest" });
+  if (await settlement.isVisible()) await setCheckbox(settlement, settleRemainingBalance);
+  await dialog.getByRole("button", { name: "Log arrival" }).click();
   await expect(async () => {
-    await page.reload();
-    await expect(page.getByText(/^completed$/i).first()).toBeVisible({ timeout: 8_000 });
+    await page.goto(productsPath(name, "received"));
+    await expect(productRow(page, name)).toBeVisible();
   }).toPass({ timeout: 45_000 });
 }
 
@@ -444,7 +352,7 @@ test.describe("Progression unlock surfaces", () => {
       // Resolved again (not reused from inside `createCreditingOrder`) so it reflects the SAME
       // civil day the order itself just landed on, read fresh from this now-loaded order page.
       const paymentDate = toDateInputValue(await resolvePastCivilDay(page, RANK_CROSSING_PAYMENT_OFFSET_DAYS));
-      await recordFullPayment(page, orderUrl, "10.00", paymentDate);
+      await recordFullPayment(page, orderUrl, paymentDate);
       await logArrival(page, orderUrl);
     }
 
@@ -476,7 +384,7 @@ test.describe("Progression unlock surfaces", () => {
     // decline the arrival dialog's own default settlement, or a same-day payment plus a same-day
     // arrival unlocks `same-day-settle` (also Holográfica) alongside it (see `logArrival`'s doc).
     const orderUrl = await createCreditingOrder(page, PATIENCE_200_WAIT_DAYS);
-    await logArrival(page, orderUrl, { settleRemainingBalance: false });
+    await logArrival(page, orderUrl, false);
 
     const dialog = celebrationDialog(page);
     await expect(dialog).toBeVisible({ timeout: 15_000 });

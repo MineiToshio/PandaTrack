@@ -36,7 +36,7 @@ describe("photo quota copy (es)", () => {
 
     expect(`${title} ${body}`).toBe(
       "Ya usaste tus 20 fotos con IA de este mes. Se renuevan el 1 de agosto. " +
-        "Puedes seguir registrando pedidos a mano, sin límite y con todas las funciones.",
+        "Puedes seguir registrando compras a mano, sin límite y con todas las funciones.",
     );
     expect(esImageIntake.quota.exhaustedCta).toBe("Registrar a mano");
   });

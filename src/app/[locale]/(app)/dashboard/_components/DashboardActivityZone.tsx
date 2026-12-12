@@ -12,7 +12,7 @@ import type { ArrivalOrderSummary, DashboardData, OrderSummary } from "@/lib/dat
 import DashboardActivityQuickArrival from "./DashboardActivityQuickArrival";
 import DashboardActivityRow from "./DashboardActivityRow";
 import DashboardActivityTabs, { type DashboardActivityTab } from "./DashboardActivityTabs";
-import DashboardCreateOrderButton from "./DashboardCreateOrderButton";
+import AddPurchaseButton from "../../_components/AddPurchaseButton";
 import DashboardZoneCard from "./DashboardZoneCard";
 import DashboardZoneLink from "./DashboardZoneLink";
 import DashboardZoneView from "./DashboardZoneView";
@@ -40,10 +40,15 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
   const { activity, collection } = data;
 
   const ordersHref = `/${locale}${ROUTES.orders}`;
-  const orderHref = (orderId: string): string =>
-    `/${locale}${ROUTES.orders}/${orderId}?returnTo=${encodeURIComponent(ROUTES.dashboard)}`;
-  const rowLabel = (order: OrderSummary): string =>
-    t("activity.rowLabel", { store: order.storeName, code: order.humanReadableId });
+  const rowLabel = (product: { storeName: string; humanReadableId: string }) =>
+    t("activity.rowLabel", { store: product.storeName, code: product.humanReadableId });
+  const productHref = (product: { humanReadableId: string; status: string }, overdue = false) => {
+    const params = new URLSearchParams({ q: product.humanReadableId });
+    if (product.status === "COMPLETED") params.set("view", "received");
+    if (product.status === "CANCELLED") params.set("view", "cancelled");
+    if (overdue) params.set("delLate", "true");
+    return `${ordersHref}?${params}`;
+  };
 
   // The heading promises every figure in the base currency, so an order reads in its own currency
   // only when it cannot be converted — the same fallback the upcoming-payments list applies.
@@ -88,7 +93,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
             subtitle={t("activity.empty.body")}
             className="flex-1"
             actions={
-              <DashboardCreateOrderButton
+              <AddPurchaseButton
                 locale={locale}
                 source="dashboard_empty_state"
                 label={t("activity.empty.cta")}
@@ -119,7 +124,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
             humanReadableId={order.humanReadableId}
             storeName={order.storeName}
             storeLogoUrl={order.storeLogoUrl}
-            href={orderHref(order.orderId)}
+            href={productHref(order)}
             ariaLabel={rowLabel(order)}
             listKey="recent"
             meta={
@@ -150,7 +155,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
             humanReadableId={order.humanReadableId}
             storeName={order.storeName}
             storeLogoUrl={order.storeLogoUrl}
-            href={orderHref(order.orderId)}
+            href={productHref(order)}
             ariaLabel={rowLabel(order)}
             listKey="upcoming"
             action={quickArrivalAction(order, "upcoming")}
@@ -178,7 +183,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
             humanReadableId={order.humanReadableId}
             storeName={order.storeName}
             storeLogoUrl={order.storeLogoUrl}
-            href={orderHref(order.orderId)}
+            href={productHref(order, true)}
             ariaLabel={rowLabel(order)}
             listKey="overdue"
             action={quickArrivalAction(order, "overdue")}

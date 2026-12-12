@@ -18,11 +18,18 @@ const TRANSLATION_PREFIX_BY_TYPE: Record<ReminderNotificationType, string> = {
 };
 
 /** Locale-prefixed deep link to the owning order or delivery detail surface. */
-function buildDeepLink(locale: string, subjectType: NotificationSubjectType, subjectId: string): string {
-  if (subjectType === NotificationSubjectType.STORE)
-    return `/${locale}${ROUTES.orders}?store=${encodeURIComponent(subjectId.split("|")[0])}`;
-  const base = subjectType === NotificationSubjectType.DELIVERY ? ROUTES.deliveries : ROUTES.orders;
-  return `/${locale}${base}/${subjectId}`;
+function buildDeepLink(
+  locale: string,
+  subjectType: NotificationSubjectType,
+  subjectId: string,
+  type: ReminderNotificationType,
+): string {
+  if (subjectType === NotificationSubjectType.DELIVERY) return `/${locale}${ROUTES.deliveries}/${subjectId}`;
+  if (subjectType !== NotificationSubjectType.STORE) return `/${locale}${ROUTES.orders}/${subjectId}`;
+  const search = new URLSearchParams({ store: subjectId.split("|")[0] });
+  if (type === NotificationType.PAYMENT_DUE) search.set("balance", "true");
+  if (type === NotificationType.ARRIVAL_OVERDUE) search.set("delLate", "true");
+  return `/${locale}${ROUTES.orders}?${search}`;
 }
 
 export interface ComposeReminderPayloadInput {
@@ -46,7 +53,7 @@ export function composeReminderPayload(input: ComposeReminderPayloadInput): Push
   return {
     title: input.translate(`${prefix}.title`, { subject: input.descriptor }),
     body: input.translate(`${prefix}.body`, { subject: input.descriptor }),
-    url: buildDeepLink(input.locale, input.subjectType, input.subjectId),
+    url: buildDeepLink(input.locale, input.subjectType, input.subjectId, input.type),
     tag: `${input.type}:${input.subjectId}`,
   };
 }

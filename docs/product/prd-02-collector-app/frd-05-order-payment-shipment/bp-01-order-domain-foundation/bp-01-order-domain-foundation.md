@@ -18,6 +18,9 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # BP-01 Order Domain Foundation
 
+> ADR 0043 replaces the earlier order workspace and payment controls. Use the current requirements in the owning FRD for implementation. This blueprint records the prior delivery scope.
+
+
 ## Purpose
 
 Define the persistence, state, and monetary contracts that make order and payment behavior coherent before any list or detail experience is layered on top.

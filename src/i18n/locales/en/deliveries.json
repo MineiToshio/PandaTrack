@@ -6,7 +6,7 @@
       "noMatches": "No products match \"{query}\".",
       "eligibleCount": "{count, plural, one {# eligible} other {# eligible}}",
       "selectAll": "All",
-      "note": "You can add products from any order of this store. Products already delivered or in another active delivery don't appear here.",
+      "note": "You can add products from any product of this store. Products already delivered or in another active delivery don't appear here.",
       "selectedCount": "{count, plural, one {# product selected} other {# products selected}}",
       "undo": "Undo"
     },
@@ -47,14 +47,15 @@
       "costInvalid": "Enter a valid cost. Use 0 when there is no cost.",
       "currencyRequired": "Select a currency.",
       "fxRequired": "Enter a valid exchange rate."
-    }
+    },
+    "note": "You can add any pending product from this store that is available to ship."
   },
   "edit": {
     "metaTitle": "Edit delivery",
     "title": "Edit delivery",
     "backToDetail": "Back to the delivery",
     "storeSection": "Store",
-    "storeLockedHelper": "The store is fixed for this delivery because it determines which products belong to it. When products from another store arrive, log their arrival from Orders or the By store view.",
+    "storeLockedHelper": "The store is fixed for this delivery because it determines which products belong to it. When products from another store arrive, log their arrival from Products.",
     "productsSection": "Products",
     "products": {
       "inThisDelivery": "In this delivery",
@@ -84,7 +85,7 @@
     "NO_PRODUCTS_SELECTED": "Select at least one product.",
     "PRODUCTS_FROM_DIFFERENT_STORE": "All products in a delivery must come from the selected store.",
     "PRODUCT_NOT_ELIGIBLE": "One or more products are no longer eligible. Refresh and try again.",
-    "ORDER_CANCELLED": "One of the products belongs to a cancelled order. Remove it from the selection and try again."
+    "ORDER_CANCELLED": "One of the products belongs to a cancelled product. Remove it from the selection and try again."
   },
   "detail": {
     "metaTitle": "Delivery detail",
@@ -124,7 +125,7 @@
       "exchangeRate": "Exchange rate",
       "exchangeRateValue": "1 {from} = {rate} {to}",
       "exchangeRatePending": "Pending update",
-      "sourceOrders": "Source orders"
+      "sourceOrders": "Source products"
     },
     "actions": {
       "title": "Actions",
@@ -145,7 +146,9 @@
       "dateHelper": "Past dates or today only.",
       "dateRequired": "Select the arrival date.",
       "dateInFuture": "The date cannot be in the future.",
-      "infoBox": "{count, plural, one {The <strong>product</strong> will move} other {The <strong># products</strong> will move}} to <strong>Delivered</strong> and the source orders will update. You can reopen the delivery if something didn't arrive right."
+      "infoBox": "{count, plural, one {The <strong>product</strong> will be marked received} other {All <strong># products</strong> will be marked received}}. You can reopen the delivery to correct it.",
+      "allProducts": "This records arrival for every product in the delivery.",
+      "settleAll": "I paid the remaining balance for this delivery’s products"
     },
     "cancelModal": {
       "title": "Cancel delivery?",
@@ -160,7 +163,7 @@
       "cancel": "Cancel",
       "typeToConfirmWord": "delete",
       "typeToConfirmLabel": "Type <strong>{word}</strong> to confirm",
-      "description": "This action cannot be undone. <strong>{id}</strong> will be permanently deleted; products go back to <strong>Ready at store</strong>. Source orders are not touched.",
+      "description": "This action cannot be undone. <strong>{id}</strong> will be permanently deleted; products go back to <strong>Ready at store</strong>. Source products are not touched.",
       "errorInvalidStatus": "A received delivery cannot be deleted. Reopen it first.",
       "errorGeneral": "The delivery could not be deleted. Please try again."
     },
@@ -190,8 +193,8 @@
     "toast": {
       "reopened": "Delivery reopened: products go back to In transit.",
       "reopenedWithSettlement": "Delivery reopened, and {amount} went back to the outstanding balance.",
-      "reopenedWithSettlementAndConsumption": "Delivery reopened. {settlementAmount} from the settlement went back to the outstanding balance. {consumedAmount} paid earlier stays applied to this order.",
-      "reopenedWithSurvivingConsumption": "{amount} paid earlier stays applied to this order.",
+      "reopenedWithSettlementAndConsumption": "Delivery reopened. {settlementAmount} from the settlement went back to the outstanding balance. {consumedAmount} paid earlier stays applied to this product.",
+      "reopenedWithSurvivingConsumption": "{amount} paid earlier stays applied to this product.",
       "undo": "Undo",
       "undoError": "Could not undo. Please try again.",
       "reopenError": "The delivery could not be reopened. Please try again.",
@@ -211,7 +214,7 @@
   },
   "list": {
     "title": "Deliveries",
-    "description": "Follow every delivery from your orders, even when they arrive in parts.",
+    "description": "Follow every delivery from your products, even when they arrive in parts.",
     "heading": {
       "meta": "{inTransit} in transit · {delivered, plural, one {# received} other {# received}}",
       "zeroResults": "0 results"
@@ -299,8 +302,8 @@
     "empty": {
       "noDeliveries": {
         "title": "No deliveries yet",
-        "description": "See the deliveries you have received, including partial arrivals. Log your first arrival from Orders.",
-        "secondaryCta": "View my orders"
+        "description": "See the deliveries you have received, including partial arrivals. Log your first arrival from Products.",
+        "secondaryCta": "View my products"
       },
       "noResults": {
         "title": "No results with these filters",

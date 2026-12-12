@@ -5,7 +5,7 @@
   },
   "paymentDue": {
     "title": "Upcoming payment",
-    "body": "You have an upcoming payment for your order from {subject}."
+    "body": "You have an upcoming payment for your product from {subject}."
   },
   "arrivalDue": {
     "title": "Arriving soon",

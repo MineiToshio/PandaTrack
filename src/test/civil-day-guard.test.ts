@@ -44,7 +44,7 @@ import { describe, expect, it } from "vitest";
 
 const ORDERS_PAGE = "src/app/[locale]/(app)/orders/page.tsx";
 const ORDER_QUERIES = "src/lib/data/orders/orderQueries.ts";
-const ORDER_DETAIL_CONTENT = "src/app/[locale]/(app)/orders/[id]/_components/OrderDetailContent.tsx";
+const STORE_GROUP = "src/app/[locale]/(app)/orders/_components/StoreProductGroup.tsx";
 const DELIVERIES_PAGE = "src/app/[locale]/(app)/deliveries/page.tsx";
 const DELIVERY_QUERIES = "src/lib/data/deliveries/deliveryQueries.ts";
 const DELIVERY_DETAIL_PAGE = "src/app/[locale]/(app)/deliveries/[id]/page.tsx";
@@ -68,12 +68,8 @@ const WALL_CLOCK_NOW = /const\s+now\s*=\s*new Date\(\s*\)/;
  * `getTodayStart` itself; it defaults to `"getTodayStart("`.
  */
 const RESOLVERS: Array<{ path: string; calls: number; anchors: string[]; needle?: string }> = [
-  // Two sections, two call sites. Anchoring on the identifier `today` instead would not restrict
-  // `StoreViewDataSection` at all: it has no local of that name, it passes the value as a prop.
-  { path: ORDERS_PAGE, calls: 2, anchors: ["StoreViewDataSection", "getOrdersList("] },
+  { path: ORDERS_PAGE, calls: 1, anchors: ["getProductsByStore(", "resolveArrivalState("] },
   { path: ORDER_QUERIES, calls: 1, anchors: ["deliveryLateOnly", "expectedDeliveryTo"] },
-  // The overdue banner on the order detail, which also delegates the day count to `getOverdueDays`.
-  { path: ORDER_DETAIL_CONTENT, calls: 1, anchors: ["getOverdueDays(", "OrderOverdueBanner"] },
   { path: DELIVERIES_PAGE, calls: 1, anchors: ["getDeliveriesList("] },
   { path: DELIVERY_QUERIES, calls: 1, anchors: ["overdueOnly", "expectedArrivalTo"] },
   // Resolves it for the hero three levels down, because the hero is a Client Component.
@@ -87,14 +83,12 @@ const RESOLVERS: Array<{ path: string; calls: number; anchors: string[]; needle?
 
 /** Files handed the civil day as a prop, which must not build one of their own. */
 const RECEIVERS: Array<{ path: string; anchors: string[] }> = [
+  { path: STORE_GROUP, anchors: ["resolveArrivalState(", "today: Date"] },
   { path: DELIVERY_DETAIL_HERO, anchors: ["getDeliveryOverdueDays(", "today: Date"] },
 ];
 
 /** A list page and the query behind its "Atrasados" toggle, which must share one timezone. */
-const PAIRED_LISTS: Array<{ page: string; query: string }> = [
-  { page: ORDERS_PAGE, query: ORDER_QUERIES },
-  { page: DELIVERIES_PAGE, query: DELIVERY_QUERIES },
-];
+const PAIRED_LISTS: Array<{ page: string; query: string }> = [{ page: DELIVERIES_PAGE, query: DELIVERY_QUERIES }];
 
 function countCalls(source: string, needle: string): number {
   return source.split(needle).length - 1;
@@ -127,7 +121,7 @@ describe("civil-day guard", () => {
   it.each(RECEIVERS)("takes the civil day as a prop instead of building one in $path", ({ path }) => {
     const source = readSource(path);
 
-    expect(source).not.toMatch(/new Date\(/);
+    expect(source).not.toMatch(/new Date\(\s*\)/);
     expect(source).not.toContain("getTodayStart(");
   });
 
@@ -135,5 +129,10 @@ describe("civil-day guard", () => {
     // The page hands its timezone to the query, and the query resolves the same civil day from it.
     expect(readSource(page)).toMatch(/timeZone:\s*preferences\?\.timezone/);
     expect(readSource(query)).toContain("getTodayStart(new Date(), timeZone)");
+  });
+  it("shares the server day between product filtering and the store summary", () => {
+    expect(readSource(ORDERS_PAGE)).toContain("today={today}");
+    expect(readSource(ORDERS_PAGE)).toMatch(/resolveArrivalState\([\s\S]*?, today\)/);
+    expect(readSource(STORE_GROUP)).toMatch(/resolveArrivalState\(p, today\)/);
   });
 });

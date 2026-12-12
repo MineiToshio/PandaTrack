@@ -8,7 +8,6 @@ import posthog from "posthog-js";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import AlertBanner from "@/components/modules/AlertBanner";
 import type { StoreComboboxOption } from "@/components/modules/StoreCombobox";
-import { useToast } from "@/contexts/ToastContext";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { prepareSubmissionForIntake } from "@/lib/images/compressForIntake";
 import { readImageDimensionsFromUrl } from "@/lib/images/readImageDimensions";
@@ -199,7 +198,6 @@ function ImageIntakeScreenContent({
   const t = useTranslations("imageIntake");
   const locale = useLocale();
   const router = useRouter();
-  const { addToast } = useToast();
   const { announceProgression } = useProgressionFeedback();
   const searchParams = useSearchParams();
   const shareSource = searchParams.get(SHARE_SOURCE_PARAM);
@@ -703,36 +701,16 @@ function ImageIntakeScreenContent({
           setError({ messageKey: saveErrorMessageKey(result.code) });
           return;
         }
-        // A row that carried a breakdown gets its OWN sentence, and it is not a nicety: the generic
-        // one says "add it by hand", which for a plain row means two fields and for this one means
-        // retyping up to N lines. This copy names the breakdown and sends the collector to the
-        // order's detail, where the panel has lived since ADR 0028.
-        const skippedBreakdownCount = result.skippedBreakdownIndexes.length;
-        if (skippedBreakdownCount > 0) {
-          addToast(t("save.breakdownSkipped", { count: skippedBreakdownCount }), { variant: "warning" });
-        }
-        // A payment the order domain refused (a date before the order, an amount over the balance)
-        // is skipped rather than failing the save, so the collector has to be told: otherwise the
-        // order lands looking paid for less than what the photo said, with no explanation. The
-        // toast survives the navigation below, because the provider sits above this route. Only the
-        // rows the sentence above did not already name: `Math.max` because the idempotency branch
-        // reports named breakdowns against a skip count of zero.
-        const skippedPlainCount = Math.max(0, result.paymentsSkipped - skippedBreakdownCount);
-        if (skippedPlainCount > 0) {
-          addToast(t("save.paymentsSkipped", { count: skippedPlainCount }), { variant: "warning" });
-        }
-        // Not an optimistic navigation: creating an order is not a change this screen can undo
-        // locally, so the user is only moved once the write is confirmed. The pending state on the
-        // CTA is what carries the feedback in the meantime.
         announceProgression(result.progression);
-        router.push(`/${locale}${ROUTES.orders}/${result.orderId}`);
+        const storeId = confirmedDraft.store.matchedStoreId;
+        router.replace(`/${locale}${ROUTES.orders}${storeId ? `?store=${encodeURIComponent(storeId)}` : ""}`);
       } catch {
         setError({ messageKey: "serverError" });
       } finally {
         setIsSaving(false);
       }
     },
-    [addToast, announceProgression, discardDraft, locale, router, t, userId],
+    [announceProgression, discardDraft, locale, router, userId],
   );
 
   /**

@@ -25,8 +25,9 @@ vi.mock("next-intl", () => ({
 }));
 
 const pushMock = vi.fn();
+const replaceMock = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
+  useRouter: () => ({ push: pushMock, replace: replaceMock }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -55,10 +56,9 @@ vi.mock("@/lib/pwa/shareStash", async (importOriginal) => {
 
 vi.mock("@/lib/images/compressForIntake", () => ({
   prepareSubmissionForIntake: vi.fn().mockImplementation(async (files: File[]) => {
-    const results =
-    files.map(() => ({
-    segments: [{ blob: new Blob(["x"], { type: "image/png" }), mimeType: "image/png" }],
-    source: { width: 1179, height: 2556 },
+    const results = files.map(() => ({
+      segments: [{ blob: new Blob(["x"], { type: "image/png" }), mimeType: "image/png" }],
+      source: { width: 1179, height: 2556 },
     }));
     const totalBytes = results.flatMap((r) => r.segments).reduce((sum, s) => sum + s.blob.size, 0);
     return {
@@ -88,10 +88,7 @@ vi.mock("../../../../_actions/imageIntakeSaveAction", () => ({
 vi.mock("../IntakeUploadPanel", () => ({
   default: ({ onFilesAdded, onSubmit }: { onFilesAdded: (files: File[]) => void; onSubmit: () => void }) => (
     <div>
-      <button
-        type="button"
-        onClick={() => onFilesAdded([new File(["x"], "receipt.png", { type: "image/png" })])}
-      >
+      <button type="button" onClick={() => onFilesAdded([new File(["x"], "receipt.png", { type: "image/png" })])}>
         attach-one
       </button>
       <button type="button" onClick={() => onSubmit()}>
@@ -179,17 +176,15 @@ beforeEach(() => {
 /** Attaches, extracts, and presses the review screen's save button of the given name. */
 async function saveThrough(buttonName: string) {
   const user = userEvent.setup();
-  render(<ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA} baseCurrencyCode="PEN" productTypeKeys={[]} />);
+  render(
+    <ImageIntakeScreen userId="user-1" storeOptions={[]} quota={QUOTA} baseCurrencyCode="PEN" productTypeKeys={[]} />,
+  );
   await user.click(screen.getByRole("button", { name: "attach-one" }));
   await user.click(screen.getByRole("button", { name: "extract-only" }));
   await user.click(await screen.findByRole("button", { name: buttonName }));
 }
 
 /** Every toast message the screen raised, in order. */
-function toastMessages(): string[] {
-  return addToastMock.mock.calls.map((call) => String(call[0]));
-}
-
 describe("ImageIntakeScreen · the breakdown reaches the action (T13, client half)", () => {
   it("forwards the declared lines as the action's third argument", async () => {
     saveOrderFromDraftActionMock.mockResolvedValue({
@@ -214,7 +209,7 @@ describe("ImageIntakeScreen · the breakdown reaches the action (T13, client hal
     await saveThrough("save-with-breakdown");
     expect(await screen.findByRole("alert")).toHaveTextContent("draftAccountChanged");
     expect(screen.queryByRole("button", { name: "save-with-breakdown" })).not.toBeInTheDocument();
-    expect(pushMock).not.toHaveBeenCalled();
+    expect(replaceMock).not.toHaveBeenCalled();
   });
 
   it("sends nothing when the collector split nothing", async () => {
@@ -230,74 +225,5 @@ describe("ImageIntakeScreen · the breakdown reaches the action (T13, client hal
     await saveThrough("save-plain");
 
     expect(saveOrderFromDraftActionMock.mock.calls[0][2]).toBeUndefined();
-  });
-});
-
-describe("ImageIntakeScreen · a lost breakdown gets its own sentence (T13, toast half)", () => {
-  it("says the breakdown one, and not the generic one, when the dropped row carried lines", async () => {
-    saveOrderFromDraftActionMock.mockResolvedValue({
-      ok: true,
-      orderId: ORDER_ID,
-      paymentsRecorded: 1,
-      paymentsSkipped: 1,
-      skippedBreakdownIndexes: [1],
-      breakdownDropped: 0,
-    });
-
-    await saveThrough("save-with-breakdown");
-
-    expect(toastMessages()).toEqual(['save.breakdownSkipped:{"count":1}']);
-    expect(pushMock).toHaveBeenCalledWith(`/es/orders/${ORDER_ID}`);
-  });
-
-  it("says the generic one when the dropped row carried none", async () => {
-    saveOrderFromDraftActionMock.mockResolvedValue({
-      ok: true,
-      orderId: ORDER_ID,
-      paymentsRecorded: 1,
-      paymentsSkipped: 1,
-      skippedBreakdownIndexes: [],
-      breakdownDropped: 0,
-    });
-
-    await saveThrough("save-plain");
-
-    expect(toastMessages()).toEqual(['save.paymentsSkipped:{"count":1}']);
-  });
-
-  it("says both, counted apart, when one row of each was dropped", async () => {
-    saveOrderFromDraftActionMock.mockResolvedValue({
-      ok: true,
-      orderId: ORDER_ID,
-      paymentsRecorded: 0,
-      paymentsSkipped: 2,
-      skippedBreakdownIndexes: [1],
-      breakdownDropped: 0,
-    });
-
-    await saveThrough("save-with-breakdown");
-
-    expect(toastMessages()).toEqual(['save.breakdownSkipped:{"count":1}', 'save.paymentsSkipped:{"count":1}']);
-  });
-
-  /**
-   * The retry branch (T6's client half). It reports named breakdowns against a skip count of ZERO,
-   * because nothing was written on this attempt and which rows survived the first one is unknowable.
-   * A naive `paymentsSkipped - breakdownCount` goes negative there and, unclamped, the generic
-   * sentence either vanishes or fires on a subtraction nobody meant.
-   */
-  it("still speaks up on the mute-retry branch, and raises only the breakdown sentence", async () => {
-    saveOrderFromDraftActionMock.mockResolvedValue({
-      ok: true,
-      orderId: ORDER_ID,
-      paymentsRecorded: 0,
-      paymentsSkipped: 0,
-      skippedBreakdownIndexes: [1],
-      breakdownDropped: 0,
-    });
-
-    await saveThrough("save-with-breakdown");
-
-    expect(toastMessages()).toEqual(['save.breakdownSkipped:{"count":1}']);
   });
 });

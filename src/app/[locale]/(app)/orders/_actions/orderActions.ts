@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { flattenError, z } from "zod";
+import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
@@ -85,6 +86,7 @@ export async function createOrderAction(
 
   const rawItems = parseItemsJson(formData.get("items"));
   const items = rawItems.map((item: unknown) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const row = item as Record<string, unknown>;
     return {
       name: row.name,
@@ -98,7 +100,10 @@ export async function createOrderAction(
     };
   });
 
-  const totalCostRaw = formData.get("totalCost");
+  const lineTotal = items.reduce((sum, row) => {
+    if (!row || typeof row.quantity !== "number" || row.unitPrice === null) return NaN;
+    return sum + row.quantity * row.unitPrice;
+  }, 0);
   const exchangeRateRaw = formData.get("exchangeRate");
 
   const raw = {
@@ -111,10 +116,7 @@ export async function createOrderAction(
       exchangeRateRaw && typeof exchangeRateRaw === "string" && exchangeRateRaw !== ""
         ? parseFloat(exchangeRateRaw)
         : null,
-    totalCost:
-      totalCostRaw && typeof totalCostRaw === "string"
-        ? parseDecimalToMinorUnits(totalCostRaw, currencyCode)
-        : undefined,
+    totalCost: lineTotal,
     items,
     initialPayment: parseInitialPayment(formData, currencyCode),
   };
@@ -142,6 +144,7 @@ export async function createOrderAction(
         productIds: result.productIds,
         paymentIds: result.paymentIds,
       };
+    revalidateCollectionSurfaces();
     const posthog = getPostHogClient();
     posthog.capture({ distinctId: userId, event: POSTHOG_EVENTS.ORDER.CREATED });
     if (parsed.data.initialPayment) {
@@ -177,12 +180,14 @@ export async function editOrderAction(
     return { success: false, error: "unauthorized" };
   }
   const userId = session.user.id;
+  if (formData.get("expectedUserId") !== userId) return { success: false, error: "account_changed" };
 
   const currencyCodeRaw = formData.get("currencyCode");
   const currencyCode = typeof currencyCodeRaw === "string" ? currencyCodeRaw : undefined;
 
   const rawItems = parseItemsJson(formData.get("items"));
   const items = rawItems.map((item: unknown) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const row = item as Record<string, unknown>;
     return {
       id: typeof row.id === "string" ? row.id : undefined,
@@ -210,12 +215,13 @@ export async function editOrderAction(
     exchangeRate:
       exchangeRateRaw && typeof exchangeRateRaw === "string" && exchangeRateRaw !== ""
         ? parseFloat(exchangeRateRaw)
-        : null,
+        : undefined,
     totalCost:
       totalCostRaw && typeof totalCostRaw === "string"
         ? parseDecimalToMinorUnits(totalCostRaw, currencyCode)
         : undefined,
     items,
+    note: typeof formData.get("note") === "string" ? String(formData.get("note")).trim() || null : undefined,
   };
 
   const parsed = orderEditSchema.safeParse(raw);
@@ -230,6 +236,7 @@ export async function editOrderAction(
       return { success: false, error: result.error };
     }
 
+    revalidateCollectionSurfaces();
     const posthog = getPostHogClient();
     posthog.capture({ distinctId: userId, event: POSTHOG_EVENTS.ORDER.EDITED });
     await posthog.shutdown();

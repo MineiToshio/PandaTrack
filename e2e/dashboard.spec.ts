@@ -95,7 +95,7 @@ test.describe("dashboard cash & obligations zone", () => {
     await signInAndLandOnDashboard(page);
 
     const trendsSection = page.locator('section[aria-labelledby="dashboard-trends-title"]:visible');
-    await expect(trendsSection.getByRole("img", { name: /orders placed vs arrived/i })).toBeVisible();
+    await expect(trendsSection.getByRole("img", { name: /products purchased vs received/i })).toBeVisible();
 
     // Punctuality lives in the right-hand stack, and shows either the donut or its empty note.
     const punctualityZone = page.locator('section[aria-labelledby="dashboard-punctuality-title"]:visible');
@@ -111,7 +111,7 @@ test.describe("dashboard cash & obligations zone", () => {
     await expect(collectionZone).toBeVisible();
 
     // The status bar sums the collector's non-cancelled orders (BR-06-07).
-    await expect(collectionZone.getByRole("img", { name: /orders by status/i })).toBeVisible();
+    await expect(collectionZone.getByRole("img", { name: /products by status/i })).toBeVisible();
 
     // The zone's store CTA points at the public listing, carrying the collector's preferences (FR-06-16).
     const seeStores = collectionZone.getByRole("link", { name: /view stores/i });
@@ -129,7 +129,7 @@ test.describe("dashboard cash & obligations zone", () => {
     await signInAndLandOnDashboard(page);
     // KPI items render the amount and label in one text node (for example "$1,014.00 Committed"),
     // so the labels are matched as substrings rather than exact standalone nodes.
-    for (const label of [/orders/i, /products/i, /committed/i, /stores/i]) {
+    for (const label of [/purchases/i, /products/i, /committed/i, /stores/i]) {
       await expect(page.getByText(label).first()).toBeVisible();
     }
   });

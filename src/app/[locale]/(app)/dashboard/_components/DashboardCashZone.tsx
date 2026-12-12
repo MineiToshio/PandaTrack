@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PiggyBank, Wallet } from "lucide-react";
 import EmptyState from "@/components/modules/EmptyState";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
-import { OrderStatus } from "../../../../../../generated/prisma/client";
 import type { DashboardData } from "@/lib/data/dashboard/dashboardTypes";
 import { formatDashboardMoney } from "../_utils/dashboardMoney";
 import DashboardFxPartialNotice from "./DashboardFxPartialNotice";
@@ -160,7 +159,7 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
                   })
                 : t("cash.cancelledNote", { amount: money(lostOnCancelled.totalMinor) })}{" "}
               <Link
-                href={`${ordersHref}?status=${OrderStatus.CANCELLED}`}
+                href={`${ordersHref}?view=cancelled`}
                 className="[font-weight:var(--font-weight-title)] whitespace-nowrap [color:var(--accent)] hover:underline"
               >
                 {t("cash.cancelledLink")}
@@ -184,7 +183,7 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
                   })
                 : t("cash.unrecordedNote", { amount: money(unrecordedPayments.totalMinor) })}{" "}
               <Link
-                href={`${ordersHref}?status=${OrderStatus.COMPLETED}&balance=true`}
+                href={`${ordersHref}?view=received&balance=true`}
                 data-ph-event={POSTHOG_EVENTS.DASHBOARD.UNRECORDED_PAYMENTS_LINK_CLICKED}
                 data-ph-props={JSON.stringify({ source: "cash_zone_unrecorded_line" })}
                 className="[font-weight:var(--font-weight-title)] whitespace-nowrap [color:var(--accent)] hover:underline"

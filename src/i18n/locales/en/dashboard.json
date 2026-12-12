@@ -13,9 +13,9 @@
   "cash": {
     "eyebrow": "Cash & obligations",
     "title": "What you need to have ready",
-    "seeOrders": "View orders",
+    "seeOrders": "View products",
     "currentMonthLabel": "Due this month",
-    "overdueNote": "Includes {amount} already overdue from orders whose estimated arrival has passed.",
+    "overdueNote": "Includes {amount} already overdue from products whose estimated arrival has passed.",
     "upcomingMonthsLabel": "Coming months",
     "upcomingMonthsHelper": "Upcoming obligations by estimated payment date.",
     "upcomingMonthsChartLabel": "Obligations for the coming months: {summary}",
@@ -25,18 +25,18 @@
     "paidVsPendingChartLabel": "Of the committed total {committed}, paid {paid} and pending {pending}",
     "paidLegend": "Paid {amount}",
     "pendingLegend": "Pending {amount}",
-    "noDateNote": "Plus {amount} in orders with no estimated arrival date, informational and outside the monthly totals.",
-    "cancelledNote": "Plus {amount} you paid on cancelled orders and never got back, outside the figures above.",
-    "cancelledNotePartial": "Plus at least {amount} you paid on cancelled orders and never got back, outside the figures above. {count, plural, one {Excludes # order with a pending exchange rate} other {Excludes # orders with a pending exchange rate}}.",
+    "noDateNote": "Plus {amount} in products with no estimated arrival date, informational and outside the monthly totals.",
+    "cancelledNote": "Plus {amount} you paid on cancelled products and never got back, outside the figures above.",
+    "cancelledNotePartial": "Plus at least {amount} you paid on cancelled products and never got back, outside the figures above. {count, plural, one {Excludes # product with a pending exchange rate} other {Excludes # products with a pending exchange rate}}.",
     "cancelledLink": "View cancelled",
-    "unrecordedNote": "Payments you never recorded: {amount} on already delivered orders with a lingering balance.",
-    "unrecordedNotePartial": "Payments you never recorded: at least {amount} on already delivered orders with a lingering balance. {count, plural, one {Excludes # order with a pending exchange rate} other {Excludes # orders with a pending exchange rate}}.",
-    "unrecordedLink": "View orders",
-    "partialWarning": "{count, plural, one {# order saved its exchange rate against a different base currency} other {# orders saved their exchange rate against a different base currency}}. Their balances stay out of these totals until you reconcile them, so the figures are partial.",
+    "unrecordedNote": "Payments you never recorded: {amount} on already delivered products with a lingering balance.",
+    "unrecordedNotePartial": "Payments you never recorded: at least {amount} on already delivered products with a lingering balance. {count, plural, one {Excludes # product with a pending exchange rate} other {Excludes # products with a pending exchange rate}}.",
+    "unrecordedLink": "View products",
+    "partialWarning": "{count, plural, one {# product saved its exchange rate against a different base currency} other {# products saved their exchange rate against a different base currency}}. Their balances stay out of these totals until you reconcile them, so the figures are partial.",
     "reconcileLink": "Reconcile exchange rate",
     "empty": {
       "title": "You owe nothing right now",
-      "body": "Once you log orders with pending payments, you'll see here what you need to have ready each month: totals, overdue amounts, and upcoming due dates."
+      "body": "Once you log products with pending payments, you'll see here what you need to have ready each month: totals, overdue amounts, and upcoming due dates."
     }
   },
   "trends": {
@@ -46,7 +46,7 @@
     "clearRange": "Clear range",
     "customLabel": "Custom range",
     "emptyTitle": "Not enough data yet.",
-    "partialNote": "Only orders with a reconciled exchange rate count, so this series is partial.",
+    "partialNote": "Only products with a reconciled exchange rate count, so this series is partial.",
     "clampedNote": "Your history starts in {month}, so the charts start there.",
     "loadingLabel": "Updating the charts with the new range.",
     "presets": {
@@ -58,14 +58,14 @@
     },
     "spend": {
       "title": "Spend by month",
-      "subtitle": "What you disbursed each month: order payments plus delivery shipping cost.",
+      "subtitle": "What you disbursed each month: product payments plus delivery shipping cost.",
       "currentMonthLabel": "Disbursed this month",
       "seriesName": "Spend",
       "chartAria": "Spend by month, {count} months"
     },
     "committed": {
       "title": "Committed by month",
-      "subtitle": "The value of the orders you placed each month, whenever you end up paying them.",
+      "subtitle": "The value of the products you bought each month, whenever you end up paying them.",
       "totalLabel": "Committed in range",
       "seriesName": "Committed",
       "chartAria": "Committed by month, {count} months"
@@ -77,17 +77,17 @@
       "chartAria": "Live debt at the close of each month, {count} months"
     },
     "activity": {
-      "title": "Orders placed vs arrived",
+      "title": "Products purchased vs received",
       "subtitle": "Your buying pace against arrivals.",
       "placedName": "Placed",
       "arrivedName": "Arrived",
-      "chartAria": "Orders placed vs arrived, {count} months"
+      "chartAria": "Products purchased vs received, {count} months"
     }
   },
   "activity": {
-    "eyebrow": "Order activity",
-    "title": "Order activity",
-    "tablistLabel": "Order view",
+    "eyebrow": "Product activity",
+    "title": "Product activity",
+    "tablistLabel": "Product view",
     "tabs": {
       "recent": "Latest",
       "upcoming": "Upcoming arrivals",
@@ -96,17 +96,17 @@
     "fxPending": "FX pending",
     "arrivesOn": "arrives {date}",
     "overdueDays": "{days} d overdue",
-    "rowLabel": "{store}, order {code}",
-    "seeAllOrders": "View all orders",
+    "rowLabel": "{code}, {store}",
+    "seeAllOrders": "View all products",
     "goToDeliveries": "Go to deliveries",
     "reviewOverdue": "Review overdue",
-    "emptyRecent": "No recent orders yet.",
+    "emptyRecent": "No recent products yet.",
     "emptyUpcoming": "No arrivals in the next 30 days.",
-    "emptyOverdue": "No overdue orders.",
+    "emptyOverdue": "No overdue products.",
     "empty": {
-      "title": "You haven't logged any orders yet",
-      "body": "Log your first order and you'll see your latest activity, upcoming arrivals, and anything running late here.",
-      "cta": "Create your first order"
+      "title": "You haven't logged any products yet",
+      "body": "Log your first product and you'll see your latest activity, upcoming arrivals, and anything running late here.",
+      "cta": "Add products"
     },
     "quickArrival": {
       "action": "Arrived",
@@ -114,21 +114,21 @@
     }
   },
   "kpi": {
-    "orders": "Orders",
+    "orders": "Purchases",
     "products": "Products",
-    "committed": "Order value",
+    "committed": "Product value",
     "stores": "Stores you bought from",
-    "committedPartial": "{count, plural, one {Excludes # order with a pending exchange rate} other {Excludes # orders with a pending exchange rate}}.",
+    "committedPartial": "{count, plural, one {Excludes # product with a pending exchange rate} other {Excludes # products with a pending exchange rate}}.",
     "committedPartialHint": "Partial figure",
-    "committedMeaning": "The total value of all your active orders: what you've already paid plus what you still owe.",
+    "committedMeaning": "The total value of all your active products: what you've already paid plus what you still owe.",
     "committedInfoHint": "What it means"
   },
   "collection": {
     "eyebrow": "Your collection",
     "title": "The full picture",
     "seeStores": "View stores",
-    "statusLabel": "By order status",
-    "statusAria": "Orders by status: {summary}",
+    "statusLabel": "By product status",
+    "statusAria": "Products by status: {summary}",
     "spendLabel": "Spend by category · money",
     "spendAria": "Spend by category: {summary}",
     "spendEmpty": "No spend by category yet.",
@@ -141,10 +141,10 @@
     "topStoresLabel": "Top stores",
     "otherCategory": "Other",
     "uncategorized": "Uncategorized",
-    "storeRowLabel": "{store}, {amount} across {count, plural, one {# order} other {# orders}}",
+    "storeRowLabel": "{store}, {amount} across {count, plural, one {# product} other {# products}}",
     "empty": {
       "title": "Your collection will show up here",
-      "body": "As you log orders, you'll see the split by status, category, and store.",
+      "body": "As you log products, you'll see the split by status, category, and store.",
       "cta": "Explore stores"
     }
   },
@@ -155,7 +155,7 @@
     "onTime": "In window",
     "late": "Outside window",
     "aria": "Arrival punctuality: {onTime}% within the window, {late}% outside it",
-    "methodNote": "We measure arrival by the date the store dispatched the delivery, the only date on record. An order that reached the store on time but shipped late counts as outside the window.",
+    "methodNote": "We measure arrival by the date the store dispatched the delivery, the only date on record. A product that reached the store on time but shipped late counts as outside the window.",
     "methodNoteLabel": "How we measure this",
     "unknownNote": "{count, plural, one {# arrival with no dispatch date is left out of this split} other {# arrivals with no dispatch date are left out of this split}}.",
     "empty": "No deliveries yet to measure punctuality."
@@ -175,7 +175,7 @@
     "remaining": "{amount} left",
     "overAmount": "{amount} over",
     "overHatchCaption": "The diagonal hatch marks the overage even if you can't tell the colors apart.",
-    "partialNote": "Only orders with a reconciled exchange rate count, so this figure is partial.",
+    "partialNote": "Only products with a reconciled exchange rate count, so this figure is partial.",
     "notConfiguredBody": "Set a monthly cap and we'll warn you with color as you get close. Without a budget there's no percentage to show.",
     "firstRunBody": "You haven't set a monthly budget yet. Set a cap and we'll warn you with color as you get close.",
     "configureCta": "Set up budget"
@@ -186,11 +186,11 @@
     "dueSoonOn": "due soon, {date}",
     "overdueOn": "overdue since {date}",
     "dueOn": "due {date}",
-    "seeOrders": "View orders",
-    "rowLabel": "{store}, order {code}, balance {amount}",
+    "seeOrders": "View products",
+    "rowLabel": "{code}, {store}, balance {amount}",
     "empty": {
       "title": "No upcoming payments",
-      "body": "When you have orders with a balance and an estimated arrival date, you'll see what to pay and when."
+      "body": "When you have products with a balance and an estimated arrival date, you'll see what to pay and when."
     }
   }
 }

@@ -20,6 +20,8 @@ const {
   captureExceptionMock: vi.fn(),
 }));
 
+vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({ revalidateCollectionSurfaces: vi.fn() }));
+
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 vi.mock("@/lib/analytics/posthog-server", () => ({ getPostHogClient: getPostHogClientMock }));
 vi.mock("@/lib/data/orders/orderQueries", () => ({

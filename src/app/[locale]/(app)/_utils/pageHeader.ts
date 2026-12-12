@@ -74,6 +74,7 @@ export function getBreadcrumbs(pathname: string, locale: string): BreadcrumbItem
   for (let i = 1; i < lastIndex; i++) {
     const segment = segments[i];
     // .../{stores|orders}/:id/edit: skip the id segment; the entity name crumb comes from header context.
+    if (primary === "orders" && segment === "product") continue;
     if (
       (primary === "stores" || primary === "orders") &&
       i === 1 &&

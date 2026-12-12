@@ -133,8 +133,8 @@
   },
   "medals": {
     "first-order": {
-      "name": "First order",
-      "hint": "Register your first order.",
+      "name": "First product",
+      "hint": "Register your first product.",
       "lore": "Every album starts with one record."
     },
     "first-payment": {
@@ -149,7 +149,7 @@
     },
     "first-order-closed": {
       "name": "Full circle",
-      "hint": "Close an order: fully paid and fully received.",
+      "hint": "Close a product: fully paid and fully received.",
       "lore": "Paid, arrived and nothing left hanging."
     },
     "first-review": {
@@ -159,38 +159,38 @@
     },
     "first-photo-order": {
       "name": "From paper to record",
-      "hint": "Create an order from an image.",
+      "hint": "Create a product from an image.",
       "lore": "A photo from a chat became a record."
     },
     "first-store": {
       "name": "A new door",
-      "hint": "Place an order at a second, different store.",
+      "hint": "Place a product at a second, different store.",
       "lore": "One more store on your map."
     },
     "first-preorder": {
-      "name": "Pre-order logged",
-      "hint": "Register an order with an estimated delivery date.",
+      "name": "reservation logged",
+      "hint": "Register a product with an estimated delivery date.",
       "lore": "Now you know when to expect it."
     },
     "patience-60": {
       "name": "Two months of waiting",
-      "hint": "Receive an order 60 or more days after placing it.",
+      "hint": "Receive a product 60 or more days after placing it.",
       "lore": "Importing is measured in months, not days."
     },
     "patience-120": {
       "name": "The long wait",
-      "hint": "Receive an order 120 or more days after placing it.",
+      "hint": "Receive a product 120 or more days after placing it.",
       "lore": "Four months staring at the same status."
     },
     "patience-200": {
       "name": "The impossible wait",
-      "hint": "Receive an order 200 or more days after placing it.",
+      "hint": "Receive a product 200 or more days after placing it.",
       "lore": "Almost nobody expected it any more, and it arrived."
     },
     "split-arrival": {
       "name": "Arrives in parts",
-      "hint": "Receive one order split across more than one delivery.",
-      "lore": "One order, several boxes."
+      "hint": "Receive one product split across more than one delivery.",
+      "lore": "One product, several boxes."
     },
     "collection-10": {
       "name": "Ten pieces",
@@ -234,8 +234,8 @@
     },
     "clean-record-1": {
       "name": "Spotless record",
-      "hint": "Fill in every product detail of one order.",
-      "lore": "An order with no empty fields."
+      "hint": "Fill in every product detail of one product.",
+      "lore": "An product with no empty fields."
     },
     "store-charted-1": {
       "name": "Store charted",
@@ -249,27 +249,27 @@
     },
     "clean-record-10": {
       "name": "Clean archive",
-      "hint": "Complete the record of 10 orders.",
+      "hint": "Complete the record of 10 products.",
       "lore": "The record is worth as much as the display case."
     },
     "midnight-order": {
       "name": "Night shift",
-      "hint": "Register an order between 00:00 and 04:00.",
+      "hint": "Register a product between 00:00 and 04:00.",
       "lore": "Nobody told you it existed."
     },
     "swift-arrival": {
       "name": "It flew here",
-      "hint": "Receive a whole order in 7 days or less.",
+      "hint": "Receive a whole product in 7 days or less.",
       "lore": "No time to get used to waiting."
     },
     "same-day-settle": {
-      "name": "Books in order",
-      "hint": "Settle and close an order on the day it arrived.",
+      "name": "Books in product",
+      "hint": "Settle and close a product on the day it arrived.",
       "lore": "It arrived, it was paid and it was closed."
     },
     "year-streak": {
       "name": "A year with you",
-      "hint": "Register at least one order for 12 months in a row.",
+      "hint": "Register at least one product for 12 months in a row.",
       "lore": "Twelve months without dropping the record."
     }
   },
@@ -312,8 +312,8 @@
     "ranksTitle": "Ranks",
     "ranksLink": "See the full ladder",
     "emptyTitle": "Start your record",
-    "emptyBody": "You have no points yet. Register your first order and get started.",
-    "emptyCta": "Register an order",
+    "emptyBody": "You have no points yet. Register your first product and get started.",
+    "emptyCta": "Register a product",
     "howItWorksLink": "How it works"
   },
   "creation": {
@@ -323,7 +323,7 @@
     }
   },
   "groups": {
-    "orders": "Orders registered",
+    "orders": "Products registered",
     "payments": "Payments registered",
     "arrivals": "Arrivals and closures",
     "discovery": "Stores and discoveries"
@@ -353,27 +353,27 @@
     "blocks": {
       "earn": {
         "title": "What earns points",
-        "body": "Registering an order, logging a payment, confirming an arrival, closing an order once it is paid and received, reviewing a store you already received from, a first order at a new store, and a first product of a new type.",
-        "why": "They are the signs that your records are current. Opening the app, filtering lists or editing an order that already counted earn nothing."
+        "body": "Registering a product, logging a payment, confirming an arrival, closing a product once it is paid and received, reviewing a store you already received from, a first product at a new store, and a first product of a new type.",
+        "why": "They are the signs that your records are current. Opening the app, filtering lists or editing a product that already counted earn nothing."
       },
       "mature": {
-        "title": "An order matures with its first payment",
-        "body": "Registering the order adds something right away. The rest waits until that order has a payment assigned to it, and its arrival and its closing wait for the same thing.",
-        "why": "It is not a bug and not a delay: an order with no payment logged is still an intention. The first payment is what makes it real."
+        "title": "An product matures with its first payment",
+        "body": "Registering the product adds something right away. The rest waits until that product has a payment assigned to it, and its arrival and its closing wait for the same thing.",
+        "why": "It is not a bug and not a delay: a product with no payment logged is still an intention. The first payment is what makes it real."
       },
       "caps": {
         "title": "There are caps, and repeats are worth less",
-        "body": "Every rule adds up to a monthly cap. And several orders in a row at the same store within the same month are each worth a little less, though never zero.",
+        "body": "Every rule adds up to a monthly cap. And several products in a row at the same store within the same month are each worth a little less, though never zero.",
         "why": "That way over-registering is never the shortcut. Record at your own pace and you will rarely meet a cap. The exact figures stay unpublished, precisely so they cannot be gamed."
       },
       "recompute": {
         "title": "What stops existing stops counting",
-        "body": "Your balance is recalculated over what still exists. Delete an order and its points go with it. Cancel it and almost all of them go: only the points for registering it stay.",
+        "body": "Your balance is recalculated over what still exists. Delete a product and its points go with it. Cancel it and almost all of them go: only the points for registering it stay.",
         "why": "Cancelling is a real outcome, and recording it is still keeping your records. It is also why you never see negative points: nothing is subtracted, everything is recalculated."
       },
       "stores": {
         "title": "A store counts once it is public and approved",
-        "body": "You can register the store you buy from and its orders count like any other, but first it has to pass approval and be public. A private store never counts.",
+        "body": "You can register the store you buy from and its products count like any other, but first it has to pass approval and be public. A private store never counts.",
         "why": "Approval is the one step you cannot take on your own. Without it, inventing a store and buying from yourself would be free points."
       },
       "permanence": {
@@ -393,7 +393,7 @@
     "albumLink": "See the album {unlocked} of {total}",
     "open": "See my progress",
     "medalLabel": "Medal {name}, {rarity}",
-    "empty": "Register your first order and start earning points."
+    "empty": "Register your first product and start earning points."
   },
   "rank": {
     "position": "Rank {index} of 10",

@@ -13,6 +13,9 @@ implementation_status: IMPLEMENTED
 
 # WO-06 Orders List, Filters, Expansion Rows, and Overdue Payment Signals
 
+> Current behavior, 2026-12-12. Products uses one workspace grouped by store with Pending, Received and Cancelled. Search matches store and product names. The previous per-order mode and its pagination and filter controls are historical.
+
+
 > **Amendment (store-level payments v5, FRD-05 phase 3a):** the per-order payment percentage column/bar,
 > the paid/partial/unpaid payment-status filter pills, and the `payment-asc` sort described below were
 > retired. Store-level payments no longer track a per-order paid ratio worth a dedicated column or

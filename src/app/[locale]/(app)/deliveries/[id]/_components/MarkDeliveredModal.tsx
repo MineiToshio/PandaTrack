@@ -5,16 +5,18 @@ import { useTranslations } from "next-intl";
 import { Info, PackageCheck } from "lucide-react";
 import Modal from "@/components/modules/Modal/Modal";
 import Input from "@/components/core/Input";
+import Checkbox from "@/components/core/Checkbox";
 import { toDomainDate, toLocalIsoDateString } from "@/lib/domainDate";
 
 type MarkDeliveredModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  humanReadableId: string;
+  humanReadableId?: string;
   storeName: string;
-  productCount: number;
+  productCount?: number;
   /** Optimistic-confirmation: the coordinator patches state + owns rollback/toast. */
-  onSubmit: (receivedDate: Date) => void;
+  onSubmit: (receivedDate: Date, settleRemainder?: boolean) => void;
+  allowSettlement?: boolean;
 };
 
 /** Parses the `yyyy-mm-dd` input value as a LOCAL date. Converted with `toDomainDate` before it
@@ -32,9 +34,11 @@ export default function MarkDeliveredModal({
   storeName,
   productCount,
   onSubmit,
+  allowSettlement = false,
 }: MarkDeliveredModalProps) {
   const t = useTranslations("deliveries");
   const todayIso = toLocalIsoDateString(new Date());
+  const [settle, setSettle] = useState(false);
   const [dateInput, setDateInput] = useState(todayIso);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,12 +57,14 @@ export default function MarkDeliveredModal({
     // A `Date` crosses the Server Action boundary as its exact instant, so the picker's local
     // midnight would be persisted as that day at 05:00Z from Lima, off the UTC midnight every
     // other domain date sits on. `toDomainDate` pins the same calendar day to UTC midnight.
-    onSubmit(toDomainDate(parsed));
+    if (allowSettlement) onSubmit(toDomainDate(parsed), settle);
+    else onSubmit(toDomainDate(parsed));
     handleClose();
   }
 
   function handleClose() {
     setError(null);
+    setSettle(false);
     setDateInput(todayIso);
     onClose();
   }
@@ -73,7 +79,7 @@ export default function MarkDeliveredModal({
       isOpen={isOpen}
       onClose={handleClose}
       title={t("detail.markDeliveredModal.title")}
-      subtitle={`${humanReadableId} · ${storeName}`}
+      subtitle={humanReadableId ? `${humanReadableId} · ${storeName}` : storeName}
       role="dialog"
       tone="success"
       icon={<PackageCheck />}
@@ -111,13 +117,24 @@ export default function MarkDeliveredModal({
             </p>
           )}
         </div>
+        {allowSettlement && (
+          <Checkbox
+            checked={settle}
+            onChange={() => setSettle(!settle)}
+            label={t("detail.markDeliveredModal.settleAll")}
+          />
+        )}
         <div className="flex items-start gap-2 rounded-[10px] px-3 py-2.5 text-[12.5px] leading-relaxed [color:var(--text-secondary)] [background:color-mix(in_oklch,var(--success)_9%,transparent)] [border:1px_solid_color-mix(in_oklch,var(--success)_22%,transparent)]">
           <Info className="mt-0.5 size-3.5 shrink-0 [color:var(--success)]" aria-hidden />
           <span>
-            {t.rich("detail.markDeliveredModal.infoBox", {
-              count: productCount,
-              strong: (chunks) => <strong className="text-text-primary [font-weight:var(--font-weight-title)]">{chunks}</strong>,
-            })}
+            {productCount === undefined
+              ? t("detail.markDeliveredModal.allProducts")
+              : t.rich("detail.markDeliveredModal.infoBox", {
+                  count: productCount,
+                  strong: (chunks) => (
+                    <strong className="text-text-primary [font-weight:var(--font-weight-title)]">{chunks}</strong>
+                  ),
+                })}
           </span>
         </div>
       </div>

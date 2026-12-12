@@ -76,7 +76,7 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
             const ChipIcon =
               payment.dueState === "overdue" ? AlarmClock : payment.dueState === "soon" ? CalendarClock : Calendar;
             const chipVariant = payment.dueState === "scheduled" ? "info" : "warning";
-            const detailHref = `/${locale}${ROUTES.orders}/${payment.orderId}?returnTo=${encodeURIComponent(ROUTES.dashboard)}`;
+            const detailHref = `${ordersHref}?${new URLSearchParams({ q: payment.humanReadableId, balance: "true" })}`;
 
             return (
               <li key={payment.orderId} className="[&:not(:first-child)]:[border-top:1px_solid_var(--border)]">
@@ -125,7 +125,7 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
           })}
         </ul>
         <div className="mt-2.5">
-          <DashboardZoneLink href={ordersHref} label={t("upcomingPayments.seeOrders")} />
+          <DashboardZoneLink href={`${ordersHref}?balance=true`} label={t("upcomingPayments.seeOrders")} />
         </div>
       </div>
     </DashboardZoneCard>

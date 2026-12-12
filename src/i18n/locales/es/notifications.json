@@ -5,7 +5,7 @@
   },
   "paymentDue": {
     "title": "Pago próximo",
-    "body": "Tienes un pago próximo para tu pedido de {subject}."
+    "body": "Tienes un pago próximo para tu producto de {subject}."
   },
   "arrivalDue": {
     "title": "Llega pronto",

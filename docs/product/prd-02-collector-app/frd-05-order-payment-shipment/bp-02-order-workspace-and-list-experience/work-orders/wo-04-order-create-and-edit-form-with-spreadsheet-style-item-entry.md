@@ -13,6 +13,9 @@ implementation_status: IMPLEMENTED
 
 # WO-04 Order Create and Edit Form With Spreadsheet-Style Item Entry
 
+> Current behavior, 2026-12-12. Manual intake is a single page with inline store creation, priced lines, calculated total and optional initial payment. The product detail edits one product. FRD-05’s current requirements replace the wizard and batch edit below.
+
+
 ## Summary
 
 Build the order create and edit experience: a single-page form starting with a searchable store selector, followed by date and currency fields, a spreadsheet-style item entry grid, and a total-cost input with discrepancy confirmation. Covers create route, edit route, empty state when no stores exist in the system, store-creation redirect flow, settings round-trip when configuring base currency from the form banner, keyboard-friendly item rows, drag-and-drop reorder, exchange-rate conditional field, and a non-blocking base-currency info banner.

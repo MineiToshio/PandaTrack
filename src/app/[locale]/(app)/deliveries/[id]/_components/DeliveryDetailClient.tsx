@@ -15,6 +15,7 @@ import { domainDateToIsoString } from "@/lib/domainDate";
 import {
   clearPendingSettlement,
   formatSettledTotals,
+  formatCurrencyTotals,
   getRemainingPendingSettlement,
   readPendingSettlement,
   writePendingSettlement,
@@ -231,46 +232,21 @@ export default function DeliveryDetailClient({
       undoSnapshotRef.current = null;
     }, UNDO_TOAST_DURATION_MS);
 
-    // Two-amount reopen copy (`WO-08` UX Notes). The settlement half reopen just deleted is
-    // nameable via `revertedSettlements.totalAmountMinor`; the amount of pre-existing unassigned
-    // money this same close ALSO consumed, and that survives the reopen untouched, is nameable via
-    // `revertedSettlements.survivingConsumedMinor` (its provenance is the `consumedByDeliveryId`
-    // stamp `consumeUnassignedStoreMoneyOnOrderClose` writes, closing the gap this component used
-    // to document here). The two figures are independent: either can be zero, positive, or both
-    // positive at once, which is why each has its own currency-aware label below.
-    const revertedTotal = result.revertedSettlements.totalAmountMinor;
-    // Grouped by each reverted payment's OWN currency (not the delivery's shipping-cost
-    // currency, which can differ): `formatSettledTotals` sums per currency and joins, exactly as
-    // the arrival's own confirmation toast does for the settled side of this same feature.
-    const revertedLabel = formatSettledTotals(
-      result.revertedSettlements.payments.map((payment) => ({
-        status: "settled",
-        settledAmountMinor: payment.amount,
-        currencyCode: payment.currencyCode,
-      })),
+    const revertedLabel = formatCurrencyTotals(Object.entries(result.revertedSettlements.totalsByCurrency), locale);
+    const survivingConsumedLabel = formatCurrencyTotals(
+      Object.entries(result.revertedSettlements.consumedByCurrency),
       locale,
     );
-    const survivingConsumedMinor = result.revertedSettlements.survivingConsumedMinor;
-    const survivingConsumedLabel = formatSettledTotals(
-      result.revertedSettlements.survivingConsumedAllocations.map((allocation) => ({
-        status: "settled",
-        settledAmountMinor: allocation.amountMinor,
-        currencyCode: allocation.currencyCode,
-      })),
-      locale,
-    );
-    const hasRevertedSettlement = revertedTotal > 0 && revertedLabel !== null;
-    const hasSurvivingConsumption = survivingConsumedMinor > 0 && survivingConsumedLabel !== null;
 
     let reopenToastMessage: string;
-    if (hasRevertedSettlement && revertedLabel && hasSurvivingConsumption && survivingConsumedLabel) {
+    if (revertedLabel && survivingConsumedLabel) {
       reopenToastMessage = t("detail.toast.reopenedWithSettlementAndConsumption", {
         settlementAmount: revertedLabel,
         consumedAmount: survivingConsumedLabel,
       });
-    } else if (hasRevertedSettlement && revertedLabel) {
+    } else if (revertedLabel) {
       reopenToastMessage = t("detail.toast.reopenedWithSettlement", { amount: revertedLabel });
-    } else if (hasSurvivingConsumption && survivingConsumedLabel) {
+    } else if (survivingConsumedLabel) {
       reopenToastMessage = t("detail.toast.reopenedWithSurvivingConsumption", { amount: survivingConsumedLabel });
     } else {
       reopenToastMessage = t("detail.toast.reopened");

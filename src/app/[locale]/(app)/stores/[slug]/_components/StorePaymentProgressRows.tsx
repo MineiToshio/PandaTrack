@@ -1,8 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Scale } from "lucide-react";
-import Button from "@/components/core/Button/Button";
 import Chip from "@/components/core/Chip";
 import ProgressBar from "@/components/core/ProgressBar";
 import SummaryStatRow from "@/components/modules/SummaryStatRow";
@@ -16,7 +14,6 @@ import {
 } from "@/lib/orders/storePaymentPresentation";
 import type { StoreDebtRow } from "@/lib/data/orders/storePaymentQueries";
 import { useStorePaymentState } from "./StorePaymentStateProvider";
-import { useStoreReconciliationState } from "./StoreReconciliationProvider";
 
 type StorePaymentProgressRowsProps = {
   /**
@@ -25,7 +22,6 @@ type StorePaymentProgressRowsProps = {
    */
   totalSpentByCurrency: Array<{ currencyCode: string; totalMinorUnits: number }>;
   /** For the "cuadrar cuenta" nudge's copy (WO-11, `ADR 0034` §7), which names the store. */
-  storeName: string;
 };
 
 /**
@@ -64,17 +60,9 @@ type StorePaymentProgressRowsProps = {
  *    them are conditional and all of them exist so no two figures in this card can disagree
  *    without saying why.
  */
-export default function StorePaymentProgressRows({ totalSpentByCurrency, storeName }: StorePaymentProgressRowsProps) {
+export default function StorePaymentProgressRows({ totalSpentByCurrency }: StorePaymentProgressRowsProps) {
   const tStores = useTranslations("stores");
   const { storeDebtByCurrency } = useStorePaymentState();
-
-  // Whether ANY currency this store has a row for still has an order in flight. The nudge below
-  // makes a STORE-level claim ("no te queda nada abierto con {tienda}"), so it must be gated on this
-  // store-wide flag rather than on any one row's own `hasActiveOrderCommitment` (`ADR 0034`
-  // 2026-08-20 review). Without it, a settled currency sitting beside a currency that still owes
-  // money renders the nudge next to a sibling block that visibly contradicts it (Vaulted Store: USD
-  // settled + PEN owing 1,200.00 PEN).
-  const storeHasOpenOrders = storeDebtByCurrency.some((debt) => hasActiveOrderCommitment(debt));
 
   const committedByCurrency = new Map(storeDebtByCurrency.map((debt) => [debt.currencyCode, debt.committedMinor]));
   const cancelledRows = totalSpentByCurrency
@@ -101,12 +89,7 @@ export default function StorePaymentProgressRows({ totalSpentByCurrency, storeNa
         />
       ))}
       {sortDebtsByActionability(storeDebtByCurrency).map((debt) => (
-        <StorePaymentProgressBlock
-          key={debt.currencyCode}
-          debt={debt}
-          storeName={storeName}
-          storeHasOpenOrders={storeHasOpenOrders}
-        />
+        <StorePaymentProgressBlock key={debt.currencyCode} debt={debt} />
       ))}
     </>
   );
@@ -171,15 +154,7 @@ function hasReconcilableActivity(debt: StoreDebtRow): boolean {
   );
 }
 
-function StorePaymentProgressBlock({
-  debt,
-  storeName,
-  storeHasOpenOrders,
-}: {
-  debt: StoreDebtRow;
-  storeName: string;
-  storeHasOpenOrders: boolean;
-}) {
+function StorePaymentProgressBlock({ debt }: { debt: StoreDebtRow }) {
   const tStores = useTranslations("stores");
   const state = resolveProgressState(debt);
   // The bar and the headline read two different scopes on purpose: the headline is the store's
@@ -266,57 +241,6 @@ function StorePaymentProgressBlock({
           and folding it behind the bar's own gate would hide it exactly there. */}
       <UnassignedMoneyLine debt={debt} />
       <LostOnCancelledLine debt={debt} />
-      <ReconciliationTrigger debt={debt} storeName={storeName} storeHasOpenOrders={storeHasOpenOrders} />
-    </div>
-  );
-}
-
-/**
- * "Cuadrar cuenta": the reconciliation trigger, reachable per (store, currency) from anywhere in
- * this block (WO-11, `ADR 0034`). Always rendered LAST in the block, after the breakdown and the
- * unassigned/lost lines above: the action must never be the first control reached, so a collector
- * always sees what explains the gap before being offered the write (`ADR 0034` §6, "last resort, not
- * first offer"). The trigger button itself stays per-pair regardless of the nudge below: reaching
- * the sheet for one currency must never depend on another currency's state.
- *
- * The proactive nudge (`ADR 0034` §7) appears only when the whole STORE has no open orders left in
- * ANY of its currencies (`storeHasOpenOrders`, Finding 1, 2026-08-20 review), never a single pair's
- * own `!hasActiveOrderCommitment`. The nudge's copy ("no te queda nada abierto con {tienda}") is a
- * claim about the STORE, so gating it on one currency's own commitment let a settled currency
- * (nothing active in IT) show the nudge right beside a sibling currency that still owes money
- * (Vaulted Store: USD settled, PEN owing 1,200.00 PEN) - a block visibly contradicting its neighbor.
- * `MINOR-8` (WO-11 review) already covers the narrower case this subsumes: three OPEN, fully
- * prepaid orders in the SAME currency (`activeCommittedMinor > 0` there too, so `storeHasOpenOrders`
- * is still true and the nudge stays quiet).
- */
-function ReconciliationTrigger({
-  debt,
-  storeName,
-  storeHasOpenOrders,
-}: {
-  debt: StoreDebtRow;
-  storeName: string;
-  storeHasOpenOrders: boolean;
-}) {
-  const tStores = useTranslations("stores");
-  const { openReconciliationSheet } = useStoreReconciliationState();
-  const hasNothingLeftOpen = !storeHasOpenOrders;
-
-  return (
-    <div className="mt-2 flex flex-col items-start gap-1">
-      {hasNothingLeftOpen && (
-        <p className="[font-size:var(--text-caption)] [color:var(--text-secondary)]">
-          {tStores("redesign.detail.reconciliation.nudge", { store: storeName })}
-        </p>
-      )}
-      <Button
-        variant="ghost"
-        size="sm"
-        leadingIcon={<Scale size={14} aria-hidden="true" />}
-        onClick={() => openReconciliationSheet(debt.currencyCode)}
-      >
-        {tStores("redesign.detail.reconciliation.trigger")}
-      </Button>
     </div>
   );
 }

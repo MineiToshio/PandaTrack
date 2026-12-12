@@ -28,6 +28,9 @@ demo_anchors:
 
 # FDD-08 · Delivery Management — Feature Design Document
 
+> Current behavior, 2026-12-12. The Products view records individual or batch arrivals inside the store group. A linked delivery receives or reopens all its products together. Product links open the new details route.
+
+
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-08, so the feature's design is
 > reconstructible without depending on the redesign subproject. It

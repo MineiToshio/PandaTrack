@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
  * The catalog is loaded rather than stubbed for the same reason the order detail's own panel test
  * loads it: half of what is measured here is the FIGURES the panel prints, and a key-only stub
  * erases every one of them. It also measures which of two sentences the budget line uses
- * ("del pedido" vs "de lo que falta"), which a stub answering with key paths cannot tell apart from
+ * ("del total" vs "de lo que falta"), which a stub answering with key paths cannot tell apart from
  * a component that never chose.
  */
 vi.mock("next-intl", async () => {
@@ -142,7 +142,7 @@ function selectAllIn(index: number) {
 }
 
 function productListIn(index: number): HTMLElement {
-  return within(paymentRow(index)).getByRole("list", { name: "Productos de este pedido" });
+  return within(paymentRow(index)).getByRole("list", { name: "Productos de esta compra" });
 }
 
 function rowFor(index: number, name: string): HTMLElement {
@@ -167,7 +167,7 @@ function paymentsSection(): HTMLElement {
 }
 
 function submit() {
-  fireEvent.click(screen.getAllByRole("button", { name: "Crear pedido" })[0]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Guardar productos" })[0]);
   // Rows that are all priced and do not add up to the stated total now raise the same totals
   // confirmation the manual forms raise. `TWO_PRICED` is deliberately in that state (150,00 for
   // rows worth 150,00 only when the fixture says so), and none of the cases here is about that
@@ -258,8 +258,8 @@ describe("intake breakdown · a product row 0 covered is not offered on row 1 (T
 
 /**
  * `percentBasis` chooses COPY and never arithmetic. Row 0's denominator IS the order total, so the
- * detail's own "del pedido" is literal there; from row 1 the base is what the rows above left
- * unpaid, and printing "del pedido" would put two percentages measured against two different things
+ * detail's own "del total" is literal there; from row 1 the base is what the rows above left
+ * unpaid, and printing "del total" would put two percentages measured against two different things
  * ten centimetres apart under one label.
  *
  * The test asserts the LABEL and not the figure, on purpose: the guard that keeps the applied and
@@ -267,7 +267,7 @@ describe("intake breakdown · a product row 0 covered is not offered on row 1 (T
  * names the base rather than promising `pago / saldo`. The figures live in the lib's own test.
  */
 describe("intake breakdown · the percentage names its own base (T18)", () => {
-  it("says 'del pedido' on the first row and 'de lo que falta' from the second", () => {
+  it("says 'del total' on the first row and 'de lo que falta' from the second", () => {
     renderScreen(
       buildDraft({
         groups: [TWO_PRICED],
@@ -282,11 +282,11 @@ describe("intake breakdown · the percentage names its own base (T18)", () => {
     openBreakdown(0);
     openBreakdown(1);
 
-    expect(within(paymentRow(0)).getByText(/Por repartir .* % del pedido/)).toBeInTheDocument();
+    expect(within(paymentRow(0)).getByText(/Por repartir .* % del total/)).toBeInTheDocument();
     expect(within(paymentRow(0)).queryByText(/de lo que falta/)).toBeNull();
 
     expect(within(paymentRow(1)).getByText(/Por repartir .* % de lo que falta/)).toBeInTheDocument();
-    expect(within(paymentRow(1)).queryByText(/% del pedido/)).toBeNull();
+    expect(within(paymentRow(1)).queryByText(/% del total/)).toBeNull();
   });
 });
 

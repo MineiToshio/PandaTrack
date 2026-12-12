@@ -2,7 +2,7 @@
 id: FRD-11
 type: FRD
 slug: order-image-intake
-title: Order Image Intake (Create from Image)
+title: Product Intake from a Photo
 status: ACTIVE
 parent: PRD-02
 children:
@@ -12,7 +12,14 @@ source_features: []
 implementation_status: IMPLEMENTED
 ---
 
-# FRD-11 Order Image Intake (Create from Image)
+# FRD-11 Product Intake from a Photo
+
+## Product intake (2026-12-12)
+
+Add opens the shared method selector. Photo review confirms the store, purchase date, currency, lines, total and any extracted payments or breakdowns. A successful confirmation saves the products and all valid payments in one transaction. An invalid payment blocks the save so the collector can correct it. Retrying a completed attempt returns the existing product and payment IDs. Confirmation returns to the store group in Products. Completing by hand carries forward the reviewed fields that exist on the manual form and keeps the photo attempt link.
+
+> Where the earlier requirements below describe the previous workflow, the product behavior above takes precedence.
+
 
 ## Product model in development
 

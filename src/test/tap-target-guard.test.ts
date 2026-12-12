@@ -625,12 +625,6 @@ export function findUnexpandedSmallTapTargets(source: string, file: string): Sma
  */
 const DELIBERATELY_SMALL: Array<{ file: string; contains: string; because: string }> = [
   {
-    file: "src/app/[locale]/(app)/orders/_components/OrdersTable.tsx",
-    contains: "order-row-items-",
-    because:
-      "The table it lives in is `hidden … lg:block`, so this row chevron never renders below 1024px. The 44px floor is the touch floor, and the repo's own recipe drops the expansion from `md:` up.",
-  },
-  {
     file: "src/app/[locale]/(app)/deliveries/_components/DeliveriesTable.tsx",
     contains: "delivery-row-items-",
     because: "Same `hidden … lg:block` desktop-only table as `OrdersTable`.",

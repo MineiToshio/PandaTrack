@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const SPANISH_LOCALES_DIR = join(process.cwd(), "src/i18n/locales/es");
 const ENGLISH_LOCALES_DIR = join(process.cwd(), "src/i18n/locales/en");
 // Spanish deliberately bans ítem everywhere in visible copy, including generic lists.
-const GLOSSARY_AVOID_WORDS = ["ítem", "ítems", "item", "items"];
+const GLOSSARY_AVOID_WORDS = ["ítem", "ítems", "item", "items", "pedido", "pedidos"];
 // Exclude ambiguous forms such as solo, este, mas, numero, pagina, envio, valido and codigo.
 const ACCENTLESS_WORDS = [
   "ocurrio",
@@ -67,9 +67,14 @@ const FORBIDDEN_WORDS = new RegExp(
   `(?<![\\p{L}\\p{N}_])(?:${[...GLOSSARY_AVOID_WORDS, ...ACCENTLESS_WORDS].join("|")})(?![\\p{L}\\p{N}_])`,
   "giu",
 );
-const ENGLISH_FORBIDDEN_WORDS = /(?<![\p{L}\p{N}_])(?:purchases?|shipments?)(?![\p{L}\p{N}_])/giu;
+const ENGLISH_FORBIDDEN_WORDS = /(?<![\p{L}\p{N}_])(?:orders?|shipments?)(?![\p{L}\p{N}_])/giu;
 // Only this landing message describes physical shipping in marketing copy.
 // The glossary exception permits shipment(s), never purchase(s) or in-app entity names.
+const ENGLISH_SEQUENCE_PATHS = new Set([
+  "src/i18n/locales/en/imageIntake.json.upload.reorderHint",
+  "src/i18n/locales/en/privacy.json",
+  "src/i18n/locales/en/terms.json",
+]);
 const MARKETING_SHIPPING_PATHS = new Set(["src/i18n/locales/en/landing.json.features.cards.deliveries.description"]);
 
 type Locale = "es" | "en";
@@ -95,6 +100,14 @@ function collectViolations(value: unknown, path: string, locale: Locale = "es"):
     const pattern = locale === "es" ? FORBIDDEN_WORDS : ENGLISH_FORBIDDEN_WORDS;
     return Array.from(text.matchAll(pattern))
       .filter((match) => !(locale === "en" && MARKETING_SHIPPING_PATHS.has(path) && /^shipments?$/i.test(match[0])))
+      .filter(
+        (match) =>
+          !(
+            locale === "en" &&
+            /^orders?$/i.test(match[0]) &&
+            [...ENGLISH_SEQUENCE_PATHS].some((prefix) => path.startsWith(prefix))
+          ),
+      )
       .map((match) => `${path}: ${match[0]}`);
   }
   if (Array.isArray(value)) {
@@ -149,26 +162,26 @@ describe("Spanish locale copy guard", () => {
 });
 
 describe("English locale copy guard", () => {
-  it("uses order and delivery terminology outside the scoped marketing exception", () => {
+  it("uses product, purchase and delivery terminology outside the scoped marketing exception", () => {
     expect(scanLocaleDirectory(ENGLISH_LOCALES_DIR, "en")).toEqual([]);
   });
 
   it("checks all forbidden word forms and ignores ICU identifiers", () => {
-    expect(collectViolations("Purchase purchases SHIPMENT shipments", "fixture", "en")).toEqual([
-      "fixture: Purchase",
-      "fixture: purchases",
+    expect(collectViolations("Order orders SHIPMENT shipments", "fixture", "en")).toEqual([
+      "fixture: Order",
+      "fixture: orders",
       "fixture: SHIPMENT",
       "fixture: shipments",
     ]);
     expect(
-      collectViolations("{purchase} {shipment, select, purchases {order} other {delivery}}", "fixture", "en"),
+      collectViolations("{order} {shipment, select, orders {purchase} other {delivery}}", "fixture", "en"),
     ).toEqual([]);
   });
 
   it("allows only shipment wording at the explicit physical-shipping marketing key", () => {
     const path = "src/i18n/locales/en/landing.json.features.cards.deliveries.description";
     expect(collectViolations("Shipment shipments", path, "en")).toEqual([]);
-    expect(collectViolations("purchase", path, "en")).toEqual([`${path}: purchase`]);
+    expect(collectViolations("order", path, "en")).toEqual([`${path}: order`]);
     expect(collectViolations("shipment", "src/i18n/locales/en/landing.json.hero.subtitle", "en")).toEqual([
       "src/i18n/locales/en/landing.json.hero.subtitle: shipment",
     ]);

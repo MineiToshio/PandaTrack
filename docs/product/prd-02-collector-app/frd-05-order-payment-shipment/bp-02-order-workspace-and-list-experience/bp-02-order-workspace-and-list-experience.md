@@ -17,6 +17,9 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # BP-02 Order Workspace and List Experience
 
+> ADR 0043 replaces the earlier order workspace and payment controls. Use the current requirements in the owning FRD for implementation. This blueprint records the prior delivery scope.
+
+
 ## Purpose
 
 Define how collectors create, inspect, edit, filter, and act on orders across the private workspace.

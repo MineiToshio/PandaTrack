@@ -9,7 +9,7 @@
     "title": "Stores directory"
   },
   "backToListing": "Stores",
-  "backToOrder": "Back to order {orderId}",
+  "backToOrder": "Back to product {orderId}",
   "browseStores": "Browse stores",
   "searchPlaceholder": "Search by store name",
   "searchButton": "Search",
@@ -70,8 +70,8 @@
     "card": {
       "ariaLabel": "View detail of {name}",
       "ratingFallback": "No reviews yet",
-      "ordersForViewer": "{count, plural, one {# of your orders} other {# of your orders}}",
-      "ordersForViewerLabel": "your orders",
+      "ordersForViewer": "{count, plural, one {# of your products} other {# of your products}}",
+      "ordersForViewerLabel": "your products",
       "moreCategories": "+{count} more",
       "privateMarker": "Private",
       "ariaLabelPrivateSuffix": ", private store"
@@ -87,8 +87,8 @@
     "receivesOrdersNo": "No overseas buying",
     "hasStockYes": "Sells from stock",
     "hasStockNo": "Not selling from stock",
-    "receivesOrdersTooltip": "Whether the store handles order-based or backorder sourcing: they can fulfill requests even without standing shelf stock.",
-    "hasStockTooltip": "Whether the store sells from on-hand inventory: products are usually available without relying only on one-off special orders.",
+    "receivesOrdersTooltip": "Whether the store handles product-based or backorder sourcing: they can fulfill requests even without standing shelf stock.",
+    "hasStockTooltip": "Whether the store sells from on-hand inventory: products are usually available without relying only on one-off special products.",
     "storeTypeBusiness": "Retailer",
     "storeTypePerson": "Individual"
   }

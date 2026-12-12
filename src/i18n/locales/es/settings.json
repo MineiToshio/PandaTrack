@@ -4,7 +4,7 @@
     "description": "Gestiona tu cuenta y preferencias en PandaTrack."
   },
   "title": "Ajustes",
-  "returnToOrderCreate": "Volver al formulario de nuevo pedido",
+  "returnToOrderCreate": "Volver al formulario de Agregar productos",
   "topbar": {
     "menu": "Abrir menú"
   },
@@ -233,7 +233,7 @@
         "cancel": "Cancelar",
         "pending": "Guardando…",
         "dirtyHint": "No convierte tus datos anteriores.",
-        "reconcileLink": "Actualizar tasas · {count, plural, one {# pedido} other {# pedidos}}"
+        "reconcileLink": "Actualizar tasas · {count, plural, one {# producto} other {# productos}}"
       },
       "categories": {
         "helper": "Se muestran como filtros predeterminados al explorar tiendas.",
@@ -297,7 +297,7 @@
       },
       "ARRIVAL_DUE": {
         "label": "Llegada próxima",
-        "helper": "Avísame cuando la llegada esperada de un pedido o entrega esté cerca."
+        "helper": "Avísame cuando la llegada esperada de un producto o entrega esté cerca."
       },
       "ARRIVAL_OVERDUE": {
         "label": "Llegada atrasada",
@@ -336,7 +336,7 @@
     "purge": {
       "title": "Borrar tu historial de puntos",
       "subtitle": "Esta acción es permanente.",
-      "body": "Se eliminan tus puntos, tus medallas y tu rango. No se puede deshacer. Tus pedidos, pagos y entregas no cambian.",
+      "body": "Se eliminan tus puntos, tus medallas y tu rango. No se puede deshacer. Tus productos, pagos y entregas no cambian.",
       "confirm": "Borrar para siempre",
       "cancel": "Cancelar",
       "success": "Borramos tu historial de puntos.",

@@ -95,53 +95,10 @@ describe("overdue formula single-source guard", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("keeps the orders list chip out of the business of computing days", () => {
-    const chip = readFileSync(
-      join(process.cwd(), "src/app/[locale]/(app)/orders/_components/share/orderListStatusChip.tsx"),
-      "utf8",
-    );
-
-    expect(chip).not.toContain("export function describeOverdueDays");
-  });
-
-  /**
-   * The order detail was the fourth place deciding lateness for itself, and it decided it twice
-   * over: it compared `order.expectedDeliveryTo` directly — so an order whose window is open at its
-   * start ("a partir del 15", `to` null) was flagged by the list, by the dashboard and by the
-   * "Entrega atrasada" filter and raised no banner here — and it knew nothing about the products,
-   * so an order whose only product was already on the shelf opened with a `role="alert"` counting a
-   * delay above that product's own "Listo en tienda" pill.
-   *
-   * A static scan rather than a render, because the subject is an async Server Component and the
-   * regression is a call site: what can come back is someone re-deriving the answer locally, which
-   * is precisely what this file already watches for in the days arithmetic.
-   *
-   * KNOWN DEBT, NOT CLOSED HERE (named 2026-08-17). A text match like `toMatch(/isOrderOverdue\(
-   * order, today\)/)` proves the call site is present, never that it is the ONLY thing deciding
-   * whether the banner shows — `isOrderOverdue(order, today) || someOtherCondition` would leave this
-   * assertion green while reintroducing exactly the double-decision bug this test exists to catch.
-   * Nothing in the suite renders `OrderOverdueBanner` itself and asserts it appears/is absent by
-   * `isOrderOverdue`'s own answer. **Documented trigger:** the day `OrderDetailContent` or
-   * `OrderOverdueBanner` next changes, add a component-level render test alongside this static one.
-   */
-  it("has the order detail deciding lateness through the shared predicate", () => {
-    const detail = readFileSync(
-      join(process.cwd(), "src/app/[locale]/(app)/orders/[id]/_components/OrderDetailContent.tsx"),
-      "utf8",
-    );
-
-    expect(detail).toMatch(/isOrderOverdue\(order, today\)/);
-    expect(detail).not.toMatch(/getOverdueDays\(order\.expectedDeliveryTo/);
-    // The banner has to STATE the date the count was made against, or "Atrasado 40 días · Estimado
-    // el " ends with nothing after it on exactly the open-ended windows above.
-    expect(detail).toMatch(/const dueDate = resolveOrderArrivalDueDate\(order\)/);
-  });
-
-  it("has both order-list surfaces importing the canonical helper", () => {
-    for (const file of ["OrderCard.tsx", "OrdersTable.tsx"]) {
-      const source = readFileSync(join(process.cwd(), "src/app/[locale]/(app)/orders/_components", file), "utf8");
-
-      expect(source).toMatch(/import \{[^}]*getOverdueDays[^}]*\} from "@\/lib\/arrivalWindow"/);
+  it("uses the shared arrival predicate in the product workspace", () => {
+    for (const file of ["page.tsx", "_components/StoreProductGroup.tsx"]) {
+      const source = readFileSync(join(process.cwd(), "src/app/[locale]/(app)/orders", file), "utf8");
+      expect(source).toContain('import { resolveArrivalState } from "@/lib/arrivalWindow"');
     }
   });
 });

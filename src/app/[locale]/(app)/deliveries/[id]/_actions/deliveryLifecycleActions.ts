@@ -24,27 +24,36 @@ import {
 import { isLocale } from "@/types/locale";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 
+import type { SettlementMoneyOutcome } from "../../../_actions/settlementActionHelpers";
+
 export type DeliveryLifecycleActionResult = { ok: true } | { ok: false; error: string };
 
 export type MarkDeliveredActionResult =
   | {
       ok: true;
+      moneyOutcomes: SettlementMoneyOutcome[];
       consumedUnassignedMinor: number;
       moneyTransactionPending: boolean;
       progression: ProgressionDelta | null;
     }
   | { ok: false; error: string };
 
-export async function markDeliveredAction(deliveryId: string, receivedDate: Date): Promise<MarkDeliveredActionResult> {
+export async function markDeliveredAction(
+  deliveryId: string,
+  receivedDate: Date,
+  settleRemainder?: boolean,
+): Promise<MarkDeliveredActionResult> {
   const session = await getSession();
   if (!session?.user?.id) return { ok: false, error: "unauthorized" };
   const userId = session.user.id;
 
-  const parsed = deliveryMarkDeliveredSchema.safeParse({ deliveryId, receivedDate });
+  const parsed = deliveryMarkDeliveredSchema.safeParse({ deliveryId, receivedDate, settleRemainder });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "validation" };
 
   try {
-    const result = await markDeliveryDelivered(parsed.data.deliveryId, userId, parsed.data.receivedDate);
+    const result = await markDeliveryDelivered(parsed.data.deliveryId, userId, parsed.data.receivedDate, {
+      settleRemainder: parsed.data.settleRemainder,
+    });
     if (!result.ok) return { ok: false, error: result.error };
 
     // Any cached copy of a list or the dashboard is now wrong; see the helper for why
@@ -70,7 +79,13 @@ export async function markDeliveredAction(deliveryId: string, receivedDate: Date
     });
     await posthog.shutdown();
 
-    return { ok: true, consumedUnassignedMinor, moneyTransactionPending, progression: result.progression };
+    return {
+      ok: true,
+      moneyOutcomes: result.moneyOutcomes,
+      consumedUnassignedMinor,
+      moneyTransactionPending,
+      progression: result.progression,
+    };
   } catch (err) {
     Sentry.captureException(err);
     return { ok: false, error: "server_error" };

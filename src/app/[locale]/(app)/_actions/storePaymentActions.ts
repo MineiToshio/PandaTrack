@@ -9,30 +9,10 @@ import {
   deleteStorePayment,
   type CreateStorePaymentError,
 } from "@/lib/data/orders/storePaymentMutations";
-import {
-  getAssignableOrdersByStore,
-  type AssignableOrder,
-} from "@/lib/data/orders/storePaymentAssignableOrdersQueries";
 import { getStorePaymentsForStore, type StorePaymentListRow } from "@/lib/data/orders/storePaymentQueries";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
 import { storePaymentCreateSchema, storePaymentDeleteSchema } from "@/lib/orders/orderValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
-
-export type GetStorePaymentSheetOrdersResult =
-  { ok: true; orders: AssignableOrder[] } | { ok: false; error: "unauthorized" };
-
-/**
- * Loads the "¿A qué va este pago?" declaration list when the store payment sheet opens. Fetched
- * on demand (not carried on the page) so neither the orders store-view nor the store detail page
- * has to load every order's items up front for a sheet most visits never open.
- */
-export async function getStorePaymentSheetOrdersAction(storeId: string): Promise<GetStorePaymentSheetOrdersResult> {
-  const session = await getSession();
-  if (!session?.user?.id) return { ok: false, error: "unauthorized" };
-
-  const orders = await getAssignableOrdersByStore(session.user.id, storeId);
-  return { ok: true, orders };
-}
 
 export type ListAllStorePaymentsResult =
   { ok: true; payments: StorePaymentListRow[] } | { ok: false; error: "unauthorized" | "server_error" };

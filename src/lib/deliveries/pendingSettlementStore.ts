@@ -166,8 +166,15 @@ export function formatSettledTotals(outcomes: SettlementOutcomeLike[], locale: s
     if (outcome.status !== "settled" || !outcome.settledAmountMinor) continue;
     byCurrency.set(outcome.currencyCode, (byCurrency.get(outcome.currencyCode) ?? 0) + outcome.settledAmountMinor);
   }
-  if (byCurrency.size === 0) return null;
-  return [...byCurrency.entries()]
-    .map(([currency, minor]) => formatAmountWithSymbol(minor, currency, locale))
-    .join(" + ");
+  return formatCurrencyTotals([...byCurrency], locale);
+}
+
+export function formatCurrencyTotals(
+  totals: [currencyCode: string, amountMinor: number][],
+  locale: string,
+): string | null {
+  const labels = totals
+    .filter(([, amount]) => amount !== 0)
+    .map(([currency, amount]) => formatAmountWithSymbol(amount, currency, locale));
+  return labels.length ? labels.join(" + ") : null;
 }

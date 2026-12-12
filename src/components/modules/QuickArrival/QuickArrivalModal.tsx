@@ -63,6 +63,7 @@ export type QuickArrivalModalProps = {
    * size. Without this, a one-product selection silently drops to a different contract.
    */
   alwaysListItems?: boolean;
+  initiallySettled?: boolean;
   baseCurrencyCode: string | null;
   locale: string;
   /**
@@ -132,6 +133,7 @@ export default function QuickArrivalModal({
   items,
   settledItemCount = 0,
   alwaysListItems = false,
+  initiallySettled = true,
   baseCurrencyCode,
   locale,
   orderId,
@@ -160,7 +162,7 @@ export default function QuickArrivalModal({
   // nothing to settle at all, rather than that the fetch simply has not resolved yet.
   const [settlementContexts, setSettlementContexts] = useState<SettlementOrderContext[] | null>(null);
   const [isLoadingSettlement, setIsLoadingSettlement] = useState(false);
-  const [settleRemainder, setSettleRemainder] = useState(true);
+  const [settleRemainder, setSettleRemainder] = useState(initiallySettled);
   const [settlementDate, setSettlementDate] = useState<Date | null>(startOfToday);
   const [settlementDateTouched, setSettlementDateTouched] = useState(false);
   const [manualAmounts, setManualAmounts] = useState<Record<string, string>>({});
@@ -489,7 +491,10 @@ export default function QuickArrivalModal({
         )}
 
         <div className="space-y-1.5">
-          <label htmlFor="quick-arrival-received" className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+          <label
+            htmlFor="quick-arrival-received"
+            className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+          >
             {t("detail.quickArrival.receivedLabel")} <span className="[color:var(--destructive)]">*</span>
           </label>
           <DatePickerInput
@@ -659,7 +664,9 @@ export default function QuickArrivalModal({
             aria-expanded={showShippingDetails}
             className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left"
           >
-            <span className="text-[12.5px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">{summaryLabel}</span>
+            <span className="text-[12.5px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+              {summaryLabel}
+            </span>
             <ChevronDown
               size={15}
               aria-hidden
@@ -705,7 +712,10 @@ export default function QuickArrivalModal({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="quick-arrival-cost" className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+                  <label
+                    htmlFor="quick-arrival-cost"
+                    className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+                  >
                     {t("detail.quickArrival.costLabel")}{" "}
                     <span className="text-[11px] [font-weight:var(--font-weight-regular)] [color:var(--text-muted)]">
                       {t("detail.quickArrival.optional")}
@@ -756,7 +766,10 @@ export default function QuickArrivalModal({
 
               {showExchangeRate && (
                 <div className="space-y-1.5">
-                  <label htmlFor="quick-arrival-fx" className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+                  <label
+                    htmlFor="quick-arrival-fx"
+                    className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+                  >
                     {t("detail.quickArrival.fxLabel")}
                   </label>
                   <Input

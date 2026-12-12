@@ -23,7 +23,7 @@ import { revalidatePath } from "next/cache";
  */
 export function revalidateCollectionSurfaces(): void {
   revalidatePath("/[locale]/(app)/orders", "page");
-  revalidatePath("/[locale]/(app)/orders/[id]", "page");
+  revalidatePath("/[locale]/(app)/orders/product/[id]", "page");
   revalidatePath("/[locale]/(app)/deliveries", "page");
   revalidatePath("/[locale]/(app)/deliveries/[id]", "page");
   revalidatePath("/[locale]/(app)/dashboard", "page");
