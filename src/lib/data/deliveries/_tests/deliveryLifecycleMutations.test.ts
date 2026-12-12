@@ -165,3 +165,43 @@ it("edits only the changed product links of a shipment in transit", async () => 
     where: { deliveryId: "d", purchasedProductId: { in: ["p"] } },
   });
 });
+
+it("undoes a historical two-product payment with its original note and FX", async () => {
+  const parcel = { ...delivered, purchasedProducts: [{ purchasedProductId: "p" }, { purchasedProductId: "q" }] };
+  tx.delivery.findFirst.mockResolvedValueOnce(parcel).mockResolvedValue({ ...parcel, status: "IN_TRANSIT" });
+  tx.purchasedProduct.findMany.mockResolvedValue([product(), product({ id: "q" })]);
+  const original = {
+    ...allocation("cash", 2000, "d").payment,
+    note: "  paid  ",
+    exchangeRate: "3.512300",
+    exchangeRateBaseCode: "USD",
+  };
+  tx.storePayment.findMany.mockResolvedValueOnce([
+    {
+      ...original,
+      allocations: [
+        {
+          ...allocation("common", 2000),
+          purchasedProductId: null,
+          splits: parcel.purchasedProducts.map((p) => ({ ...p, amountMinor: 1000 })),
+        },
+      ],
+    },
+  ]);
+  const reopened = await reopenDelivery("d", "u");
+  if (!reopened.ok) throw Error("Expected reopen");
+  expect(await markDeliveryDelivered("d", "u", day, { restore: reopened.revertedSettlements.payments })).toMatchObject({
+    ok: true,
+  });
+  expect(tx.storePayment.create).toHaveBeenCalledOnce();
+  expect(tx.storePayment.create.mock.calls[0][0].data).toMatchObject({
+    amount: 2000,
+    note: original.note,
+    exchangeRate: original.exchangeRate,
+    exchangeRateBaseCode: "USD",
+    settledByDeliveryId: "d",
+  });
+  expect(tx.paymentAllocation.createMany.mock.calls[0][0].data).toEqual(
+    parcel.purchasedProducts.map((p) => ({ ...p, paymentId: "cash", userId: "u", amountMinor: 1000 })),
+  );
+});

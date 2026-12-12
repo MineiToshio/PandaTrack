@@ -45,7 +45,16 @@ export const productInclude = {
     where: { delivery: { status: { not: "CANCELLED" } } },
     select: {
       delivery: {
-        select: { id: true, storeId: true, userId: true, status: true, deliveryDate: true, receivedDate: true },
+        select: {
+          id: true,
+          storeId: true,
+          userId: true,
+          status: true,
+          deliveryDate: true,
+          receivedDate: true,
+          expectedArrivalFrom: true,
+          expectedArrivalTo: true,
+        },
       },
     },
   },

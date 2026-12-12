@@ -1,7 +1,12 @@
 import { resolveSplitStep } from "./splitPaymentAmount";
 
 type ProductWeight = { id: string; unitPrice: number | null; quantity: number };
-type SourceAllocation = { id: string; orderItemId: string | null; amountMinor: number };
+type SourceAllocation = {
+  id: string;
+  orderItemId: string | null;
+  amountMinor: number;
+  eligibleIds?: ReadonlySet<string>;
+};
 
 function checkAmount(value: number, step: number): void {
   if (!Number.isSafeInteger(value) || value < 0 || value % step !== 0) throw new Error("Invalid monetary amount");
@@ -78,14 +83,18 @@ export function allocateProducts(
       );
     }
   }
-  for (const allocation of allocations) {
-    if (allocation.orderItemId !== null) continue;
-    if (allocation.amountMinor > remaining.reduce((sum, amount) => sum + amount, 0)) {
+  // Reserve parcel-bound money before unrestricted advances can consume that capacity.
+  const shared = allocations
+    .filter((a) => a.orderItemId === null)
+    .sort((a, b) => Number(!!b.eligibleIds) - Number(!!a.eligibleIds));
+  for (const allocation of shared) {
+    const capacity = remaining.map((amount, i) =>
+      !allocation.eligibleIds || allocation.eligibleIds.has(items[i].id) ? amount : 0,
+    );
+    if (allocation.amountMinor > capacity.reduce((sum, amount) => sum + amount, 0)) {
       throw new Error("Allocation exceeds batch capacity");
     }
-    apportion(allocation.amountMinor, remaining, step).forEach((amount, index) =>
-      reserve(allocation.id, index, amount),
-    );
+    apportion(allocation.amountMinor, capacity, step).forEach((amount, index) => reserve(allocation.id, index, amount));
   }
   return { totals, remaining, destinations };
 }

@@ -13,7 +13,7 @@ export type OrderLifecycleResult = { ok: true } | { ok: false; error: string };
 export async function cancelOrderAction(
   orderId: string,
   cancellationReason: string | null = null,
-  paymentsChoice: "lost" | "credit" = "lost",
+  paymentsChoice?: "lost" | "credit",
   confirmedPaidMinor?: number,
 ): Promise<OrderLifecycleResult> {
   const session = await getSession();
@@ -22,6 +22,8 @@ export async function cancelOrderAction(
 
   const parsed = orderCancelSchema.safeParse({ orderId, paymentsChoice, confirmedPaidMinor });
   if (!parsed.success) return { ok: false, error: "validation" };
+
+  if (parsed.data.confirmedPaidMinor && !paymentsChoice) return { ok: false, error: "PAYMENT_CONFIRMATION_REQUIRED" };
 
   const reason = cancellationReason?.trim() ? cancellationReason.trim().slice(0, MAX_CANCELLATION_REASON_LENGTH) : null;
 

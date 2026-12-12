@@ -491,6 +491,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
       contexts: [
         {
           orderId: "order-1",
+          previewVersion: "a".repeat(64),
           currencyCode: "USD",
           closesOrder: true,
           unassignedMinor: 0,
@@ -509,7 +510,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
     const payload = onSubmit.mock.calls[0][0];
     expect(payload.settleRemainder).toBe(true);
     expect(payload.settlementIntents).toEqual([
-      { orderId: "order-1", manualAmountMinor: undefined, branchHint: "full" },
+      { orderId: "order-1", manualAmountMinor: undefined, previewVersion: "a".repeat(64), branchHint: "full" },
     ]);
     expect(payload.settlementDate.toISOString().slice(0, 10)).toBe(payload.receivedDate.toISOString().slice(0, 10));
   });
@@ -520,6 +521,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
       contexts: [
         {
           orderId: "order-1",
+          previewVersion: "a".repeat(64),
           currencyCode: "USD",
           closesOrder: true,
           unassignedMinor: 0,
@@ -539,7 +541,9 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
     const payload = onSubmit.mock.calls[0][0];
     expect(payload.settleRemainder).toBe(false);
     expect(payload.settlementDate).toBeUndefined();
-    expect(payload.settlementIntents).toBeUndefined();
+    expect(payload.settlementIntents).toEqual([
+      { orderId: "order-1", previewVersion: "a".repeat(64), branchHint: "not_settled" },
+    ]);
   });
 
   // MAJOR F4, 2026-08-20 review: before the fix, the settlement-context effect was keyed on
@@ -569,6 +573,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     await waitFor(() =>
       expect(getSettlementContextActionMock).toHaveBeenCalledWith({
+        receivedDate: expect.any(Date),
         orders: [{ orderId: "order-1", deliveredItemIds: ["item-1", "item-2"] }],
       }),
     );
@@ -577,6 +582,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     await waitFor(() =>
       expect(getSettlementContextActionMock).toHaveBeenLastCalledWith({
+        receivedDate: expect.any(Date),
         orders: [{ orderId: "order-1", deliveredItemIds: ["item-1"] }],
       }),
     );

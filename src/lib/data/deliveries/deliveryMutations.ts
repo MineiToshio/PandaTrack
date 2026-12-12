@@ -1,6 +1,7 @@
 import { runSerializableTransaction } from "../serializableTransaction";
 import { readProducts, type Product } from "../orders/productQueries";
-import { getStorePaymentRemainders, getStoreDebtMinor } from "../orders/storePaymentQueries";
+import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
+import { readSettlementPlan, getStoreDebtByCurrency } from "../orders/storePaymentQueries";
 import {
   recordPayment,
   type ClosedOrderInput,
@@ -87,92 +88,113 @@ async function settleProducts(
   const paidBatches = new Set<string>();
   const ids = new Set(products.map((p) => p.id));
   if (options.settlementIntents?.some((i) => !ids.has(i.orderId))) throw new ReceiptConflict();
-  const restore = new Map<string, RestoreSettlementPaymentSnapshot>();
-  for (const snapshot of options.restore ?? []) {
-    const line = snapshot.allocations[0];
-    if (
-      snapshot.settledByDeliveryId !== deliveryId ||
-      snapshot.allocations.length !== 1 ||
-      !ids.has(line.orderId) ||
-      line.orderItemId !== line.orderId ||
-      line.amountMinor !== snapshot.amount ||
-      restore.has(line.orderId)
-    )
-      throw new ReceiptConflict();
-    restore.set(line.orderId, snapshot);
+  if (products.some((p) => p.cancelledAt || p.purchaseDate > receivedDate || p.storeId !== products[0].storeId))
+    throw new ReceiptConflict();
+  const debts = products.length ? await getStoreDebtByCurrency(userId, products[0].storeId, tx) : [];
+  const ceilings = new Map(debts.map((d) => [d.currencyCode, d.debtMinor]));
+  function reserveCash(currency: string, amount: number) {
+    const ceiling = ceilings.get(currency) ?? 0;
+    if (amount > ceiling) throw new ReceiptConflict();
+    ceilings.set(currency, ceiling - amount);
   }
-  const pools = new Map<string, Awaited<ReturnType<typeof getStorePaymentRemainders>>>();
-  const ceilings = new Map<string, number>();
-  for (const p of products) {
-    const { storeId, currencyCode } = p;
-    if (p.cancelledAt || p.purchaseDate > receivedDate || p.storeId !== products[0].storeId)
-      throw new ReceiptConflict();
-    let remaining = p.balance;
-    const snapshot = restore.get(p.id);
-    const paymentDate = snapshot?.paymentDate ?? options.settlementDate ?? receivedDate;
-    const settle =
-      !!snapshot ||
-      (options.settleRemainder &&
-        (!options.settlementIntents?.length || options.settlementIntents.some((i) => i.orderId === p.id)));
-    if (settle && (paymentDate < p.purchaseDate || paymentDate > new Date())) throw new ReceiptConflict();
-    if (!pools.has(currencyCode)) {
-      pools.set(currencyCode, await getStorePaymentRemainders(tx, userId, storeId, currencyCode));
-      ceilings.set(currencyCode, await getStoreDebtMinor(tx, userId, storeId, currencyCode));
-    }
-    for (const credit of pools.get(currencyCode)!) {
-      if (credit.remainderMinor < 0) throw new ReceiptConflict();
+  if (options.restore) {
+    // Undo restores the original transfers and never consumes newly available credit.
+    const byId = new Map(products.map((p) => [p.id, p]));
+    const restored = new Map<string, number>();
+    for (const snapshot of options.restore) {
+      const { settledByDeliveryId, storeId, currencyCode, paymentDate, allocations, amount } = snapshot;
       if (
-        !remaining ||
-        !credit.remainderMinor ||
-        credit.paymentDate < p.purchaseDate ||
-        credit.paymentDate > receivedDate
+        settledByDeliveryId !== deliveryId ||
+        !allocations.length ||
+        amount <= 0 ||
+        paymentDate > new Date() ||
+        allocations.reduce((sum, line) => sum + line.amountMinor, 0) !== amount
       )
-        continue;
-      const amountMinor = Math.min(credit.remainderMinor, remaining);
-      await tx.paymentAllocation.create({
-        data: {
-          userId,
-          paymentId: credit.paymentId,
-          purchasedProductId: p.id,
-          amountMinor,
-          consumedByDeliveryId: deliveryId,
-        },
-      });
-      credit.remainderMinor -= amountMinor;
-      remaining -= amountMinor;
+        throw new ReceiptConflict();
+      reserveCash(currencyCode, amount);
+      for (const line of allocations) {
+        const p = byId.get(line.orderId);
+        const total = (restored.get(line.orderId) ?? 0) + line.amountMinor;
+        if (
+          !p ||
+          line.orderItemId !== p.id ||
+          p.storeId !== storeId ||
+          p.currencyCode !== currencyCode ||
+          paymentDate < p.purchaseDate ||
+          line.amountMinor <= 0 ||
+          line.amountMinor % resolveSplitStep(currencyCode) ||
+          total > p.balance
+        )
+          throw new ReceiptConflict();
+        restored.set(p.id, total);
+        paidBatches.add(p.batchId);
+      }
     }
-    if (
-      snapshot &&
-      (snapshot.storeId !== storeId || snapshot.currencyCode !== currencyCode || snapshot.amount !== remaining)
-    )
-      throw new ReceiptConflict();
-    if (settle && remaining) {
-      const ceiling = ceilings.get(currencyCode)!;
-      if (remaining > ceiling) throw new ReceiptConflict();
+    for (const s of options.restore) {
       await recordPayment(
         tx,
         {
           userId,
-          storeId,
-          currencyCode,
-          amount: remaining,
-          paymentDate,
+          storeId: s.storeId,
+          currencyCode: s.currencyCode,
+          paymentDate: s.paymentDate,
+          amount: s.amount,
+          note: s.note,
+          exchangeRate: s.exchangeRate,
+          exchangeRateBaseCode: s.exchangeRateBaseCode,
           settledByDeliveryId: deliveryId,
-          exchangeRate: p.exchangeRate ? Number(p.exchangeRate) : null,
-          exchangeRateBaseCode: p.exchangeRateBaseCode,
         },
-        [{ purchasedProductId: p.id, amountMinor: remaining }],
+        s.allocations.map((a) => ({ purchasedProductId: a.orderId, amountMinor: a.amountMinor })),
       );
-      ceilings.set(currencyCode, ceiling - remaining);
     }
-    if (remaining < p.balance || (settle && remaining)) paidBatches.add(p.batchId);
-    outcomes.push({
-      orderId: p.id,
-      currencyCode,
-      status: "settled",
-      consumedMinor: p.balance - remaining,
-      settledAmountMinor: settle && remaining ? remaining : null,
-    });
+    for (const p of products)
+      outcomes.push({
+        orderId: p.id,
+        currencyCode: p.currencyCode,
+        status: "settled",
+        consumedMinor: 0,
+        settledAmountMinor: restored.get(p.id) ?? null,
+      });
+  } else {
+    const plan = await readSettlementPlan(userId, products, receivedDate, tx);
+    const intents = new Map(options.settlementIntents?.map((i) => [i.orderId, i]));
+    if (
+      options.settlementIntents?.some((i) => i.previewVersion) &&
+      (intents.size !== options.settlementIntents.length ||
+        plan.some((row) => intents.get(row.product.id)?.previewVersion !== row.previewVersion))
+    )
+      throw new ReceiptConflict();
+    const paymentDate = options.settlementDate ?? receivedDate;
+    for (const { product: p, claims, remaining } of plan) {
+      const settle = options.settleRemainder && (!intents.size || intents.has(p.id));
+      if (settle && (paymentDate < p.purchaseDate || paymentDate > new Date())) throw new ReceiptConflict();
+      if (settle && remaining) reserveCash(p.currencyCode, remaining);
+      for (const claim of claims)
+        await tx.paymentAllocation.create({ data: { ...claim, userId, consumedByDeliveryId: deliveryId } });
+      if (settle && remaining)
+        await recordPayment(
+          tx,
+          {
+            userId,
+            storeId: p.storeId,
+            currencyCode: p.currencyCode,
+            amount: remaining,
+            paymentDate,
+            settledByDeliveryId: deliveryId,
+            exchangeRate: p.exchangeRate?.toString() ?? null,
+            exchangeRateBaseCode: p.exchangeRateBaseCode,
+          },
+          [{ purchasedProductId: p.id, amountMinor: remaining }],
+        );
+      if (claims.length || (settle && remaining)) paidBatches.add(p.batchId);
+      outcomes.push({
+        orderId: p.id,
+        currencyCode: p.currencyCode,
+        status: "settled",
+        consumedMinor: p.balance - remaining,
+        settledAmountMinor: settle && remaining ? remaining : null,
+      });
+    }
   }
   const credited = paidBatches.size
     ? await creditOrderPayment(tx, {

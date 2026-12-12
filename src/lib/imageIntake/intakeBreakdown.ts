@@ -8,8 +8,8 @@ import {
   type BreakdownItem,
   type BreakdownPanelState,
 } from "@/lib/orders/orderPaymentBreakdown";
-import { resolveBasePagableMinor } from "@/lib/orders/productPaymentState";
-import { resolveSplitDenominator } from "@/lib/orders/splitPaymentAmount";
+import { allocateProducts } from "@/lib/orders/productAllocation";
+import { resolveSplitDenominator, resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
 import type { ImageIntakeDraft } from "./draftSchema";
 import type { IntakeBreakdownPayload } from "./intakeBreakdownContract";
 import { mapDraftToOrderCreateInput } from "./mapDraftToOrderCreate";
@@ -23,9 +23,6 @@ import { mapDraftToOrderCreateInput } from "./mapDraftToOrderCreate";
  * from `payment_allocation`. No formula is reimplemented, so the review screen and the order detail
  * can never split the same numbers differently.
  */
-
-/** Quantity of every confirmed draft product: partial arrival tracking needs one row per unit. */
-const DRAFT_ITEM_QUANTITY = 1;
 
 /** One payment row of the review screen, as this module needs to see it. */
 export type IntakePaymentRow = {
@@ -47,16 +44,28 @@ export type IntakePaymentRow = {
  * positions the order items are written with.
  */
 export function flattenDraftToBreakdownItems(draft: ImageIntakeDraft): BreakdownItem[] {
-  const items = mapDraftToOrderCreateInput(draft).items;
-  return items.map((item) => ({
+  const { items, totalCost, currencyCode } = mapDraftToOrderCreateInput(draft);
+  if (!items.length) return [];
+  const currency = currencyCode ?? "";
+  const step = resolveSplitStep(currency);
+  // An incomplete draft may not yet have a representable total in the selected currency.
+  const ready =
+    totalCost !== null &&
+    totalCost >= 0 &&
+    totalCost % step === 0 &&
+    items.every((i) => i.unitPrice === null || (i.unitPrice >= 0 && i.unitPrice % step === 0));
+  const totals = ready
+    ? allocateProducts(
+        totalCost,
+        currency,
+        items.map((item) => ({ ...item, id: String(item.position) })),
+        [],
+      ).totals
+    : null;
+  return items.map((item, index) => ({
     itemId: String(item.position),
     name: item.name,
-    basePagableMinor: resolveBasePagableMinor(
-      item.unitPrice,
-      DRAFT_ITEM_QUANTITY,
-      draft.totalCost.value ?? 0,
-      items.length,
-    ),
+    basePagableMinor: totals?.[index] ?? item.unitPrice,
     allocatedMinor: 0,
   }));
 }

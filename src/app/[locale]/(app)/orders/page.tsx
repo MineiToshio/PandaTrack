@@ -50,16 +50,27 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const pendingFxIds = new Set(fxProducts.map((product) => product.id));
   const visibleGroups = groups
     .filter(({ store }) => !filters.store || filters.store === store.id)
-    .map(({ store, debts, products }) => ({
+    .map(({ store, debts, products, credits }) => ({
+      credits,
       store,
       debts,
       products: products
+        .map((p) => ({
+          ...p,
+          isParcelWindow: p.deliveryState === "IN_TRANSIT",
+          deliveryState:
+            p.deliveryState === "ARRIVED_AT_STORE"
+              ? ("arrived_at_store" as const)
+              : mapToItemDeliveryState(p.deliveryState),
+          expectedDeliveryFrom:
+            p.deliveryState === "IN_TRANSIT" ? (p.delivery?.expectedArrivalFrom ?? null) : p.expectedDeliveryFrom,
+          expectedDeliveryTo:
+            p.deliveryState === "IN_TRANSIT" ? (p.delivery?.expectedArrivalTo ?? null) : p.expectedDeliveryTo,
+        }))
         .filter(
           (p) =>
             (!filters.balance || p.balance > 0) &&
-            (!filters.overdue ||
-              resolveArrivalState({ ...p, deliveryState: mapToItemDeliveryState(p.deliveryState) }, today) ===
-                "overdue") &&
+            (!filters.overdue || resolveArrivalState(p, today) === "overdue") &&
             (!filters.fx || pendingFxIds.has(p.id)) &&
             (!filters.productType || p.productTypeKey === filters.productType),
         )
@@ -91,7 +102,8 @@ export default async function OrdersPage({ params, searchParams }: Props) {
             balance,
             isEstimated,
             deliveryId: delivery?.id,
-            deliveryState: mapToItemDeliveryState(deliveryState),
+            isParcelWindow: deliveryState === "in_transit",
+            deliveryState,
             readyAtStore: Boolean(readyAtStore),
             cancellationDisposition,
           }),

@@ -6,8 +6,8 @@ import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { getDeliveryDetail } from "@/lib/data/deliveries/deliveryQueries";
-import { getOrderDetail, type OrderDetailFull } from "@/lib/data/orders/orderQueries";
-import { getOpenBalanceMinorByOrderIds, getStoreDebtByCurrency } from "@/lib/data/orders/storePaymentQueries";
+import { getOrderDetail } from "@/lib/data/orders/orderQueries";
+import { previewSettlement } from "@/lib/data/orders/storePaymentQueries";
 import { type RestoreSettlementPaymentSnapshot } from "@/lib/data/orders/storePaymentMutations";
 import {
   retryDeliverySettlement,
@@ -42,9 +42,7 @@ export type SettlementPlanPreview =
 export type SettlementOrderContext = {
   orderId: string;
   currencyCode: string;
-  /** Whether THIS prospective arrival (given the productIds the caller passed) would leave every
-      product of the order DELIVERED. Purely a client-facing prediction: the actual write always
-      re-derives this from the delivery transaction's own commit (`persistDerivedOrderStatuses`). */
+  previewVersion: string;
   closesOrder: boolean;
   /** Unassigned money remaining in this order's (store, currency) pool at its turn in the preview. */
   unassignedMinor: number;
@@ -57,26 +55,8 @@ export type SettlementOrderContext = {
 export type GetSettlementContextActionResult =
   { ok: true; contexts: SettlementOrderContext[] } | { ok: false; error: string };
 
-/**
- * Resolves what `QuickArrivalModal` should show for the settlement checkbox, before anything is
- * submitted (`WO-08`). Deliberately reads through `getOrderDetail` (item-level `deliveryState`,
- * `allocatedMinor`, `undetailedPaidMinor`) and `getStoreDebtByCurrency` (`unassignedMinor`) — both
- * already-exported, non-transactional query functions — rather than the write path's own
- * `resolveSettlementPlan`: that resolver reads the order's CURRENT `deliveryState` to decide the
- * full-vs-partial branch, which is only correct once the arrival has actually been committed. Before
- * submission the products this arrival would deliver are still NONE/ARRIVED_AT_STORE, so calling the
- * resolver directly here would misjudge "closes the order" as false even when this exact arrival is
- * the one that completes it. This function simulates that post-arrival state itself instead.
- *
- * `openBalanceApprox` reads the canonical NET balance (`getOpenBalanceMinorByOrderIds`, `ADR 0034`)
- * rather than `order.remainingAmount` (`totalCost - allocated`, gross): a store reconciliation
- * write-off (`StoreAccountAdjustmentLine`) lowers what the order genuinely still owes without ever
- * touching `allocatedAmountMinor`, so the gross figure used to keep offering a settlement checkbox
- * for an order the collector had already written off entirely (MAJOR D1, 2026-08-20 review). The
- * actual write always goes through this same net-aware resolver inside
- * `retryDeliverySettlement`, so this was purely a preview-display bug, never a wrong write.
- */
 export async function getSettlementContextAction(input: {
+  receivedDate: Date;
   orders: { orderId: string; deliveredItemIds: string[] }[];
 }): Promise<GetSettlementContextActionResult> {
   const session = await getSession();
@@ -87,118 +67,27 @@ export async function getSettlementContextAction(input: {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "validation" };
 
   try {
-    const debtRowsByStoreId = new Map<string, Awaited<ReturnType<typeof getStoreDebtByCurrency>>>();
-    const contexts: SettlementOrderContext[] = [];
-    const openBalanceByOrderId = await getOpenBalanceMinorByOrderIds(
-      userId,
-      parsed.data.orders.map((order) => order.orderId),
-    );
-
-    const requestedOrders = await Promise.all(
-      parsed.data.orders.map(async ({ orderId, deliveredItemIds }) => {
-        const order: OrderDetailFull | null = await getOrderDetail(orderId, userId);
-        if (!order) return null;
-        const deliveredIdSet = new Set(deliveredItemIds);
-        const closesOrder = order.items.every(
-          (item) => item.deliveryState === "delivered" || deliveredIdSet.has(item.id),
-        );
-        return { order, orderId, deliveredIdSet, closesOrder };
-      }),
-    );
-    // The write path consumes closed orders first, oldest first, with the readable id breaking ties.
-    const orderedRequests = requestedOrders
-      .filter((entry) => entry !== null)
-      .sort((a, b) =>
-        compareSettlementOrders({ ...a.order, closesOrder: a.closesOrder }, { ...b.order, closesOrder: b.closesOrder }),
-      );
-    const remainingPoolByKey = new Map<string, number>();
-    for (const { order, orderId, deliveredIdSet, closesOrder } of orderedRequests) {
-      let debtRows = debtRowsByStoreId.get(order.storeId);
-      if (!debtRows) {
-        debtRows = await getStoreDebtByCurrency(userId, order.storeId);
-        debtRowsByStoreId.set(order.storeId, debtRows);
-      }
-      const poolKey = `${order.storeId}:${order.currencyCode}`;
-      const unassignedMinor =
-        remainingPoolByKey.get(poolKey) ??
-        debtRows.find((row) => row.currencyCode === order.currencyCode)?.unassignedMinor ??
-        0;
-
-      const openBalanceApprox = openBalanceByOrderId.get(orderId) ?? order.remainingAmount;
-
-      if (openBalanceApprox <= 0) {
-        contexts.push({
-          orderId,
-          currencyCode: order.currencyCode,
-          closesOrder,
-          unassignedMinor,
-          plan: { kind: "nothingToSettle" },
-          defaultChecked: false,
-        });
-        continue;
-      }
-
-      if (closesOrder) {
-        const appliedUnassignedMinor = Math.max(0, Math.min(openBalanceApprox, unassignedMinor));
-        const amountMinor = openBalanceApprox - appliedUnassignedMinor;
-        remainingPoolByKey.set(poolKey, unassignedMinor - appliedUnassignedMinor);
-        contexts.push({
-          orderId,
-          currencyCode: order.currencyCode,
-          closesOrder,
-          unassignedMinor,
-          plan:
-            amountMinor === 0
-              ? { kind: "nothingToSettle" }
-              : { kind: "computedFull", amountMinor, appliedUnassignedMinor },
-          // Informative branch (WO-08 "double-counting guard"): consumption always runs first when
-          // the arrival closes the order, so there is nothing left to double-count against.
-          defaultChecked: amountMinor > 0,
-        });
-        continue;
-      }
-
-      const deliveredItems = order.items.filter((item) => deliveredIdSet.has(item.id));
-      const hasMissingPrice = deliveredItems.some((item) => item.unitPrice === null);
-      const hasUndetailedAllocation = order.undetailedPaidMinor > 0;
-
-      if (hasMissingPrice || hasUndetailedAllocation) {
-        contexts.push({
-          orderId,
-          currencyCode: order.currencyCode,
-          closesOrder,
-          unassignedMinor,
-          plan: {
-            kind: "manual",
-            reasonCode: hasMissingPrice ? "missingPrice" : "undetailedMoney",
-            referenceAmountMinor: openBalanceApprox,
-          },
-          defaultChecked: unassignedMinor === 0,
-        });
-        continue;
-      }
-
-      const isSingleProductOrder = order.items.length === 1;
-      let computedSum = 0;
-      for (const item of deliveredItems) {
-        const base = isSingleProductOrder ? order.totalCost : (item.unitPrice as number) * item.quantity;
-        computedSum += Math.max(0, base - item.allocatedMinor);
-      }
-      const cappedAmount = Math.min(computedSum, openBalanceApprox);
-
-      contexts.push({
-        orderId,
-        currencyCode: order.currencyCode,
-        closesOrder,
-        unassignedMinor,
-        plan:
-          cappedAmount === 0
-            ? { kind: "nothingToSettle" }
-            : { kind: "computedPartial", amountMinor: cappedAmount, undetailed: cappedAmount < computedSum },
-        defaultChecked: cappedAmount > 0 && unassignedMinor === 0,
-      });
-    }
-
+    const { orders, receivedDate } = parsed.data;
+    const ids = orders.flatMap((o) => o.deliveredItemIds);
+    if (
+      !ids.length ||
+      new Set(ids).size !== ids.length ||
+      orders.some((o) => o.deliveredItemIds.length !== 1 || o.deliveredItemIds[0] !== o.orderId)
+    )
+      return { ok: false, error: "validation" };
+    const rows = await previewSettlement(userId, ids, receivedDate);
+    if (!rows) return { ok: false, error: "PRODUCT_NOT_ELIGIBLE" };
+    const contexts = rows.map(({ product, remaining, unassignedMinor, previewVersion }): SettlementOrderContext => ({
+      orderId: product.id,
+      currencyCode: product.currencyCode,
+      closesOrder: true,
+      unassignedMinor,
+      previewVersion,
+      plan: remaining
+        ? { kind: "computedFull", amountMinor: remaining, appliedUnassignedMinor: product.balance - remaining }
+        : { kind: "nothingToSettle" },
+      defaultChecked: remaining > 0,
+    }));
     return { ok: true, contexts };
   } catch (error) {
     Sentry.withScope((scope) => {

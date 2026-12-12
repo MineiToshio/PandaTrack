@@ -29,6 +29,7 @@ const settlementBranchHintSchema = z.enum(["full", "partial_computed", "manual",
  * estimate `ADR 0025`/`ADR 0028` forbid.
  */
 const settlementOrderIntentSchema = z.object({
+  previewVersion: z.string().length(64).optional(),
   orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
   manualAmountMinor: z
     .number()
@@ -53,6 +54,18 @@ const settlementFields = {
   settlementDate: domainDateSchema.refine((d) => d <= new Date(), { message: "SETTLEMENT_DATE_IN_FUTURE" }).optional(),
   settlementIntents: z.array(settlementOrderIntentSchema).max(MAX_SETTLEMENT_ORDERS).optional(),
 };
+
+// Only the arrival dialogs quote an amount. Retry uses its own contract.
+function requirePreview(
+  data: { settleRemainder: boolean; settlementIntents?: SettlementOrderIntent[] },
+  ctx: z.RefinementCtx,
+) {
+  if (
+    data.settleRemainder &&
+    (!data.settlementIntents?.length || data.settlementIntents.some((i) => !i.previewVersion))
+  )
+    ctx.addIssue({ code: "custom", path: ["settlementIntents"], message: "PRODUCT_NOT_ELIGIBLE" });
+}
 
 const currencyCodeSchema = z
   .string()
@@ -167,6 +180,7 @@ export const deliveryQuickArrivalSchema = z
     exchangeRate: exchangeRateSchema.nullable().optional(),
     ...settlementFields,
   })
+  .superRefine(requirePreview)
   .superRefine((data, ctx) =>
     receivedAfterShippedRefinement(
       { deliveryDate: data.shippedDate ?? undefined, receivedDate: data.receivedDate },
@@ -202,6 +216,7 @@ export const deliveryStoreArrivalSchema = z
     exchangeRate: exchangeRateSchema.nullable().optional(),
     ...settlementFields,
   })
+  .superRefine(requirePreview)
   .superRefine((data, ctx) =>
     receivedAfterShippedRefinement(
       { deliveryDate: data.shippedDate ?? undefined, receivedDate: data.receivedDate },
@@ -258,6 +273,7 @@ export const deliveryNoteUpdateSchema = z.object({
  * whether the arrival would close the order.
  */
 export const settlementContextRequestSchema = z.object({
+  receivedDate: domainDateSchema,
   orders: z
     .array(
       z.object({

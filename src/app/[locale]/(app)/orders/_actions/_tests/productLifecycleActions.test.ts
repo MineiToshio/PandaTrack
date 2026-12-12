@@ -70,6 +70,14 @@ describe("cancelOrderAction", () => {
     });
   });
 
+  it("requires a destination for a positive paid total", async () => {
+    getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
+    expect(await cancelOrderAction(VALID_ORDER_ID, null, undefined, 4000)).toMatchObject({
+      ok: false,
+      error: "PAYMENT_CONFIRMATION_REQUIRED",
+    });
+    expect(cancelOrderMock).not.toHaveBeenCalled();
+  });
   it("forwards the confirmed amount for an estimated product", async () => {
     getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
     cancelOrderMock.mockResolvedValue({ ok: true });

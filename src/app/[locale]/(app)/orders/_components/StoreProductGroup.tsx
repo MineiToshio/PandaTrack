@@ -15,6 +15,7 @@ import Modal from "@/components/modules/Modal/Modal";
 import { QuickArrivalModal, type QuickArrivalSubmitInput } from "@/components/modules/QuickArrival";
 import { useToast } from "@/contexts/ToastContext";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
+import posthog from "posthog-js";
 import { resolveArrivalState } from "@/lib/arrivalWindow";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
@@ -25,7 +26,12 @@ import { formatCurrencyTotals, formatSettledTotals } from "@/lib/deliveries/pend
 import { cn } from "@/lib/styles";
 import type { StoreDebtRow } from "@/lib/data/orders/storePaymentQueries";
 import type { ProductView } from "@/lib/data/orders/pendingProductsByStoreQueries";
-import { createStorePaymentAction, type CreateStorePaymentActionInput } from "../../_actions/storePaymentActions";
+import { eligibleCredit } from "@/lib/deliveries/settlementOrder";
+import {
+  applyProductCreditAction,
+  createStorePaymentAction,
+  type CreateStorePaymentActionInput,
+} from "../../_actions/storePaymentActions";
 import { storeArrivalAction } from "../../_actions/storeArrivalAction";
 import MarkDeliveredModal from "../../deliveries/[id]/_components/MarkDeliveredModal";
 import { markDeliveredAction, reopenDeliveryAction } from "../../deliveries/[id]/_actions/deliveryLifecycleActions";
@@ -44,6 +50,7 @@ type ProductRow = {
   balance: number;
   isEstimated: boolean;
   deliveryId?: string;
+  isParcelWindow?: boolean;
   readyAtStore: boolean;
   deliveryState: ItemDeliveryState;
   cancellationDisposition: "LOST" | "CREDIT" | null;
@@ -53,6 +60,7 @@ export type ProductGroup = {
   store: { id: string; slug: string; name: string; logoUrl: string | null; sellerType: string };
   products: ProductRow[];
   debts: StoreDebtRow[];
+  credits?: { currencyCode: string; paymentDate: Date; remainderMinor: number }[];
 };
 
 type Props = {
@@ -134,12 +142,14 @@ export default function StoreProductGroup({
   }
 
   function toggleSelection(id: string) {
+    if (!selected.length) posthog.capture(POSTHOG_EVENTS.DELIVERY.STORE_SELECTION_STARTED, { store_id: store.id });
     setSelected((previous) => (previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id]));
   }
 
   function handlePayment(input: CreateStorePaymentActionInput, product?: ProductRow) {
     const currency = input.currencyCode;
-    const allocated = input.amount - (input.parkedAmountMinor ?? 0);
+    const credit = input.applyCreditMinor ?? 0;
+    const allocated = input.amount + credit - (input.parkedAmountMinor ?? 0);
     mutate(
       (data) => ({
         ...data,
@@ -156,12 +166,24 @@ export default function StoreProductGroup({
                 openOrderDebtMinor: debt.openOrderDebtMinor - (view === "pending" ? allocated : 0),
                 unrecordedPaymentsMinor: debt.unrecordedPaymentsMinor - (view === "received" ? allocated : 0),
                 activePaidMinor: debt.activePaidMinor + (view === "pending" ? allocated : 0),
-                unassignedMinor: debt.unassignedMinor + (input.parkedAmountMinor ?? 0),
+                unassignedMinor: debt.unassignedMinor - credit + (input.parkedAmountMinor ?? 0),
               }
             : debt,
         ),
       }),
       async () => {
+        if (product && credit && !input.amount) {
+          const result = await applyProductCreditAction({
+            storeId: store.id,
+            productId: product.id,
+            currencyCode: product.currencyCode,
+            paymentDate: input.paymentDate,
+            amount: credit,
+          });
+          if (result.ok) announceProgression(result.progression);
+          addToast(t(result.ok ? "creditApplied" : "error"), { variant: result.ok ? "success" : "error" });
+          return result;
+        }
         const result = await createStorePaymentAction(input);
         if (!result.ok) {
           const key = `error.${result.error}` as const;
@@ -245,12 +267,7 @@ export default function StoreProductGroup({
     mutate(
       (data) => removeProducts(data, [product.id]),
       async () => {
-        const result = await cancelOrderAction(
-          product.id,
-          reason,
-          choice,
-          product.isEstimated ? product.paid : undefined,
-        );
+        const result = await cancelOrderAction(product.id, reason, choice, product.paid);
         if (!result.ok)
           addToast(t(result.error === "PAYMENT_CONFIRMATION_REQUIRED" ? "amountChanged" : "error"), {
             variant: "error",
@@ -616,14 +633,23 @@ function ProductPaymentDialog({
   const [date, setDate] = useState(domainDateToIsoString(today) ?? "");
   const [allocate, setAllocate] = useState(view !== "cancelled");
   const paymentDate = new Date(`${date}T00:00:00.000Z`);
-  const amount = product?.balance ?? parseDecimalToMinorUnits(amountText, currency) ?? 0;
+  const credit = product
+    ? Math.min(
+        product.balance,
+        (group.credits ?? []).reduce(
+          (sum, c) => sum + (eligibleCredit(c, product, paymentDate) ? c.remainderMinor : 0),
+          0,
+        ),
+      )
+    : 0;
+  const amount = product ? product.balance - credit : (parseDecimalToMinorUnits(amountText, currency) ?? 0);
   const targets = group.products.filter(
     (row) => row.balance > 0 && row.currencyCode === currency && row.purchaseDate <= paymentDate,
   );
   const capacity = allocate ? targets.reduce((sum, row) => sum + row.balance, 0) : 0;
   const invalid =
     !currency ||
-    amount <= 0 ||
+    amount + credit <= 0 ||
     !Number.isFinite(paymentDate.getTime()) ||
     paymentDate > today ||
     Boolean(product && product.purchaseDate > paymentDate);
@@ -637,7 +663,7 @@ function ProductPaymentDialog({
         currencyCode: currency,
         paymentDate,
         ...(product
-          ? { allocations: [{ orderId: product.id, amountMinor: amount }] }
+          ? { applyCreditMinor: credit, allocations: [{ orderId: product.id, amountMinor: amount }] }
           : {
               productIds: allocate ? targets.map((row) => row.id) : [],
               parkedAmountMinor: Math.max(0, amount - capacity),
@@ -654,10 +680,15 @@ function ProductPaymentDialog({
       title={t(product ? "payBalance" : "registerPayment")}
       subtitle={product ? `${product.name} · ${formatAmountWithSymbol(amount, currency)}` : group.store.name}
       icon={<CircleDollarSign aria-hidden />}
-      primaryAction={{ label: t("registerPayment"), onClick: handleSubmit, disabled: invalid }}
+      primaryAction={{
+        label: t(credit && !amount ? "applyCredit" : "registerPayment"),
+        onClick: handleSubmit,
+        disabled: invalid,
+      }}
       secondaryAction={{ label: t("back"), onClick: onClose }}
     >
       <div className="space-y-3">
+        {credit > 0 && <p role="status">{t("creditUsed", { amount: formatAmountWithSymbol(credit, currency) })}</p>}
         {!product && (
           <>
             <div>

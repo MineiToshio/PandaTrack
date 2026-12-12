@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { planSettlement } from "@/lib/deliveries/settlementOrder";
 import { OrderStatus, type Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readProducts, type Product } from "./productQueries";
@@ -87,16 +89,28 @@ export function summarizeDebt(
   return [...rows.values()];
 }
 
+export function readStoreCash(tx: Prisma.TransactionClient, userId: string, storeId?: string, currencyCode?: string) {
+  return tx.storePayment.findMany({
+    where: { userId, storeId, currencyCode },
+    select: {
+      id: true,
+      userId: true,
+      storeId: true,
+      currencyCode: true,
+      amount: true,
+      paymentDate: true,
+      settledByDeliveryId: true,
+    },
+  });
+}
+
 export async function getStoreDebtByCurrency(
   userId: string,
   storeId?: string,
   tx: Prisma.TransactionClient = prisma,
 ): Promise<StoreDebtRow[]> {
   const products = await readProducts(userId, { storeId }, tx);
-  const payments = await tx.storePayment.findMany({
-    where: { userId, storeId },
-    select: { storeId: true, currencyCode: true, amount: true },
-  });
+  const payments = await readStoreCash(tx, userId, storeId);
   return summarizeDebt(products, payments);
 }
 
@@ -110,6 +124,8 @@ export async function getStoreDebtMinor(
   return rows.find((row) => row.currencyCode === currencyCode)?.debtMinor ?? 0;
 }
 export type StorePaymentRemainder = {
+  storeId: string;
+  currencyCode: string;
   paymentId: string;
   paymentDate: Date;
 
@@ -119,12 +135,12 @@ export type StorePaymentRemainder = {
 export async function getStorePaymentRemainders(
   tx: Prisma.TransactionClient,
   userId: string,
-  storeId: string,
-  currencyCode: string,
+  storeId?: string,
+  currencyCode?: string,
 ): Promise<StorePaymentRemainder[]> {
   const payments = await tx.storePayment.findMany({
     where: { userId, storeId, currencyCode, settledByDeliveryId: null },
-    select: { id: true, amount: true, paymentDate: true },
+    select: { id: true, amount: true, paymentDate: true, storeId: true, currencyCode: true },
     orderBy: [{ paymentDate: "asc" }, { id: "asc" }],
   });
   if (payments.length === 0) return [];
@@ -139,10 +155,51 @@ export async function getStorePaymentRemainders(
   const allocatedByPaymentId = new Map(allocatedGroups.map((group) => [group.paymentId, group._sum.amountMinor ?? 0]));
 
   return payments.map((payment) => ({
+    storeId: payment.storeId,
+    currencyCode: payment.currencyCode,
     paymentId: payment.id,
     paymentDate: payment.paymentDate,
     remainderMinor: payment.amount - (allocatedByPaymentId.get(payment.id) ?? 0),
   }));
+}
+
+export async function readSettlementPlan(
+  userId: string,
+  products: Product[],
+  receivedDate: Date,
+  tx: Prisma.TransactionClient = prisma,
+) {
+  if (!products.length) return [];
+  const credits = await getStorePaymentRemainders(tx, userId, products[0].storeId);
+  if (credits.some((c) => c.remainderMinor < 0)) throw new Error("Overallocated transfer");
+  return planSettlement(products, credits, receivedDate).map((row) => {
+    const p = row.product;
+    const version = createHash("sha256")
+      .update(
+        JSON.stringify([
+          p.id,
+          p.storeId,
+          p.currencyCode,
+          p.purchaseDate,
+          p.lineTotal,
+          p.paid,
+          receivedDate,
+          row.claims,
+        ]),
+      )
+      .digest("hex");
+    return { ...row, previewVersion: version };
+  });
+}
+
+export async function previewSettlement(userId: string, ids: string[], receivedDate: Date) {
+  const products = await readProducts(userId, { id: { in: ids }, cancelledAt: null });
+  if (
+    products.length !== ids.length ||
+    products.some((p) => p.storeId !== products[0].storeId || p.purchaseDate > receivedDate || p.delivery)
+  )
+    return null;
+  return readSettlementPlan(userId, products, receivedDate);
 }
 
 export async function getUnassignedStoreMoneyMinor(

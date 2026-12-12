@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -87,10 +87,18 @@ describe("DashboardActivityQuickArrival", () => {
     render(<DashboardActivityQuickArrival {...BASE_PROPS} />);
 
     await userEvent.click(screen.getByRole("button", { name: "activity.quickArrival.ariaLabel" }));
-    await userEvent.click(screen.getByRole("button", { name: "detail.quickArrival.confirm" }));
+    const confirm = screen.getByRole("button", { name: "detail.quickArrival.confirm" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await userEvent.click(confirm);
 
     expect(quickArrivalActionMock).toHaveBeenCalledWith(
-      expect.objectContaining({ orderId: "order-1", productIds: ["item-1"], cost: 0, shippedDate: null, source: "dashboard_activity" }),
+      expect.objectContaining({
+        orderId: "order-1",
+        productIds: ["item-1"],
+        cost: 0,
+        shippedDate: null,
+        source: "dashboard_activity",
+      }),
     );
     // Server-derived lists: the row disappears on refresh rather than being patched locally.
     expect(refreshMock).toHaveBeenCalled();
@@ -105,7 +113,9 @@ describe("DashboardActivityQuickArrival", () => {
     render(<DashboardActivityQuickArrival {...BASE_PROPS} />);
 
     await userEvent.click(screen.getByRole("button", { name: "activity.quickArrival.ariaLabel" }));
-    await userEvent.click(screen.getByRole("button", { name: "detail.quickArrival.confirm" }));
+    const confirm = screen.getByRole("button", { name: "detail.quickArrival.confirm" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await userEvent.click(confirm);
 
     expect(addToastMock).toHaveBeenCalledWith(
       "detail.quickArrival.error.PRODUCT_NOT_ELIGIBLE",

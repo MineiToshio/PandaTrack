@@ -201,12 +201,13 @@ export default function QuickArrivalModal({
   // click; the loading flag flips synchronously so the block reads "Calculando…" immediately rather
   // than quoting the PREVIOUS selection's figures while the debounced request is still pending.
   useEffect(() => {
-    if (!isOpen || settlementOrderGroups.length === 0) return;
+    if (!isOpen || !receivedDate || settlementOrderGroups.length === 0) return;
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional fetch-on-open/selection-change, not a render-driven sync
     setIsLoadingSettlement(true);
     const timer = setTimeout(() => {
       void getSettlementContextAction({
+        receivedDate: toDomainDate(receivedDate),
         orders: settlementOrderGroups.map((group) => ({ orderId: group.orderId, deliveredItemIds: group.itemIds })),
       }).then(
         (result) => {
@@ -236,7 +237,7 @@ export default function QuickArrivalModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [isOpen, settlementOrderGroups]);
+  }, [isOpen, settlementOrderGroups, receivedDate]);
 
   const relevantSettlementContexts = useMemo(
     () => (settlementContexts ?? []).filter((context) => context.plan.kind !== "nothingToSettle"),
@@ -343,7 +344,8 @@ export default function QuickArrivalModal({
       settlementDate: showSettlementBlock && settleRemainder ? toDomainDate(effectiveSettlementDate) : undefined,
       settlementIntents:
         showSettlementBlock && settleRemainder
-          ? relevantSettlementContexts.map((context) => ({
+          ? settlementContexts?.map((context) => ({
+              previewVersion: context.previewVersion,
               orderId: context.orderId,
               manualAmountMinor:
                 context.plan.kind === "manual"
@@ -354,9 +356,15 @@ export default function QuickArrivalModal({
                   ? "full"
                   : context.plan.kind === "computedPartial"
                     ? "partial_computed"
-                    : "manual",
+                    : context.plan.kind === "nothingToSettle"
+                      ? "not_settled"
+                      : "manual",
             }))
-          : undefined,
+          : settlementContexts?.map(({ orderId, previewVersion }) => ({
+              orderId,
+              previewVersion,
+              branchHint: "not_settled" as const,
+            })),
     });
     handleClose();
   }, [
@@ -368,7 +376,7 @@ export default function QuickArrivalModal({
     manualAmounts,
     onSubmit,
     receivedDate,
-    relevantSettlementContexts,
+    settlementContexts,
     selectedIds,
     settleRemainder,
     settlementDate,
@@ -404,6 +412,7 @@ export default function QuickArrivalModal({
           ? t("detail.quickArrival.confirm")
           : t("detail.quickArrival.confirmCount", { count: selectedCount }),
         onClick: handleConfirm,
+        disabled: isLoadingSettlement && selectedCount > 0,
         variant: "success",
       }}
       secondaryAction={{ label: t("detail.quickArrival.cancel"), onClick: handleClose }}

@@ -1376,3 +1376,24 @@ it("keeps the category and store breakdowns equal to the rounded source cost", (
   expect(collection.topStores[0].committedMinor).toBe(1);
   expect(collection.spendByType).toMatchObject([{ productTypeKey: "a", committedMinor: 1 }]);
 });
+it("distributes PEN 7.07 across two USD 1.01 rows at 3.5", () => {
+  const orders = ["z", "a"].map((id) =>
+    makeOrder({
+      id,
+      batchId: "pair",
+      totalCost: 101,
+      exchangeRate: 3.5,
+      exchangeRateBaseCode: "PEN",
+      expectedDeliveryFrom: utc(2026, 6, 20),
+    }),
+  );
+  const result = build(orders, { baseCurrencyCode: "PEN" }).cashObligations;
+  expect(result.currentMonth.totalMinor).toBe(707);
+  expect(result.upcomingPayments.map((row) => row.baseOutstandingMinor)).toEqual([354, 353]);
+});
+it("counts both excluded products of one batch without FX", () => {
+  const orders = ["z", "a"].map((id) =>
+    makeOrder({ id, batchId: "pair", totalCost: 101, expectedDeliveryFrom: utc(2026, 6, 20) }),
+  );
+  expect(build(orders, { baseCurrencyCode: "PEN" }).cashObligations.currentMonth.excludedOrderCount).toBe(2);
+});

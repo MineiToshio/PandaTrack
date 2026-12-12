@@ -1,6 +1,9 @@
+import posthog from "posthog-js";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import common from "@/i18n/locales/en/common.json";
 import messages from "@/i18n/locales/en/orders.json";
 import StoreProductGroup, { type ProductGroup } from "../StoreProductGroup";
 
@@ -115,4 +118,41 @@ describe("Products by store", () => {
     expect(screen.getByRole("button", { name: "I paid the balance" })).toBeVisible();
     expect(toast).toHaveBeenCalledWith(expect.any(String), { variant: "error" });
   });
+});
+
+vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
+it("emits selection started on the first checked product", () => {
+  renderGroup();
+  const check = screen.getByRole("checkbox");
+  fireEvent.click(check);
+  fireEvent.click(check);
+  expect(posthog.capture).toHaveBeenCalledTimes(1);
+  expect(posthog.capture).toHaveBeenCalledWith(
+    POSTHOG_EVENTS.DELIVERY.STORE_SELECTION_STARTED,
+    expect.objectContaining({ store_id: "acorn" }),
+  );
+});
+it("offers only the net PEN 60 after PEN 40 in eligible credit", () => {
+  const data = {
+    ...group,
+    products: [{ ...group.products[0], currencyCode: "PEN", paid: 0, balance: 10000 }],
+    credits: [{ currencyCode: "PEN", paymentDate: today, remainderMinor: 4000 }],
+  };
+  paymentAction.mockReturnValue(new Promise(() => {}));
+  render(
+    <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ orders: messages, common }}>
+      <StoreProductGroup
+        group={data}
+        initialOpen
+        view="pending"
+        returnTo="/en/orders"
+        today={today}
+        locale="en"
+        baseCurrencyCode="PEN"
+      />
+    </NextIntlClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "I paid the balance" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Record payment" }));
+  expect(paymentAction).toHaveBeenCalledWith(expect.objectContaining({ amount: 6000, applyCreditMinor: 4000 }));
 });

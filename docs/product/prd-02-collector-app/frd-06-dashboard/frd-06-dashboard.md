@@ -28,6 +28,8 @@ Totals use PurchasedProduct for committed amounts, allocation dates for payments
 
 [ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Attribute spend to product allocations on their transfer date. Count freight once per delivery and show retained losses separately. Round conversions per intake, rate, base and reporting period. Keep missing payments on received products separate from open balances.
 
+Allocate each rounded total back to its rows by largest remainder in product order. Count excluded products individually when conversion is unavailable.
+
 ## Overview
 
 Define the collector dashboard: the first private screen after sign-in, whose job is to turn scattered order, payment, and delivery data into the few money and collection decisions a collector actually needs to make. The dashboard is **read-only** — it aggregates existing domain data and links into the order, delivery, and store surfaces where mutations happen. Reminders and notifications are intentionally **not** part of this FRD; they move to their own future FRD (see Out of Scope).

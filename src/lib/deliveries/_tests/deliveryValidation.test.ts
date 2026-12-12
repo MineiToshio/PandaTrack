@@ -100,6 +100,7 @@ describe("deliveryStoreArrivalSchema", () => {
       currencyCode: "USD",
       exchangeRate: null,
       settleRemainder: true,
+      settlementIntents: [{ orderId: VALID_CUID, previewVersion: "a".repeat(64) }],
       ...overrides,
     };
   }
@@ -174,6 +175,7 @@ describe("settlement-on-arrival schema fields (WO-08)", () => {
       currencyCode: "USD",
       exchangeRate: null,
       settleRemainder: true,
+      settlementIntents: [{ orderId: VALID_CUID, previewVersion: "a".repeat(64) }],
       ...overrides,
     };
   }
@@ -207,17 +209,25 @@ describe("settlement-on-arrival schema fields (WO-08)", () => {
     const result = deliveryQuickArrivalSchema.safeParse(
       buildQuickArrivalInput({
         settlementIntents: [
-          { orderId: VALID_CUID, manualAmountMinor: 1200, branchHint: "manual" },
-          { orderId: otherOrderId, manualAmountMinor: 500 },
+          { orderId: VALID_CUID, previewVersion: "a".repeat(64), manualAmountMinor: 1200, branchHint: "manual" },
+          { orderId: otherOrderId, previewVersion: "b".repeat(64), manualAmountMinor: 500 },
         ],
       }),
     );
     expect(result.success).toBe(true);
   });
 
+  it("refuses unversioned settlement at the quick-arrival boundary", () => {
+    expect(
+      deliveryQuickArrivalSchema.safeParse(buildQuickArrivalInput({ settlementIntents: [{ orderId: VALID_CUID }] }))
+        .success,
+    ).toBe(false);
+  });
   it("rejects a negative manual amount", () => {
     const result = deliveryQuickArrivalSchema.safeParse(
-      buildQuickArrivalInput({ settlementIntents: [{ orderId: VALID_CUID, manualAmountMinor: -1 }] }),
+      buildQuickArrivalInput({
+        settlementIntents: [{ orderId: VALID_CUID, previewVersion: "a".repeat(64), manualAmountMinor: -1 }],
+      }),
     );
     expect(result.success).toBe(false);
   });
@@ -226,13 +236,14 @@ describe("settlement-on-arrival schema fields (WO-08)", () => {
 describe("settlementContextRequestSchema", () => {
   it("accepts one or more orders, each with their own deliveredItemIds", () => {
     const result = settlementContextRequestSchema.safeParse({
+      receivedDate: utcMidnightToday(),
       orders: [{ orderId: VALID_CUID, deliveredItemIds: [VALID_CUID] }],
     });
     expect(result.success).toBe(true);
   });
 
   it("rejects an empty orders list", () => {
-    const result = settlementContextRequestSchema.safeParse({ orders: [] });
+    const result = settlementContextRequestSchema.safeParse({ receivedDate: utcMidnightToday(), orders: [] });
     expect(result.success).toBe(false);
   });
 });

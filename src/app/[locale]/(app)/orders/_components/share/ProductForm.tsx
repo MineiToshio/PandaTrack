@@ -99,6 +99,7 @@ export default function ProductForm({
       : [newLine(1)],
   );
   const [nextKey, setNextKey] = useState(2);
+  const [hasPhotoTotal, setHasPhotoTotal] = useState(false);
   const [intakeUsageId, setIntakeUsageId] = useState<string>();
   const [paymentMode, setPaymentMode] = useState("none");
   const [advance, setAdvance] = useState("");
@@ -120,6 +121,10 @@ export default function ProductForm({
     if (prefill.storeId) setStoreId(prefill.storeId);
     if (prefill.currencyCode) setCurrency(prefill.currencyCode);
     if (prefill.orderDateIso) setPurchaseDate(utcDomainDateToLocal(new Date(`${prefill.orderDateIso}T00:00:00.000Z`)));
+    if (prefill.totalCostMinorUnits !== null) {
+      setLineCost(formatCentsForInput(prefill.totalCostMinorUnits, prefill.currencyCode ?? baseCurrencyCode ?? ""));
+      setHasPhotoTotal(true);
+    }
     if (prefill.items.length) {
       setLines(
         prefill.items.map((item, index) => ({
@@ -138,7 +143,8 @@ export default function ProductForm({
   }, [baseCurrencyCode, product, stores, userId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const total = product
+  const explicitTotal = Boolean(product) || hasPhotoTotal;
+  const total = explicitTotal
     ? (parseDecimalToMinorUnits(lineCost, currency) ?? 0)
     : lines.reduce(
         (sum, line) => sum + Number(line.quantity) * (parseDecimalToMinorUnits(line.unitPrice, currency) ?? 0),
@@ -168,7 +174,9 @@ export default function ProductForm({
         ((product && line.unitPrice === "") || parseDecimalToMinorUnits(line.unitPrice, currency) !== null),
     );
     const validTotal =
-      Number.isSafeInteger(total) && total >= 0 && (!product || parseDecimalToMinorUnits(lineCost, currency) !== null);
+      Number.isSafeInteger(total) &&
+      total >= 0 &&
+      (!explicitTotal || parseDecimalToMinorUnits(lineCost, currency) !== null);
     const amount =
       paymentMode === "full" ? total : paymentMode === "advance" ? parseDecimalToMinorUnits(advance, currency) : 0;
     if (
@@ -414,7 +422,7 @@ export default function ProductForm({
               {t("addProduct")}
             </Button>
           )}
-          {product ? (
+          {explicitTotal ? (
             <div>
               <label htmlFor="product-total">{t("total")}</label>
               <Input

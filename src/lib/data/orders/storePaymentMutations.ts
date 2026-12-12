@@ -5,7 +5,9 @@ import { MAX_PAYMENT_AMOUNT } from "@/lib/orders/orderValidation";
 import { readProducts, type Product } from "./productQueries";
 import { paymentRecords, type OrderPaymentRecord } from "./orderPaymentAllocations";
 import {
-  getStoreDebtMinor,
+  readSettlementPlan,
+  readStoreCash,
+  summarizeDebt,
   resolveInheritedStoreCurrency,
   paymentLine,
   type StorePaymentListRow,
@@ -27,6 +29,7 @@ export type StorePaymentAllocationInput = {
 };
 
 export type CreateStorePaymentInput = {
+  applyCreditMinor?: number;
   userId: string;
   storeId: string;
   amount: number;
@@ -153,7 +156,7 @@ export async function recordPayment(
     currencyCode: string;
     amount: number;
     paymentDate: Date;
-    exchangeRate?: number | null;
+    exchangeRate?: number | string | null;
     exchangeRateBaseCode?: string | null;
     note?: string | null;
     settledByDeliveryId?: string;
@@ -209,7 +212,9 @@ export async function createStorePaymentInTx(
   if (productIds.length && allocations.length) return { ok: false, error: "ALLOCATION_AMOUNT_INVALID" };
   const ids = new Set([...productIds, ...allocations.map((a) => a.orderId)]);
   if (ids.size !== productIds.length + allocations.length) return { ok: false, error: "ALLOCATION_AMOUNT_INVALID" };
-  const products = ids.size ? await readProducts(userId, { id: { in: [...ids] } }, tx) : [];
+  // Reuse the store snapshot for both destination checks and the cash ceiling.
+  const storeProducts = await readProducts(userId, { storeId, currencyCode }, tx);
+  const products = storeProducts.filter((p) => ids.has(p.id));
   if (products.length !== ids.size) return { ok: false, error: "ORDER_NOT_FOUND" };
   const lines: { purchasedProductId: string; amountMinor: number }[] = [];
   for (const p of products) {
@@ -235,8 +240,25 @@ export async function createStorePaymentInTx(
   if (allocatedTotal + parkedAmountMinor > amount) return { ok: false, error: "ALLOCATION_SUM_EXCEEDS_PAYMENT" };
   if (input.requireFullAllocation && allocatedTotal + parkedAmountMinor < amount)
     return { ok: false, error: "ALLOCATION_SUM_BELOW_PAYMENT" };
-  if (amount > (await getStoreDebtMinor(tx, userId, storeId, currencyCode)))
-    return { ok: false, error: "STORE_DEBT_EXCEEDED" };
+  const payments = await readStoreCash(tx, userId, storeId, currencyCode);
+  const debt = summarizeDebt(storeProducts, payments).find((row) => row.currencyCode === currencyCode);
+  if (amount > (debt?.debtMinor ?? 0)) return { ok: false, error: "STORE_DEBT_EXCEEDED" };
+  if (input.applyCreditMinor !== undefined) {
+    const [p] = products;
+    if (allocations.length !== 1 || !p || allocatedTotal !== amount || amount + input.applyCreditMinor !== p.balance)
+      return { ok: false, error: "EXCEEDS_BALANCE" };
+    if (debt?.unassignedMinor || input.applyCreditMinor) {
+      const [plan] = await readSettlementPlan(userId, [p], paymentDate, tx);
+      if (plan.remaining !== amount) return { ok: false, error: "EXCEEDS_BALANCE" };
+      if (plan.claims.length)
+        await tx.paymentAllocation.createMany({ data: plan.claims.map((c) => ({ ...c, userId })) });
+    }
+  }
+  if (productIds.length > 1 && lines.length)
+    await tx.purchasedProduct.updateMany({
+      where: { userId, id: { in: lines.map((l) => l.purchasedProductId) } },
+      data: { isEstimated: true },
+    });
   const payment = await recordPayment(
     tx,
     {
@@ -284,6 +306,33 @@ export async function createStorePaymentInTx(
       ),
     },
   };
+}
+
+/** A fully covered balance has no new cash record. */
+export async function applyProductCredit(
+  userId: string,
+  storeId: string,
+  productId: string,
+  currencyCode: string,
+  paymentDate: Date,
+  amount: number,
+) {
+  const result = await runSerializableTransaction(async (tx) => {
+    const [p] = await readProducts(userId, { id: productId, storeId, currencyCode, cancelledAt: null }, tx);
+    if (!p || p.balance !== amount || amount <= 0 || paymentDate > new Date()) return { ok: false } as const;
+    const [plan] = await readSettlementPlan(userId, [p], paymentDate, tx);
+    if (plan.remaining) return { ok: false } as const;
+    await tx.paymentAllocation.createMany({ data: plan.claims.map((c) => ({ ...c, userId })) });
+    const credited = await creditOrderPayment(tx, {
+      userId,
+      storeId,
+      orderIds: [p.batchId],
+      storeCreditEligible: isStoreCreditEligible(p.store),
+    });
+    return { ok: true, credited } as const;
+  });
+  if (!result.ok) return result;
+  return { ok: true, progression: await settleProgression(userId, result.credited) } as const;
 }
 
 export async function createStorePayment(input: CreateStorePaymentInput): Promise<CreateStorePaymentResult> {

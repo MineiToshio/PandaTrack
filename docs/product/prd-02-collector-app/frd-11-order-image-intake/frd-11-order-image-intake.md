@@ -25,6 +25,8 @@ Add opens the shared method selector. Photo review confirms the store, purchase 
 
 [ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Lock the successful attempt by collector and ID. Save the batch, products, payments, points and confirmation together. A retry returns the stored IDs even after product edits. A failed transaction leaves the attempt available for retry.
 
+The breakdown uses each product’s allocated share of the recognized total, including discounts and charges. Completing the intake by hand preserves that editable total and the original unit prices.
+
 ## Overview
 
 **Create from image** ("Crear desde imagen") lets a collector turn a picture into a saved order without retyping it. The picture can be a WhatsApp or Messenger chat screenshot, a store confirmation email, a web page, or a photo of a paper receipt.

@@ -1,7 +1,8 @@
 import type { SellerType, StoreStatus } from "../../../../generated/prisma/client";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
 import { readProducts } from "./productQueries";
-import { getStoreDebtByCurrency, type StoreDebtRow } from "./storePaymentQueries";
+import { prisma } from "@/lib/prisma";
+import { getStorePaymentRemainders, getStoreDebtByCurrency, type StoreDebtRow } from "./storePaymentQueries";
 import { mapToItemDeliveryState } from "@/lib/deliveries/deliveryState";
 export type PendingProductRow = {
   itemId: string;
@@ -81,10 +82,26 @@ export async function getProductsByStore(userId: string, view: ProductView = "pe
       : {}),
   });
   const debts = await getStoreDebtByCurrency(userId);
-  type Group = { store: PendingProductsByStoreGroup["store"]; products: typeof products; debts: StoreDebtRow[] };
+  const credits = debts.some((row) => row.unassignedMinor > 0)
+    ? (await getStorePaymentRemainders(prisma, userId))
+        .filter((c) => c.remainderMinor > 0)
+        .map(({ storeId, currencyCode, paymentDate, remainderMinor }) => ({
+          storeId,
+          currencyCode,
+          paymentDate,
+          remainderMinor,
+        }))
+    : [];
+  type Group = {
+    credits: typeof credits;
+    store: PendingProductsByStoreGroup["store"];
+    products: typeof products;
+    debts: StoreDebtRow[];
+  };
   const groups = new Map<string, Group>();
   for (const p of products) {
     const group: Group = groups.get(p.storeId) ?? {
+      credits: credits.filter((c) => c.storeId === p.storeId),
       store: p.store,
       products: [],
       debts: debts.filter((d) => d.storeId === p.storeId),

@@ -1,3 +1,4 @@
+import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { readProducts } from "../orders/productQueries";
@@ -48,11 +49,13 @@ async function fetchDashboardOrders(userId: string): Promise<DashboardOrderInput
  * `FR-06-08`, `BR-06-04`). Cancelled deliveries are still fetched (dashboard-wide convention: filter
  * cancelled state in the aggregation layer, not the query) rather than excluded here.
  */
-async function fetchDashboardDeliveries(userId: string): Promise<DashboardDeliveryInput[]> {
-  const rows = await prisma.delivery.findMany({
+export function readDashboardDeliveries(tx: Prisma.TransactionClient, userId: string) {
+  return tx.delivery.findMany({
     where: { userId },
     select: {
       id: true,
+      userId: true,
+      storeId: true,
       cost: true,
       currencyCode: true,
       exchangeRate: true,
@@ -61,7 +64,9 @@ async function fetchDashboardDeliveries(userId: string): Promise<DashboardDelive
       status: true,
     },
   });
-
+}
+async function fetchDashboardDeliveries(userId: string): Promise<DashboardDeliveryInput[]> {
+  const rows = await readDashboardDeliveries(prisma, userId);
   return rows.map((row) => ({
     id: row.id,
     cost: row.cost,

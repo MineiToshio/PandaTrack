@@ -55,6 +55,11 @@ export function rollUpToBaseCurrency(items: RollupItem[], baseCurrencyCode: stri
   // A report supplies one period. Round once per source and FX pair within that period.
   const grouped = new Map<string, RollupItem>();
   for (const [index, item] of items.entries()) {
+    if (needsFxReconciliation(item, baseCurrencyCode)) {
+      excludedOrderCount++;
+      isPartial = true;
+      continue;
+    }
     const key = item.batchId
       ? JSON.stringify([item.batchId, item.currencyCode, item.exchangeRate, item.exchangeRateBaseCode])
       : String(index);

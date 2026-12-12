@@ -25,7 +25,7 @@ export default async function LegacyOrderRedirect({ params, searchParams }: Prop
   if (store) {
     const view = products.every((row) => row.cancelledAt)
       ? "cancelled"
-      : products.every((row) => row.deliveryState === "DELIVERED")
+      : products.every((row) => row.cancelledAt || row.deliveryState === "DELIVERED")
         ? "received"
         : "pending";
     redirect(`${base}?store=${encodeURIComponent(store)}&view=${view}`);

@@ -1,5 +1,5 @@
 import { allocateConvertedMinor } from "../src/lib/orders/productAllocation";
-import { anonymous, type Source, type Target } from "./productMigration";
+import { anonymous, type Source, type Projection, type Target } from "./productMigration";
 
 type Scope = { userId: string; storeId: string; currencyCode: string };
 function key(row: Scope): string {
@@ -31,7 +31,7 @@ function empty() {
 type Totals = ReturnType<typeof empty>;
 const fields = Object.keys(empty()) as (keyof Totals)[];
 
-function ledger(source: Source) {
+function ledger(source: Pick<Target, "payments" | "deliveries">) {
   const groups = new Map<string, Totals>();
   function group(row: Scope): Totals {
     const id = key(row);
@@ -56,11 +56,11 @@ function ledger(source: Source) {
   return { group, groups };
 }
 
-function summarize(groups: Map<string, Totals>): Record<string, Totals> {
+function summarize(groups: Map<string, Totals>, legacy = false): Record<string, Totals> {
   const currencies: Record<string, Totals> = {};
   for (const [id, row] of groups) {
     row.netPaid = row.cash - row.lost;
-    row.freeCredit = row.cash - row.allocated;
+    if (legacy) row.freeCredit = row.cash - row.allocated;
     row.ceiling = row.committed - row.netPaid;
     const currency = JSON.parse(id)[2] as string;
     const total = (currencies[currency] ??= empty());
@@ -75,10 +75,13 @@ export function sameFields<T extends object>(expected: T, actual: T): boolean {
   );
 }
 
-export function census(source: Source, expected: Target, actual: Target) {
+export function census(source: Source, expected: Projection, actual: Target) {
   const old = ledger(source);
-  const current = ledger(source);
-  const differences: string[] = [];
+  const current = ledger(actual);
+  const differences = actual.orphans.map((a) => "Missing destination " + anonymous(a.id));
+  for (const payment of actual.payments) {
+    current.group(payment).freeCredit += actual.remainders.get(payment.id) ?? 0;
+  }
   function compare<T extends object>(label: string, before: T[], after: T[], identify: (row: T) => string): void {
     const pending = new Map(before.map((row) => [identify(row), row]));
     for (const row of after) {
@@ -89,6 +92,34 @@ export function census(source: Source, expected: Target, actual: Target) {
     }
     for (const id of pending.keys()) differences.push("Missing " + label + " " + anonymous(id));
   }
+  compare(
+    "cash",
+    source.payments.map(({ id, userId, storeId, currencyCode, amount, paymentDate, settledByDeliveryId }) => ({
+      id,
+      userId,
+      storeId,
+      currencyCode,
+      amount,
+      paymentDate,
+      settledByDeliveryId,
+    })),
+    actual.payments,
+    (p) => p.id,
+  );
+  compare(
+    "freight",
+    source.deliveries.map(({ id, userId, storeId, currencyCode, cost, deliveryDate, status }) => ({
+      id,
+      userId,
+      storeId,
+      currencyCode,
+      cost,
+      deliveryDate,
+      status,
+    })),
+    actual.deliveries,
+    (d) => d.id,
+  );
   compare("product", expected.products, actual.products, (p) => p.id);
   compare("direct", expected.direct, actual.direct, (a) => a.id);
   compare("split", expected.splits, actual.splits, (a) => JSON.stringify([a.allocationId, a.purchasedProductId]));
@@ -114,8 +145,8 @@ export function census(source: Source, expected: Target, actual: Target) {
     const product = expectedById.get(part.purchasedProductId!);
     if (product) old.group(product).destinations++;
   }
-  const deliveries = new Map(source.deliveries.map((d) => [d.id, d]));
-  for (const delivery of deliveries.values()) old.group(delivery).links += delivery.orderItems.length;
+  const deliveries = new Map(actual.deliveries.map((d) => [d.id, d]));
+  for (const delivery of source.deliveries) old.group(delivery).links += delivery.orderItems.length;
   const received = new Set<string>();
   for (const link of actual.links) {
     const delivery = deliveries.get(link.deliveryId);
@@ -182,7 +213,18 @@ export function census(source: Source, expected: Target, actual: Target) {
       fxPeriods++;
     }
   }
-  const before = summarize(old.groups);
+  const before = summarize(old.groups, true);
+  for (const debt of actual.debts) {
+    const row = current.group(debt);
+    if (
+      debt.unassignedMinor !== row.freeCredit ||
+      debt.openOrderDebtMinor !== row.openDebt ||
+      debt.unrecordedPaymentsMinor !== row.unrecorded ||
+      debt.paidMinor !== row.cash - row.lost ||
+      debt.debtMinor !== row.committed - row.cash + row.lost
+    )
+      differences.push("Application balance " + anonymous(key(debt)));
+  }
   const after = summarize(current.groups);
   const keys = new Set([...old.groups.keys(), ...current.groups.keys()]);
   for (const id of keys) {

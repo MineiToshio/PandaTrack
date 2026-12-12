@@ -4,7 +4,12 @@ import { createOrder, editOrder, cancelOrder, deleteOrder, setOrderItemArrivedAt
 import { readProducts, projectProduct } from "../productQueries";
 import { paymentRecords } from "../orderPaymentAllocations";
 import { getStoreDebtByCurrency, summarizeDebt } from "../storePaymentQueries";
-import { createStorePayment, deleteStorePayment, distributePayment } from "../storePaymentMutations";
+import {
+  applyProductCredit,
+  createStorePayment,
+  deleteStorePayment,
+  distributePayment,
+} from "../storePaymentMutations";
 import { getAssignableOrdersByStore } from "../storePaymentAssignableOrdersQueries";
 import { getProductsByStore } from "../pendingProductsByStoreQueries";
 import { getOrdersList } from "../orderQueries";
@@ -73,6 +78,25 @@ describe("intake", () => {
       products[1].id,
       products[0].id,
     ]);
+  });
+  it("resolves shuffled intake positions to persisted product names", async () => {
+    const items = [{ ...intake.items[0], position: 3, name: "c" }, ...intake.items];
+    await createOrder("u", { ...intake, items, totalCost: 1400 }, "photo", [
+      {
+        amount: 500,
+        paymentDate: day,
+        lines: [
+          { position: 3, amountMinor: 300 },
+          { position: 1, amountMinor: 200 },
+        ],
+      },
+    ]);
+    const rows: { id: string; name: string }[] = tx.purchasedProduct.createMany.mock.calls[0][0].data;
+    expect(
+      tx.paymentAllocation.createMany.mock.calls[0][0].data.map(
+        (line: { purchasedProductId: string }) => rows.find((row) => row.id === line.purchasedProductId)?.name,
+      ),
+    ).toEqual(["c", "a"]);
   });
   it("propagates an allocation failure so the transaction rolls back", async () => {
     tx.paymentAllocation.createMany.mockRejectedValue(new Error("failed"));
@@ -217,7 +241,7 @@ describe("product lifecycle", () => {
     tx.purchasedProduct.findMany.mockResolvedValue([product({ paymentAllocations: [allocation("a", 400)] })]);
   });
   it("retains a loss without changing the transfer or allocation", async () => {
-    expect(await cancelOrder("p", "u", "broken", "lost")).toEqual({ ok: true });
+    expect(await cancelOrder("p", "u", "broken", "lost", 400)).toEqual({ ok: true });
     expect(tx.paymentAllocation.delete).not.toHaveBeenCalled();
     expect(tx.purchasedProduct.update.mock.calls[0][0].data).toMatchObject({
       cancellationDisposition: "LOST",
@@ -225,7 +249,7 @@ describe("product lifecycle", () => {
     });
   });
   it("releases only the selected claim, leaving the transfer intact", async () => {
-    await cancelOrder("p", "u", null, "credit");
+    await cancelOrder("p", "u", null, "credit", 400);
     expect(tx.paymentAllocation.delete).toHaveBeenCalledWith({ where: { id: "a", userId: "u" } });
     expect(tx.storePayment.delete).not.toHaveBeenCalled();
   });
@@ -271,4 +295,69 @@ describe("product lifecycle", () => {
       expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
     },
   );
+});
+
+it("refuses a zero-paid cancellation after another tab pays PEN 40", async () => {
+  tx.purchasedProduct.findMany.mockResolvedValue([
+    product({ isEstimated: false, lineTotal: 10000, paymentAllocations: [allocation("new", 4000)] }),
+  ]);
+  expect(await cancelOrder("p", "u", null, "lost", 0)).toEqual({ ok: false, error: "PAYMENT_CONFIRMATION_REQUIRED" });
+  expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
+  expect(tx.paymentAllocation.delete).not.toHaveBeenCalled();
+});
+
+it("flags both exact products after an inferred transfer", async () => {
+  tx.purchasedProduct.findMany.mockResolvedValue([
+    product({ isEstimated: false }),
+    product({ id: "b", isEstimated: false }),
+  ]);
+  const { updateMany } = tx.purchasedProduct;
+  expect(
+    await createStorePayment({
+      userId: "u",
+      storeId: "s",
+      currencyCode: "PEN",
+      paymentDate: day,
+      amount: 700,
+      productIds: ["p", "b"],
+    }),
+  ).toMatchObject({ ok: true });
+  expect(updateMany).toHaveBeenCalledWith({
+    where: { userId: "u", id: { in: ["p", "b"] } },
+    data: { isEstimated: true },
+  });
+});
+it("applies PEN 40 credit and charges only PEN 60 for the sole PEN 100 product", async () => {
+  tx.purchasedProduct.findMany.mockResolvedValue([product({ lineTotal: 10000 })]);
+  tx.storePayment.findMany.mockResolvedValue([
+    { id: "prior", amount: 4000, storeId: "s", currencyCode: "PEN", paymentDate: day },
+  ]);
+  const input = {
+    userId: "u",
+    storeId: "s",
+    currencyCode: "PEN",
+    paymentDate: day,
+    amount: 6000,
+    allocations: [{ orderId: "p", amountMinor: 6000 }],
+    applyCreditMinor: 4000,
+  };
+  expect(await createStorePayment(input)).toMatchObject({ ok: true });
+  expect(tx.storePayment.create.mock.calls[0][0].data.amount).toBe(6000);
+  expect(tx.paymentAllocation.createMany.mock.calls.flatMap(([arg]) => arg.data)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ paymentId: "prior", purchasedProductId: "p", amountMinor: 4000 }),
+      expect.objectContaining({ paymentId: "cash", purchasedProductId: "p", amountMinor: 6000 }),
+    ]),
+  );
+});
+
+it("applies full credit without recording zero cash", async () => {
+  tx.storePayment.findMany.mockResolvedValue([
+    { id: "old", amount: 1000, storeId: "s", currencyCode: "PEN", paymentDate: day },
+  ]);
+  expect(await applyProductCredit("u", "s", "p", "PEN", day, 1000)).toMatchObject({ ok: true });
+  expect(tx.storePayment.create).not.toHaveBeenCalled();
+  expect(tx.paymentAllocation.createMany.mock.calls[0][0].data).toEqual([
+    { paymentId: "old", userId: "u", amountMinor: 1000, purchasedProductId: "p" },
+  ]);
 });

@@ -294,8 +294,7 @@ export async function cancelOrder(
     const [p] = await readProducts(userId, { id: orderId, cancelledAt: null }, tx);
     if (!p) return { ok: false, error: "ORDER_NOT_FOUND" };
     if (p.delivery) return { ok: false, error: "HAS_LIVE_DELIVERY_LINKS" };
-    if (p.isEstimated && p.paid && confirmedPaidMinor !== p.paid)
-      return { ok: false, error: "PAYMENT_CONFIRMATION_REQUIRED" };
+    if (confirmedPaidMinor !== p.paid) return { ok: false, error: "PAYMENT_CONFIRMATION_REQUIRED" };
     if (p.allocations.some((a) => a.payment.settledByDeliveryId)) return { ok: false, error: "ITEM_HAS_ALLOCATION" };
     if (paymentsChoice === "credit") await releaseAllocations(tx, p);
     await tx.purchasedProduct.update({

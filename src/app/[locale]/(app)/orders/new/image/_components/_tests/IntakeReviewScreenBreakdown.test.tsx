@@ -414,12 +414,11 @@ describe("intake breakdown · a corrected price re-splits, a typed line does not
   it("(a) re-splits the unpinned lines against the new price", () => {
     setUpEightyPaid();
 
-    // The total does not move with it (`FR-11-58b`), so the residual is what absorbs the gap.
+    // Keep the purchase total and distribute the discount or surcharge before the payment.
     fireEvent.change(priceCells()[0], { target: { value: "40" } });
-
-    expect(fieldFor(0, "Kingdom 23").value).toBe("26.67");
-    expect(fieldFor(0, "Berserk deluxe").value).toBe("21.33");
-    expect(within(paymentRow(0)).getByText(/Sin desglosar S\/ 32\.00/)).toBeInTheDocument();
+    expect(fieldFor(0, "Kingdom 23").value).toBe("44.44");
+    expect(fieldFor(0, "Berserk deluxe").value).toBe("35.56");
+    expect(within(paymentRow(0)).getByText(/Sin desglosar S\/ 0\.00/)).toBeInTheDocument();
   });
 
   it("(b) leaves a hand-typed line exactly where it was typed", () => {
@@ -430,7 +429,7 @@ describe("intake breakdown · a corrected price re-splits, a typed line does not
     fireEvent.change(fieldFor(0, "Kingdom 23"), { target: { value: "30.00" } });
 
     expect(fieldFor(0, "Kingdom 23").value).toBe("30.00");
-    expect(fieldFor(0, "Berserk deluxe").value).toBe("13.33");
+    expect(fieldFor(0, "Berserk deluxe").value).toBe("22.22");
 
     // The PAYLOAD too, because a pinned line keeps its raw text on screen even when a split has
     // overwritten the amount behind it: reading the field alone passes while the money changes
@@ -440,7 +439,7 @@ describe("intake breakdown · a corrected price re-splits, a typed line does not
       {
         paymentIndex: 0,
         lines: [
-          { position: 1, amountMinor: 1333 },
+          { position: 1, amountMinor: 2222 },
           { position: 2, amountMinor: 3000 },
         ],
       },
@@ -711,8 +710,8 @@ describe("untouched intake defaults after structural edits", () => {
         paymentIndex: 0,
         isAutomatic: true,
         lines: [
-          { position: 1, amountMinor: 10000 },
-          { position: 2, amountMinor: 5000 },
+          { position: 1, amountMinor: 12000 },
+          { position: 2, amountMinor: 6000 },
         ],
       },
     ]);

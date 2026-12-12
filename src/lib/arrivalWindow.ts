@@ -195,6 +195,8 @@ export function formatExpectedArrival(
 export function resolveArrivalState(
   input: {
     deliveryState: ItemDeliveryState;
+    /** In transit, score only the parcel's own dates, never the store's forecast. */
+    isParcelWindow?: boolean;
     expectedDeliveryFrom: Date | null;
     expectedDeliveryTo: Date | null;
   },
@@ -207,7 +209,7 @@ export function resolveArrivalState(
 
   if (
     input.deliveryState === "arrived_at_store" ||
-    input.deliveryState === "in_transit" ||
+    (input.deliveryState === "in_transit" && !input.isParcelWindow) ||
     input.deliveryState === "delivered"
   ) {
     return "resolved";

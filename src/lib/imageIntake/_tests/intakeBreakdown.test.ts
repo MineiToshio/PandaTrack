@@ -439,8 +439,8 @@ describe("intake full-payment allocation defaults", () => {
   it.each([
     { prices: [5000, 10000], amounts: [5000, 10000], residual: 0 },
     { prices: [null, null], amounts: [7500, 7500], residual: 0 },
-    { prices: [5000, null], amounts: [5000, 0], residual: 10000 },
-    { prices: [5000, 5000], amounts: [5000, 5000], residual: 5000 },
+    { prices: [5000, null], amounts: [5000, 10000], residual: 0 },
+    { prices: [5000, 5000], amounts: [7500, 7500], residual: 0 },
     { prices: [10000, 20000], amounts: [5000, 10000], residual: 0 },
   ])("uses select-all semantics and partitions the payment for $prices", ({ prices, amounts, residual }) => {
     const { input, state } = resolve(prices);
@@ -521,4 +521,16 @@ describe("intake full-payment allocation defaults", () => {
     });
     expect(over.draft.every((entry) => !entry.selected)).toBe(true);
   });
+});
+it("caps a PEN 100 declaration at PEN 90 after the batch discount", () => {
+  const items = flattenDraftToBreakdownItems(buildDraft([[10000, 10000]], 18000));
+  const ctx = resolveIntakeBreakdownContext({
+    items,
+    rows: [{ amountMinor: 10000, breakdown: null }],
+    paymentIndex: 0,
+    totalCostMinor: 18000,
+    currencyCode: "PEN",
+  });
+  expect(ctx.lines.map((line) => line.remainingBaseMinor)).toEqual([9000, 9000]);
+  expect(deriveBreakdown(typedState(items, { "1": 10000 }), ctx, CURRENCY).blocked).toBe(true);
 });

@@ -18,6 +18,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 [ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Group reminders by collector, store, currency, notification type and due date. Keep the subscription and local calendar windows. A received sibling leaves the remaining products eligible. An in-transit delivery supplies its own arrival window. Store reminders open the Products workspace scoped to the store, with a positive-balance or overdue filter when applicable.
 
+The overdue store link includes late parcels in transit using their own arrival window. A product ready at the store has fulfilled its store forecast.
+
 ## Overview
 
 Define how PandaTrack becomes an installable Progressive Web App (PWA) and delivers timely reminder notifications to collectors through the Web Push standard. The reminders cover the three follow-up moments a collector most often misses: an upcoming pre-order payment, an upcoming order or delivery arrival, and an arrival that is already overdue. A fourth, event-driven notification (`WO-07`) tells a store creator when an administrator rejects or removes their store; it reuses this FRD's opt-in, subscription, and dedup model but is not produced by the daily dispatcher.

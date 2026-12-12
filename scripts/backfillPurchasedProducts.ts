@@ -5,6 +5,7 @@ import {
   prisma,
   project,
   readSource,
+  readProjection,
   readTarget,
   reportFailure,
   transactionOptions,
@@ -16,7 +17,7 @@ const reportPath = "scripts/local/product-review.json";
 async function backfill(tx: Tx) {
   const source = await readSource(tx);
   const expected = project(source);
-  const previous = await readTarget(tx);
+  const previous = await readProjection(tx);
   const byId = new Map(previous.products.map((p) => [p.id, p]));
   const incoming = new Set(expected.products.map((p) => p.id));
   if (previous.products.some((p) => !incoming.has(p.id)))

@@ -22,7 +22,7 @@ This file is the source of truth for shared app-level utilities in `src/lib/`.
 
 `src/lib/orders/productAllocation.ts` apportions costs, shared transfers and rounded FX totals by stable largest remainders, reserving explicit destinations first.
 
-`src/lib/deliveries/settlementOrder.ts` defines the shared settlement comparator: closed orders first, then order date and readable id, used by write snapshots, previews, and retries.
+`src/lib/deliveries/settlementOrder.ts` plans credit by purchase date, batch and position for previews and transactional writes. Eligible transfers share the store and currency and fall between purchase and receipt, inclusive. The legacy comparator orders retry requests only.
 
 `src/lib/deliveries/pendingSettlementStore.ts` persists delivery settlement recovery, selects only unattempted orders for the next retry through `getRemainingPendingSettlement`, and formats settled totals by currency. A business refusal removes only its own intent, preserving the remaining batch.
 

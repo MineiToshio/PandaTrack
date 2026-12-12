@@ -309,6 +309,7 @@ const parkedAmountMinorSchema = z
  * parsed the request, so a client can never request the hardened equality rule (or opt out of it).
  */
 export const storePaymentCreateSchema = z.object({
+  applyCreditMinor: parkedAmountMinorSchema.optional(),
   storeId: z.string().cuid({ message: "INVALID_STORE_ID" }),
   amount: paymentAmountSchema,
   paymentDate: domainDateSchema.refine((d) => d <= new Date(), { message: "PAYMENT_DATE_IN_FUTURE" }),
@@ -319,6 +320,10 @@ export const storePaymentCreateSchema = z.object({
   declarePaidItemIds: declarePaidItemIdsSchema,
   parkedAmountMinor: parkedAmountMinorSchema.optional(),
 });
+
+export const productCreditSchema = storePaymentCreateSchema
+  .pick({ storeId: true, amount: true, paymentDate: true })
+  .extend({ productId: z.string().cuid(), currencyCode: currencyCodeSchema });
 
 /** The "Marcar pagado" control's payload: one product, and which way the mark is going. */
 export const orderItemPaidDeclarationSchema = z.object({

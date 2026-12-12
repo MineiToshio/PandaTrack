@@ -73,7 +73,10 @@ function buildInput(overrides: Partial<StoreArrivalActionInput> = {}): StoreArri
     currencyCode: "USD",
     exchangeRate: null,
     settleRemainder: true,
-    settlementIntents: [{ orderId: ORDER_A_SNAPSHOT.orderId }, { orderId: ORDER_B_SNAPSHOT.orderId }],
+    settlementIntents: [
+      { orderId: ORDER_A_SNAPSHOT.orderId, previewVersion: "a".repeat(64) },
+      { orderId: ORDER_B_SNAPSHOT.orderId, previewVersion: "b".repeat(64) },
+    ],
     ...overrides,
   };
 }

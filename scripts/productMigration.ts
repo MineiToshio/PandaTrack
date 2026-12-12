@@ -1,4 +1,10 @@
 import "dotenv/config";
+import { readDashboardDeliveries } from "../src/lib/data/dashboard/dashboardQueries";
+import {
+  readStoreCash,
+  getStorePaymentRemainders,
+  getStoreDebtByCurrency,
+} from "../src/lib/data/orders/storePaymentQueries";
 import { createHash } from "node:crypto";
 import type {
   Prisma,
@@ -50,7 +56,7 @@ export async function readSource(tx: Tx) {
 
 export type Source = Awaited<ReturnType<typeof readSource>>;
 
-export async function readTarget(tx: Tx) {
+export async function readProjection(tx: Tx) {
   const products = await tx.purchasedProduct.findMany();
   const direct = await tx.paymentAllocation.findMany({
     where: { purchasedProductId: { not: null } },
@@ -61,6 +67,32 @@ export async function readTarget(tx: Tx) {
   return { products, direct, splits, links };
 }
 
+export type Projection = Awaited<ReturnType<typeof readProjection>>;
+
+export async function readTarget(tx: Tx) {
+  const projection = await readProjection(tx);
+  // Include collectors with only unattached cash or empty parcels.
+  const users = await tx.user.findMany({
+    select: { id: true },
+    where: { OR: [{ storePayments: { some: {} } }, { deliveries: { some: {} } }, { purchasedProducts: { some: {} } }] },
+  });
+  const payments = [];
+  const deliveries = [];
+  const remainders = new Map<string, number>();
+  const debts = [];
+  for (const { id: userId } of users) {
+    payments.push(...(await readStoreCash(tx, userId)));
+    deliveries.push(...(await readDashboardDeliveries(tx, userId)));
+    for (const entry of await getStorePaymentRemainders(tx, userId))
+      remainders.set(entry.paymentId, entry.remainderMinor);
+    for (const debt of await getStoreDebtByCurrency(userId, undefined, tx)) debts.push({ ...debt, userId });
+  }
+  const orphans = await tx.paymentAllocation.findMany({
+    where: { purchasedProductId: null, splits: { none: {} } },
+    select: { id: true },
+  });
+  return { ...projection, payments, deliveries, remainders, debts, orphans };
+}
 export type Target = Awaited<ReturnType<typeof readTarget>>;
 
 type Scope = { userId: string; storeId: string };
@@ -81,6 +113,7 @@ export function project(source: Source) {
   const links: DeliveryPurchasedProduct[] = [];
   const payments = new Map(source.payments.map((p) => [p.id, p]));
   const available = new Map(source.payments.map((p) => [p.id, p.amount]));
+  const parcels = new Map(source.deliveries.map((d) => [d.id, d]));
   const mixedPrices = [];
   const commonOutsideImport = [];
   const earlyWindows = [];
@@ -147,7 +180,21 @@ export function project(source: Source) {
     }
     let result;
     try {
-      result = allocateProducts(order.totalCost, currencyCode, items, allocations);
+      const scoped = allocations.map((a) => {
+        const origin = payments.get(a.paymentId)?.settledByDeliveryId ?? a.consumedByDeliveryId;
+        if (!origin) return a;
+        const parcel = parcels.get(origin);
+        if (
+          !parcel ||
+          !sameOwnerAndStore(parcel, order) ||
+          (payments.get(a.paymentId)?.settledByDeliveryId && parcel.status !== "DELIVERED")
+        )
+          throw new Error("Invalid settlement delivery");
+        const eligibleIds = new Set(parcel.orderItems.map((link) => link.orderItemId));
+        if (a.orderItemId && !eligibleIds.has(a.orderItemId)) throw new Error("Foreign settlement destination");
+        return { ...a, eligibleIds };
+      });
+      result = allocateProducts(order.totalCost, currencyCode, items, scoped);
     } catch (error) {
       throw new MigrationError(
         "Cannot allocate " + anonymous(id) + " " + (error instanceof Error ? error.message : ""),
@@ -211,6 +258,10 @@ export function project(source: Source) {
         updatedAt: item.updatedAt,
       });
     }
+  }
+  for (const payment of payments.values()) {
+    if (payment.settledByDeliveryId)
+      requireSource(available.get(payment.id) === 0, "Unassigned settlement", payment.id);
   }
   const byId = new Map(products.map((product) => [product.id, product]));
   const live = new Map<string, string>();

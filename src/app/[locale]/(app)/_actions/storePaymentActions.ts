@@ -5,13 +5,14 @@ import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import {
+  applyProductCredit,
   createStorePayment,
   deleteStorePayment,
   type CreateStorePaymentError,
 } from "@/lib/data/orders/storePaymentMutations";
 import { getStorePaymentsForStore, type StorePaymentListRow } from "@/lib/data/orders/storePaymentQueries";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
-import { storePaymentCreateSchema, storePaymentDeleteSchema } from "@/lib/orders/orderValidation";
+import { productCreditSchema, storePaymentCreateSchema, storePaymentDeleteSchema } from "@/lib/orders/orderValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 
 export type ListAllStorePaymentsResult =
@@ -43,6 +44,7 @@ export async function listAllStorePaymentsAction(storeId: string): Promise<ListA
 }
 
 export type CreateStorePaymentActionInput = {
+  applyCreditMinor?: number;
   storeId: string;
   amount: number;
   paymentDate: Date;
@@ -147,6 +149,21 @@ export async function createStorePaymentAction(
       Sentry.captureException(error);
     });
     return { ok: false, error: "server_error" };
+  }
+}
+
+export async function applyProductCreditAction(input: unknown) {
+  const session = await getSession();
+  const parsed = productCreditSchema.safeParse(input);
+  if (!session?.user?.id || !parsed.success) return { ok: false } as const;
+  const { storeId, productId, currencyCode, paymentDate, amount } = parsed.data;
+  try {
+    const result = await applyProductCredit(session.user.id, storeId, productId, currencyCode, paymentDate, amount);
+    if (result.ok) revalidateCollectionSurfaces();
+    return result;
+  } catch (error) {
+    Sentry.captureException(error);
+    return { ok: false } as const;
   }
 }
 

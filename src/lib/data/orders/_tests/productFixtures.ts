@@ -58,6 +58,7 @@ export function transaction(rows = [product()]) {
       findMany: vi.fn().mockResolvedValue(rows),
       createMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
     },
     store: { findFirst: vi.fn().mockResolvedValue(store) },

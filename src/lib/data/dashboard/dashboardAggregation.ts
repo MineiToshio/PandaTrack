@@ -24,7 +24,6 @@ import { needsFxReconciliation } from "@/lib/fx/reconciliation";
 import {
   computeOutstandingMinor,
   computePaidMinor,
-  convertToBaseCurrencyMinor,
   hasOrderArrived,
   isCancelled,
   isCancelledDelivery,
@@ -112,12 +111,11 @@ function toDeliveryRollupItem(delivery: DashboardDeliveryInput): RollupItem {
   };
 }
 
-/** Base-currency value of an order-currency amount, or null when the order is FX-excluded. */
-function convertOrderAmount(order: DashboardOrderInput, amountMinor: number, baseCurrencyCode: string): number | null {
-  return convertToBaseCurrencyMinor(amountMinor, order, baseCurrencyCode);
-}
-
-function buildOrderSummary(order: DerivedOrder, baseCurrencyCode: string | null): OrderSummary {
+function buildOrderSummary(
+  order: DerivedOrder,
+  baseCurrencyCode: string | null,
+  baseTotalCostMinor: number | null,
+): OrderSummary {
   return {
     orderId: order.input.id,
     humanReadableId: order.input.humanReadableId,
@@ -129,9 +127,7 @@ function buildOrderSummary(order: DerivedOrder, baseCurrencyCode: string | null)
     status: order.input.status,
     currencyCode: order.input.currencyCode,
     totalCostMinor: order.input.totalCost,
-    baseTotalCostMinor: baseCurrencyCode
-      ? convertOrderAmount(order.input, order.input.totalCost, baseCurrencyCode)
-      : null,
+    baseTotalCostMinor,
     outstandingMinor: order.outstandingMinor,
     isFxPending: baseCurrencyCode ? needsFxReconciliation(order.input, baseCurrencyCode) : false,
   };
@@ -197,7 +193,7 @@ function buildCashObligations(
     baseCurrencyCode,
   );
 
-  const upcomingPayments = buildUpcomingPayments(datedOutstanding, baseCurrencyCode, todayStart);
+  const upcomingPayments = buildUpcomingPayments(datedOutstanding, baseCurrencyCode, todayStart, monthRange.end);
 
   return {
     currentMonth,
@@ -234,15 +230,23 @@ function buildUpcomingPayments(
   datedOutstanding: DerivedOrder[],
   baseCurrencyCode: string | null,
   todayStart: Date,
+  monthEnd: Date,
 ): UpcomingPayment[] {
+  const values = collectionValues(
+    datedOutstanding,
+    baseCurrencyCode,
+    (order) => order.openBalanceMinor,
+    (order) => {
+      const due = order.input.expectedDeliveryFrom!;
+      return due < monthEnd ? "current" : due.toISOString().slice(0, 7);
+    },
+  );
   return datedOutstanding
     .slice()
     .sort((a, b) => a.input.expectedDeliveryFrom!.getTime() - b.input.expectedDeliveryFrom!.getTime())
     .map((order) => {
       const fxPending = baseCurrencyCode ? needsFxReconciliation(order.input, baseCurrencyCode) : true;
-      const baseOutstandingMinor = baseCurrencyCode
-        ? convertOrderAmount(order.input, order.openBalanceMinor, baseCurrencyCode)
-        : null;
+      const baseOutstandingMinor = values.get(order) ?? null;
       return {
         orderId: order.input.id,
         humanReadableId: order.input.humanReadableId,
@@ -453,7 +457,9 @@ function buildActivity(
   now: Date,
   timeZone: string,
 ): ActivityBlock {
-  const toSummary = (order: DerivedOrder): OrderSummary => buildOrderSummary(order, baseCurrencyCode);
+  const values = collectionValues(orders, baseCurrencyCode);
+  const toSummary = (order: DerivedOrder): OrderSummary =>
+    buildOrderSummary(order, baseCurrencyCode, values.get(order) ?? null);
 
   // Arrival rows carry the products their quick-arrival modal would offer, so the dashboard can
   // log a delivery inline without a second round trip. The eligibility predicate is the delivery
@@ -578,24 +584,32 @@ function buildPunctuality(orders: DerivedOrder[]): ArrivalPunctuality {
 }
 
 /** Allocate the rounded source total once so category and store breakdowns reconcile. */
-function collectionValues(orders: DerivedOrder[], base: string | null) {
+function collectionValues(
+  orders: DerivedOrder[],
+  base: string | null,
+  amount = (order: DerivedOrder) => order.input.totalCost,
+  period: (order: DerivedOrder) => string = () => "",
+) {
   const amounts = new Map<DerivedOrder, number>();
   if (!base) return amounts;
   const groups = new Map<string, DerivedOrder[]>();
   for (const order of orders) {
     const p = order.input;
     if (needsFxReconciliation(p, base)) continue;
-    const key = JSON.stringify([p.batchId ?? p.id, p.currencyCode, p.exchangeRate, p.exchangeRateBaseCode]);
+    const key = JSON.stringify([
+      period(order),
+      p.batchId ?? p.id,
+      p.currencyCode,
+      p.exchangeRate,
+      p.exchangeRateBaseCode,
+    ]);
     const group = groups.get(key) ?? [];
     group.push(order);
     groups.set(key, group);
   }
   for (const group of groups.values()) {
     const first = group[0].input;
-    const converted = allocateConvertedMinor(
-      group.map((p) => p.input.totalCost),
-      first.currencyCode === base ? 1 : first.exchangeRate!,
-    );
+    const converted = allocateConvertedMinor(group.map(amount), first.currencyCode === base ? 1 : first.exchangeRate!);
     group.forEach((order, index) => amounts.set(order, converted[index]));
   }
   return amounts;

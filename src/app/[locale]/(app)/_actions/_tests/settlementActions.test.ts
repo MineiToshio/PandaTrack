@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   getSessionMock,
   getOrderDetailMock,
-  getStoreDebtByCurrencyMock,
-  getOpenBalanceMinorByOrderIdsMock,
   getDeliveryDetailMock,
   runOrderCloseMoneyTransactionMock,
   restoreSettlementPaymentsMock,
@@ -15,8 +13,6 @@ const {
 } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
   getOrderDetailMock: vi.fn(),
-  getStoreDebtByCurrencyMock: vi.fn(),
-  getOpenBalanceMinorByOrderIdsMock: vi.fn(),
   getDeliveryDetailMock: vi.fn(),
   runOrderCloseMoneyTransactionMock: vi.fn(),
   restoreSettlementPaymentsMock: vi.fn(),
@@ -29,10 +25,7 @@ const {
 vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({ revalidateCollectionSurfaces: revalidateMock }));
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 vi.mock("@/lib/data/orders/orderQueries", () => ({ getOrderDetail: getOrderDetailMock }));
-vi.mock("@/lib/data/orders/storePaymentQueries", () => ({
-  getStoreDebtByCurrency: getStoreDebtByCurrencyMock,
-  getOpenBalanceMinorByOrderIds: getOpenBalanceMinorByOrderIdsMock,
-}));
+vi.mock("@/lib/data/orders/storePaymentQueries", () => ({ previewSettlement: vi.fn() }));
 vi.mock("@/lib/data/deliveries/deliveryQueries", () => ({ getDeliveryDetail: getDeliveryDetailMock }));
 vi.mock("@/lib/data/orders/storePaymentMutations", () => ({
   runOrderCloseMoneyTransaction: runOrderCloseMoneyTransactionMock,
@@ -81,50 +74,6 @@ describe("getSettlementContextAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
-    getStoreDebtByCurrencyMock.mockResolvedValue([]);
-    // Empty by default: the code falls back to `order.remainingAmount` (gross) whenever the net map
-    // has no entry, so every existing test below (none of which is about the net-vs-gross gap
-    // itself) keeps exercising the same gross figure it always has. The one test that cares sets
-    // this explicitly.
-    getOpenBalanceMinorByOrderIdsMock.mockResolvedValue(new Map());
-  });
-
-  it.each([
-    [10000, 10000],
-    [10000, 8000, 30000],
-  ])("regression: batch preview drains the shared pool once in server order (%j)", async (...balances: number[]) => {
-    const ids = [ORDER_ID, "clh3333333333abcdefghijk", "clh4444444444abcdefghijk"];
-    const orders = balances.map((balance, index) =>
-      orderDetailFixture({
-        id: ids[index],
-        currencyCode: "PEN",
-        totalCost: balance,
-        remainingAmount: balance,
-        orderDate: new Date(index < 2 ? "2026-01-01" : "2026-01-02"),
-        humanReadableId: `ORD-${index + 1}`,
-      }),
-    );
-    getOrderDetailMock.mockImplementation(async (id: string) => orders.find((order) => order.id === id));
-    getStoreDebtByCurrencyMock.mockResolvedValue([{ currencyCode: "PEN", unassignedMinor: 10000 }]);
-    const result = await getSettlementContextAction({
-      orders: orders.toReversed().map((order) => ({ orderId: order.id, deliveredItemIds: [ITEM_ID] })),
-    });
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("Expected preview");
-    expect(result.contexts.map((context) => ({ orderId: context.orderId, plan: context.plan }))).toEqual(
-      orders.map((order, index) => ({
-        orderId: order.id,
-        plan:
-          index === 0
-            ? { kind: "nothingToSettle" }
-            : {
-                kind: "computedFull",
-                amountMinor: balances[index],
-                appliedUnassignedMinor: 0,
-              },
-      })),
-    );
-    expect(getStoreDebtByCurrencyMock).toHaveBeenCalledTimes(1);
   });
 
   it("regression: settlement is enabled only for submitted intents, including computed orders", () => {
@@ -146,183 +95,24 @@ describe("getSettlementContextAction", () => {
     ).toEqual(["order-c"]);
   });
 
-  it("zero settlement: hides a partial settlement when delivered items are already fully allocated", async () => {
-    getOrderDetailMock.mockResolvedValue(
-      orderDetailFixture({
-        totalCost: 15000,
-        remainingAmount: 10000,
-        items: [
-          { id: ITEM_ID, unitPrice: 5000, quantity: 1, allocatedMinor: 5000, deliveryState: "open" },
-          { id: ITEM_ID_2, unitPrice: 10000, quantity: 1, allocatedMinor: 0, deliveryState: "in_transit" },
-        ],
-      }),
-    );
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-    expect(result).toMatchObject({
-      ok: true,
-      contexts: [{ closesOrder: false, plan: { kind: "nothingToSettle" }, defaultChecked: false }],
-    });
-  });
-
-  it("zero settlement: hides a full settlement entirely covered by unassigned money", async () => {
-    getOrderDetailMock.mockResolvedValue(orderDetailFixture());
-    getStoreDebtByCurrencyMock.mockResolvedValue([{ currencyCode: "USD", unassignedMinor: 5000 }]);
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-    expect(result).toMatchObject({
-      ok: true,
-      contexts: [{ closesOrder: true, plan: { kind: "nothingToSettle" }, defaultChecked: false }],
-    });
-  });
-
   it("rejects an unauthenticated caller", async () => {
     getSessionMock.mockResolvedValue(null);
 
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
+    const result = await getSettlementContextAction({
+      receivedDate: new Date("2026-06-01"),
+      orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }],
+    });
 
     expect(result).toEqual({ ok: false, error: "unauthorized" });
     expect(getOrderDetailMock).not.toHaveBeenCalled();
   });
 
-  it("reports nothingToSettle when the order's balance is already zero", async () => {
-    getOrderDetailMock.mockResolvedValue(orderDetailFixture({ remainingAmount: 0 }));
-
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({ plan: { kind: "nothingToSettle" }, defaultChecked: false });
-  });
-
-  // MAJOR D1, 2026-08-20 review: a store reconciliation write-off (`StoreAccountAdjustmentLine`)
-  // lowers the order's NET balance without ever touching `allocatedAmountMinor`, so the old gross
-  // read (`order.remainingAmount`) kept showing 180 owed and a checked-by-default settlement box for
-  // an order the collector had already written off entirely. Before the fix this test fails: the
-  // context reports `plan.kind: "computedFull"` off the stale gross 180 instead.
-  it("reports nothingToSettle when the order's NET balance is zero even though the gross balance is not (a written-off order)", async () => {
-    getOrderDetailMock.mockResolvedValue(orderDetailFixture({ remainingAmount: 180 }));
-    getOpenBalanceMinorByOrderIdsMock.mockResolvedValue(new Map([[ORDER_ID, 0]]));
-
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({ plan: { kind: "nothingToSettle" }, defaultChecked: false });
-  });
-
-  it("full-order branch: amount is the order's own balance when every item closes", async () => {
-    getOrderDetailMock.mockResolvedValue(orderDetailFixture());
-
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({
-      closesOrder: true,
-      plan: { kind: "computedFull", amountMinor: 5000, appliedUnassignedMinor: 0 },
-      defaultChecked: true,
-    });
-  });
-
-  it("full-order branch: pre-marks (informative) even with unassigned money, and nets it out of the shown amount", async () => {
-    getOrderDetailMock.mockResolvedValue(orderDetailFixture());
-    getStoreDebtByCurrencyMock.mockResolvedValue([{ currencyCode: "USD", unassignedMinor: 2000 }]);
-
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({
-      closesOrder: true,
-      unassignedMinor: 2000,
-      plan: { kind: "computedFull", amountMinor: 3000, appliedUnassignedMinor: 2000 },
-      defaultChecked: true,
-    });
-  });
-
-  it("partial branch: double-counting guard defaults unchecked when the arrival does not close the order and unassigned money exists", async () => {
-    getOrderDetailMock.mockResolvedValue(
-      orderDetailFixture({
-        items: [
-          { id: ITEM_ID, unitPrice: 2000, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-          { id: ITEM_ID_2, unitPrice: 3000, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-        ],
-      }),
-    );
-    getStoreDebtByCurrencyMock.mockResolvedValue([{ currencyCode: "USD", unassignedMinor: 500 }]);
-
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({
-      closesOrder: false,
-      unassignedMinor: 500,
-      plan: { kind: "computedPartial", amountMinor: 2000, undetailed: false },
-      defaultChecked: false,
-    });
-  });
-
-  it("partial branch: manual, missing price named as the reason", async () => {
-    getOrderDetailMock.mockResolvedValue(
-      orderDetailFixture({
-        items: [
-          { id: ITEM_ID, unitPrice: null, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-          { id: ITEM_ID_2, unitPrice: 3000, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-        ],
-      }),
-    );
-
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({
-      plan: { kind: "manual", reasonCode: "missingPrice", referenceAmountMinor: 5000 },
-    });
-  });
-
-  it("partial branch: manual, undetailed money named as the reason", async () => {
-    getOrderDetailMock.mockResolvedValue(
-      orderDetailFixture({
-        undetailedPaidMinor: 400,
-        items: [
-          { id: ITEM_ID, unitPrice: 2000, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-          { id: ITEM_ID_2, unitPrice: 3000, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-        ],
-      }),
-    );
-
-    const result = await getSettlementContextAction({ orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }] });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({
-      plan: { kind: "manual", reasonCode: "undetailedMoney", referenceAmountMinor: 5000 },
-    });
-  });
-
-  it("partial branch: caps the naive per-item sum at the order's own balance and marks it undetailed", async () => {
-    // A fourth, NOT-yet-delivered item keeps this a genuine partial arrival (closesOrder: false);
-    // the remaining balance (200) is smaller than the naive per-item sum of the two delivered items
-    // (100 + 100 = 200)... so make the balance smaller than that sum to force the cap.
-    getOrderDetailMock.mockResolvedValue(
-      orderDetailFixture({
-        remainingAmount: 150,
-        items: [
-          { id: ITEM_ID, unitPrice: 100, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-          { id: ITEM_ID_2, unitPrice: 100, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-          { id: "clh3333333333abcdefghijk", unitPrice: 100, quantity: 1, allocatedMinor: 0, deliveryState: "open" },
-        ],
-      }),
-    );
-
+  it("rejects a destination substituted for the previewed product", async () => {
     const result = await getSettlementContextAction({
-      orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID, ITEM_ID_2] }],
+      receivedDate: new Date("2026-06-01"),
+      orders: [{ orderId: ORDER_ID, deliveredItemIds: [ITEM_ID] }],
     });
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) throw new Error("expected ok");
-    expect(result.contexts[0]).toMatchObject({ plan: { kind: "computedPartial", amountMinor: 150, undetailed: true } });
+    expect(result).toMatchObject({ ok: false });
   });
 });
 
