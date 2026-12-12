@@ -203,6 +203,7 @@ model User {
   progress                    UserProgress?
   medalUnlocks                MedalUnlock[]
   progressionSettings         ProgressionSettings?
+  purchasedProducts           PurchasedProduct[]
 
   @@index([preferredCountryCode])
   @@map("user")
@@ -325,6 +326,7 @@ model Store {
   deliveries              Delivery[]
   storePayments           StorePayment[]
   storeAccountAdjustments StoreAccountAdjustment[]
+  purchasedProducts       PurchasedProduct[]
 
   @@index([countryCode])
   @@index([createdByUserId])
@@ -398,17 +400,18 @@ model StoreImportCountry {
 }
 
 model StoreProductType {
-  key             String                       @id
+  key               String                       @id
   // Admin-authored types persist their localized names here; seeded keys keep their names in the
   // `storeProductTypes` i18n namespace and a resolver prefers the DB name with an i18n fallback.
-  nameEs          String?
-  nameEn          String?
-  isActive        Boolean                      @default(true)
-  createdAt       DateTime                     @default(now())
-  updatedAt       DateTime                     @updatedAt
-  assignments     StoreProductTypeAssignment[]
-  userPreferences UserPreferredProductType[]
-  orderItems      OrderItem[]
+  nameEs            String?
+  nameEn            String?
+  isActive          Boolean                      @default(true)
+  createdAt         DateTime                     @default(now())
+  updatedAt         DateTime                     @updatedAt
+  assignments       StoreProductTypeAssignment[]
+  userPreferences   UserPreferredProductType[]
+  orderItems        OrderItem[]
+  purchasedProducts PurchasedProduct[]
 
   @@map("store_product_type")
 }
@@ -525,6 +528,75 @@ model StoreChangeRequest {
   @@index([requestedById])
   @@index([status])
   @@map("store_change_request")
+}
+
+enum CancellationDisposition {
+  LOST
+  CREDIT
+}
+
+/// A single fulfillment unit. The immutable batch groups products entered together.
+model PurchasedProduct {
+  id                      String                     @id @default(cuid())
+  userId                  String
+  storeId                 String
+  batchId                 String
+  position                Int
+  name                    String
+  quantity                Int                        @default(1)
+  productTypeKey          String?
+  purchaseDate            DateTime
+  expectedDeliveryFrom    DateTime?
+  expectedDeliveryTo      DateTime?
+  note                    String?
+  currencyCode            String
+  exchangeRate            Decimal?                   @db.Decimal(18, 8)
+  exchangeRateBaseCode    String?
+  lineTotal               Int
+  unitPrice               Int?
+  isEstimated             Boolean                    @default(false)
+  readyAtStore            Boolean                    @default(false)
+  cancelledAt             DateTime?
+  cancellationReason      String?
+  cancellationDisposition CancellationDisposition?
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+  user                    User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  store                   Store                      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productType             StoreProductType?          @relation(fields: [productTypeKey], references: [key], onDelete: Restrict)
+  paymentAllocations      PaymentAllocation[]
+  allocationSplits        PaymentAllocationSplit[]
+  deliveryItems           DeliveryPurchasedProduct[]
+
+  @@unique([userId, batchId, position])
+  @@index([userId, storeId, currencyCode])
+  @@index([userId, expectedDeliveryFrom])
+  @@map("purchased_product")
+}
+
+/// Temporary destinations for shared money. Its source remains the only legacy cash declaration.
+model PaymentAllocationSplit {
+  allocationId       String
+  purchasedProductId String
+  amountMinor        Int
+  allocation         PaymentAllocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
+  purchasedProduct   PurchasedProduct  @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
+
+  @@id([allocationId, purchasedProductId])
+  @@index([purchasedProductId])
+  @@map("payment_allocation_split")
+}
+
+model DeliveryPurchasedProduct {
+  deliveryId         String
+  purchasedProductId String
+  createdAt          DateTime         @default(now())
+  delivery           Delivery         @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  purchasedProduct   PurchasedProduct @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
+
+  @@id([deliveryId, purchasedProductId])
+  @@index([purchasedProductId])
+  @@map("delivery_purchased_product")
 }
 
 model Order {
@@ -676,21 +748,24 @@ model StorePayment {
 /// `userId` is duplicated here (see data-layer-user-id-duplication.mdc) so an allocation can be
 /// authorized and queried directly, without joining back to `StorePayment` or `Order`.
 model PaymentAllocation {
-  id                   String       @id @default(cuid())
+  purchasedProductId   String?
+  purchasedProduct     PurchasedProduct?        @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
+  splits               PaymentAllocationSplit[]
+  id                   String                   @id @default(cuid())
   paymentId            String
   orderId              String
   orderItemId          String?
   userId               String
   /// Minor units of the parent payment's currency, always >= 0. Zero is only meaningful together
   /// with `settlesTarget`, which declares the target covered without naming an amount.
-  amountMinor          Int          @default(0)
+  amountMinor          Int                      @default(0)
   /// DEPRECATED, read-tolerant / write-strict. "Settled in full" declaration, without an amount.
   /// No writer has existed since the `20260808215744` migration backfilled every legacy row to
   /// `false`, and `createStorePayment` now refuses `true` outright: an amount-less declaration is
   /// `OrderItem.paidDeclaredAt`, which is editable and does not leave a phantom 0.00 row in an
   /// order's payment history. Reads still honor a `true` row so one arriving out of band renders as
   /// "Saldado" rather than as that phantom.
-  settlesTarget        Boolean      @default(false)
+  settlesTarget        Boolean                  @default(false)
   /// Provenance for a `consumeUnassignedStoreMoneyOnOrderClose` (`WO-09`, `ADR 0033 §4`) write: the
   /// delivery whose arrival closed the order and triggered this consumption. Null for every other
   /// allocation (a collector's own declared payment, or a settlement StorePayment's own allocation,
@@ -699,13 +774,14 @@ model PaymentAllocation {
   /// deleting the delivery must neither cascade into it nor be blocked by it (`WO-08` UX Notes,
   /// "known gap" closure) — only the provenance link is cleared, the allocation itself survives.
   consumedByDeliveryId String?
-  createdAt            DateTime     @default(now())
-  payment              StorePayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  order                Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderItem            OrderItem?   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  consumedByDelivery   Delivery?    @relation(fields: [consumedByDeliveryId], references: [id], onDelete: SetNull)
+  createdAt            DateTime                 @default(now())
+  payment              StorePayment             @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  order                Order                    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem            OrderItem?               @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  user                 User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consumedByDelivery   Delivery?                @relation(fields: [consumedByDeliveryId], references: [id], onDelete: SetNull)
 
+  @@index([purchasedProductId])
   @@index([paymentId])
   @@index([orderId])
   @@index([orderItemId])
@@ -779,28 +855,29 @@ model OrderHistory {
 }
 
 model Delivery {
-  id                   String              @id @default(cuid())
+  id                   String                     @id @default(cuid())
   /// Per-collector display code (`DLV-YYYYMMDD-NN`), generated per user like `Order.humanReadableId`;
   /// uniqueness is scoped by `userId` for the same reason.
   humanReadableId      String
   storeId              String
   userId               String
-  status               DeliveryStatus      @default(IN_TRANSIT)
+  status               DeliveryStatus             @default(IN_TRANSIT)
   deliveryDate         DateTime
   expectedArrivalFrom  DateTime?
   expectedArrivalTo    DateTime?
   receivedDate         DateTime?
   cost                 Int
   currencyCode         String
-  exchangeRate         Decimal?            @db.Decimal(18, 8)
+  exchangeRate         Decimal?                   @db.Decimal(18, 8)
   /// The base currency `exchangeRate` converts INTO. Mirrors `Order.exchangeRateBaseCode`; see ADR 0024.
   exchangeRateBaseCode String?
   note                 String?
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
-  store                Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+  store                Store                      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user                 User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   orderItems           DeliveryOrderItem[]
+  purchasedProducts    DeliveryPurchasedProduct[]
   settlementPayments   StorePayment[]
   /// Inverse of `PaymentAllocation.consumedByDeliveryId`: allocations whose close-time consumption
   /// (`FR-08-46`) this delivery triggered. Not deleted or touched when the delivery is reopened or

@@ -225,6 +225,30 @@ Reference for what each table and attribute is for, where it is used, and why it
 
 ## Orders and deliveries
 
+### Product migration in development
+
+[ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md) describes the allocation and cutover rules.
+The original order tables remain the live application's source during this additive migration.
+
+#### `purchased_product`
+
+- **id / batchId / position** identify the original item, immutable intake group and stable line order.
+- **userId / storeId** scope ownership and the store account directly.
+- **name / quantity / productTypeKey** describe one indivisible fulfillment line.
+- **purchaseDate / expectedDeliveryFrom / expectedDeliveryTo / note** preserve the original calendar days, window and private note.
+- **currencyCode / exchangeRate / exchangeRateBaseCode** preserve the source currency and conversion context.
+- **lineTotal / unitPrice / isEstimated** distinguish the allocated cost in minor units from the optional original price and indicate inferred amounts.
+- **readyAtStore** records store arrival independently of delivery. **cancelledAt / cancellationReason / cancellationDisposition** record cancellation evidence and the fate of assigned money.
+- **createdAt / updatedAt** retain the item's timestamps during replay.
+
+#### `payment_allocation` and `payment_allocation_split`
+
+The new **purchasedProductId** on a declaration links an explicit item allocation to its product. During coexistence, shared declarations use temporary **allocationId / purchasedProductId / amountMinor** rows instead. Sum the destinations once. The parent preserves the original transfer, date and settlement or credit provenance. Credit remains the unallocated portion of `store_payment`.
+
+#### `delivery_purchased_product`
+
+**deliveryId / purchasedProductId / createdAt** mirror parcel membership and its original timestamp. Transit and receipt come from the linked delivery. Preserve cancelled links, enforce one live delivery per product during replay, and account for freight once per delivery.
+
 ### `order`
 
 **Purpose:** A user’s order from one store. Groups items; used for tracking and for linking items to deliveries. Each order belongs to one store and one user.

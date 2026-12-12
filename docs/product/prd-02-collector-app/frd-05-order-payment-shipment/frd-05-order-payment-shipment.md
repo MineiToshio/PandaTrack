@@ -8,7 +8,7 @@ parent: PRD-02
 children:
   - BP-01
   - BP-02
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 source_features:
   - FEAT-0014
 implementation_status: PARTIALLY_IMPLEMENTED
@@ -27,6 +27,8 @@ This FRD covers order creation, item capture, derived totals, per-order exchange
 Give collectors one reliable place to record what they bought, what it cost, how much has been paid, and whether the order is still open, partially delivered, completed, or cancelled.
 
 ## Current State
+
+The [approved transition](../../../design/decisions/0043-product-centric-model-retire-order.md) assigns each product its own cost, dates, store and payment destinations. Shared transfers may leave unassigned money. Historical estimates require review before cutover. The development copy leaves the following order behavior in place.
 
 ### Implemented
 

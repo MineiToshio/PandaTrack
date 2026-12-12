@@ -12,7 +12,7 @@ children:
   - WO-09
   - WO-10
   - WO-11
-last_updated: 2026-08-20
+last_updated: 2026-12-12
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
@@ -21,6 +21,10 @@ implementation_status: PARTIALLY_IMPLEMENTED
 ## Purpose
 
 Define the persistence, state, and monetary contracts that make order and payment behavior coherent before any list or detail experience is layered on top.
+
+## Development migration
+
+[ADR 0043](../../../../design/decisions/0043-product-centric-model-retire-order.md) adds a parallel product projection. Preserve item identity, use the order ID as immutable intake identity, and derive receipt from parcel membership. Replaying must preserve each transfer, explicit destination, loss, free balance, open debt and historical payment ceiling by collector, store and currency. A received line with missing payments keeps its own balance. Refuse the migration on inconsistencies. The live order contract below remains in force until cutover.
 
 ## Runtime Components
 

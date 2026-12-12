@@ -18,7 +18,7 @@ children:
   - FRD-10
   - FRD-11
   - FRD-12
-last_updated: 2026-12-11
+last_updated: 2026-12-12
 ---
 
 # PRD-02 PandaTrack Collector App
@@ -39,6 +39,8 @@ This PRD covers:
 - assisted order intake: creating an order from an image instead of retyping it ([`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md))
 
 ## Product Summary
+
+The approved [product model](../../design/decisions/0043-product-centric-model-retire-order.md) makes the product at a store the unit of tracking. The initial development migration prepares historical data. Existing order screens and workflows remain active until cutover.
 
 PandaTrack helps collectors organize orders, payments, deliveries, reminders, and store trust context in one place.
 
