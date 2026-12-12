@@ -585,7 +585,9 @@ describe("query cost", () => {
 
     // Only the two stateful conditions are resolved, so the album getting fuller makes the
     // evaluator cheaper rather than more expensive.
-    expect(db.order.findMany.mock.calls.length + db.order.findFirst.mock.calls.length).toBeLessThanOrEqual(3);
+    expect(
+      db.purchasedProduct.findMany.mock.calls.length + db.purchasedProduct.findFirst.mock.calls.length,
+    ).toBeLessThanOrEqual(3);
     expect(db.delivery.findFirst).not.toHaveBeenCalled();
   });
 
@@ -594,7 +596,7 @@ describe("query cost", () => {
 
     await evaluateUnlocks({ userId: OTHER_USER_ID, alreadyUnlockedKeys: [], db: db as never });
 
-    for (const call of db.order.findFirst.mock.calls) {
+    for (const call of db.purchasedProduct.findFirst.mock.calls) {
       expect((call[0] as { where: { userId: string } }).where.userId).toBe(OTHER_USER_ID);
     }
   });

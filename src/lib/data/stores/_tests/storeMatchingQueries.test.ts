@@ -18,7 +18,7 @@ vi.mock("@/lib/prisma", () => ({
   prisma: {
     storeContactChannel: { findMany: storeContactChannelFindManyMock },
     store: { findMany: storeFindManyMock, findUnique: storeFindUniqueMock },
-    order: { findMany: orderFindManyMock, findFirst: orderFindFirstMock },
+    purchasedProduct: { findMany: orderFindManyMock, findFirst: orderFindFirstMock },
   },
 }));
 

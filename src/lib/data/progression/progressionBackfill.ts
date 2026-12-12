@@ -1,6 +1,6 @@
-import { DeliveryStatus, OrderItemDeliveryState, OrderStatus } from "../../../../generated/prisma/client";
+import { DeliveryStatus, OrderStatus } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
-import { resolveMigratedPaymentOrderIds, resolveSettledOrderIds } from "./moneyPredicateAdapter";
+import { batchFacts, resolveSettledOrderIds } from "./moneyPredicateAdapter";
 import {
   orderRegisteredPoints,
   POINT_RULE_KEYS,
@@ -186,7 +186,7 @@ async function assertMigratedSourceComplete(
       id: true,
       paymentDate: true,
       storeId: true,
-      allocations: { select: { orderId: true }, take: 1 },
+      allocations: { select: { id: true }, take: 1 },
     },
   });
 
@@ -254,18 +254,7 @@ async function resolveUserCredits(db: Prisma.TransactionClient, userId: string):
   // that was later cancelled, because cancelling is a real outcome worth recording; a replay has no
   // such moment to honour, and reconstructing points for a history the collector already abandoned
   // would credit the one shape the anti-abuse rules care most about.
-  const orderRows = await db.order.findMany({
-    where: { userId, status: { not: OrderStatus.CANCELLED } },
-    select: {
-      id: true,
-      storeId: true,
-      status: true,
-      orderDate: true,
-      store: { select: STORE_CREDIT_ELIGIBILITY_SELECT },
-    },
-    orderBy: [{ orderDate: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-  });
-
+  const orderRows = await batchFacts(userId, { cancelledAt: null }, db);
   // The store gate, applied at write time exactly as the live path applies it: a store the collector
   // invented, a private one or one that was never approved credits nothing, so no entry for it ever
   // enters the ledger in the first place (`BR-12-07`).
@@ -284,15 +273,10 @@ async function resolveUserCredits(db: Prisma.TransactionClient, userId: string):
 
   const orderIds = orders.map((order) => order.id);
   const orderById = new Map(orders.map((order) => [order.id, order]));
-  const migratedOrderIds = await resolveMigratedPaymentOrderIds(userId, orderIds, db);
-
-  // Payment DAYS, never payment amounts: `order-first-payment` has to be filed under the day the
-  // money was actually declared, and the day is provenance rather than a figure.
-  const allocationRows = await db.paymentAllocation.findMany({
-    where: { userId, orderId: { in: orderIds } },
-    select: { orderId: true, payment: { select: { paymentDate: true } } },
-  });
-
+  const migratedOrderIds = new Set(orderRows.filter((b) => b.migrated).map((b) => b.id));
+  const allocationRows = orderRows.flatMap((b) =>
+    b.paymentDays.map((paymentDate) => ({ orderId: b.id, payment: { paymentDate } })),
+  );
   const firstPaymentDayByOrderId = new Map<string, Date>();
   for (const allocation of allocationRows) {
     if (!allocation.payment?.paymentDate) {
@@ -317,8 +301,8 @@ async function resolveUserCredits(db: Prisma.TransactionClient, userId: string):
       receivedDate: true,
       deliveryDate: true,
       store: { select: STORE_CREDIT_ELIGIBILITY_SELECT },
-      orderItems: {
-        select: { orderItem: { select: { orderId: true, productTypeKey: true, deliveryState: true } } },
+      purchasedProducts: {
+        select: { purchasedProduct: { select: { batchId: true, productTypeKey: true } } },
       },
     },
     orderBy: [{ deliveryDate: "asc" }, { id: "asc" }],
@@ -351,7 +335,9 @@ async function resolveUserCredits(db: Prisma.TransactionClient, userId: string):
 
   for (const delivery of deliveryRows) {
     const day = historicalDay(delivery.receivedDate ?? delivery.deliveryDate, todayUtc);
-    const linkedItems = delivery.orderItems.map((link) => link.orderItem).filter((item) => orderById.has(item.orderId));
+    const linkedItems = delivery.purchasedProducts
+      .map((link) => link.purchasedProduct)
+      .filter((item) => orderById.has(item.batchId));
 
     if (isStoreCreditEligible(delivery.store) && linkedItems.length > 0) {
       credits.push({
@@ -364,11 +350,8 @@ async function resolveUserCredits(db: Prisma.TransactionClient, userId: string):
     }
 
     for (const item of linkedItems) {
-      if (item.deliveryState !== OrderItemDeliveryState.DELIVERED) {
-        continue;
-      }
-      lastArrivalDayByOrderId.set(item.orderId, latest(lastArrivalDayByOrderId.get(item.orderId), day));
-      const order = orderById.get(item.orderId);
+      lastArrivalDayByOrderId.set(item.batchId, latest(lastArrivalDayByOrderId.get(item.batchId), day));
+      const order = orderById.get(item.batchId);
       if (order) {
         storeIdsWithArrival.add(order.storeId);
       }
@@ -552,7 +535,7 @@ export async function runProgressionBackfill(
 
   const users = await db.user.findMany({
     where: {
-      orders: { some: {} },
+      purchasedProducts: { some: {} },
       ...(options.userIds ? { id: { in: [...options.userIds] } } : {}),
     },
     select: { id: true },

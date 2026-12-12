@@ -7,13 +7,17 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-08-26
+last_updated: 2026-12-12
 source_features:
   - FEAT-0021
 implementation_status: IN_PROGRESS
 ---
 
 # FRD-12 Collector Progression
+
+## Product model in development
+
+[ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Use the immutable intake batch for creation points and completion eligibility. Retain creation credit after cancellation and apply existing caps. A split arrival requires products from the same batch in different received deliveries.
 
 ## Overview
 

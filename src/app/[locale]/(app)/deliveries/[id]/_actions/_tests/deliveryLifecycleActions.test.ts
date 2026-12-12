@@ -10,7 +10,6 @@ const {
   deleteDeliveryMock,
   posthogCaptureMock,
   redirectMock,
-  runOrderCloseMoneyTransactionMock,
 } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
   markDeliveryDeliveredMock: vi.fn(),
@@ -19,7 +18,6 @@ const {
   deleteDeliveryMock: vi.fn(),
   posthogCaptureMock: vi.fn(),
   redirectMock: vi.fn(),
-  runOrderCloseMoneyTransactionMock: vi.fn(),
 }));
 
 // Cache revalidation is a Next request-scoped API; the unit under test only needs it to be
@@ -35,10 +33,6 @@ vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({
   reopenDelivery: reopenDeliveryMock,
   cancelDelivery: cancelDeliveryMock,
   deleteDelivery: deleteDeliveryMock,
-}));
-
-vi.mock("@/lib/data/orders/storePaymentMutations", () => ({
-  runOrderCloseMoneyTransaction: runOrderCloseMoneyTransactionMock,
 }));
 
 vi.mock("@/lib/analytics/posthog-server", () => ({
@@ -71,7 +65,6 @@ const PAST_DATE = new Date("2026-01-01T00:00:00Z");
 describe("markDeliveredAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    runOrderCloseMoneyTransactionMock.mockResolvedValue([]);
   });
 
   it("rejects when there is no session", async () => {
@@ -118,7 +111,7 @@ describe("markDeliveredAction", () => {
 
   it("marks the delivery delivered and tracks the event", async () => {
     getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
-    markDeliveryDeliveredMock.mockResolvedValue({ ok: true, productCount: 3, closedOrders: [] });
+    markDeliveryDeliveredMock.mockResolvedValue({ ok: true, productCount: 3, moneyOutcomes: [] });
 
     const result = await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE);
 
@@ -138,7 +131,6 @@ describe("markDeliveredAction", () => {
     const result = await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE);
 
     expect(result).toEqual({ ok: false, error: "DELIVERY_NOT_FOUND" });
-    expect(runOrderCloseMoneyTransactionMock).not.toHaveBeenCalled();
   });
 
   it("reports an unexpected error to Sentry and returns server_error", async () => {
@@ -150,65 +142,37 @@ describe("markDeliveredAction", () => {
     expect(result).toEqual({ ok: false, error: "server_error" });
   });
 
-  describe("order-close consumption (WO-08, FR-08-46)", () => {
-    const CLOSED_ORDER = { orderId: "order-1", storeId: "store-1", currencyCode: "PEN" };
-
-    it("calls the money transaction only AFTER the delivery transaction resolved ok, consumption-only", async () => {
-      markDeliveryDeliveredMock.mockResolvedValue({ ok: true, productCount: 2, closedOrders: [CLOSED_ORDER] });
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: "order-1", status: "settled", consumedMinor: 1500, settledAmountMinor: null },
-      ]);
-      getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
-
-      const result = await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE);
-
-      expect(markDeliveryDeliveredMock).toHaveBeenCalledTimes(1);
-      expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith({
-        userId: "user-1",
-        deliveryId: VALID_DELIVERY_ID,
-        closedOrders: [{ orderId: "order-1", closed: true }],
-      });
-      expect(result).toEqual({ ok: true, consumedUnassignedMinor: 1500, moneyTransactionPending: false });
+  it("reports the credit consumed in the same receipt transaction", async () => {
+    getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
+    markDeliveryDeliveredMock.mockResolvedValue({
+      ok: true,
+      productCount: 1,
+      moneyOutcomes: [
+        { orderId: "p", currencyCode: "PEN", status: "settled", consumedMinor: 2000, settledAmountMinor: null },
+      ],
     });
-
-    it("never enables a settlement half: this launcher renders no checkbox", async () => {
-      markDeliveryDeliveredMock.mockResolvedValue({ ok: true, productCount: 1, closedOrders: [CLOSED_ORDER] });
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: "order-1", status: "settled", consumedMinor: 0, settledAmountMinor: null },
-      ]);
-      getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
-
-      await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE);
-
-      const call = runOrderCloseMoneyTransactionMock.mock.calls[0][0];
-      expect(call.closedOrders[0]).not.toHaveProperty("settlement");
+    expect(await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE)).toMatchObject({
+      ok: true,
+      consumedUnassignedMinor: 2000,
+      moneyTransactionPending: false,
     });
-
-    it("reports consumed_unassigned_minor on the analytics event only when it moved money", async () => {
-      markDeliveryDeliveredMock.mockResolvedValue({ ok: true, productCount: 1, closedOrders: [CLOSED_ORDER] });
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: "order-1", status: "settled", consumedMinor: 2000, settledAmountMinor: null },
-      ]);
-      getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
-
-      await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE);
-
-      expect(posthogCaptureMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          properties: expect.objectContaining({ consumed_unassigned_minor: 2000 }),
-        }),
-      );
+    expect(markDeliveryDeliveredMock).toHaveBeenCalledOnce();
+    expect(posthogCaptureMock).toHaveBeenCalledWith(
+      expect.objectContaining({ properties: expect.objectContaining({ consumed_unassigned_minor: 2000 }) }),
+    );
+  });
+  it("does not sum different currencies in the legacy event", async () => {
+    getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
+    markDeliveryDeliveredMock.mockResolvedValue({
+      ok: true,
+      productCount: 2,
+      moneyOutcomes: ["PEN", "USD"].map((currencyCode) => ({ currencyCode, consumedMinor: 2000 })),
     });
-
-    it("never turns the delivery already committed into a failure when the money transaction throws", async () => {
-      markDeliveryDeliveredMock.mockResolvedValue({ ok: true, productCount: 1, closedOrders: [CLOSED_ORDER] });
-      runOrderCloseMoneyTransactionMock.mockRejectedValue(new Error("db down"));
-      getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
-
-      const result = await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE);
-
-      expect(result).toEqual({ ok: true, consumedUnassignedMinor: 0, moneyTransactionPending: true });
+    expect(await markDeliveredAction(VALID_DELIVERY_ID, PAST_DATE)).toMatchObject({
+      ok: true,
+      consumedUnassignedMinor: 0,
     });
+    expect(posthogCaptureMock.mock.calls[0][0].properties).not.toHaveProperty("consumed_unassigned_minor");
   });
 });
 

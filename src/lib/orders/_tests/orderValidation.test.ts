@@ -79,6 +79,7 @@ describe("orderItemRowSchema", () => {
 describe("orderCreateSchema exchangeRate validation", () => {
   const baseInput = {
     storeId: VALID_CUID,
+    items: [{ name: "Figure", quantity: 1, position: 1 }],
     orderDate: utcMidnightToday(),
     currencyCode: "USD",
     totalCost: 10000,
@@ -118,6 +119,7 @@ describe("orderCreateSchema exchangeRate validation", () => {
 describe("orderCreateSchema zero-decimal currency validation", () => {
   const clpInput = {
     storeId: VALID_CUID,
+    items: [{ name: "Figure", quantity: 1, position: 1 }],
     orderDate: utcMidnightToday(),
     currencyCode: "CLP",
   };
@@ -150,6 +152,7 @@ describe("orderCreateSchema zero-decimal currency validation", () => {
   it("does not apply the whole-major rule to standard currencies", () => {
     const result = orderCreateSchema.safeParse({
       storeId: VALID_CUID,
+      items: [{ name: "Figure", quantity: 1, position: 1 }],
       orderDate: utcMidnightToday(),
       currencyCode: "USD",
       totalCost: 4300050,
@@ -402,6 +405,7 @@ describe("domain dates must arrive at UTC midnight", () => {
     const result = orderCreateSchema.safeParse({
       storeId: VALID_CUID,
       orderDate: "2026-01-05",
+      items: [{ name: "Figure", position: 1, quantity: 1 }],
       currencyCode: "USD",
       totalCost: 10000,
     });

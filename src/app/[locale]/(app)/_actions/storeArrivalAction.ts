@@ -5,20 +5,11 @@ import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { createDelivery } from "@/lib/data/deliveries/deliveryMutations";
-import { getEligibleProductsForStore } from "@/lib/data/deliveries/deliveryQueries";
-import { getOrderDetail } from "@/lib/data/orders/orderQueries";
-import { runOrderCloseMoneyTransaction, type ClosedOrderInput } from "@/lib/data/orders/storePaymentMutations";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { deliveryStoreArrivalSchema, type SettlementOrderIntent } from "@/lib/deliveries/deliveryValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
-import {
-  attachCurrencyCodes,
-  buildClosedOrderInputs,
-  buildOpenOrderSettlementInputs,
-  summarizeSettlementAnalytics,
-  type SettlementMoneyOutcome,
-} from "./settlementActionHelpers";
+import { summarizeSettlementAnalytics, type SettlementMoneyOutcome } from "./settlementActionHelpers";
 
 export type StoreArrivalActionInput = {
   storeId: string;
@@ -86,20 +77,6 @@ export async function storeArrivalAction(input: StoreArrivalActionInput): Promis
   }
 
   try {
-    // Partial branch (BLOCKER F3 wiring, 2026-08-20 review): resolving which order each submitted
-    // product belongs to has to happen BEFORE `createDelivery` writes, because that same write is
-    // what moves these products out of the NONE/ARRIVED_AT_STORE states this query itself filters
-    // on — reading it after the write would silently find nothing. Only done when the checkbox is
-    // checked: an unchecked box has no open-order entry to build (`buildOpenOrderSettlementInputs`
-    // returns nothing for it either way), so there is no reason to pay for the extra read.
-    const orderIdByProductId = new Map<string, string>();
-    if (parsed.data.settleRemainder) {
-      const eligible = await getEligibleProductsForStore(parsed.data.storeId, userId);
-      for (const group of eligible.byOrder) {
-        for (const product of group.products) orderIdByProductId.set(product.orderItemId, group.orderId);
-      }
-    }
-
     const result = await createDelivery(userId, {
       storeId: parsed.data.storeId,
       // Same standing-in rule as the per-order quick arrival: once the box is here the dispatch
@@ -110,6 +87,9 @@ export async function storeArrivalAction(input: StoreArrivalActionInput): Promis
       currencyCode: parsed.data.currencyCode,
       exchangeRate: parsed.data.exchangeRate,
       productIds: parsed.data.productIds,
+      settleRemainder: parsed.data.settleRemainder,
+      settlementDate: parsed.data.settlementDate,
+      settlementIntents: parsed.data.settlementIntents,
     });
 
     if (!result.ok) {
@@ -119,74 +99,8 @@ export async function storeArrivalAction(input: StoreArrivalActionInput): Promis
     // Any cached copy of a list or the dashboard is now wrong; see the helper for why
     // `router.refresh()` on the client is not enough.
     revalidateCollectionSurfaces();
-
-    // Money transaction (`FR-08-42`, `ADR 0032`, `FR-08-45`): one attempt per order this batch just
-    // closed, PLUS one for every order the batch affected without closing when the checkbox was
-    // checked (BLOCKER F3 wiring), in the deterministic `orderDate ASC, humanReadableId ASC` order
-    // `runOrderCloseMoneyTransaction` already applies internally for the closed set. Independent
-    // from the delivery transaction above — a throw here must never turn into `ok: false`, since the
-    // arrival (and the whole batch) already committed.
     const settlementDate = parsed.data.settlementDate ?? parsed.data.receivedDate;
-    const currencyByOrderId = new Map(result.closedOrders.map((order) => [order.orderId, order.currencyCode]));
-    const closedOrderIdSet = new Set(result.closedOrders.map((order) => order.orderId));
-
-    // Every order this batch's own products belong to, that did NOT close (the partial branch): the
-    // submitted products minus whichever ones landed in a closed order.
-    const openOrderIds = [
-      ...new Set(
-        parsed.data.productIds
-          .map((productId) => orderIdByProductId.get(productId))
-          .filter((orderId): orderId is string => orderId !== undefined && !closedOrderIdSet.has(orderId)),
-      ),
-    ];
-    if (openOrderIds.length > 0) {
-      for (const orderId of openOrderIds) {
-        const order = await getOrderDetail(orderId, userId);
-        if (order) currencyByOrderId.set(orderId, order.currencyCode);
-      }
-    }
-
-    const buildParams = {
-      submittedProductIds: parsed.data.productIds,
-      settleRemainder: parsed.data.settleRemainder,
-      settlementDate,
-      settlementIntents: parsed.data.settlementIntents,
-    };
-    const closedOrderInputs: ClosedOrderInput[] = [
-      ...buildClosedOrderInputs(
-        result.closedOrders.map((order) => order.orderId),
-        buildParams,
-      ),
-      ...buildOpenOrderSettlementInputs(openOrderIds, buildParams),
-    ];
-
-    let moneyOutcomes: SettlementMoneyOutcome[] = [];
-    if (closedOrderInputs.length > 0) {
-      try {
-        moneyOutcomes = attachCurrencyCodes(
-          await runOrderCloseMoneyTransaction({
-            userId,
-            deliveryId: result.deliveryId,
-            closedOrders: closedOrderInputs,
-          }),
-          currencyByOrderId,
-        );
-      } catch (moneyError) {
-        Sentry.withScope((scope) => {
-          scope.setTag("feature", "delivery_settlement_money_transaction");
-          scope.setContext("storeArrivalSettlement", { deliveryId: result.deliveryId, storeId: parsed.data.storeId });
-          Sentry.captureException(moneyError);
-        });
-        moneyOutcomes = closedOrderInputs.map((input) => ({
-          orderId: input.orderId,
-          currencyCode: currencyByOrderId.get(input.orderId) ?? "",
-          status: "pending" as const,
-          consumedMinor: null,
-          settledAmountMinor: null,
-        }));
-      }
-    }
-
+    const moneyOutcomes = result.moneyOutcomes;
     const summary = summarizeSettlementAnalytics(moneyOutcomes, parsed.data.settlementIntents);
 
     const posthog = getPostHogClient();

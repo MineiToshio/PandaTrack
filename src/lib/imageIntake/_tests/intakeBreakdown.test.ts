@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizePositions } from "@/lib/data/orders/orderItemMutations";
+
 import {
   createBreakdownState,
   deriveBreakdown,
@@ -303,7 +303,7 @@ describe("flattenDraftToBreakdownItems ≡ what the server persists (T17)", () =
     // always renumbers to 1..N, so comparing positions alone stays green even when it hands them
     // out in the wrong order, which is precisely the failure that sends money to the wrong product.
     expect(flattenDraftToBreakdownItems(draft).map((item) => `${item.name}@${item.itemId}`)).toEqual(
-      normalizePositions(mapDraftToOrderCreateInput(draft).items).map((item) => `${item.name}@${item.position}`),
+      mapDraftToOrderCreateInput(draft).items.map((item) => `${item.name}@${item.position}`),
     );
   });
 });

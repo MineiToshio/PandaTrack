@@ -1,9 +1,9 @@
-import { DeliveryStatus, OrderItemDeliveryState, OrderStatus } from "../../../../generated/prisma/client";
+import { DeliveryStatus, OrderItemDeliveryState } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveTimeZone } from "@/lib/data/dashboard/dashboardPeriods";
 import { hasImageIntakeMarker } from "@/lib/imageIntake/imageIntakeMarker";
-import { countOrdersWithCompleteProductRecords, resolveSettledOrderIds } from "./moneyPredicateAdapter";
+import { batchFacts, countOrdersWithCompleteProductRecords, resolveSettledOrderIds } from "./moneyPredicateAdapter";
 import { CREDITABLE_STORE_FILTER } from "./storeCreditEligibility";
 import {
   MEDAL_CONDITIONS,
@@ -72,7 +72,7 @@ const {
 function creditableOrderFilter(userId: string) {
   return {
     userId,
-    status: { not: OrderStatus.CANCELLED },
+    cancelledAt: null,
     store: CREDITABLE_STORE_FILTER,
   } as const;
 }
@@ -150,6 +150,7 @@ const MIDNIGHT_WINDOW_END_HOUR = 4;
  * genuinely earned. Reading it here, in the same request that wrote it, cannot (`ADR 0040`).
  */
 export type MedalEvaluationContext = {
+  fromPhoto?: boolean;
   createdOrderNote?: string | null;
 };
 
@@ -188,25 +189,7 @@ type ArrivalShape = {
  * order still missing a product has not "taken N days to arrive", it is simply still arriving.
  */
 async function loadArrivalShape(db: Prisma.TransactionClient, userId: string): Promise<ArrivalShape> {
-  const orders = await db.order.findMany({
-    where: {
-      ...creditableOrderFilter(userId),
-      items: { some: { deliveryState: OrderItemDeliveryState.DELIVERED } },
-    },
-    select: {
-      id: true,
-      orderDate: true,
-      items: {
-        select: {
-          deliveryState: true,
-          deliveryItems: {
-            select: { delivery: { select: { id: true, status: true, receivedDate: true } } },
-          },
-        },
-      },
-    },
-  });
-
+  const orders = await batchFacts(userId, creditableOrderFilter(userId), db);
   let longestFullWaitDays = -1;
   let shortestFullWaitDays = Number.POSITIVE_INFINITY;
   let hasSplitArrival = false;
@@ -257,9 +240,8 @@ async function loadArrivalShape(db: Prisma.TransactionClient, userId: string): P
 /** Products that reached the collector's hands, at a store that may credit. */
 function deliveredProductFilter(userId: string) {
   return {
-    userId,
-    deliveryState: OrderItemDeliveryState.DELIVERED,
-    order: creditableOrderFilter(userId),
+    ...creditableOrderFilter(userId),
+    deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
   } as const;
 }
 
@@ -279,11 +261,11 @@ function creditableReviewFilter(userId: string) {
     userId,
     store: {
       ...CREDITABLE_STORE_FILTER,
-      orders: {
+      purchasedProducts: {
         some: {
           userId,
-          status: { not: OrderStatus.CANCELLED },
-          items: { some: { deliveryState: OrderItemDeliveryState.DELIVERED } },
+          cancelledAt: null,
+          deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
         },
       },
     },
@@ -341,46 +323,19 @@ async function hasSameDaySettlement(db: Prisma.TransactionClient, userId: string
     return false;
   }
 
-  const allocations = await db.paymentAllocation.findMany({
-    where: { userId, orderId: { in: [...arrivalDayByOrderId.keys()] } },
-    select: { orderId: true, payment: { select: { paymentDate: true } } },
-  });
-
-  return allocations.some(
-    (allocation) => arrivalDayByOrderId.get(allocation.orderId) === allocation.payment.paymentDate.getTime(),
-  );
+  const batches = await batchFacts(userId, { batchId: { in: [...arrivalDayByOrderId.keys()] } }, db);
+  return batches.some((batch) => batch.paymentDays.some((day) => day.getTime() === arrivalDayByOrderId.get(batch.id)));
 }
-
-/** Whether any fully arrived order is also fully covered. The money half comes from the adapter. */
 async function hasFullyClosedOrder(db: Prisma.TransactionClient, userId: string): Promise<boolean> {
-  const orders = await db.order.findMany({
-    where: {
-      ...creditableOrderFilter(userId),
-      items: {
-        some: {},
-        every: { deliveryState: OrderItemDeliveryState.DELIVERED },
-      },
-    },
-    select: { id: true },
-  });
-
-  if (orders.length === 0) {
-    return false;
-  }
-
-  const settled = await resolveSettledOrderIds(
-    userId,
-    orders.map((order) => order.id),
-    db,
+  return (await batchFacts(userId, creditableOrderFilter(userId), db)).some(
+    (b) => b.status === "COMPLETED" && b.settled,
   );
-  return settled.size > 0;
 }
-
 /** Whether an order was created inside the collector's own 00:00 to 04:00 window. */
 async function hasMidnightOrder(db: Prisma.TransactionClient, userId: string): Promise<boolean> {
   const [user, orders] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { timezone: true } }),
-    db.order.findMany({ where: creditableOrderFilter(userId), select: { createdAt: true } }),
+    db.purchasedProduct.findMany({ where: creditableOrderFilter(userId), select: { createdAt: true } }),
   ]);
 
   // `createdAt` is a real instant, unlike `orderDate`, which is a civil day with no time on it at
@@ -405,9 +360,9 @@ export async function resolveMedalConditions(
   context: MedalEvaluationContext = {},
 ): Promise<ReadonlySet<MedalCondition>> {
   const arrivalShape = once(() => loadArrivalShape(db, userId));
-  const deliveredProductCount = once(() => db.orderItem.count({ where: deliveredProductFilter(userId) }));
+  const deliveredProductCount = once(() => db.purchasedProduct.count({ where: deliveredProductFilter(userId) }));
   const deliveredProductTypes = once(() =>
-    db.orderItem.findMany({
+    db.purchasedProduct.findMany({
       where: { ...deliveredProductFilter(userId), productTypeKey: { not: null } },
       distinct: ["productTypeKey"],
       select: { productTypeKey: true },
@@ -420,11 +375,11 @@ export async function resolveMedalConditions(
 
   const resolvers: Readonly<Record<MedalCondition, () => Promise<boolean>>> = {
     [ANY_ORDER]: async () =>
-      (await db.order.findFirst({ where: creditableOrderFilter(userId), select: { id: true } })) !== null,
+      (await db.purchasedProduct.findFirst({ where: creditableOrderFilter(userId), select: { id: true } })) !== null,
 
     [STORES_ORDERED_2]: async () => {
       // `take` bounds the read: the question is "are there two", not "how many are there".
-      const stores = await db.order.findMany({
+      const stores = await db.purchasedProduct.findMany({
         where: creditableOrderFilter(userId),
         distinct: ["storeId"],
         take: DISTINCT_ORDERED_STORE_THRESHOLD,
@@ -435,7 +390,13 @@ export async function resolveMedalConditions(
 
     [ANY_PAYMENT]: async () =>
       (await db.paymentAllocation.findFirst({
-        where: { userId, order: creditableOrderFilter(userId) },
+        where: {
+          userId,
+          OR: [
+            { purchasedProduct: creditableOrderFilter(userId) },
+            { splits: { some: { purchasedProduct: creditableOrderFilter(userId) } } },
+          ],
+        },
         select: { id: true },
       })) !== null,
 
@@ -446,7 +407,7 @@ export async function resolveMedalConditions(
       })) !== null,
 
     [PREORDER_WINDOW_RECORDED]: async () =>
-      (await db.order.findFirst({
+      (await db.purchasedProduct.findFirst({
         where: {
           ...creditableOrderFilter(userId),
           // Either end of the window is enough: recording "llega entre marzo y abril" and recording
@@ -463,7 +424,7 @@ export async function resolveMedalConditions(
     // `StoreReview` is unique per store and collector, so five reviews are five different stores.
     [REVIEWS_5]: async () => (await creditableReviewCount()) >= REVIEW_COUNT_THRESHOLD,
 
-    [ORDER_FROM_IMAGE]: async () => hasImageIntakeMarker(context.createdOrderNote),
+    [ORDER_FROM_IMAGE]: async () => context.fromPhoto ?? hasImageIntakeMarker(context.createdOrderNote),
 
     [WAIT_60_DAYS]: async () => (await arrivalShape()).longestFullWaitDays >= WAIT_DAY_THRESHOLDS[WAIT_60_DAYS],
     [WAIT_120_DAYS]: async () => (await arrivalShape()).longestFullWaitDays >= WAIT_DAY_THRESHOLDS[WAIT_120_DAYS],
@@ -525,11 +486,11 @@ export async function resolveMedalConditions(
     [SAME_DAY_SETTLE]: async () => hasSameDaySettlement(db, userId, await arrivalShape()),
 
     [YEAR_STREAK]: async () => {
-      const orders = await db.order.findMany({
+      const orders = await db.purchasedProduct.findMany({
         where: creditableOrderFilter(userId),
-        select: { orderDate: true },
+        select: { purchaseDate: true },
       });
-      return longestConsecutiveMonthRun(orders.map((order) => order.orderDate)) >= ORDER_STREAK_MONTHS;
+      return longestConsecutiveMonthRun(orders.map((order) => order.purchaseDate)) >= ORDER_STREAK_MONTHS;
     },
   };
 

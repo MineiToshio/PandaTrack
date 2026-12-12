@@ -13,7 +13,7 @@ import {
   type RevertedStorePaymentSnapshot,
   type SurvivingConsumedAllocationSnapshot,
 } from "@/lib/data/deliveries/deliveryMutations";
-import { runOrderCloseMoneyTransaction } from "@/lib/data/orders/storePaymentMutations";
+
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
 import {
   deliveryCancelSchema,
@@ -53,37 +53,11 @@ export async function markDeliveredAction(deliveryId: string, receivedDate: Date
 
     revalidateCollectionSurfaces();
 
-    // Order-close consumption (`FR-08-46`, `ADR 0033`): this formal-flow launcher renders no
-    // settlement checkbox, so it never enables the settlement half — only consumption runs, for
-    // every order this mark-delivered just closed to COMPLETED. Attempted only once the delivery
-    // transaction above has committed, and independent from it: a failure here must never turn
-    // into `ok: false`, since the arrival itself already persisted. The collector's own retry
-    // surface for this consumption-only gap is left as an open implementation question by the WO;
-    // reporting it via Sentry keeps it from being silently lost in the meantime.
-    let consumedUnassignedMinor = 0;
-    let moneyTransactionPending = false;
-    if (result.closedOrders.length > 0) {
-      try {
-        const outcomes = await runOrderCloseMoneyTransaction({
-          userId,
-          deliveryId: parsed.data.deliveryId,
-          closedOrders: result.closedOrders.map((order) => ({ orderId: order.orderId, closed: true })),
-        });
-        consumedUnassignedMinor = outcomes.reduce((sum, outcome) => sum + (outcome.consumedMinor ?? 0), 0);
-        // Any order this consumption-only pass could not process (a genuine refusal, extremely
-        // unlikely with no settlement half enabled) also needs the client's Retry surface, same as
-        // a thrown error: neither case is safe to silently drop.
-        moneyTransactionPending = outcomes.some((outcome) => outcome.status === "refused");
-      } catch (moneyError) {
-        moneyTransactionPending = true;
-        Sentry.withScope((scope) => {
-          scope.setTag("feature", "delivery_settlement_money_transaction");
-          scope.setContext("markDeliveredConsumption", { deliveryId: parsed.data.deliveryId });
-          Sentry.captureException(moneyError);
-        });
-      }
-    }
-
+    const consumedUnassignedMinor =
+      new Set(result.moneyOutcomes.map((m) => m.currencyCode)).size > 1
+        ? 0
+        : result.moneyOutcomes.reduce((sum, m) => sum + (m.consumedMinor ?? 0), 0);
+    const moneyTransactionPending = false;
     const posthog = getPostHogClient();
     posthog.capture({
       distinctId: userId,
@@ -107,6 +81,8 @@ export type ReopenDeliveryActionResult =
   | {
       ok: true;
       revertedSettlements: {
+        totalsByCurrency: Record<string, number>;
+        consumedByCurrency: Record<string, number>;
         totalAmountMinor: number;
         payments: RevertedStorePaymentSnapshot[];
         survivingConsumedMinor: number;

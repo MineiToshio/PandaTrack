@@ -25,18 +25,25 @@ export async function cancelOrderAction(
   orderId: string,
   cancellationReason: string | null = null,
   paymentsChoice: "lost" | "credit" | "keep" | "remove" = "lost",
+  confirmedPaidMinor?: number,
 ): Promise<OrderLifecycleResult> {
   const session = await getSession();
   if (!session?.user?.id) return { ok: false, error: "unauthorized" };
   const userId = session.user.id;
 
-  const parsed = orderCancelSchema.safeParse({ orderId, paymentsChoice });
+  const parsed = orderCancelSchema.safeParse({ orderId, paymentsChoice, confirmedPaidMinor });
   if (!parsed.success) return { ok: false, error: "validation" };
 
   const reason = cancellationReason?.trim() ? cancellationReason.trim().slice(0, MAX_CANCELLATION_REASON_LENGTH) : null;
 
   try {
-    const result = await cancelOrder(orderId, userId, reason, parsed.data.paymentsChoice);
+    const result = await cancelOrder(
+      orderId,
+      userId,
+      reason,
+      parsed.data.paymentsChoice,
+      parsed.data.confirmedPaidMinor,
+    );
     if (!result.ok) return { ok: false, error: result.error };
 
     // Any cached copy of a list or the dashboard is now wrong; see the helper for why

@@ -158,7 +158,7 @@ export async function findIntakeStoreRelation(
   const client = tx ?? prisma;
   const [store, priorOrder] = await Promise.all([
     client.store.findUnique({ where: { id: storeId }, select: { createdByUserId: true } }),
-    client.order.findFirst({ where: { userId, storeId }, select: { id: true } }),
+    client.purchasedProduct.findFirst({ where: { userId, storeId }, select: { id: true } }),
   ]);
 
   if (!store) return "none";
@@ -169,7 +169,7 @@ export async function findIntakeStoreRelation(
 /** Store ids among `storeIds` the user has ordered from before, used only to order (never preselect) ambiguous candidates. */
 async function findStoreIdsWithPriorOrders(userId: string, storeIds: string[]): Promise<Set<string>> {
   if (storeIds.length === 0) return new Set();
-  const orders = await prisma.order.findMany({
+  const orders = await prisma.purchasedProduct.findMany({
     where: { userId, storeId: { in: storeIds } },
     select: { storeId: true },
     distinct: ["storeId"],

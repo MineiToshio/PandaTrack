@@ -110,6 +110,9 @@ export type ImageIntakeSaveResult =
   | {
       ok: true;
       orderId: string;
+      batchId?: string;
+      productIds?: string[];
+      paymentIds?: string[];
       paymentsRecorded: number;
       paymentsSkipped: number;
       /**

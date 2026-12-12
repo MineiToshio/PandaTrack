@@ -156,20 +156,15 @@ function inList(value: string, filter: { in?: string[] } | undefined): boolean {
   return filter?.in ? filter.in.includes(value) : true;
 }
 
-type ItemFilter = { deliveryState?: OrderItemDeliveryState };
-
-/** `{ unitPrice: null }` / `{ productTypeKey: null }`, the two shapes the complete-record query uses. */
-type ItemNullClause = { unitPrice?: null; productTypeKey?: null };
-
 type OrderWhere = {
-  id?: { in?: string[] };
+  batchId?: { in?: string[] };
   storeId?: { in?: string[] };
-  status?: { not?: OrderStatus };
+  cancelledAt?: null;
   store?: unknown;
-  items?: { some?: ItemFilter; every?: ItemFilter; none?: ItemNullClause & { OR?: ItemNullClause[] } };
+  deliveryItems?: unknown;
+  productTypeKey?: { in?: string[]; not?: null };
   OR?: Array<{ expectedDeliveryFrom?: { not: null }; expectedDeliveryTo?: { not: null } }>;
 };
-
 type AnyArgs = {
   where?: Record<string, unknown>;
   select?: Record<string, unknown>;
@@ -208,49 +203,6 @@ export function makeFakeDb(world: FakeWorld) {
       : deliveries.filter((delivery) => delivery.orderIds.includes(item.orderId));
 
   /** Applies the status and item filters every medal-side order query shares. */
-  const matchesOrder = (order: FakeOrder, where: OrderWhere): boolean => {
-    if (where.status?.not && (order.status ?? OrderStatus.OPEN) === where.status.not) {
-      return false;
-    }
-    if (where.store && !isStoreCreditEligible(order.storeId)) {
-      return false;
-    }
-    if (where.OR && !where.OR.some((clause) => matchesArrivalWindowClause(order, clause))) {
-      return false;
-    }
-    if (!where.items) {
-      return true;
-    }
-    const orderItems = itemsOf(order.id);
-    if (where.items.some) {
-      const state = where.items.some.deliveryState;
-      const someMatch = orderItems.some((item) =>
-        state ? (item.deliveryState ?? OrderItemDeliveryState.NONE) === state : true,
-      );
-      if (!someMatch) return false;
-    }
-    if (where.items.every) {
-      const state = where.items.every.deliveryState;
-      const everyMatch = orderItems.every((item) =>
-        state ? (item.deliveryState ?? OrderItemDeliveryState.NONE) === state : true,
-      );
-      if (!everyMatch) return false;
-    }
-    if (where.items.none) {
-      const clauses = where.items.none.OR ?? [where.items.none];
-      const offending = orderItems.some((item) =>
-        clauses.some(
-          (clause) =>
-            ("unitPrice" in clause && (item.unitPrice ?? null) === null) ||
-            ("productTypeKey" in clause && (item.productTypeKey ?? null) === null),
-        ),
-      );
-      if (offending) return false;
-    }
-    return true;
-  };
-
-  /** The only `OR` any medal-side order query uses: "this order declares an expected arrival". */
   const matchesArrivalWindowClause = (
     order: FakeOrder,
     clause: { expectedDeliveryFrom?: { not: null }; expectedDeliveryTo?: { not: null } },
@@ -294,28 +246,73 @@ export function makeFakeDb(world: FakeWorld) {
         ),
     );
 
-  const matchesItem = (item: FakeItem, rawWhere: Record<string, unknown> | undefined): boolean => {
-    const where = (rawWhere ?? {}) as {
-      productTypeKey?: { in?: string[]; not?: null };
-      deliveryState?: OrderItemDeliveryState;
-      order?: unknown;
-    };
-
-    if (where.productTypeKey?.not === null && (item.productTypeKey ?? null) === null) return false;
-    if (where.productTypeKey?.in && !where.productTypeKey.in.includes(item.productTypeKey ?? "")) return false;
-    if (where.deliveryState && (item.deliveryState ?? OrderItemDeliveryState.NONE) !== where.deliveryState) {
-      return false;
-    }
-    // The nested filter is the store gate; a discovery through an ineligible store is not one.
-    if (where.order) {
-      const order = orderById.get(item.orderId);
-      if (!order) return false;
-      if ((order.status ?? OrderStatus.OPEN) === OrderStatus.CANCELLED) return false;
-      if (!isStoreCreditEligible(order.storeId)) return false;
-    }
-    return true;
-  };
-
+  function productRows(args: AnyArgs) {
+    const where = (args.where ?? {}) as OrderWhere;
+    return orders.flatMap((order) => {
+      if (
+        !inList(order.id, where.batchId) ||
+        !inList(order.storeId, where.storeId) ||
+        (where.store && !isStoreCreditEligible(order.storeId)) ||
+        (where.cancelledAt === null && order.status === "CANCELLED") ||
+        (where.OR && !where.OR.some((c) => matchesArrivalWindowClause(order, c)))
+      )
+        return [];
+      const batch: FakeItem[] = itemsOf(order.id);
+      if (!batch.length)
+        batch.push({
+          orderId: order.id,
+          productTypeKey: null,
+          deliveryState: order.status === "COMPLETED" ? "DELIVERED" : "NONE",
+        });
+      return batch.flatMap((item, index) => {
+        const id = order.id + "-" + index;
+        const delivered = item.deliveryState === "DELIVERED";
+        if (
+          (where.deliveryItems && !delivered) ||
+          (where.productTypeKey?.not === null && !item.productTypeKey) ||
+          (where.productTypeKey?.in && !where.productTypeKey.in.includes(item.productTypeKey ?? ""))
+        )
+          return [];
+        const amountMinor = index ? 0 : (order.allocatedAmountMinor ?? (paidOrderIds.has(order.id) ? 1 : 0));
+        const payment = {
+          id: "payment",
+          amount: amountMinor,
+          paymentDate: paymentDays.find((d) => d.orderId === order.id)?.paymentDate ?? civilDay(2026, 1, 1),
+          allocations: [{ amountMinor, purchasedProductId: id }],
+          storeId: order.storeId,
+        };
+        const delivery = deliveriesOfItem(item).find((d) => d.status === "DELIVERED");
+        return [
+          {
+            id,
+            batchId: order.id,
+            storeId: order.storeId,
+            store: resolveStore(order.storeId),
+            cancelledAt: order.status === "CANCELLED" ? new Date() : null,
+            purchaseDate: order.orderDate ?? civilDay(2026, 1, 1),
+            createdAt: order.createdAt ?? new Date("2026-03-10T15:00:00Z"),
+            unitPrice: item.unitPrice ?? null,
+            productTypeKey: item.productTypeKey,
+            lineTotal: index ? 0 : (order.totalCost ?? 1000),
+            deliveryItems: delivered
+              ? [
+                  {
+                    delivery: {
+                      id: delivery?.id ?? "delivered",
+                      receivedDate: delivery?.receivedDate,
+                      storeId: order.storeId,
+                      status: "DELIVERED",
+                    },
+                  },
+                ]
+              : [],
+            allocationSplits: [],
+            paymentAllocations: amountMinor ? [{ amountMinor, purchasedProductId: id, payment, splits: [] }] : [],
+          },
+        ];
+      });
+    });
+  }
   const progressRow: { current: FakeProgressRow | null } = { current: world.progress ?? null };
   const upserts: Array<Record<string, unknown>> = [];
   const createdUnlocks: Array<Record<string, unknown>> = [];
@@ -340,116 +337,27 @@ export function makeFakeDb(world: FakeWorld) {
       }),
     },
 
-    order: {
+    purchasedProduct: {
       findMany: vi.fn(async (args: AnyArgs) => {
-        const where = (args.where ?? {}) as OrderWhere;
-
-        // The adapter's settled query is the only one that asks for the money columns.
-        if (args.select?.totalCost) {
-          return orders
-            .filter((order) => inList(order.id, where.id))
-            .map((order) => ({
-              id: order.id,
-              totalCost: order.totalCost ?? 0,
-              allocatedAmountMinor: order.allocatedAmountMinor ?? 0,
-            }));
-        }
-
-        // "Which of these stores does the collector still have a live order at?", and its medal-side
-        // sibling "…and actually received something from", told apart by the item filter.
-        if (args.distinct?.includes("storeId")) {
-          const matched = orders.filter((order) => inList(order.storeId, where.storeId) && matchesOrder(order, where));
-          const distinctStoreIds = [...new Set(matched.map((order) => order.storeId))];
-          // `take` is load bearing on the medal side: `stores-ordered-2` asks "are there two", and a
-          // fake that ignored the bound would hide a resolver that forgot to apply it.
-          const bounded = args.take === undefined ? distinctStoreIds : distinctStoreIds.slice(0, args.take);
-          return bounded.map((storeId) => ({ storeId }));
-        }
-
-        const matched = orders.filter((order) => inList(order.id, where.id) && matchesOrder(order, where));
-
-        // The medal evaluator's own reads: the arrival shape (order date plus every delivery each
-        // product arrived through) and the midnight check (the write instant, never the civil day).
-        if (args.select?.items) {
-          return matched.map((order) => ({
-            id: order.id,
-            orderDate: order.orderDate ?? civilDay(2026, 1, 1),
-            items: itemsOf(order.id).map((item) => ({
-              deliveryState: item.deliveryState ?? OrderItemDeliveryState.NONE,
-              deliveryItems: deliveriesOfItem(item).map((delivery) => ({
-                delivery: {
-                  id: delivery.id,
-                  status: delivery.status ?? DeliveryStatus.IN_TRANSIT,
-                  receivedDate: delivery.receivedDate ?? null,
-                },
-              })),
-            })),
-          }));
-        }
-        if (args.select?.createdAt) {
-          return matched.map((order) => ({ createdAt: order.createdAt ?? new Date("2026-03-10T15:00:00Z") }));
-        }
-        // The streak's read: the civil day only, with no join behind it.
-        if (args.select?.orderDate) {
-          return matched.map((order) => ({ orderDate: order.orderDate ?? civilDay(2026, 1, 1) }));
-        }
-        if (args.select && !args.select.status) {
-          return matched.map((order) => ({ id: order.id }));
-        }
-
-        return matched.map((order) => ({
-          id: order.id,
-          status: order.status ?? OrderStatus.OPEN,
-          store: resolveStore(order.storeId),
-        }));
+        const rows = productRows(args);
+        if (args.distinct?.includes("storeId")) return [...new Map(rows.map((row) => [row.storeId, row])).values()];
+        if (args.distinct?.includes("productTypeKey"))
+          return [...new Map(rows.map((row) => [row.productTypeKey, row])).values()];
+        return rows;
       }),
-      findFirst: vi.fn(async (args: AnyArgs) => {
-        const where = (args.where ?? {}) as OrderWhere;
-        const match = orders.find(
-          (order) => inList(order.id, where.id) && inList(order.storeId, where.storeId) && matchesOrder(order, where),
-        );
-        return match ? { id: match.id } : null;
-      }),
-      count: vi.fn(async (args: AnyArgs) => {
-        const where = (args.where ?? {}) as OrderWhere;
-        return orders.filter((order) => inList(order.id, where.id) && matchesOrder(order, where)).length;
-      }),
+      findFirst: vi.fn(async (args: AnyArgs) => productRows(args)[0] ?? null),
+      count: vi.fn(async (args: AnyArgs) => productRows(args).length),
     },
-
     paymentAllocation: {
-      findFirst: vi.fn(async (args: AnyArgs) => {
-        // The real query nests the creditable-order filter, so the fake has to apply it too: a
-        // payment against an unapproved store must not answer "yes, there is a payment".
-        const where = (args.where ?? {}) as { userId?: string; order?: OrderWhere };
-        const match = [...paidOrderIds].find((orderId) => {
-          const order = orderById.get(orderId);
-          if (!order) return false;
-          if (where.order?.store && !isStoreCreditEligible(order.storeId)) return false;
-          if (where.order?.status?.not && (order.status ?? OrderStatus.OPEN) === where.order.status.not) return false;
-          return true;
-        });
-        return match ? { id: `allocation-${match}` } : null;
-      }),
-      findMany: vi.fn(async (args: AnyArgs) => {
-        const where = (args.where ?? {}) as { orderId?: { in?: string[] }; payment?: unknown };
-        // Provenance query (migrated imports) versus the plain existence query.
-        if (where.payment) {
-          return [];
-        }
-        // `same-day-settle` is the only reader that needs the day money was declared on.
-        if (args.select?.payment) {
-          return paymentDays
-            .filter((row) => inList(row.orderId, where.orderId))
-            .map((row) => ({ orderId: row.orderId, payment: { paymentDate: row.paymentDate } }));
-        }
-        return [...paidOrderIds].filter((orderId) => inList(orderId, where.orderId)).map((orderId) => ({ orderId }));
-      }),
+      findFirst: vi.fn(async () =>
+        [...paidOrderIds].some((id) => {
+          const row = orderById.get(id);
+          return row && row.status !== "CANCELLED" && isStoreCreditEligible(row.storeId);
+        })
+          ? { id: "payment" }
+          : null,
+      ),
     },
-
-    storeAccountAdjustmentLine: {
-      groupBy: vi.fn(async () => []),
-    },
-
     delivery: {
       findFirst: vi.fn(async (args: AnyArgs) => {
         const where = (args.where ?? {}) as { status?: DeliveryStatus };
@@ -474,7 +382,7 @@ export function makeFakeDb(world: FakeWorld) {
             id: delivery.id,
             status: delivery.status ?? DeliveryStatus.IN_TRANSIT,
             store: resolveStore(delivery.storeId),
-            orderItems: delivery.orderIds.map((orderId) => ({ orderItem: { orderId } })),
+            purchasedProducts: delivery.orderIds.map((batchId) => ({ purchasedProduct: { batchId } })),
           }));
       }),
       count: vi.fn(async (args: AnyArgs) => {
@@ -533,14 +441,6 @@ export function makeFakeDb(world: FakeWorld) {
         });
         return match ? { id: match.id } : null;
       }),
-    },
-
-    orderItem: {
-      findMany: vi.fn(async (args: AnyArgs) => {
-        const matched = items.filter((item) => matchesItem(item, args.where));
-        return [...new Set(matched.map((item) => item.productTypeKey))].map((productTypeKey) => ({ productTypeKey }));
-      }),
-      count: vi.fn(async (args: AnyArgs) => items.filter((item) => matchesItem(item, args.where)).length),
     },
 
     userProgress: {

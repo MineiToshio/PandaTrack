@@ -19,6 +19,8 @@ const TRANSLATION_PREFIX_BY_TYPE: Record<ReminderNotificationType, string> = {
 
 /** Locale-prefixed deep link to the owning order or delivery detail surface. */
 function buildDeepLink(locale: string, subjectType: NotificationSubjectType, subjectId: string): string {
+  if (subjectType === NotificationSubjectType.STORE)
+    return `/${locale}${ROUTES.orders}?store=${encodeURIComponent(subjectId.split("|")[0])}`;
   const base = subjectType === NotificationSubjectType.DELIVERY ? ROUTES.deliveries : ROUTES.orders;
   return `/${locale}${base}/${subjectId}`;
 }

@@ -38,6 +38,7 @@ export type BaseCurrencyTotal = {
 
 /** Raw order shape the aggregation layer consumes. Money is in minor units. */
 export type DashboardOrderInput = {
+  batchId?: string;
   id: string;
   humanReadableId: string;
   orderDate: Date;

@@ -73,17 +73,6 @@ function buildInput(overrides: Partial<QuickArrivalActionInput> = {}): QuickArri
   };
 }
 
-const CLOSED_ORDER_SNAPSHOT = {
-  orderId: VALID_ORDER_ID,
-  storeId: "store-1",
-  currencyCode: "USD",
-  totalCost: 5000,
-  allocatedAmountMinor: 0,
-  adjustmentLineTotalMinor: 0,
-  orderDate: new Date("2026-04-01T00:00:00.000Z"),
-  humanReadableId: "PED-001",
-};
-
 describe("quickArrivalAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -102,6 +91,7 @@ describe("quickArrivalAction", () => {
       productCount: 1,
       orderCount: 1,
       closedOrders: [],
+      moneyOutcomes: [],
     });
     runOrderCloseMoneyTransactionMock.mockResolvedValue([]);
     // Default createDelivery leaves the order open (`closedOrders: []`), and `settleRemainder`
@@ -125,6 +115,8 @@ describe("quickArrivalAction", () => {
 
     expect(result).toEqual({ ok: true, deliveryId: "delivery-1", productCount: 1, moneyOutcomes: [] });
     expect(createDeliveryMock).toHaveBeenCalledWith("user-1", {
+      settleRemainder: true,
+      settlementIntents: buildInput().settlementIntents,
       storeId: "store-1",
       deliveryDate: RECEIVED_DATE,
       receivedDate: RECEIVED_DATE,
@@ -139,22 +131,6 @@ describe("quickArrivalAction", () => {
     await quickArrivalAction(buildInput({ settleRemainder: false }));
 
     expect(runOrderCloseMoneyTransactionMock).not.toHaveBeenCalled();
-  });
-
-  // BLOCKER F3 wiring, 2026-08-20 review: an order that stays open (this arrival delivered only
-  // some of its own items) used to get no `ClosedOrderInput` at all when the checkbox was checked,
-  // so the money transaction was never even called. Before the fix this test fails:
-  // `runOrderCloseMoneyTransactionMock` is never invoked.
-  it("still calls the money transaction for the partial (still-open) branch when the checkbox is checked", async () => {
-    await quickArrivalAction(buildInput({ settleRemainder: true }));
-
-    expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith({
-      userId: "user-1",
-      deliveryId: "delivery-1",
-      closedOrders: [
-        expect.objectContaining({ orderId: VALID_ORDER_ID, closed: false, settlement: expect.any(Object) }),
-      ],
-    });
   });
 
   it("uses the supplied dispatch date when the collector knows it", async () => {
@@ -249,7 +225,12 @@ describe("quickArrivalAction", () => {
         expect.objectContaining({
           distinctId: "user-1",
           event: POSTHOG_EVENTS.DELIVERY.QUICK_ARRIVAL_LOGGED,
-          properties: expect.objectContaining({ deliveryId: "delivery-1", product_count: 1, backdated: true, entry_point: source }),
+          properties: expect.objectContaining({
+            deliveryId: "delivery-1",
+            product_count: 1,
+            backdated: true,
+            entry_point: source,
+          }),
         }),
       );
     },
@@ -263,145 +244,29 @@ describe("quickArrivalAction", () => {
     expect(result).toEqual({ ok: false, error: "server_error" });
   });
 
-  describe("settlement on arrival (WO-08)", () => {
-    beforeEach(() => {
-      createDeliveryMock.mockResolvedValue({
-        ok: true,
-        deliveryId: "delivery-1",
-        productCount: 1,
-        orderCount: 1,
-        closedOrders: [CLOSED_ORDER_SNAPSHOT],
-      });
+  it("commits the settlement intent with the delivery and returns the same transaction outcome", async () => {
+    const moneyOutcomes = [
+      {
+        orderId: buildInput().productIds[0],
+        currencyCode: "USD",
+        status: "settled",
+        consumedMinor: 100,
+        settledAmountMinor: 400,
+      },
+    ];
+    createDeliveryMock.mockResolvedValueOnce({
+      ok: true,
+      deliveryId: "d",
+      productCount: 1,
+      orderCount: 1,
+      moneyOutcomes,
     });
-
-    it("calls the money transaction only AFTER the delivery transaction resolved ok, for every closed order", async () => {
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: VALID_ORDER_ID, status: "settled", consumedMinor: 0, settledAmountMinor: 5000 },
-      ]);
-
-      const result = await quickArrivalAction(buildInput());
-
-      expect(createDeliveryMock).toHaveBeenCalledTimes(1);
-      expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledTimes(1);
-      expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith({
-        userId: "user-1",
-        deliveryId: "delivery-1",
-        closedOrders: [
-          {
-            orderId: VALID_ORDER_ID,
-            closed: true,
-            settlement: {
-              enabled: true,
-              deliveredItemIds: [VALID_PRODUCT_ID],
-              settlementDate: RECEIVED_DATE,
-              manualAmountMinor: undefined,
-            },
-          },
-        ],
-      });
-      expect(result).toEqual({
-        ok: true,
-        deliveryId: "delivery-1",
-        productCount: 1,
-        moneyOutcomes: [
-          {
-            orderId: VALID_ORDER_ID,
-            currencyCode: "USD",
-            status: "settled",
-            consumedMinor: 0,
-            settledAmountMinor: 5000,
-          },
-        ],
-      });
-    });
-
-    it("skips the settlement half but still runs the money transaction when the checkbox is unchecked", async () => {
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: VALID_ORDER_ID, status: "settled", consumedMinor: 300, settledAmountMinor: null },
-      ]);
-
-      await quickArrivalAction(buildInput({ settleRemainder: false }));
-
-      expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          closedOrders: [{ orderId: VALID_ORDER_ID, closed: true, settlement: undefined }],
-        }),
-      );
-    });
-
-    it("never lets the delivery already committed be reported as a failure when the money transaction throws", async () => {
-      runOrderCloseMoneyTransactionMock.mockRejectedValue(new Error("db down"));
-
-      const result = await quickArrivalAction(buildInput());
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error("expected ok result");
-      expect(result.deliveryId).toBe("delivery-1");
-      expect(result.moneyOutcomes).toEqual([
-        {
-          orderId: VALID_ORDER_ID,
-          currencyCode: "USD",
-          status: "pending",
-          consumedMinor: null,
-          settledAmountMinor: null,
-        },
-      ]);
-    });
-
-    it("passes the manual amount only for the order it belongs to", async () => {
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: VALID_ORDER_ID, status: "settled", consumedMinor: 0, settledAmountMinor: 1200 },
-      ]);
-
-      await quickArrivalAction(
-        buildInput({
-          settlementIntents: [{ orderId: VALID_ORDER_ID, manualAmountMinor: 1200, branchHint: "manual" }],
-        }),
-      );
-
-      expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          closedOrders: [
-            expect.objectContaining({
-              settlement: expect.objectContaining({ manualAmountMinor: 1200 }),
-            }),
-          ],
-        }),
-      );
-    });
-
-    it("defaults the settlement date to the received date and reports settlement_date_edited", async () => {
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: VALID_ORDER_ID, status: "settled", consumedMinor: 0, settledAmountMinor: 5000 },
-      ]);
-
-      await quickArrivalAction(buildInput());
-
-      expect(posthogCaptureMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          properties: expect.objectContaining({
-            settled: true,
-            settlement_branch: "full",
-            settlement_amount_minor: 5000,
-            settlement_date_edited: false,
-          }),
-        }),
-      );
-    });
-
-    it("reports settlement_date_edited when the collector moved the settlement date away from the arrival date", async () => {
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: VALID_ORDER_ID, status: "settled", consumedMinor: 0, settledAmountMinor: 5000 },
-      ]);
-      const settlementDate = new Date("2026-05-01T00:00:00.000Z");
-
-      await quickArrivalAction(buildInput({ settlementDate }));
-
-      expect(posthogCaptureMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          properties: expect.objectContaining({ settlement_date_edited: true }),
-        }),
-      );
-    });
+    const result = await quickArrivalAction(buildInput());
+    expect(result).toMatchObject({ ok: true, moneyOutcomes });
+    expect(createDeliveryMock).toHaveBeenCalledWith(
+      "user-1",
+      expect.objectContaining({ settleRemainder: true, settlementIntents: buildInput().settlementIntents }),
+    );
+    expect(runOrderCloseMoneyTransactionMock).not.toHaveBeenCalled();
   });
 });

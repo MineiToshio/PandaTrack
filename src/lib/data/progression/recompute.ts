@@ -1,7 +1,7 @@
-import { OrderStatus, DeliveryStatus, OrderItemDeliveryState } from "../../../../generated/prisma/client";
+import { OrderStatus, DeliveryStatus } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { resolveSettledOrderIds } from "./moneyPredicateAdapter";
+import { batchFacts } from "./moneyPredicateAdapter";
 import { getMeritLockDenominator } from "./medalCatalogue";
 import { evaluateUnlocks, type MedalEvaluationContext } from "./medalEvaluation";
 import { deriveRank, FIRST_RANK_INDEX } from "./rankLadder";
@@ -313,56 +313,33 @@ export async function loadProgressionFacts(
             id: true,
             status: true,
             store: { select: STORE_CREDIT_ELIGIBILITY_SELECT },
-            orderItems: { select: { orderItem: { select: { orderId: true } } } },
+            purchasedProducts: { select: { purchasedProduct: { select: { batchId: true } } } },
           },
         });
 
   // A delivery's own eligibility depends on the orders behind it, so their ids join the order query
   // rather than triggering a second one.
   for (const delivery of deliveryRows) {
-    for (const link of delivery.orderItems) {
-      orderIds.add(link.orderItem.orderId);
+    for (const link of delivery.purchasedProducts) {
+      orderIds.add(link.purchasedProduct.batchId);
     }
   }
 
-  const orderRows =
-    orderIds.size === 0
-      ? []
-      : await db.order.findMany({
-          where: { userId, id: { in: [...orderIds] } },
-          select: {
-            id: true,
-            status: true,
-            store: { select: STORE_CREDIT_ELIGIBILITY_SELECT },
-          },
-        });
-
-  const paidOrderRows =
-    orderIds.size === 0
-      ? []
-      : await db.paymentAllocation.findMany({
-          where: { userId, orderId: { in: [...orderIds] } },
-          select: { orderId: true },
-          distinct: ["orderId"],
-        });
-  const paidOrderIds = new Set(paidOrderRows.map((row) => row.orderId));
-
-  const settledOrderIds = await resolveSettledOrderIds(userId, [...settledCandidateIds], db);
-
+  const orderRows = orderIds.size ? await batchFacts(userId, { batchId: { in: [...orderIds] } }, db) : [];
   const orders = new Map<string, OrderFact>();
   for (const order of orderRows) {
     orders.set(order.id, {
       cancelled: order.status === OrderStatus.CANCELLED,
       completed: order.status === OrderStatus.COMPLETED,
       storeCreditEligible: isStoreCreditEligible(order.store),
-      hasAssignedPayment: paidOrderIds.has(order.id),
-      settled: settledOrderIds.has(order.id),
+      hasAssignedPayment: order.paymentDays.length > 0,
+      settled: settledCandidateIds.has(order.id) && order.settled,
     });
   }
 
   const deliveries = new Map<string, DeliveryFact>();
   for (const delivery of deliveryRows) {
-    const linkedOrderIds = delivery.orderItems.map((link) => link.orderItem.orderId);
+    const linkedOrderIds = delivery.purchasedProducts.map((link) => link.purchasedProduct.batchId);
     deliveries.set(delivery.id, {
       delivered: delivery.status === DeliveryStatus.DELIVERED,
       storeCreditEligible: isStoreCreditEligible(delivery.store),
@@ -384,8 +361,8 @@ export async function loadProgressionFacts(
   const storesWithOrderRows =
     storeIds.size === 0
       ? []
-      : await db.order.findMany({
-          where: { userId, storeId: { in: [...storeIds] }, status: { not: OrderStatus.CANCELLED } },
+      : await db.purchasedProduct.findMany({
+          where: { userId, storeId: { in: [...storeIds] }, cancelledAt: null },
           select: { storeId: true },
           distinct: ["storeId"],
         });
@@ -396,12 +373,12 @@ export async function loadProgressionFacts(
   const storesWithArrivalRows =
     storeIds.size === 0
       ? []
-      : await db.order.findMany({
+      : await db.purchasedProduct.findMany({
           where: {
             userId,
             storeId: { in: [...storeIds] },
-            status: { not: OrderStatus.CANCELLED },
-            items: { some: { deliveryState: OrderItemDeliveryState.DELIVERED } },
+            cancelledAt: null,
+            deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
           },
           select: { storeId: true },
           distinct: ["storeId"],
@@ -422,15 +399,13 @@ export async function loadProgressionFacts(
   const deliveredTypeRows =
     productTypeKeys.size === 0
       ? []
-      : await db.orderItem.findMany({
+      : await db.purchasedProduct.findMany({
           where: {
             userId,
             productTypeKey: { in: [...productTypeKeys] },
-            deliveryState: OrderItemDeliveryState.DELIVERED,
-            order: {
-              status: { not: OrderStatus.CANCELLED },
-              store: CREDITABLE_STORE_FILTER,
-            },
+            deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
+            cancelledAt: null,
+            store: CREDITABLE_STORE_FILTER,
           },
           select: { productTypeKey: true },
           distinct: ["productTypeKey"],

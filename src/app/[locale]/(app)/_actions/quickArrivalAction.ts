@@ -6,8 +6,6 @@ import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { createDelivery } from "@/lib/data/deliveries/deliveryMutations";
 import { getDeliverySourceOrder } from "@/lib/data/deliveries/deliveryQueries";
-import { getOrderDetail } from "@/lib/data/orders/orderQueries";
-import { runOrderCloseMoneyTransaction, type ClosedOrderInput } from "@/lib/data/orders/storePaymentMutations";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import {
   deliveryQuickArrivalSchema,
@@ -17,13 +15,7 @@ import {
 } from "@/lib/deliveries/deliveryValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
-import {
-  attachCurrencyCodes,
-  buildClosedOrderInputs,
-  buildOpenOrderSettlementInputs,
-  summarizeSettlementAnalytics,
-  type SettlementMoneyOutcome,
-} from "./settlementActionHelpers";
+import { summarizeSettlementAnalytics, type SettlementMoneyOutcome } from "./settlementActionHelpers";
 
 export type QuickArrivalActionInput = {
   orderId: string;
@@ -98,6 +90,9 @@ export async function quickArrivalAction(input: QuickArrivalActionInput): Promis
       currencyCode: parsed.data.currencyCode,
       exchangeRate: parsed.data.exchangeRate,
       productIds: parsed.data.productIds,
+      settleRemainder: parsed.data.settleRemainder,
+      settlementDate: parsed.data.settlementDate,
+      settlementIntents: parsed.data.settlementIntents,
     });
 
     if (!result.ok) {
@@ -109,68 +104,8 @@ export async function quickArrivalAction(input: QuickArrivalActionInput): Promis
     // `router.refresh()` on the client is not enough.
 
     revalidateCollectionSurfaces();
-
-    // Money transaction (`FR-08-42`, `ADR 0032`): attempted only once the delivery transaction
-    // above has already committed, and INDEPENDENT from it — a failure past this point must never
-    // turn into an `ok: false` for the whole action, or the collector would be told their arrival
-    // failed when it in fact already persisted. Any throw here is caught locally and reported as a
-    // "pending" outcome per order instead, which is exactly the state the client's Retry affordance
-    // exists to resolve.
     const settlementDate = parsed.data.settlementDate ?? parsed.data.receivedDate;
-    const currencyByOrderId = new Map(result.closedOrders.map((order) => [order.orderId, order.currencyCode]));
-
-    // Partial branch (BLOCKER F3 wiring, 2026-08-20 review): this flow's one order can stay OPEN —
-    // this arrival only delivered some of its own items — while the collector still checked "Ya
-    // pagué el resto". Before this, an order that stayed open got no `ClosedOrderInput` at all, so
-    // the money transaction was never even called for it: consumption never runs for it (nothing
-    // closed), but the checked settlement still should, off the fresh, adjustment-aware resolver.
-    const orderStayedOpen = !result.closedOrders.some((order) => order.orderId === parsed.data.orderId);
-    if (orderStayedOpen && parsed.data.settleRemainder && !currencyByOrderId.has(parsed.data.orderId)) {
-      const order = await getOrderDetail(parsed.data.orderId, userId);
-      if (order) currencyByOrderId.set(parsed.data.orderId, order.currencyCode);
-    }
-
-    const buildParams = {
-      submittedProductIds: parsed.data.productIds,
-      settleRemainder: parsed.data.settleRemainder,
-      settlementDate,
-      settlementIntents: parsed.data.settlementIntents,
-    };
-    const closedOrderInputs: ClosedOrderInput[] = [
-      ...buildClosedOrderInputs(
-        result.closedOrders.map((order) => order.orderId),
-        buildParams,
-      ),
-      ...buildOpenOrderSettlementInputs(orderStayedOpen ? [parsed.data.orderId] : [], buildParams),
-    ];
-
-    let moneyOutcomes: SettlementMoneyOutcome[] = [];
-    if (closedOrderInputs.length > 0) {
-      try {
-        moneyOutcomes = attachCurrencyCodes(
-          await runOrderCloseMoneyTransaction({
-            userId,
-            deliveryId: result.deliveryId,
-            closedOrders: closedOrderInputs,
-          }),
-          currencyByOrderId,
-        );
-      } catch (moneyError) {
-        Sentry.withScope((scope) => {
-          scope.setTag("feature", "delivery_settlement_money_transaction");
-          scope.setContext("quickArrivalSettlement", { deliveryId: result.deliveryId });
-          Sentry.captureException(moneyError);
-        });
-        moneyOutcomes = closedOrderInputs.map((input) => ({
-          orderId: input.orderId,
-          currencyCode: currencyByOrderId.get(input.orderId) ?? "",
-          status: "pending" as const,
-          consumedMinor: null,
-          settledAmountMinor: null,
-        }));
-      }
-    }
-
+    const moneyOutcomes = result.moneyOutcomes;
     const summary = summarizeSettlementAnalytics(moneyOutcomes, parsed.data.settlementIntents);
 
     const posthog = getPostHogClient();

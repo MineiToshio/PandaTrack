@@ -1357,3 +1357,22 @@ describe("buildDashboardData - open order debt and unrecorded payments (WO-07, A
     expect(afterReconciliation.cashObligations.totalOutstanding.totalMinor).toBe(0);
   });
 });
+
+it("keeps the category and store breakdowns equal to the rounded source cost", () => {
+  const products = ["a", "b"].map((id) =>
+    makeOrder({
+      id,
+      batchId: "batch",
+      currencyCode: "PEN",
+      exchangeRate: 0.5,
+      exchangeRateBaseCode: "USD",
+      totalCost: 1,
+      items: [
+        { id, name: id, productTypeKey: id, quantity: 1, unitPrice: 1, deliveryState: "NONE", deliveryDates: [] },
+      ],
+    }),
+  );
+  const { collection } = build(products);
+  expect(collection.topStores[0].committedMinor).toBe(1);
+  expect(collection.spendByType).toMatchObject([{ productTypeKey: "a", committedMinor: 1 }]);
+});

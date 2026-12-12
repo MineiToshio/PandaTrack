@@ -111,6 +111,7 @@ describe("storeArrivalAction", () => {
       productCount: 2,
       orderCount: 2,
       closedOrders: [],
+      moneyOutcomes: [],
     });
     runOrderCloseMoneyTransactionMock.mockResolvedValue([]);
     // Empty by default: no eligible product maps to an order, so the partial-branch lookup (BLOCKER
@@ -134,6 +135,8 @@ describe("storeArrivalAction", () => {
 
     expect(createDeliveryMock).toHaveBeenCalledTimes(1);
     expect(createDeliveryMock).toHaveBeenCalledWith("user-1", {
+      settleRemainder: true,
+      settlementIntents: buildInput().settlementIntents,
       storeId: VALID_STORE_ID,
       deliveryDate: RECEIVED_DATE,
       receivedDate: RECEIVED_DATE,
@@ -152,6 +155,7 @@ describe("storeArrivalAction", () => {
       productCount: 5,
       orderCount: 3,
       closedOrders: [],
+      moneyOutcomes: [],
     });
 
     const result = await storeArrivalAction(buildInput());
@@ -290,159 +294,29 @@ describe("storeArrivalAction", () => {
     expect(result).toEqual({ ok: false, error: "server_error" });
   });
 
-  describe("settlement on arrival (WO-08), batch", () => {
-    beforeEach(() => {
-      createDeliveryMock.mockResolvedValue({
-        ok: true,
-        deliveryId: "delivery-1",
-        productCount: 2,
-        orderCount: 2,
-        closedOrders: [ORDER_A_SNAPSHOT, ORDER_B_SNAPSHOT],
-      });
+  it("commits the settlement intent with the delivery and returns the same transaction outcome", async () => {
+    const moneyOutcomes = [
+      {
+        orderId: buildInput().productIds[0],
+        currencyCode: "USD",
+        status: "settled",
+        consumedMinor: 100,
+        settledAmountMinor: 400,
+      },
+    ];
+    createDeliveryMock.mockResolvedValueOnce({
+      ok: true,
+      deliveryId: "d",
+      productCount: 1,
+      orderCount: 1,
+      moneyOutcomes,
     });
-
-    it("settles every order the batch closed, in the order the delivery transaction reported them", async () => {
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: ORDER_A_SNAPSHOT.orderId, status: "settled", consumedMinor: 0, settledAmountMinor: 5000 },
-        { orderId: ORDER_B_SNAPSHOT.orderId, status: "settled", consumedMinor: 0, settledAmountMinor: 3000 },
-      ]);
-
-      const result = await storeArrivalAction(buildInput());
-
-      expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith({
-        userId: "user-1",
-        deliveryId: "delivery-1",
-        closedOrders: [
-          {
-            orderId: ORDER_A_SNAPSHOT.orderId,
-            closed: true,
-            settlement: {
-              enabled: true,
-              deliveredItemIds: [PRODUCT_A, PRODUCT_B],
-              settlementDate: RECEIVED_DATE,
-              manualAmountMinor: undefined,
-            },
-          },
-          {
-            orderId: ORDER_B_SNAPSHOT.orderId,
-            closed: true,
-            settlement: {
-              enabled: true,
-              deliveredItemIds: [PRODUCT_A, PRODUCT_B],
-              settlementDate: RECEIVED_DATE,
-              manualAmountMinor: undefined,
-            },
-          },
-        ],
-      });
-      expect(result).toMatchObject({
-        ok: true,
-        moneyOutcomes: [
-          { orderId: ORDER_A_SNAPSHOT.orderId, currencyCode: "USD", settledAmountMinor: 5000 },
-          { orderId: ORDER_B_SNAPSHOT.orderId, currencyCode: "USD", settledAmountMinor: 3000 },
-        ],
-      });
-    });
-
-    it("reports the summed settled amount in the funnel event", async () => {
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: ORDER_A_SNAPSHOT.orderId, status: "settled", consumedMinor: 0, settledAmountMinor: 5000 },
-        { orderId: ORDER_B_SNAPSHOT.orderId, status: "settled", consumedMinor: 0, settledAmountMinor: 3000 },
-      ]);
-
-      await storeArrivalAction(buildInput());
-
-      expect(posthogCaptureMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          properties: expect.objectContaining({ settled: true, settlement_amount_minor: 8000 }),
-        }),
-      );
-    });
-
-    it("never turns a money-transaction throw into ok:false, since the batch already committed", async () => {
-      runOrderCloseMoneyTransactionMock.mockRejectedValue(new Error("db down"));
-
-      const result = await storeArrivalAction(buildInput());
-
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error("expected ok result");
-      expect(result.moneyOutcomes.every((outcome) => outcome.status === "pending")).toBe(true);
-    });
-
-    // BLOCKER F3 wiring, 2026-08-20 review: an order this batch affected (one of its own products
-    // was in the submitted selection) but did NOT close used to get no `ClosedOrderInput` at all, so
-    // a partial arrival with the box checked never even called the money transaction for it. Before
-    // the fix this test fails: `runOrderCloseMoneyTransactionMock` is called with only ORDER_A's
-    // closed entry, ORDER_C entirely absent.
-    it("also settles an order the batch affected but did not close, closed:false, when the checkbox is checked", async () => {
-      const ORDER_C_ID = "clhccccccccccabcdefghijk";
-      createDeliveryMock.mockResolvedValue({
-        ok: true,
-        deliveryId: "delivery-1",
-        productCount: 2,
-        orderCount: 2,
-        // Only order A closed; order C (PRODUCT_B's real order) stayed open — a genuine partial
-        // arrival for it.
-        closedOrders: [ORDER_A_SNAPSHOT],
-      });
-      getEligibleProductsForStoreMock.mockResolvedValue({
-        byOrder: [
-          {
-            orderId: ORDER_A_SNAPSHOT.orderId,
-            orderHumanReadableId: "PED-001",
-            orderDate: new Date(),
-            products: [
-              {
-                orderItemId: PRODUCT_A,
-                orderItemName: "x",
-                quantity: 1,
-                productTypeKey: null,
-                deliveryState: "NONE",
-                orderId: ORDER_A_SNAPSHOT.orderId,
-                orderHumanReadableId: "PED-001",
-                orderDate: new Date(),
-              },
-            ],
-          },
-          {
-            orderId: ORDER_C_ID,
-            orderHumanReadableId: "PED-003",
-            orderDate: new Date(),
-            products: [
-              {
-                orderItemId: PRODUCT_B,
-                orderItemName: "y",
-                quantity: 1,
-                productTypeKey: null,
-                deliveryState: "NONE",
-                orderId: ORDER_C_ID,
-                orderHumanReadableId: "PED-003",
-                orderDate: new Date(),
-              },
-            ],
-          },
-        ],
-      });
-      getOrderDetailMock.mockResolvedValue({ currencyCode: "USD" });
-      runOrderCloseMoneyTransactionMock.mockResolvedValue([
-        { orderId: ORDER_A_SNAPSHOT.orderId, status: "settled", consumedMinor: 0, settledAmountMinor: 5000 },
-        { orderId: ORDER_C_ID, status: "settled", consumedMinor: 0, settledAmountMinor: 700 },
-      ]);
-
-      await storeArrivalAction(
-        buildInput({
-          settlementIntents: [{ orderId: ORDER_A_SNAPSHOT.orderId }, { orderId: ORDER_C_ID }],
-        }),
-      );
-
-      expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith({
-        userId: "user-1",
-        deliveryId: "delivery-1",
-        closedOrders: [
-          expect.objectContaining({ orderId: ORDER_A_SNAPSHOT.orderId, closed: true }),
-          expect.objectContaining({ orderId: ORDER_C_ID, closed: false, settlement: expect.any(Object) }),
-        ],
-      });
-    });
+    const result = await storeArrivalAction(buildInput());
+    expect(result).toMatchObject({ ok: true, moneyOutcomes });
+    expect(createDeliveryMock).toHaveBeenCalledWith(
+      "user-1",
+      expect.objectContaining({ settleRemainder: true, settlementIntents: buildInput().settlementIntents }),
+    );
+    expect(runOrderCloseMoneyTransactionMock).not.toHaveBeenCalled();
   });
 });

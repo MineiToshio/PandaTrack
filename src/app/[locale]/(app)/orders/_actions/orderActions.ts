@@ -25,6 +25,9 @@ export type OrderActionResult =
   | {
       success: true;
       orderId: string;
+      batchId?: string;
+      productIds?: string[];
+      paymentIds?: string[];
       /**
        * The progression this action produced. Three states, all meaningful: ABSENT when the action
        * credits nothing by design (an edit is not a new fact), `null` when a credit was attempted
@@ -125,21 +128,20 @@ export async function createOrderAction(
   const usageId = z.cuid().safeParse(formData.get("imageIntakeUsageId"));
 
   try {
-    const linked = usageId.success
-      ? await createOrder(userId, parsed.data, usageId.data)
-      : null;
-    if (linked && !linked.ok && linked.error === "IMAGE_INTAKE_FOREIGN_ATTEMPT") {
-      return { success: false, error: "account_changed" };
+    const result = await createOrder(userId, parsed.data, usageId.success ? usageId.data : undefined);
+    if (!result.ok) {
+      if (result.error === "IMAGE_INTAKE_FOREIGN_ATTEMPT") return { success: false, error: "account_changed" };
+      if (result.error === "IMAGE_INTAKE_NOT_LINKABLE") return { success: false, error: "validation" };
+      return { success: false, error: result.error as OrderActionError };
     }
-    if (linked && !linked.ok && linked.error === "IMAGE_INTAKE_NOT_LINKABLE" && linked.existingOrderId) {
-      return { success: true, orderId: linked.existingOrderId };
-    }
-    // A rejected optional hand-off wrote nothing. The explicit manual save can still proceed.
-    const result = linked && (linked.ok || linked.error !== "IMAGE_INTAKE_NOT_LINKABLE")
-      ? linked
-      : await createOrder(userId, parsed.data);
-    if (!result.ok) return { success: false, error: result.error };
-
+    if (result.replayed)
+      return {
+        success: true,
+        orderId: result.orderId,
+        batchId: result.batchId,
+        productIds: result.productIds,
+        paymentIds: result.paymentIds,
+      };
     const posthog = getPostHogClient();
     posthog.capture({ distinctId: userId, event: POSTHOG_EVENTS.ORDER.CREATED });
     if (parsed.data.initialPayment) {
@@ -151,7 +153,14 @@ export async function createOrderAction(
     }
     await posthog.shutdown();
 
-    return { success: true, orderId: result.orderId, progression: result.progression };
+    return {
+      success: true,
+      orderId: result.orderId,
+      batchId: result.batchId,
+      productIds: result.productIds,
+      paymentIds: result.paymentIds,
+      progression: result.progression,
+    };
   } catch (error) {
     Sentry.captureException(error);
     return { success: false, error: "server_error" };

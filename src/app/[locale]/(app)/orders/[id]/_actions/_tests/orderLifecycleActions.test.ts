@@ -73,7 +73,7 @@ describe("cancelOrderAction", () => {
     const result = await cancelOrderAction(VALID_ORDER_ID, "  Changed my mind  ");
 
     expect(result).toEqual({ ok: true });
-    expect(cancelOrderMock).toHaveBeenCalledWith(VALID_ORDER_ID, "user-1", "Changed my mind", "lost");
+    expect(cancelOrderMock).toHaveBeenCalledWith(VALID_ORDER_ID, "user-1", "Changed my mind", "lost", undefined);
     expect(posthogCaptureMock).toHaveBeenCalledWith({
       distinctId: "user-1",
       event: POSTHOG_EVENTS.ORDER.CANCELLED,
@@ -81,13 +81,19 @@ describe("cancelOrderAction", () => {
     });
   });
 
+  it("forwards the confirmed amount for an estimated product", async () => {
+    getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
+    cancelOrderMock.mockResolvedValue({ ok: true });
+    await cancelOrderAction(VALID_ORDER_ID, null, "credit", 350);
+    expect(cancelOrderMock).toHaveBeenCalledWith(VALID_ORDER_ID, "user-1", null, "credit", 350);
+  });
   it("defaults to treating the money as lost and passes null when the reason is blank", async () => {
     getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
     cancelOrderMock.mockResolvedValue({ ok: true });
 
     await cancelOrderAction(VALID_ORDER_ID, "   ");
 
-    expect(cancelOrderMock).toHaveBeenCalledWith(VALID_ORDER_ID, "user-1", null, "lost");
+    expect(cancelOrderMock).toHaveBeenCalledWith(VALID_ORDER_ID, "user-1", null, "lost", undefined);
   });
 
   it("normalizes the dialog's remove choice to credit and records it on the tracked event", async () => {
@@ -97,7 +103,7 @@ describe("cancelOrderAction", () => {
     const result = await cancelOrderAction(VALID_ORDER_ID, null, "remove");
 
     expect(result).toEqual({ ok: true });
-    expect(cancelOrderMock).toHaveBeenCalledWith(VALID_ORDER_ID, "user-1", null, "credit");
+    expect(cancelOrderMock).toHaveBeenCalledWith(VALID_ORDER_ID, "user-1", null, "credit", undefined);
     expect(posthogCaptureMock).toHaveBeenCalledWith({
       distinctId: "user-1",
       event: POSTHOG_EVENTS.ORDER.CANCELLED,

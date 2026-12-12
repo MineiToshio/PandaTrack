@@ -1,3 +1,4 @@
+import { allocateConvertedMinor } from "@/lib/orders/productAllocation";
 import {
   BUDGET_WARNING_THRESHOLD_PERCENT,
   DASHBOARD_ACTIVITY_LIST_LIMIT,
@@ -94,6 +95,7 @@ function isSameMonth(a: MonthKey, b: MonthKey): boolean {
 function toRollupItem(order: DashboardOrderInput, amountMinor: number): RollupItem {
   return {
     amountMinor,
+    batchId: order.batchId,
     currencyCode: order.currencyCode,
     exchangeRate: order.exchangeRate,
     exchangeRateBaseCode: order.exchangeRateBaseCode,
@@ -575,6 +577,30 @@ function buildPunctuality(orders: DerivedOrder[]): ArrivalPunctuality {
   return { onTimeCount, lateCount, unknownCount };
 }
 
+/** Allocate the rounded source total once so category and store breakdowns reconcile. */
+function collectionValues(orders: DerivedOrder[], base: string | null) {
+  const amounts = new Map<DerivedOrder, number>();
+  if (!base) return amounts;
+  const groups = new Map<string, DerivedOrder[]>();
+  for (const order of orders) {
+    const p = order.input;
+    if (needsFxReconciliation(p, base)) continue;
+    const key = JSON.stringify([p.batchId ?? p.id, p.currencyCode, p.exchangeRate, p.exchangeRateBaseCode]);
+    const group = groups.get(key) ?? [];
+    group.push(order);
+    groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    const first = group[0].input;
+    const converted = allocateConvertedMinor(
+      group.map((p) => p.input.totalCost),
+      first.currencyCode === base ? 1 : first.exchangeRate!,
+    );
+    group.forEach((order, index) => amounts.set(order, converted[index]));
+  }
+  return amounts;
+}
+
 function buildCollection(orders: DerivedOrder[], baseCurrencyCode: string | null): CollectionBlock {
   const totalOrders = orders.length;
   const totalProducts = orders.reduce(
@@ -587,8 +613,9 @@ function buildCollection(orders: DerivedOrder[], baseCurrencyCode: string | null
   const statusDistribution = buildStatusDistribution(orders);
   const productCountByType = buildProductCountByType(orders);
   const itemDeliveryStates = buildItemDeliveryStates(orders);
-  const spendByType = buildSpendByType(orders, baseCurrencyCode);
-  const topStores = buildTopStores(orders, baseCurrencyCode);
+  const amounts = collectionValues(orders, baseCurrencyCode);
+  const spendByType = buildSpendByType(orders, amounts);
+  const topStores = buildTopStores(orders, amounts);
 
   return {
     totalOrders,
@@ -637,28 +664,17 @@ function buildItemDeliveryStates(orders: DerivedOrder[]): DeliveryStateCount[] {
     .sort((a, b) => b.quantity - a.quantity);
 }
 
-/**
- * Committed spend grouped by product type. The collector's committed money lives on the
- * order (`Order.totalCost`), not on its items, so each order's committed value is distributed across
- * its items: by `unitPrice × quantity` when the items carry prices, and by quantity alone when they
- * do not. Summing `unitPrice × quantity` directly would report zero for the many orders whose items
- * have no unit price, hiding the breakdown entirely. FX-excluded orders are dropped and reported via
- * the partial flag; the value stays committed, never disbursed.
- */
+/** One product carries its entire line cost. Multi-item input remains supported during transition. */
 function buildSpendByType(
   orders: DerivedOrder[],
-  baseCurrencyCode: string | null,
+  amounts: Map<DerivedOrder, number>,
 ): { entries: CollectionBlock["spendByType"]; isPartial: boolean } {
   const totals = new Map<string | null, number>();
   let isPartial = false;
 
   for (const order of orders) {
-    if (!baseCurrencyCode) {
-      isPartial = true;
-      continue;
-    }
-    const committedBase = convertOrderAmount(order.input, order.input.totalCost, baseCurrencyCode);
-    if (committedBase === null) {
+    const committedBase = amounts.get(order);
+    if (committedBase === undefined) {
       isPartial = true;
       continue;
     }
@@ -694,7 +710,7 @@ function resolveItemWeights(items: DashboardOrderInput["items"]): number[] {
 
 function buildTopStores(
   orders: DerivedOrder[],
-  baseCurrencyCode: string | null,
+  amounts: Map<DerivedOrder, number>,
 ): { entries: CollectionBlock["topStores"]; isPartial: boolean } {
   const byStore = new Map<
     string,
@@ -717,10 +733,8 @@ function buildTopStores(
       orderCount: 0,
     };
     entry.orderCount += 1;
-    const converted = baseCurrencyCode
-      ? convertOrderAmount(order.input, order.input.totalCost, baseCurrencyCode)
-      : null;
-    if (converted === null) {
+    const converted = amounts.get(order);
+    if (converted === undefined) {
       isPartial = true;
     } else {
       entry.committedMinor += converted;

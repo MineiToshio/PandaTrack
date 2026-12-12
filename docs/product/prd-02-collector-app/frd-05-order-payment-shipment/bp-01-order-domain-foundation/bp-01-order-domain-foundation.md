@@ -24,7 +24,7 @@ Define the persistence, state, and monetary contracts that make order and paymen
 
 ## Development migration
 
-[ADR 0043](../../../../design/decisions/0043-product-centric-model-retire-order.md) adds a parallel product projection. Preserve item identity, use the order ID as immutable intake identity, and derive receipt from parcel membership. Replaying must preserve each transfer, explicit destination, loss, free balance, open debt and historical payment ceiling by collector, store and currency. A received line with missing payments keeps its own balance. Refuse the migration on inconsistencies. The live order contract below remains in force until cutover.
+[ADR 0043](../../../../design/decisions/0043-product-centric-model-retire-order.md) adds a parallel product projection. Preserve item identity, use the order ID as immutable intake identity, and derive receipt from parcel membership. Replaying must preserve each transfer, explicit destination, loss, free balance, open debt and historical payment ceiling by collector, store and currency. A received line with missing payments keeps its own balance. Refuse the migration on inconsistencies. The development application now reads and writes products exclusively. The order contract below documents older clients. New declarations target one product directly. Historical splits count once through their parent transfer. Derive credit from transfer remainders and paid state from allocations. Manual paid marks and store adjustments are retired.
 
 ## Runtime Components
 

@@ -32,6 +32,7 @@ export function convertToBaseCurrencyMinor(
 
 /** An amount denominated in a specific order currency, carrying that order's FX context. */
 export type RollupItem = FxContext & {
+  batchId?: string;
   amountMinor: number;
 };
 
@@ -51,7 +52,17 @@ export function rollUpToBaseCurrency(items: RollupItem[], baseCurrencyCode: stri
   let excludedOrderCount = 0;
   let isPartial = false;
 
-  for (const item of items) {
+  // A report supplies one period. Round once per source and FX pair within that period.
+  const grouped = new Map<string, RollupItem>();
+  for (const [index, item] of items.entries()) {
+    const key = item.batchId
+      ? JSON.stringify([item.batchId, item.currencyCode, item.exchangeRate, item.exchangeRateBaseCode])
+      : String(index);
+    const prior = grouped.get(key);
+    if (prior) prior.amountMinor += item.amountMinor;
+    else grouped.set(key, { ...item });
+  }
+  for (const item of grouped.values()) {
     const converted = convertToBaseCurrencyMinor(item.amountMinor, item, baseCurrencyCode);
     if (converted === null) {
       excludedOrderCount += 1;

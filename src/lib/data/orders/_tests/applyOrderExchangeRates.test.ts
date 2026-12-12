@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
-    order: { updateMany: vi.fn() },
+    purchasedProduct: { updateMany: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -14,7 +14,7 @@ import { applyOrderExchangeRates } from "../orderMutations";
 describe("applyOrderExchangeRates", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    prismaMock.order.updateMany.mockReturnValue({ __op: "updateMany" });
+    prismaMock.purchasedProduct.updateMany.mockReturnValue({ __op: "updateMany" });
     prismaMock.$transaction.mockResolvedValue([{ count: 1 }, { count: 1 }]);
   });
 
@@ -24,7 +24,7 @@ describe("applyOrderExchangeRates", () => {
       { orderId: "order-2", exchangeRate: 2 },
     ]);
 
-    for (const call of prismaMock.order.updateMany.mock.calls) {
+    for (const call of prismaMock.purchasedProduct.updateMany.mock.calls) {
       expect(call[0].where.userId).toBe("user-1");
     }
   });
@@ -32,7 +32,7 @@ describe("applyOrderExchangeRates", () => {
   it("stamps the confirmed rate with the base it was entered against, which is what ends the pending state", async () => {
     await applyOrderExchangeRates("user-1", "PEN", [{ orderId: "order-1", exchangeRate: 3.25 }]);
 
-    expect(prismaMock.order.updateMany).toHaveBeenCalledWith({
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ["order-1"] }, userId: "user-1", currencyCode: { not: "PEN" } },
       data: { exchangeRate: 3.25, exchangeRateBaseCode: "PEN" },
     });
@@ -43,17 +43,17 @@ describe("applyOrderExchangeRates", () => {
     // grouping should never offer them, but the write must refuse them on its own.
     await applyOrderExchangeRates("user-1", "PEN", [{ orderId: "order-1", exchangeRate: 1.1 }]);
 
-    expect(prismaMock.order.updateMany.mock.calls[0][0].where.currencyCode).toEqual({ not: "PEN" });
+    expect(prismaMock.purchasedProduct.updateMany.mock.calls[0][0].where.currencyCode).toEqual({ not: "PEN" });
   });
 
   it("records no base for a rate confirmed while the collector has no base currency", async () => {
     await applyOrderExchangeRates("user-1", null, [{ orderId: "order-1", exchangeRate: 3.25 }]);
 
-    expect(prismaMock.order.updateMany).toHaveBeenCalledWith(
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { exchangeRate: 3.25, exchangeRateBaseCode: null } }),
     );
     // Without a base currency nothing counts as a base-currency order, so no filter applies.
-    expect(prismaMock.order.updateMany.mock.calls[0][0].where).not.toHaveProperty("currencyCode");
+    expect(prismaMock.purchasedProduct.updateMany.mock.calls[0][0].where).not.toHaveProperty("currencyCode");
   });
 
   it("runs every statement in a single transaction and returns the total updated count", async () => {
@@ -80,12 +80,12 @@ describe("applyOrderExchangeRates", () => {
       { orderId: "order-5", exchangeRate: 4.1 },
     ]);
 
-    expect(prismaMock.order.updateMany).toHaveBeenCalledTimes(2);
-    expect(prismaMock.order.updateMany).toHaveBeenNthCalledWith(1, {
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenCalledTimes(2);
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenNthCalledWith(1, {
       where: { id: { in: ["order-1", "order-2", "order-4"] }, userId: "user-1", currencyCode: { not: "PEN" } },
       data: { exchangeRate: 3.7, exchangeRateBaseCode: "PEN" },
     });
-    expect(prismaMock.order.updateMany).toHaveBeenNthCalledWith(2, {
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenNthCalledWith(2, {
       where: { id: { in: ["order-3", "order-5"] }, userId: "user-1", currencyCode: { not: "PEN" } },
       data: { exchangeRate: 4.1, exchangeRateBaseCode: "PEN" },
     });
@@ -102,8 +102,8 @@ describe("applyOrderExchangeRates", () => {
 
     const updatedCount = await applyOrderExchangeRates("user-1", "PEN", updates);
 
-    expect(prismaMock.order.updateMany).toHaveBeenCalledTimes(1);
-    expect(prismaMock.order.updateMany.mock.calls[0][0].where.id.in).toHaveLength(500);
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.purchasedProduct.updateMany.mock.calls[0][0].where.id.in).toHaveLength(500);
     expect(updatedCount).toBe(500);
   });
 
@@ -116,8 +116,8 @@ describe("applyOrderExchangeRates", () => {
       { orderId: "order-1", exchangeRate: 4.1 },
     ]);
 
-    expect(prismaMock.order.updateMany).toHaveBeenCalledTimes(1);
-    expect(prismaMock.order.updateMany).toHaveBeenCalledWith({
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenCalledTimes(1);
+    expect(prismaMock.purchasedProduct.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ["order-1"] }, userId: "user-1", currencyCode: { not: "PEN" } },
       data: { exchangeRate: 4.1, exchangeRateBaseCode: "PEN" },
     });

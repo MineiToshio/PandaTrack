@@ -28,7 +28,7 @@ Give collectors one reliable place to record what they bought, what it cost, how
 
 ## Current State
 
-The [approved transition](../../../design/decisions/0043-product-centric-model-retire-order.md) assigns each product its own cost, dates, store and payment destinations. Shared transfers may leave unassigned money. Historical estimates require review before cutover. The development copy leaves the following order behavior in place.
+The [approved transition](../../../design/decisions/0043-product-centric-model-retire-order.md) assigns each product its own cost, dates, store and payment destinations. Shared transfers may leave unassigned money. Historical estimates require review before cutover. On the product branch, manual and photo intake save at least one product and optionally an advance or full payment atomically. A payment can cover multiple products belonging to one collector, store and currency. Reserve explicit amounts first and distribute the rest by remaining capacity. Active progress excludes received and cancelled lines. Track missed payments on received lines separately. Block cancellation with a live delivery, require confirmation of estimated paid amounts and retain the loss or release only that product’s share as credit. A release records no refund. Protect paid products from deletion and incompatible edits. Earlier order-specific requirements below describe the legacy screens.
 
 ### Implemented
 

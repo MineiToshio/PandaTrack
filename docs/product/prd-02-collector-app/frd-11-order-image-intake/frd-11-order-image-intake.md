@@ -7,12 +7,16 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-10-29
+last_updated: 2026-12-12
 source_features: []
 implementation_status: IMPLEMENTED
 ---
 
 # FRD-11 Order Image Intake (Create from Image)
+
+## Product model in development
+
+[ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Lock the successful attempt by collector and ID. Save the batch, products, payments, points and confirmation together. A retry returns the stored IDs even after product edits. A failed transaction leaves the attempt available for retry.
 
 ## Overview
 

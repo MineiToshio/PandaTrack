@@ -124,7 +124,7 @@ export const orderCreateSchema = z
     exchangeRate: exchangeRateSchema.nullable().optional(),
     totalCost: totalCostSchema,
     note: z.string().max(2000).nullable().optional(),
-    items: z.array(orderItemRowSchema).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }).optional(),
+    items: z.array(orderItemRowSchema).min(1).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }),
     initialPayment: initialPaymentSchema.optional(),
   })
   .superRefine((data, ctx) => {
@@ -208,6 +208,7 @@ export const cancelPaymentsChoiceSchema = z
 export const orderCancelSchema = z.object({
   orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
   paymentsChoice: cancelPaymentsChoiceSchema,
+  confirmedPaidMinor: z.number().int().nonnegative().optional(),
 });
 
 export const orderDeleteSchema = z.object({
@@ -314,6 +315,7 @@ export const storePaymentCreateSchema = z.object({
   currencyCode: currencyCodeSchema.optional(),
   note: z.string().max(2000).nullable().optional(),
   allocations: z.array(storePaymentAllocationSchema).max(MAX_PAYMENT_ALLOCATIONS).optional(),
+  productIds: z.array(z.string().cuid()).max(MAX_PAYMENT_ALLOCATIONS).optional(),
   declarePaidItemIds: declarePaidItemIdsSchema,
   parkedAmountMinor: parkedAmountMinorSchema.optional(),
 });

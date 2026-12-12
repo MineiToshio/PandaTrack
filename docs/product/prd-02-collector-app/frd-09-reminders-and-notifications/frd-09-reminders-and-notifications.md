@@ -7,12 +7,16 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-11-05
+last_updated: 2026-12-12
 source_features: []
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
 # FRD-09 Reminders and Notifications
+
+## Product model in development
+
+[ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Group reminders by collector, store, currency, notification type and due date. Keep the subscription and local calendar windows. A received sibling leaves the remaining products eligible. An in-transit delivery supplies its own arrival window.
 
 ## Overview
 

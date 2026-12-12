@@ -68,6 +68,7 @@ export type CreateStorePaymentActionInput = {
   paymentDate: Date;
   currencyCode?: string;
   note?: string | null;
+  productIds?: string[];
   allocations?: { orderId: string; orderItemId?: string; amountMinor: number; settlesTarget?: boolean }[];
   /** Products this payment declares covered, with no amount attached. */
   declarePaidItemIds?: string[];
@@ -128,8 +129,8 @@ export async function createStorePaymentAction(
 
     revalidateCollectionSurfaces();
 
-    const allocationsCount = parsed.data.allocations?.length ?? 0;
-    const hasItemAllocations = (parsed.data.allocations ?? []).some((allocation) => allocation.orderItemId != null);
+    const allocationsCount = result.payment.allocations.length;
+    const hasItemAllocations = allocationsCount > 0;
     const posthog = getPostHogClient();
     posthog.capture({
       distinctId: userId,

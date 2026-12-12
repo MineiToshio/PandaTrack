@@ -228,7 +228,9 @@ Reference for what each table and attribute is for, where it is used, and why it
 ### Product migration in development
 
 [ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md) describes the allocation and cutover rules.
-The original order tables remain the live application's source during this additive migration.
+The development product branch reads and writes the product model. Other branches continue to use the order tables documented below. Keep their data isolated when exercising the new writers.
+
+Migration `20261212061000_allow_product_only_allocations` makes `payment_allocation.orderId` nullable for new direct declarations and adds the nullable JSON receipt `image_intake_usage.productConfirmation`. The receipt holds the original batch, product and payment IDs plus a display label. A row lock on the owned attempt serializes confirmation.
 
 #### `purchased_product`
 

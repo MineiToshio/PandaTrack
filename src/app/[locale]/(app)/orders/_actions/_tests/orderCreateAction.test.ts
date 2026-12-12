@@ -33,36 +33,37 @@ it("passes the prefilled attempt through to transactional order creation", async
   expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
 });
 
-it("creates a manual order when the source attempt is missing or orphaned", async () => {
-  createOrder.mockResolvedValueOnce({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null });
-
-  await expect(createOrderAction(null, submittedOrder(USAGE_ID))).resolves.toMatchObject({ success: true });
-  expect(createOrder.mock.calls.map(([, , usageId]) => usageId)).toEqual([USAGE_ID, undefined]);
-  expect(createOrder.mock.calls[1][1]).toEqual(createOrder.mock.calls[0][1]);
-  expect(capture).toHaveBeenCalledOnce();
+it("refuses a stale attempt without creating an unlinked duplicate", async () => {
+  createOrder.mockResolvedValueOnce({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE" });
+  await expect(createOrderAction(null, submittedOrder(USAGE_ID))).resolves.toMatchObject({ success: false });
+  expect(createOrder).toHaveBeenCalledOnce();
 });
 
 it("drops a malformed attempt ID while saving the manual fields", async () => {
   await expect(createOrderAction(null, submittedOrder("bad-id"))).resolves.toMatchObject({ success: true });
-  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything());
+  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), undefined);
 });
 
 it("returns the existing linked order without a second write or conversion event", async () => {
   createOrder.mockResolvedValueOnce({
-    ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: "existing-order",
+    ok: true,
+    replayed: true,
+    orderId: "existing-order",
   });
-  await expect(createOrderAction(null, submittedOrder(USAGE_ID)))
-    .resolves.toEqual({ success: true, orderId: "existing-order" });
+  await expect(createOrderAction(null, submittedOrder(USAGE_ID))).resolves.toEqual({
+    success: true,
+    orderId: "existing-order",
+  });
   expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
   expect(capture).not.toHaveBeenCalled();
 });
-
 
 it("refuses a foreign attempt without falling back to an unlinked order", async () => {
   createOrder.mockResolvedValueOnce({ ok: false, error: "IMAGE_INTAKE_FOREIGN_ATTEMPT" });
 
   await expect(createOrderAction(null, submittedOrder(USAGE_ID))).resolves.toEqual({
-    success: false, error: "account_changed",
+    success: false,
+    error: "account_changed",
   });
   expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
   expect(capture).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import { readProducts } from "../orders/productQueries";
 import { prisma } from "@/lib/prisma";
 import { needsFxReconciliation } from "@/lib/fx/reconciliation";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
@@ -44,22 +45,12 @@ export type DeliverySourceOrder = {
 };
 
 export async function getDeliverySourceOrder(orderId: string, userId: string): Promise<DeliverySourceOrder | null> {
-  const order = await prisma.order.findFirst({
-    where: { id: orderId, userId },
-    select: {
-      id: true,
-      humanReadableId: true,
-      storeId: true,
-      status: true,
-      store: { select: { name: true } },
-    },
-  });
-
+  const [order] = await readProducts(userId, { id: orderId });
   if (!order) return null;
 
   return {
     orderId: order.id,
-    orderHumanReadableId: order.humanReadableId,
+    orderHumanReadableId: order.name,
     storeId: order.storeId,
     storeName: order.store.name,
     status: order.status,
@@ -80,41 +71,24 @@ export async function getEligibleProductsForStore(
   userId: string,
   excludeDeliveryId?: string,
 ): Promise<EligibleProductsResult> {
-  const eligibleStates: OrderItemDeliveryState[] = [
-    OrderItemDeliveryState.NONE,
-    OrderItemDeliveryState.ARRIVED_AT_STORE,
-  ];
-
-  const items = await prisma.orderItem.findMany({
+  const items = await prisma.purchasedProduct.findMany({
     where: {
       userId,
-      order: { storeId, userId },
-      OR: [
-        { deliveryState: { in: eligibleStates } },
-        ...(excludeDeliveryId ? [{ deliveryItems: { some: { deliveryId: excludeDeliveryId } } }] : []),
-      ],
-    },
-    select: {
-      id: true,
-      name: true,
-      quantity: true,
-      productTypeKey: true,
-      deliveryState: true,
-      order: {
-        select: {
-          id: true,
-          humanReadableId: true,
-          orderDate: true,
+      storeId,
+      cancelledAt: null,
+      deliveryItems: {
+        none: {
+          delivery: { status: { not: "CANCELLED" } },
+          ...(excludeDeliveryId ? { deliveryId: { not: excludeDeliveryId } } : {}),
         },
       },
     },
-    orderBy: [{ order: { orderDate: "asc" } }, { position: "asc" }],
+    orderBy: [{ purchaseDate: "asc" }, { position: "asc" }],
   });
-
   const groupMap = new Map<string, EligibleProductsGroup>();
 
   for (const item of items) {
-    const { id: orderId, humanReadableId: orderHumanReadableId, orderDate } = item.order;
+    const { id: orderId, name: orderHumanReadableId, purchaseDate: orderDate } = item;
 
     if (!groupMap.has(orderId)) {
       groupMap.set(orderId, { orderId, orderHumanReadableId, orderDate, products: [] });
@@ -125,7 +99,7 @@ export async function getEligibleProductsForStore(
       orderItemName: item.name,
       quantity: item.quantity,
       productTypeKey: item.productTypeKey,
-      deliveryState: item.deliveryState,
+      deliveryState: item.readyAtStore ? OrderItemDeliveryState.ARRIVED_AT_STORE : OrderItemDeliveryState.NONE,
       orderId,
       orderHumanReadableId,
       orderDate,
@@ -268,8 +242,8 @@ export async function getDeliveriesList(
   }
 
   if (productQuery && productQuery.trim()) {
-    baseWhere.orderItems = {
-      some: { orderItem: { name: { contains: productQuery.trim(), mode: "insensitive" } } },
+    baseWhere.purchasedProducts = {
+      some: { purchasedProduct: { name: { contains: productQuery.trim(), mode: "insensitive" } } },
     };
   }
 
@@ -279,7 +253,11 @@ export async function getDeliveriesList(
         ...baseWhere,
         OR: [
           { humanReadableId: { contains: trimmedQuery, mode: "insensitive" as const } },
-          { orderItems: { some: { orderItem: { name: { contains: trimmedQuery, mode: "insensitive" as const } } } } },
+          {
+            purchasedProducts: {
+              some: { purchasedProduct: { name: { contains: trimmedQuery, mode: "insensitive" as const } } },
+            },
+          },
         ],
       }
     : baseWhere;
@@ -298,9 +276,9 @@ export async function getDeliveriesList(
         cost: true,
         currencyCode: true,
         store: { select: { id: true, name: true, slug: true, logoUrl: true } },
-        orderItems: {
+        purchasedProducts: {
           select: {
-            orderItem: { select: { id: true, name: true, quantity: true, productTypeKey: true } },
+            purchasedProduct: { select: { id: true, name: true, quantity: true, productTypeKey: true } },
           },
           orderBy: { createdAt: "asc" },
         },
@@ -313,11 +291,11 @@ export async function getDeliveriesList(
   ]);
 
   const deliveries: DeliveriesListPageItem[] = rows.map((row) => {
-    const items = row.orderItems.map((link) => ({
-      id: link.orderItem.id,
-      name: link.orderItem.name,
-      quantity: link.orderItem.quantity,
-      productTypeKey: link.orderItem.productTypeKey,
+    const items = row.purchasedProducts.map((link) => ({
+      id: link.purchasedProduct.id,
+      name: link.purchasedProduct.name,
+      quantity: link.purchasedProduct.quantity,
+      productTypeKey: link.purchasedProduct.productTypeKey,
     }));
     return {
       id: row.id,
@@ -425,16 +403,16 @@ export async function getDeliveryDetail(deliveryId: string, userId: string): Pro
       note: true,
       updatedAt: true,
       store: { select: { id: true, name: true, slug: true, logoUrl: true } },
-      orderItems: {
+      purchasedProducts: {
         select: {
-          orderItem: {
+          purchasedProduct: {
             select: {
               id: true,
               name: true,
               quantity: true,
               productTypeKey: true,
               position: true,
-              order: { select: { id: true, humanReadableId: true, orderDate: true } },
+              purchaseDate: true,
             },
           },
         },
@@ -445,14 +423,18 @@ export async function getDeliveryDetail(deliveryId: string, userId: string): Pro
   if (!delivery) return null;
 
   const groupMap = new Map<string, DeliveryDetailSourceOrderGroup>();
-  const sortedLinks = [...delivery.orderItems].sort((a, b) => {
-    const orderDelta = a.orderItem.order.orderDate.getTime() - b.orderItem.order.orderDate.getTime();
+  const sortedLinks = [...delivery.purchasedProducts].sort((a, b) => {
+    const orderDelta = a.purchasedProduct.purchaseDate.getTime() - b.purchasedProduct.purchaseDate.getTime();
     if (orderDelta !== 0) return orderDelta;
-    return a.orderItem.position - b.orderItem.position;
+    return a.purchasedProduct.position - b.purchasedProduct.position;
   });
 
   for (const link of sortedLinks) {
-    const { order } = link.orderItem;
+    const order = {
+      id: link.purchasedProduct.id,
+      humanReadableId: link.purchasedProduct.name,
+      orderDate: link.purchasedProduct.purchaseDate,
+    };
     if (!groupMap.has(order.id)) {
       groupMap.set(order.id, {
         orderId: order.id,
@@ -462,10 +444,10 @@ export async function getDeliveryDetail(deliveryId: string, userId: string): Pro
       });
     }
     groupMap.get(order.id)!.items.push({
-      id: link.orderItem.id,
-      name: link.orderItem.name,
-      quantity: link.orderItem.quantity,
-      productTypeKey: link.orderItem.productTypeKey,
+      id: link.purchasedProduct.id,
+      name: link.purchasedProduct.name,
+      quantity: link.purchasedProduct.quantity,
+      productTypeKey: link.purchasedProduct.productTypeKey,
     });
   }
 

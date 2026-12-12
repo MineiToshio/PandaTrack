@@ -1,3 +1,4 @@
+import { readProducts } from "../orders/productQueries";
 import type {
   Prisma,
   SellerType,
@@ -781,29 +782,11 @@ export type ViewerStoreActivity = {
  * when the viewer has not placed any order at this store.
  */
 export async function getViewerStoreActivity(userId: string, storeId: string): Promise<ViewerStoreActivity> {
-  const orders = await prisma.order.findMany({
-    where: { userId, storeId },
-    select: { status: true, currencyCode: true, totalCost: true },
-  });
-
-  if (orders.length === 0) {
-    return { ordersTotal: 0, ordersActive: 0, totalSpentByCurrency: [] };
-  }
-
-  let ordersActive = 0;
+  const orders = await readProducts(userId, { storeId });
+  const ordersActive = orders.filter((p) => isActiveOrderStatus(p.status)).length;
   const spendByCurrency = new Map<string, number>();
-  for (const order of orders) {
-    // The shared predicate, not a second inline list of statuses: this count and the payment
-    // progress bar's denominator (`getStoreDebtByCurrency`) sit in the same card and have to name
-    // the same set of orders. An inline `!== COMPLETED && !== CANCELLED` agrees with
-    // `ACTIVE_ORDER_STATUSES` only for as long as `OrderStatus` has exactly six members.
-    if (isActiveOrderStatus(order.status)) {
-      ordersActive += 1;
-    }
-    const prev = spendByCurrency.get(order.currencyCode) ?? 0;
-    spendByCurrency.set(order.currencyCode, prev + order.totalCost);
-  }
-
+  for (const p of orders)
+    if (!p.cancelledAt) spendByCurrency.set(p.currencyCode, (spendByCurrency.get(p.currencyCode) ?? 0) + p.paid);
   // Sort currencies by spend descending so the dominant currency renders first.
   const totalSpentByCurrency = Array.from(spendByCurrency.entries())
     .map(([currencyCode, totalMinorUnits]) => ({ currencyCode, totalMinorUnits }))
@@ -823,7 +806,7 @@ export async function getViewerOrderCountsByStoreSlugs(
 ): Promise<Record<string, number>> {
   if (slugs.length === 0) return {};
 
-  const orders = await prisma.order.findMany({
+  const orders = await prisma.purchasedProduct.findMany({
     where: { userId, store: { slug: { in: slugs } } },
     select: { store: { select: { slug: true } } },
   });

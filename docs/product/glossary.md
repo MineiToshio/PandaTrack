@@ -71,7 +71,7 @@ If a term you need is not listed here, add it before introducing inconsistent wo
 
 ### Product model transition
 
-[ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md) uses `PurchasedProduct` for the collector’s **producto** / **product** record at a store and **lote** / **batch** for the immutable group entered together. The technical identifier is specific to this model. The current order vocabulary remains in use until cutover.
+[ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md) uses `PurchasedProduct` for the collector’s **producto** / **product** record at a store and **lote** / **batch** for the immutable group entered together. The technical identifier is specific to this model. The current order vocabulary remains in legacy screens. In the product model, an allocation names one product, free credit is the unassigned transfer remainder, and settlement follows allocated amounts.
 
 ### Producto / product is an atomic shippable unit
 

@@ -62,3 +62,16 @@ describe("composeReminderPayload", () => {
     }
   });
 });
+
+it("links store reminders to the existing store filter without passing the currency as an ID", () => {
+  const payload = composeReminderPayload({
+    type: NotificationType.PAYMENT_DUE,
+    subjectType: NotificationSubjectType.STORE,
+    subjectId: "abc|PEN",
+    locale: "es",
+    descriptor: "Store",
+    translate: (key) => key,
+  });
+  expect(payload.url).toBe("/es/orders?store=abc");
+  expect(payload.tag).toBe("PAYMENT_DUE:abc|PEN");
+});

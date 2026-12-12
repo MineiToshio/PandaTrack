@@ -44,6 +44,7 @@ const MONEY_MODULES = [
   "src/lib/data/dashboard/dashboardQueries.ts",
   "src/lib/data/orders/storePaymentQueries.ts",
   "src/lib/data/orders/orderPaymentAllocations.ts",
+  "src/lib/data/orders/productQueries.ts",
   "src/lib/data/notifications/reminderCandidateQueries.ts",
   "src/lib/orders/paymentSummary.ts",
   "src/lib/orders/storePaymentPresentation.ts",
@@ -101,7 +102,7 @@ describe("money modules guard", () => {
       join(process.cwd(), "src/lib/data/notifications/reminderCandidateQueries.ts"),
       "utf8",
     );
-    expect(reminders).toContain("allocatedAmountMinor");
+    expect(reminders).toContain("projectProduct(row).balance");
   });
 
   it("keeps every money module from reaching the mark indirectly through productPaymentState (I1)", () => {

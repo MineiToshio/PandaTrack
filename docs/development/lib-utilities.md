@@ -16,6 +16,10 @@ This file is the source of truth for shared app-level utilities in `src/lib/`.
 
 ## Inventory
 
+`src/lib/data/orders/productQueries.ts` resolves active deliveries, checks allocation integrity and calculates individual paid amounts and balances. Use `readProducts` with the caller’s transaction for writes. `getProductsByStore` returns matching products plus the whole store’s figures per currency.
+
+`src/lib/data/orders/orderMutations.ts` shares intake across manual and photo flows. Compatibility fields named `orderId` refer to a product in the screens and to a batch in the points ledger. `src/lib/data/deliveries/deliveryMutations.ts` owns receipt and settlement in a single transaction.
+
 `src/lib/orders/productAllocation.ts` apportions costs, shared transfers and rounded FX totals by stable largest remainders, reserving explicit destinations first.
 
 `src/lib/deliveries/settlementOrder.ts` defines the shared settlement comparator: closed orders first, then order date and readable id, used by write snapshots, previews, and retries.

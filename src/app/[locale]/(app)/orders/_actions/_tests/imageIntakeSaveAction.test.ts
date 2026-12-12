@@ -73,7 +73,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   getPostHogClientMock.mockReturnValue({ capture: captureMock, shutdown: shutdownMock });
   getSessionMock.mockResolvedValue(USER_SESSION);
-  createOrderMock.mockResolvedValue({ ok: true, orderId: ORDER_ID, humanReadableId: "PT-000001" });
+  createOrderMock.mockResolvedValue({
+    ok: true,
+    orderId: ORDER_ID,
+    humanReadableId: "Figure",
+    paymentIds: [],
+    productIds: [ORDER_ID, "other"],
+    batchId: "batch",
+  });
   addOrderPaymentMock.mockResolvedValue({ ok: true, paymentId: "pay-1" });
 });
 
@@ -91,13 +98,19 @@ describe("saveOrderFromDraftAction", () => {
     getSessionMock.mockResolvedValue({ user: { id: "user-2" } });
 
     await expect(saveOrderForAccount(buildDraft(), null, undefined, USAGE_ID, "user-1")).resolves.toEqual({
-      ok: false, code: "account-changed",
+      ok: false,
+      code: "account-changed",
     });
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
   it("rejects a payload that does not re-parse against the draft contract", async () => {
-    const result = await saveOrderFromDraftAction({ store: { matchedStoreId: STORE_ID }, injected: true }, undefined, undefined, USAGE_ID);
+    const result = await saveOrderFromDraftAction(
+      { store: { matchedStoreId: STORE_ID }, injected: true },
+      undefined,
+      undefined,
+      USAGE_ID,
+    );
 
     expect(result).toEqual({ ok: false, code: "invalid-draft" });
     expect(createOrderMock).not.toHaveBeenCalled();
@@ -114,16 +127,21 @@ describe("saveOrderFromDraftAction", () => {
   });
 
   it("requires a total before it will write an order", async () => {
-    const result = await saveOrderFromDraftAction(buildDraft({ totalCost: field(null, null) }), undefined, undefined, USAGE_ID);
+    const result = await saveOrderFromDraftAction(
+      buildDraft({ totalCost: field(null, null) }),
+      undefined,
+      undefined,
+      USAGE_ID,
+    );
 
     expect(result).toEqual({ ok: false, code: "total-required" });
     expect(createOrderMock).not.toHaveBeenCalled();
   });
 
-  it("writes the order with one item per confirmed product and an idempotency marker on the note", async () => {
+  it("writes the order with one item per confirmed product without mixing confirmation into the note", async () => {
     const result = await saveOrderFromDraftAction(buildDraft(), undefined, undefined, USAGE_ID);
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       ok: true,
       orderId: ORDER_ID,
       paymentsRecorded: 0,
@@ -131,11 +149,11 @@ describe("saveOrderFromDraftAction", () => {
       skippedBreakdownIndexes: [],
       breakdownDropped: 0,
     });
-    expect(createOrderMock).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
+    expect(createOrderMock).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID, []);
     const [, input] = createOrderMock.mock.calls[0];
     expect(input.items).toHaveLength(2);
     expect(input.items[0]).toMatchObject({ name: "Gojo", quantity: 1, position: 1 });
-    expect(input.note).toMatch(/^\[image-intake:[0-9a-f]{16}\]$/);
+    expect(input.note).toBeUndefined();
   });
 
   it("carries the extracted arrival window onto the order, and creates no delivery from it", async () => {
@@ -146,7 +164,10 @@ describe("saveOrderFromDraftAction", () => {
           expectedTo: field("2026-08-15", "read"),
           cost: field(2500, "read"),
         },
-      }), undefined, undefined, USAGE_ID,
+      }),
+      undefined,
+      undefined,
+      USAGE_ID,
     );
 
     expect(result).toMatchObject({ ok: true });
@@ -156,88 +177,42 @@ describe("saveOrderFromDraftAction", () => {
     expect(createDeliveryMock).not.toHaveBeenCalled();
   });
 
-  it("saves once for a linked attempt, replays that order and rejects a missing ID", async () => {
-    let writes = 0;
-    createOrderMock.mockImplementation(async (_userId, _input, attemptId) => {
-      if (attemptId === USAGE_ID && writes > 0) {
-        return { ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: ORDER_ID };
-      }
-      writes += 1;
-      return { ok: true, orderId: ORDER_ID };
-    });
-    const draft = buildDraft();
-
-    await expect(saveOrderFromDraftAction(draft, null, undefined, USAGE_ID)).resolves.toMatchObject({
-      ok: true, orderId: ORDER_ID,
-    });
-    await expect(saveOrderFromDraftAction(draft, null, undefined, USAGE_ID)).resolves.toMatchObject({
-      ok: true, orderId: ORDER_ID,
-    });
-    await expect(saveOrderFromDraftAction(draft, null, undefined, null)).resolves.toEqual({
-      ok: false, code: "invalid-draft",
-    });
-    expect(writes).toBe(1);
-    expect(createOrderMock.mock.calls.map(([, , attemptId]) => attemptId)).toEqual([USAGE_ID, USAGE_ID]);
-  });
-
-  it("keeps the note marker stable across edits to the same attempt", async () => {
-    await saveOrderFromDraftAction(buildDraft(), null, undefined, USAGE_ID);
-    await saveOrderFromDraftAction(buildDraft({ totalCost: field(16000, "read") }), null, undefined, USAGE_ID);
-    await saveOrderFromDraftAction(buildDraft(), null, undefined, "clh1234567890abcdefghijkln");
-    const [first, second, third] = createOrderMock.mock.calls.map(([, input]) => input.note);
-    expect(first).toBe(second);
-    expect(first).not.toBe(third);
-  });
-
-  it("refuses an attempt without a linkable row", async () => {
-    createOrderMock.mockResolvedValue({ ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE", existingOrderId: null });
-    await expect(saveOrderFromDraftAction(buildDraft(), null, undefined, USAGE_ID)).resolves.toEqual({
-      ok: false, code: "invalid-draft",
-    });
-    expect(createOrderMock).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
-    expect(addOrderPaymentMock).not.toHaveBeenCalled();
-  });
-
-  it("records the draft payments and counts the ones the order domain refuses", async () => {
-    addOrderPaymentMock
-      .mockResolvedValueOnce({ ok: true, paymentId: "pay-1" })
-      .mockResolvedValueOnce({ ok: false, error: "EXCEEDS_BALANCE" });
-
-    const result = await saveOrderFromDraftAction(
-      buildDraft({
-        payments: [
-          { amount: field(5000, "read"), paidAt: field("2026-07-21", "read") },
-          { amount: field(999999, "read"), paidAt: field("2026-07-22", "read") },
-        ],
-      }), undefined, undefined, USAGE_ID,
-    );
-
-    expect(result).toEqual({
+  it("passes payment breakdowns into the only write and never commits a separate payment", async () => {
+    const lines = [{ position: 1, amountMinor: 2000 }];
+    const draft = buildDraft({ payments: [{ amount: field(5000, "read"), paidAt: field("2026-07-21", "read") }] });
+    createOrderMock.mockResolvedValueOnce({
       ok: true,
       orderId: ORDER_ID,
+      paymentIds: ["payment"],
+      productIds: [ORDER_ID],
+      batchId: "batch",
+    });
+    const result = await saveOrderFromDraftAction(draft, null, [{ paymentIndex: 0, lines }], USAGE_ID);
+    expect(result).toMatchObject({ ok: true, paymentsRecorded: 1, paymentIds: ["payment"] });
+    expect(createOrderMock.mock.calls[0][3]).toEqual([{ amount: 5000, paymentDate: new Date("2026-07-21"), lines }]);
+    expect(addOrderPaymentMock).not.toHaveBeenCalled();
+  });
+  it("rejects an invalid payment before writing", async () => {
+    const draft = buildDraft({ payments: [{ amount: field(5000, "read"), paidAt: field(null, null) }] });
+    expect(await saveOrderFromDraftAction(draft, null, [], USAGE_ID)).toMatchObject({ ok: false });
+    expect(createOrderMock).not.toHaveBeenCalled();
+  });
+  it("returns the stored confirmation and does not duplicate analytics", async () => {
+    createOrderMock.mockResolvedValueOnce({
+      ok: true,
+      replayed: true,
+      orderId: ORDER_ID,
+      productIds: [ORDER_ID],
+      batchId: "batch",
+      paymentIds: ["p"],
+    });
+    expect(await saveOrderFromDraftAction(buildDraft(), null, [], USAGE_ID)).toMatchObject({
+      ok: true,
+      productIds: [ORDER_ID],
       paymentsRecorded: 1,
-      paymentsSkipped: 1,
-      skippedBreakdownIndexes: [],
-      breakdownDropped: 0,
     });
+    expect(captureMock).not.toHaveBeenCalled();
   });
-
-  it("keeps the created order when a payment cannot even be validated", async () => {
-    const result = await saveOrderFromDraftAction(
-      buildDraft({ payments: [{ amount: field(null, null), paidAt: field(null, null) }] }), undefined, undefined, USAGE_ID,
-    );
-
-    expect(result).toEqual({
-      ok: true,
-      orderId: ORDER_ID,
-      paymentsRecorded: 0,
-      paymentsSkipped: 1,
-      skippedBreakdownIndexes: [],
-      breakdownDropped: 0,
-    });
-    expect(addOrderPaymentMock).not.toHaveBeenCalled();
-  });
-
   it("maps a missing store from the mutation to its own code", async () => {
     createOrderMock.mockResolvedValue({ ok: false, error: "STORE_NOT_FOUND" });
 

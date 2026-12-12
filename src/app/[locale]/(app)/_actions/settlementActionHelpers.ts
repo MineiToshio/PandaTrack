@@ -130,5 +130,8 @@ export function summarizeSettlementAnalytics(
     else if (branch === "not_settled") branch = "full";
   }
 
+  // Single-amount analytics fields cannot represent a mixed-currency receipt.
+  if (new Set(outcomes.map((o) => o.currencyCode)).size > 1)
+    return { settled, branch, amountMinor: 0, consumedMinor: 0 };
   return { settled, branch, amountMinor, consumedMinor };
 }

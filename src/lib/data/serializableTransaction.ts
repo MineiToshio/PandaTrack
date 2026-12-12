@@ -16,8 +16,26 @@ import { prisma } from "@/lib/prisma";
 const SERIALIZATION_FAILURE_CODE = "P2034";
 const MAX_SERIALIZATION_RETRIES = 3;
 
-function isSerializationFailure(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === SERIALIZATION_FAILURE_CODE;
+export function isSerializationFailure(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  if (error.code === SERIALIZATION_FAILURE_CODE) return true;
+  // A row lock acquired with raw SQL can surface the underlying PostgreSQL serialization error.
+  if (error.code !== "P2010") return false;
+  const adapter = error.meta?.driverAdapterError as { cause?: { originalCode?: string } } | undefined;
+  return error.meta?.code === "40001" || adapter?.cause?.originalCode === "40001";
+}
+
+// Two concurrent receipts can choose the same daily code before PostgreSQL reports a read conflict.
+function isDeliveryCodeCollision(error: unknown): boolean {
+  if (
+    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+    error.code !== "P2002" ||
+    error.meta?.modelName !== "Delivery"
+  )
+    return false;
+  const adapter = error.meta.driverAdapterError as { cause?: { constraint?: { fields?: string[] } } } | undefined;
+  const target = error.meta.target ?? adapter?.cause?.constraint?.fields;
+  return Array.isArray(target) && target.includes("userId") && target.includes("humanReadableId");
 }
 
 export async function runSerializableTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
@@ -25,7 +43,7 @@ export async function runSerializableTransaction<T>(work: (tx: Prisma.Transactio
     try {
       return await prisma.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
-      if (isSerializationFailure(error) && attempt < MAX_SERIALIZATION_RETRIES) {
+      if ((isSerializationFailure(error) || isDeliveryCodeCollision(error)) && attempt < MAX_SERIALIZATION_RETRIES) {
         continue;
       }
       throw error;

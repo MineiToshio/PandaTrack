@@ -12,7 +12,7 @@ vi.mock("@sentry/nextjs", () => ({
     callback({ setTag: vi.fn(), setContext: vi.fn(), setLevel: vi.fn() }),
 }));
 
-import { OrderItemDeliveryState, StoreStatus, StoreVisibility } from "../../../../../generated/prisma/client";
+import { StoreStatus, StoreVisibility } from "../../../../../generated/prisma/client";
 import {
   combineCredits,
   creditDeliveryReceived,
@@ -56,13 +56,11 @@ type LedgerRow = {
 type FakeTx = {
   user: { findUnique: ReturnType<typeof vi.fn> };
   pointLedgerEntry: { createMany: ReturnType<typeof vi.fn> };
-  order: {
+  purchasedProduct: {
     count: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
     findFirst: ReturnType<typeof vi.fn>;
   };
-  orderItem: { findMany: ReturnType<typeof vi.fn> };
-  storeAccountAdjustmentLine: { groupBy: ReturnType<typeof vi.fn> };
 };
 
 function makeTx(overrides: Partial<FakeTx> = {}): FakeTx {
@@ -71,13 +69,11 @@ function makeTx(overrides: Partial<FakeTx> = {}): FakeTx {
     pointLedgerEntry: {
       createMany: vi.fn().mockImplementation(async ({ data }: { data: LedgerRow[] }) => ({ count: data.length })),
     },
-    order: {
+    purchasedProduct: {
       count: vi.fn().mockResolvedValue(0),
       findMany: vi.fn().mockResolvedValue([]),
       findFirst: vi.fn().mockResolvedValue(null),
     },
-    orderItem: { findMany: vi.fn().mockResolvedValue([]) },
-    storeAccountAdjustmentLine: { groupBy: vi.fn().mockResolvedValue([]) },
     ...overrides,
   };
 }
@@ -94,11 +90,14 @@ function ruleKeys(tx: FakeTx): string[] {
 /** A `tx` whose store/month window holds the given order ids, in that order. */
 function txWithMonthOrders(monthOrderIds: string[], settled = false): FakeTx {
   const tx = makeTx();
-  tx.order.findMany.mockImplementation(async (args: { select: Record<string, boolean> }) =>
-    // `resolveStoreMonthPositions` asks for ids; `resolveSettledOrderIds` asks for the money row.
-    args.select.totalCost
-      ? monthOrderIds.map((id) => ({ id, totalCost: 1000, allocatedAmountMinor: settled ? 1000 : 400 }))
-      : monthOrderIds.map((id) => ({ id })),
+  tx.purchasedProduct.findMany.mockImplementation(async () =>
+    monthOrderIds.map((batchId) => ({
+      batchId,
+      lineTotal: settled ? 0 : 1000,
+      paymentAllocations: [],
+      allocationSplits: [],
+      deliveryItems: [],
+    })),
   );
   return tx;
 }
@@ -142,7 +141,9 @@ describe("creditOrderCreation", () => {
   });
 
   it("credits only order-created when the collector already has an order at that store", async () => {
-    const tx = makeTx({ order: { count: vi.fn().mockResolvedValue(3), findMany: vi.fn(), findFirst: vi.fn() } });
+    const tx = makeTx({
+      purchasedProduct: { count: vi.fn().mockResolvedValue(3), findMany: vi.fn(), findFirst: vi.fn() },
+    });
 
     await creditOrderCreation(tx as never, {
       userId: "user-1",
@@ -283,7 +284,7 @@ describe("creditOrderPayment", () => {
     expect(credited).toBe(0);
     expect(tx.pointLedgerEntry.createMany).not.toHaveBeenCalled();
     // Not even the money question is asked for a store that cannot credit.
-    expect(tx.order.findMany).not.toHaveBeenCalled();
+    expect(tx.purchasedProduct.findMany).not.toHaveBeenCalled();
   });
 
   it("offers the same rows for a repeated payment, leaving the duplicate to the unique key", async () => {
@@ -337,7 +338,7 @@ describe("previewDeferredOrderPoints", () => {
 describe("creditDeliveryReceived", () => {
   it("credits the arrival once per delivery, plus one discovery per product type", async () => {
     const tx = makeTx();
-    tx.orderItem.findMany.mockResolvedValue([{ productTypeKey: "figure" }, { productTypeKey: "manga" }]);
+    tx.purchasedProduct.findMany.mockResolvedValue([{ productTypeKey: "figure" }, { productTypeKey: "manga" }]);
 
     await creditDeliveryReceived(tx as never, {
       userId: "user-1",
@@ -362,9 +363,9 @@ describe("creditDeliveryReceived", () => {
       expect.objectContaining({ ruleKey: POINT_RULE_KEYS.PRODUCT_TYPE_DISCOVERED, entityId: "manga" }),
     ]);
     // Only products that actually reached DELIVERED, on an order that is not cancelled.
-    expect(tx.orderItem.findMany).toHaveBeenCalledWith(
+    expect(tx.purchasedProduct.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ deliveryState: OrderItemDeliveryState.DELIVERED }),
+        where: expect.objectContaining({ deliveryItems: { some: { delivery: { status: "DELIVERED" } } } }),
       }),
     );
   });
@@ -413,7 +414,7 @@ describe("creditOrdersCompleted", () => {
 describe("creditStoreReviewed", () => {
   it("credits 20 points keyed by the STORE, not by the review row (FR-12-04, AC-12-05)", async () => {
     const tx = makeTx();
-    tx.order.findFirst.mockResolvedValue({ id: "order-1" });
+    tx.purchasedProduct.findFirst.mockResolvedValue({ id: "order-1" });
 
     const credited = await creditStoreReviewed(tx as never, {
       userId: "user-1",
@@ -436,7 +437,7 @@ describe("creditStoreReviewed", () => {
 
   it("credits nothing for a review of a store the collector never received from (BR-12-07)", async () => {
     const tx = makeTx();
-    tx.order.findFirst.mockResolvedValue(null);
+    tx.purchasedProduct.findFirst.mockResolvedValue(null);
 
     const credited = await creditStoreReviewed(tx as never, {
       userId: "user-1",
@@ -450,7 +451,7 @@ describe("creditStoreReviewed", () => {
 
   it("credits nothing through a store that is not approved yet (BR-12-07)", async () => {
     const tx = makeTx();
-    tx.order.findFirst.mockResolvedValue({ id: "order-1" });
+    tx.purchasedProduct.findFirst.mockResolvedValue({ id: "order-1" });
 
     const credited = await creditStoreReviewed(tx as never, {
       userId: "user-1",
@@ -460,13 +461,13 @@ describe("creditStoreReviewed", () => {
 
     expect(credited).toBe(0);
     // The gate runs before the arrival check, so an unapproved store costs no query at all.
-    expect(tx.order.findFirst).not.toHaveBeenCalled();
+    expect(tx.purchasedProduct.findFirst).not.toHaveBeenCalled();
     expect(ruleKeys(tx)).toEqual([]);
   });
 
   it("swallows its own failure rather than taking the review down with it", async () => {
     const tx = makeTx();
-    tx.order.findFirst.mockRejectedValue(new Error("db down"));
+    tx.purchasedProduct.findFirst.mockRejectedValue(new Error("db down"));
 
     const credited = await creditStoreReviewed(tx as never, {
       userId: "user-1",

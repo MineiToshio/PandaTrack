@@ -39,6 +39,7 @@ vi.mock("@/lib/data/orders/storePaymentMutations", () => ({
   restoreSettlementPayments: restoreSettlementPaymentsMock,
 }));
 vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({
+  retryDeliverySettlement: runOrderCloseMoneyTransactionMock,
   markDeliveryDelivered: markDeliveryDeliveredMock,
   cancelDelivery: cancelDeliveryMock,
 }));
@@ -504,101 +505,28 @@ describe("undoReopenAction", () => {
     },
   ];
 
-  it("restores the snapshot FIRST, then re-marks delivered, sequential — never concurrent", async () => {
-    const callOrder: string[] = [];
-    restoreSettlementPaymentsMock.mockImplementation(async () => {
-      callOrder.push("restore");
-      return { ok: true, paymentIds: ["payment-1"], affectedOrderIds: [ORDER_ID] };
-    });
-    markDeliveryDeliveredMock.mockImplementation(async () => {
-      callOrder.push("markDelivered");
-      return { ok: true, productCount: 1, closedOrders: [] };
-    });
-
+  it("reapplies settlement and status in a single mutation", async () => {
+    const receivedDate = new Date("2026-05-01");
+    markDeliveryDeliveredMock.mockResolvedValueOnce({ ok: true });
     const result = await undoReopenAction({
       deliveryId: DELIVERY_ID,
       previousStatus: "DELIVERED",
-      receivedDate: new Date("2026-05-02T00:00:00.000Z"),
+      receivedDate,
       snapshot: SNAPSHOT,
     });
-
     expect(result).toEqual({ ok: true });
-    expect(restoreSettlementPaymentsMock).toHaveBeenCalledWith({ userId: "user-1", snapshot: SNAPSHOT });
-    expect(markDeliveryDeliveredMock).toHaveBeenCalledWith(DELIVERY_ID, "user-1", new Date("2026-05-02T00:00:00.000Z"));
-    // The concurrency shape (BLOCKER F1): the restore's own promise fully resolved before the
-    // lifecycle re-write ever started, not two dispatches racing each other.
-    expect(callOrder).toEqual(["restore", "markDelivered"]);
-  });
-
-  // Red-first evidence for the concurrency shape: against the OLD two-dispatch code, this exact
-  // ordering assertion (and the "called once" shape below, once ported to the component test) is
-  // what fails — the old code fired `undoReopenSettlementAction` and the inverse mutation from two
-  // independent `void`/`.then` chains with no ordering between them at all.
-  it("never calls markDeliveryDelivered when the restore reports NOT_FOUND — refuses instead", async () => {
-    restoreSettlementPaymentsMock.mockResolvedValue({ ok: false, error: "NOT_FOUND" });
-
-    const result = await undoReopenAction({
-      deliveryId: DELIVERY_ID,
-      previousStatus: "DELIVERED",
-      receivedDate: new Date("2026-05-02T00:00:00.000Z"),
-      snapshot: SNAPSHOT,
-    });
-
-    expect(result).toEqual({ ok: false, error: "NOT_FOUND" });
-    expect(markDeliveryDeliveredMock).not.toHaveBeenCalled();
-  });
-
-  it("re-cancels instead when the previous status was CANCELLED, and skips the restore call for an empty snapshot", async () => {
-    cancelDeliveryMock.mockResolvedValue({ ok: true, productCount: 1 });
-
-    const result = await undoReopenAction({
-      deliveryId: DELIVERY_ID,
-      previousStatus: "CANCELLED",
-      receivedDate: null,
-      snapshot: [],
-    });
-
-    expect(result).toEqual({ ok: true });
+    expect(markDeliveryDeliveredMock).toHaveBeenCalledWith(DELIVERY_ID, "user-1", receivedDate, { restore: SNAPSHOT });
     expect(restoreSettlementPaymentsMock).not.toHaveBeenCalled();
-    expect(cancelDeliveryMock).toHaveBeenCalledWith(DELIVERY_ID, "user-1");
-    expect(markDeliveryDeliveredMock).not.toHaveBeenCalled();
   });
-
-  it("never enables a fresh settlement on the re-close: closed:true with no settlement field", async () => {
-    restoreSettlementPaymentsMock.mockResolvedValue({ ok: true, paymentIds: [], affectedOrderIds: [] });
-    markDeliveryDeliveredMock.mockResolvedValue({
-      ok: true,
-      productCount: 1,
-      closedOrders: [{ orderId: ORDER_ID, storeId: "store-1", currencyCode: "USD" }],
-    });
-    runOrderCloseMoneyTransactionMock.mockResolvedValue([
-      { orderId: ORDER_ID, status: "settled", consumedMinor: 0, settledAmountMinor: null },
-    ]);
-
-    await undoReopenAction({
-      deliveryId: DELIVERY_ID,
-      previousStatus: "DELIVERED",
-      receivedDate: new Date("2026-05-02T00:00:00.000Z"),
-      snapshot: SNAPSHOT,
-    });
-
-    expect(runOrderCloseMoneyTransactionMock).toHaveBeenCalledWith({
-      userId: "user-1",
-      deliveryId: DELIVERY_ID,
-      closedOrders: [{ orderId: ORDER_ID, closed: true }],
-    });
-  });
-
-  it("reports a server error without leaking the exception", async () => {
-    restoreSettlementPaymentsMock.mockRejectedValue(new Error("db down"));
-
-    const result = await undoReopenAction({
-      deliveryId: DELIVERY_ID,
-      previousStatus: "DELIVERED",
-      receivedDate: new Date("2026-05-02T00:00:00.000Z"),
-      snapshot: SNAPSHOT,
-    });
-
-    expect(result).toEqual({ ok: false, error: "server_error" });
+  it("rejects money on an undo to cancelled", async () => {
+    expect(
+      await undoReopenAction({
+        deliveryId: DELIVERY_ID,
+        previousStatus: "CANCELLED",
+        receivedDate: null,
+        snapshot: SNAPSHOT,
+      }),
+    ).toMatchObject({ ok: false });
+    expect(cancelDeliveryMock).not.toHaveBeenCalled();
   });
 });

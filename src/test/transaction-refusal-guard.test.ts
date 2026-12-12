@@ -375,7 +375,7 @@ describe("transaction-refusal guard", () => {
     // should be updated to the new name, never deleted: an empty vocabulary is the silent state
     // this guard is meant to be unable to reach.
     const realHelpers: Array<[string, string]> = [
-      ["src/lib/data/orders/storePaymentMutations.ts", "writeStorePaymentWithAllocations"],
+      ["src/lib/data/orders/storePaymentMutations.ts", "recordPayment"],
       ["src/lib/data/stores/storeGovernanceMutations.ts", "writeEditableStoreFields"],
     ];
 

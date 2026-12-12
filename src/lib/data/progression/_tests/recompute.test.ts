@@ -569,8 +569,7 @@ describe("recomputeUserProgress", () => {
 
     // Thirty entries must not become thirty round trips: the cost has to grow with the number of
     // entity KINDS, not with the length of the collector's history.
-    expect(db.order.findMany).toHaveBeenCalledTimes(1);
-    expect(db.paymentAllocation.findMany).toHaveBeenCalledTimes(1);
+    expect(db.purchasedProduct.findMany).toHaveBeenCalledTimes(1);
 
     vi.mocked(medalEvaluation.evaluateUnlocks).mockRestore();
   });

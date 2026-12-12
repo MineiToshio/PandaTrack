@@ -8,13 +8,7 @@ const { prismaMock, recomputeMock } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("../recompute", () => ({ recomputeUserProgress: recomputeMock }));
 
-import {
-  DeliveryStatus,
-  OrderItemDeliveryState,
-  OrderStatus,
-  StoreStatus,
-  StoreVisibility,
-} from "../../../../../generated/prisma/client";
+import { DeliveryStatus, OrderStatus, StoreStatus, StoreVisibility } from "../../../../../generated/prisma/client";
 import { POINT_RULE_KEYS, PROGRESSION_ENTITY_TYPES } from "../pointRules";
 import { ProgressionBackfillSourceIncompleteError, runProgressionBackfill } from "../progressionBackfill";
 
@@ -140,56 +134,36 @@ function makeWorld(world: World) {
       ),
     },
 
-    order: {
+    purchasedProduct: {
       findMany: vi.fn(async (args: AnyArgs) => {
-        // The money predicate adapter is the only reader that asks for the money columns.
-        if (args.select?.totalCost) {
-          const where = (args.where ?? {}) as { id?: { in?: string[] } };
-          const wanted = where.id?.in ?? [];
-          return orders
-            .filter((order) => wanted.includes(order.id))
-            .map((order) => ({
-              id: order.id,
-              totalCost: 1000,
-              allocatedAmountMinor: order.settled ? 1000 : 250,
-            }));
-        }
-
+        const wanted = (args.where?.batchId as { in?: string[] })?.in;
         return orders
-          .filter((order) => (order.status ?? OrderStatus.OPEN) !== OrderStatus.CANCELLED)
-          .map((order) => ({
-            id: order.id,
-            storeId: order.storeId,
-            status: order.status ?? OrderStatus.OPEN,
-            orderDate: order.orderDate,
-            store:
-              order.storeId === "store-unapproved" ? { ...ELIGIBLE_STORE, status: StoreStatus.PENDING } : ELIGIBLE_STORE,
-          }));
+          .filter((o) => o.status !== "CANCELLED" && (!wanted || wanted.includes(o.id)))
+          .map((o) => {
+            const amountMinor = o.settled ? 1000 : 250;
+            const payment = {
+              storeId: o.storeId,
+              migratedFromOrderId: o.migrated ? o.id : null,
+              paymentDate: o.paymentDay,
+              amount: amountMinor,
+              allocations: [{ amountMinor }],
+            };
+            return {
+              id: o.id,
+              batchId: o.id,
+              storeId: o.storeId,
+              lineTotal: 1000,
+              purchaseDate: o.orderDate,
+              store:
+                o.storeId === "store-unapproved" ? { ...ELIGIBLE_STORE, status: StoreStatus.PENDING } : ELIGIBLE_STORE,
+              deliveryItems:
+                o.status === "COMPLETED" ? [{ delivery: { storeId: o.storeId, status: "DELIVERED" } }] : [],
+              allocationSplits: [],
+              paymentAllocations: o.paymentDay ? [{ purchasedProductId: o.id, amountMinor, payment, splits: [] }] : [],
+            };
+          });
       }),
     },
-
-    storeAccountAdjustmentLine: {
-      groupBy: vi.fn(async () => []),
-    },
-
-    paymentAllocation: {
-      findMany: vi.fn(async (args: AnyArgs) => {
-        const where = (args.where ?? {}) as { orderId?: { in?: string[] }; payment?: unknown };
-        const wanted = where.orderId?.in ?? [];
-
-        // Provenance query (was this order's payment migrated?) versus the payment-day query.
-        if (where.payment) {
-          return orders
-            .filter((order) => wanted.includes(order.id) && order.migrated)
-            .map((order) => ({ orderId: order.id }));
-        }
-
-        return orders
-          .filter((order) => wanted.includes(order.id) && order.paymentDay)
-          .map((order) => ({ orderId: order.id, payment: { paymentDate: order.paymentDay } }));
-      }),
-    },
-
     delivery: {
       findMany: vi.fn(async () =>
         deliveries.map((delivery) => ({
@@ -197,9 +171,9 @@ function makeWorld(world: World) {
           receivedDate: delivery.receivedDate,
           deliveryDate: delivery.receivedDate,
           store: ELIGIBLE_STORE,
-          orderItems: delivery.orderIds.flatMap((orderId) =>
+          purchasedProducts: delivery.orderIds.flatMap((orderId) =>
             (delivery.productTypeKeys ?? [null]).map((productTypeKey) => ({
-              orderItem: { orderId, productTypeKey, deliveryState: OrderItemDeliveryState.DELIVERED },
+              purchasedProduct: { batchId: orderId, productTypeKey },
             })),
           ),
         })),

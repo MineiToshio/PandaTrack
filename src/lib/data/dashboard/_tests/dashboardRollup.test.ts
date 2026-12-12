@@ -24,7 +24,11 @@ describe("convertToBaseCurrencyMinor", () => {
     ).toBe(11000);
     // Rounding: 12345 * 1.23 = 15184.35 -> 15184.
     expect(
-      convertToBaseCurrencyMinor(12345, { currencyCode: "EUR", exchangeRate: 1.23, exchangeRateBaseCode: "USD" }, "USD"),
+      convertToBaseCurrencyMinor(
+        12345,
+        { currencyCode: "EUR", exchangeRate: 1.23, exchangeRateBaseCode: "USD" },
+        "USD",
+      ),
     ).toBe(15184);
   });
 
@@ -134,4 +138,10 @@ describe("isCancelledDelivery", () => {
     expect(isCancelledDelivery("IN_TRANSIT")).toBe(false);
     expect(isCancelledDelivery("DELIVERED")).toBe(false);
   });
+});
+
+it("rounds once per intake and FX pair within a period", () => {
+  const line = { batchId: "one", currencyCode: "USD", exchangeRateBaseCode: "PEN", exchangeRate: 3.5, amountMinor: 1 };
+  expect(rollUpToBaseCurrency([line, line], "PEN").totalMinor).toBe(7);
+  expect(rollUpToBaseCurrency([line, { ...line, batchId: "two" }], "PEN").totalMinor).toBe(8);
 });

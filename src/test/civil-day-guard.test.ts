@@ -49,7 +49,6 @@ const DELIVERIES_PAGE = "src/app/[locale]/(app)/deliveries/page.tsx";
 const DELIVERY_QUERIES = "src/lib/data/deliveries/deliveryQueries.ts";
 const DELIVERY_DETAIL_PAGE = "src/app/[locale]/(app)/deliveries/[id]/page.tsx";
 const DELIVERY_DETAIL_HERO = "src/app/[locale]/(app)/deliveries/[id]/_components/DeliveryDetailHero.tsx";
-const STORE_ACCOUNT_ADJUSTMENT_MUTATIONS = "src/lib/data/orders/storeAccountAdjustmentMutations.ts";
 const PROGRESSION_QUERIES = "src/lib/data/progression/progressionQueries.ts";
 
 /** Comments are masked first so prose about the defect is never read as the defect. */
@@ -79,15 +78,6 @@ const RESOLVERS: Array<{ path: string; calls: number; anchors: string[]; needle?
   { path: DELIVERY_QUERIES, calls: 1, anchors: ["overdueOnly", "expectedArrivalTo"] },
   // Resolves it for the hero three levels down, because the hero is a Client Component.
   { path: DELIVERY_DETAIL_PAGE, calls: 1, anchors: ["DeliveryDetailContent"] },
-  // The "cuadrar cuenta" write (WO-11): `adjustmentDate` is the collector's own civil day, read
-  // from `User.timezone` inside the same transaction, never the wall-clock instant a bare
-  // `new Date()` would have stored (BR-05-29's "never rewrites the past" reads the CALENDAR day).
-  {
-    path: STORE_ACCOUNT_ADJUSTMENT_MUTATIONS,
-    calls: 1,
-    anchors: ["storeAccountAdjustment.create", "resolveTodayStart("],
-    needle: "resolveTodayStart(",
-  },
   // A ledger entry's `occurredOn` is the collector's civil day, and the monthly point caps are
   // grouped by it. A wall-clock instant here does not merely mislabel a row: at 21:00 in Lima on
   // the last day of a month it files the credit under the NEXT month's cap, so one month pays out

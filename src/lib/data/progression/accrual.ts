@@ -1,5 +1,6 @@
+import { isSerializationFailure } from "../serializableTransaction";
 import * as Sentry from "@sentry/nextjs";
-import { OrderItemDeliveryState, OrderStatus } from "../../../../generated/prisma/client";
+
 import type { Prisma } from "../../../../generated/prisma/client";
 import { resolveSettledOrderIds } from "./moneyPredicateAdapter";
 import {
@@ -21,7 +22,7 @@ import { isStoreCreditEligible, type StoreEligibilityRow } from "./storeCreditEl
  *
  * Everything here follows three rules that are easy to state and easy to break:
  *
- *   1. **A credit never fails a business mutation.** Progression is a secondary effect. Every
+ *   1. **Intake requires successful credit writes. Other callers can accept a missing delta.** Progression is a secondary effect. Every
  *      function below resolves to `null` instead of throwing, whatever went wrong, and the host's
  *      own result is untouched. `null` is not "zero points", it is "we do not know", and it travels
  *      all the way to the client as `progression: null` rather than a guessed delta.
@@ -87,6 +88,7 @@ type PointCredit = {
 
 /** Reports a swallowed credit failure with progression-safe context: no amounts, no store names. */
 function captureCreditFailure(error: unknown, callSite: string, userId: string): null {
+  if (isSerializationFailure(error)) throw error;
   Sentry.withScope((scope) => {
     scope.setTag("feature", "progression");
     scope.setTag("severity", "low");
@@ -161,8 +163,8 @@ export async function creditOrderCreation(
       },
     ];
 
-    const previousOrdersAtStore = await tx.order.count({
-      where: { userId: params.userId, storeId: params.storeId, id: { not: params.orderId } },
+    const previousOrdersAtStore = await tx.purchasedProduct.count({
+      where: { userId: params.userId, storeId: params.storeId, batchId: { not: params.orderId } },
     });
     if (previousOrdersAtStore === 0) {
       credits.push({
@@ -212,16 +214,17 @@ async function resolveStoreMonthPositions(
   }
 
   const monthStart = civilMonthStart(occurredOn);
-  const monthOrders = await tx.order.findMany({
+  const monthOrders = await tx.purchasedProduct.findMany({
     where: { userId, storeId, createdAt: { gte: monthStart } },
-    select: { id: true },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { batchId: true },
+    distinct: ["batchId"],
+    orderBy: [{ createdAt: "asc" }, { batchId: "asc" }],
   });
 
   const wanted = new Set(orderIds);
   monthOrders.forEach((order, index) => {
-    if (wanted.has(order.id)) {
-      positions.set(order.id, index + 1);
+    if (wanted.has(order.batchId)) {
+      positions.set(order.batchId, index + 1);
     }
   });
 
@@ -360,13 +363,13 @@ export async function creditDeliveryReceived(
     ];
 
     if (params.deliveredItemIds.length > 0) {
-      const deliveredTypes = await tx.orderItem.findMany({
+      const deliveredTypes = await tx.purchasedProduct.findMany({
         where: {
           id: { in: [...params.deliveredItemIds] },
           userId: params.userId,
           productTypeKey: { not: null },
-          deliveryState: OrderItemDeliveryState.DELIVERED,
-          order: { status: { not: OrderStatus.CANCELLED } },
+          cancelledAt: null,
+          deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
         },
         select: { productTypeKey: true },
         distinct: ["productTypeKey"],
@@ -408,12 +411,12 @@ export async function creditStoreReviewed(
       return 0;
     }
 
-    const received = await tx.order.findFirst({
+    const received = await tx.purchasedProduct.findFirst({
       where: {
         userId: params.userId,
         storeId: params.storeId,
-        status: { not: OrderStatus.CANCELLED },
-        items: { some: { deliveryState: OrderItemDeliveryState.DELIVERED } },
+        cancelledAt: null,
+        deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
       },
       select: { id: true },
     });

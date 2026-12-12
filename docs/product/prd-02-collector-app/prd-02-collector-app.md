@@ -40,7 +40,7 @@ This PRD covers:
 
 ## Product Summary
 
-The approved [product model](../../design/decisions/0043-product-centric-model-retire-order.md) makes the product at a store the unit of tracking. The initial development migration prepares historical data. Existing order screens and workflows remain active until cutover.
+The approved [product model](../../design/decisions/0043-product-centric-model-retire-order.md) makes the product at a store the unit of tracking. The development data layer tracks pending, received and cancelled products by store. Search matches a store or product name. Each intake has an immutable batch ID. The existing screens temporarily use product IDs wherever they request an order ID.
 
 PandaTrack helps collectors organize orders, payments, deliveries, reminders, and store trust context in one place.
 

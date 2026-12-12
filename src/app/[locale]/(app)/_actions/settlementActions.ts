@@ -8,12 +8,12 @@ import { POSTHOG_EVENTS } from "@/lib/constants";
 import { getDeliveryDetail } from "@/lib/data/deliveries/deliveryQueries";
 import { getOrderDetail, type OrderDetailFull } from "@/lib/data/orders/orderQueries";
 import { getOpenBalanceMinorByOrderIds, getStoreDebtByCurrency } from "@/lib/data/orders/storePaymentQueries";
+import { type RestoreSettlementPaymentSnapshot } from "@/lib/data/orders/storePaymentMutations";
 import {
-  restoreSettlementPayments,
-  runOrderCloseMoneyTransaction,
-  type RestoreSettlementPaymentSnapshot,
-} from "@/lib/data/orders/storePaymentMutations";
-import { markDeliveryDelivered, cancelDelivery } from "@/lib/data/deliveries/deliveryMutations";
+  retryDeliverySettlement,
+  markDeliveryDelivered,
+  cancelDelivery,
+} from "@/lib/data/deliveries/deliveryMutations";
 import {
   retrySettlementSchema,
   settlementContextRequestSchema,
@@ -74,7 +74,7 @@ export type GetSettlementContextActionResult =
  * touching `allocatedAmountMinor`, so the gross figure used to keep offering a settlement checkbox
  * for an order the collector had already written off entirely (MAJOR D1, 2026-08-20 review). The
  * actual write always goes through this same net-aware resolver inside
- * `runOrderCloseMoneyTransaction`, so this was purely a preview-display bug, never a wrong write.
+ * `retryDeliverySettlement`, so this was purely a preview-display bug, never a wrong write.
  */
 export async function getSettlementContextAction(input: {
   orders: { orderId: string; deliveredItemIds: string[] }[];
@@ -233,7 +233,7 @@ export type RetrySettlementActionResult =
  * F3, this same 2026-08-20 review), so a partial arrival's Retry silently did nothing for it. Only
  * the checkbox state, the date, and any manual figures survive from what the collector typed.
  *
- * Both sets are passed to ONE `runOrderCloseMoneyTransaction` call, never one call per order
+ * Both sets are passed to ONE `retryDeliverySettlement` call, never one call per order
  * (review minor, same pass): a per-order call defeats that function's own stop-on-refusal ordering
  * and its shared-pool draining sequence (`FR-08-45`), both of which only hold across a single
  * invocation given the whole batch at once.
@@ -300,7 +300,7 @@ export async function retrySettlementAction(input: {
       return { ok: true, noLongerPending: true };
     }
 
-    const rawOutcomes = await runOrderCloseMoneyTransaction({
+    const rawOutcomes = await retryDeliverySettlement({
       userId,
       deliveryId: parsed.data.deliveryId,
       closedOrders: closedOrderInputs,
@@ -378,39 +378,15 @@ export async function undoReopenAction(input: {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "validation" };
 
   try {
-    if (parsed.data.snapshot.length > 0) {
-      const restoreResult = await restoreSettlementPayments({ userId, snapshot: parsed.data.snapshot });
-      if (!restoreResult.ok) return { ok: false, error: restoreResult.error };
-    }
-
-    if (parsed.data.previousStatus === "CANCELLED") {
-      const result = await cancelDelivery(parsed.data.deliveryId, userId);
-      if (!result.ok) return { ok: false, error: result.error };
-    } else {
-      // `undoReopenSchema` already refused a null `receivedDate` for this branch.
-      const result = await markDeliveryDelivered(parsed.data.deliveryId, userId, parsed.data.receivedDate as Date);
-      if (!result.ok) return { ok: false, error: result.error };
-
-      // Consumption-only re-close, settlement NEVER enabled (F1): step 1 above already refilled
-      // whatever balance the original settlement paid down, so running settlement again here would
-      // write a second one against money that is no longer missing.
-      if (result.closedOrders.length > 0) {
-        try {
-          await runOrderCloseMoneyTransaction({
-            userId,
-            deliveryId: parsed.data.deliveryId,
-            closedOrders: result.closedOrders.map((order) => ({ orderId: order.orderId, closed: true })),
+    if (parsed.data.previousStatus === "CANCELLED" && parsed.data.snapshot.length)
+      return { ok: false, error: "validation" };
+    const result =
+      parsed.data.previousStatus === "CANCELLED"
+        ? await cancelDelivery(parsed.data.deliveryId, userId)
+        : await markDeliveryDelivered(parsed.data.deliveryId, userId, parsed.data.receivedDate!, {
+            restore: parsed.data.snapshot,
           });
-        } catch (moneyError) {
-          Sentry.withScope((scope) => {
-            scope.setTag("feature", "delivery_undo_reopen_money_transaction");
-            scope.setContext("undoReopen", { deliveryId: parsed.data.deliveryId });
-            Sentry.captureException(moneyError);
-          });
-        }
-      }
-    }
-
+    if (!result.ok) return { ok: false, error: result.error };
     revalidateCollectionSurfaces();
 
     const posthog = getPostHogClient();

@@ -7,13 +7,17 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-08-20
+last_updated: 2026-12-12
 source_features:
   - FEAT-0016
 implementation_status: IMPLEMENTED
 ---
 
 # FRD-06 Dashboard
+
+## Product model in development
+
+[ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Attribute spend to product allocations on their transfer date. Count freight once per delivery and show retained losses separately. Round conversions per intake, rate, base and reporting period. Keep missing payments on received products separate from open balances.
 
 ## Overview
 

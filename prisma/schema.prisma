@@ -753,7 +753,7 @@ model PaymentAllocation {
   splits               PaymentAllocationSplit[]
   id                   String                   @id @default(cuid())
   paymentId            String
-  orderId              String
+  orderId              String?
   orderItemId          String?
   userId               String
   /// Minor units of the parent payment's currency, always >= 0. Zero is only meaningful together
@@ -776,7 +776,7 @@ model PaymentAllocation {
   consumedByDeliveryId String?
   createdAt            DateTime                 @default(now())
   payment              StorePayment             @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  order                Order                    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order                Order?                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   orderItem            OrderItem?               @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
   user                 User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
   consumedByDelivery   Delivery?                @relation(fields: [consumedByDeliveryId], references: [id], onDelete: SetNull)
@@ -970,6 +970,8 @@ model ImageIntakeUsage {
   inputTokens  Int
   outputTokens Int
   costMicroUsd Int
+  /// Immutable result survives edits and deletions, so confirmation retries return the original IDs.
+  productConfirmation Json?
   /// Weak reference set when confirmation creates an order. Unconfirmed attempts remain null,
   /// and the reference survives order deletion for historical conversion measurement.
   orderId      String?

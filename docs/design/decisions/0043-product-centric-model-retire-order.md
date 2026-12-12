@@ -96,6 +96,10 @@ retain the product's allocations or release them as credit.
    app. After the switch freeze writes and reconcile subsequent changes before restoring an archive.
    No destructive migration is part of the development expansion.
 
+## Development application
+
+Apply `20261212061000_allow_product_only_allocations` before enabling the new writers in an isolated database. They omit the legacy order foreign key. The successful image attempt stores the original response IDs under a row lock. The compatibility layer projects one product per legacy screen record. Historical shared allocations remain readable through splits. The old backfill and parity census compare against the frozen source and must run before accepting new product writes. Never replay the old source over live product changes.
+
 ## References
 
 - [Order domain foundation](../../product/prd-02-collector-app/frd-05-order-payment-shipment/bp-01-order-domain-foundation/bp-01-order-domain-foundation.md)
