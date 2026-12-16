@@ -10,10 +10,21 @@ import {
   deleteStorePayment,
   type CreateStorePaymentError,
 } from "@/lib/data/orders/storePaymentMutations";
+import { getAssignableOrdersByStore } from "@/lib/data/orders/storePaymentAssignableOrdersQueries";
 import { getStorePaymentsForStore, type StorePaymentListRow } from "@/lib/data/orders/storePaymentQueries";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
 import { productCreditSchema, storePaymentCreateSchema, storePaymentDeleteSchema } from "@/lib/orders/orderValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
+
+export async function getStorePaymentSheetOrdersAction(storeId: string) {
+  const session = await getSession();
+  if (!session?.user?.id) return { ok: false, error: "unauthorized" } as const;
+
+  const parsed = storePaymentCreateSchema.shape.storeId.safeParse(storeId);
+  if (!parsed.success) return { ok: false, error: "validation" } as const;
+  const orders = await getAssignableOrdersByStore(session.user.id, parsed.data);
+  return { ok: true, orders } as const;
+}
 
 export type ListAllStorePaymentsResult =
   { ok: true; payments: StorePaymentListRow[] } | { ok: false; error: "unauthorized" | "server_error" };

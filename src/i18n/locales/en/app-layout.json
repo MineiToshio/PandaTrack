@@ -2,7 +2,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "stores": "Stores",
-    "purchases": "Products",
+    "purchases": "Orders",
     "deliveries": "Deliveries",
     "progress": "Progress",
     "settings": "Settings"
@@ -53,7 +53,7 @@
     "title": "This page doesn't exist",
     "description": "The link may be broken or the content may have moved. Let's get you back on track.",
     "homeCta": "Back to home",
-    "ordersCta": "View my products"
+    "ordersCta": "View my orders"
   },
   "placeholder": "Content coming soon.",
   "pageHero": {

@@ -13,18 +13,7 @@ implementation_status: IMPLEMENTED
 
 # WO-06 Orders List, Filters, Expansion Rows, and Overdue Payment Signals
 
-> Current behavior, 2026-12-12. Products uses one workspace grouped by store with Pending, Received and Cancelled. Search matches store and product names. The previous per-order mode and its pagination and filter controls are historical.
-
-
-> **Amendment (store-level payments v5, FRD-05 phase 3a):** the per-order payment percentage column/bar,
-> the paid/partial/unpaid payment-status filter pills, and the `payment-asc` sort described below were
-> retired. Store-level payments no longer track a per-order paid ratio worth a dedicated column or
-> filter; the `overdue` payment state was dropped in favor of the already-present "Entrega atrasada"
-> delivery quick-filter, which covers the same case. In its place, the Orders list gained a second
-> view — "Por tienda" — that groups every store's pending products with a per-currency debt summary
-> instead of a per-order percentage. See `src/app/[locale]/(app)/orders/_components/StoreGroupedView.tsx`
-> and `src/lib/data/orders/pendingProductsByStoreQueries.ts`. The rest of this document (filters,
-> expansion rows, overdue-delivery signal) still reflects the shipped "Por pedido" list.
+> Current behavior, 2026-12-15. Pedidos / Orders uses the former Por tienda layout as its only view. Store groups start collapsed, with the former toolbar, search chip, rows and selection actions. The per-order layout, view switch, status selector, pagination and filter drawer described below are historical. See the [current FRD](../../frd-05-order-payment-shipment.md#current-requirements).
 
 ## Summary
 

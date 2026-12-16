@@ -69,7 +69,7 @@ If a term you need is not listed here, add it before introducing inconsistent wo
 
 ### Products and purchases
 
-[ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md) defines **producto** / **product** as the collector’s individual record at a store. Use **compra** / **purchase** for acquiring or entering products together, **fecha de compra** / **purchase date** for the date, and **Productos** / **Products** for the workspace. A **lote** / **batch** is internal provenance for products entered together. Use **Agregar** / **Add**, then **Por foto** / **From a photo** or **A mano** / **By hand** for the two methods. Use **a favor** / **store credit** for the unassigned transfer remainder.
+[ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md) defines **producto** / **product** as the collector’s individual record at a store. Use **compra** / **purchase** for acquiring or entering products together, **fecha de compra** / **purchase date** for the date, and **Pedidos** / **Orders** for the workspace. A **lote** / **batch** is internal provenance for products entered together. Use **Agregar** / **Add**, then **Por foto** / **From a photo** or **A mano** / **By hand** for the two methods. Use **a favor** / **store credit** for the unassigned transfer remainder.
 
 ### Producto / product is an atomic shippable unit
 
@@ -91,7 +91,7 @@ Consequences for product surfaces:
 - For tracked goods, use `producto` / `product`. For the acquisition, use `compra` / `purchase`.
 - `envío` / `envíos` (es) — always use `entrega` / `entregas`.
 - `shipment` / `shipments` (en) — always use `delivery` / `deliveries`. Marketing copy that references the broader concept of physical shipping is the only allowed exception, but keep the in-app feature name as `delivery`.
-- The retired order entity, its code and its history are internal historical terminology.
+- Pedidos / Orders names the workspace. The retired order entity, its code and its history are internal historical terminology.
 
 ### Recording an entrega
 

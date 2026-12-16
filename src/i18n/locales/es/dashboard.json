@@ -13,7 +13,7 @@
   "cash": {
     "eyebrow": "Caja y obligaciones",
     "title": "Lo que tienes que tener listo",
-    "seeOrders": "Ver productos",
+    "seeOrders": "Ver pedidos",
     "currentMonthLabel": "A pagar este mes",
     "overdueNote": "Incluye {amount} ya atrasados de productos cuya llegada estimada ya pasó.",
     "upcomingMonthsLabel": "Próximos meses",
@@ -31,7 +31,7 @@
     "cancelledLink": "Ver cancelados",
     "unrecordedNote": "Pagos que no registraste: {amount} en productos ya entregados con saldo pendiente.",
     "unrecordedNotePartial": "Pagos que no registraste: al menos {amount} en productos ya entregados con saldo pendiente. {count, plural, one {Excluye # producto con tipo de cambio pendiente} other {Excluye # productos con tipo de cambio pendiente}}.",
-    "unrecordedLink": "Ver productos",
+    "unrecordedLink": "Ver pedidos",
     "partialWarning": "{count, plural, one {# producto guardó su tipo de cambio con otra moneda base} other {# productos guardaron su tipo de cambio con otra moneda base}}. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales.",
     "reconcileLink": "Reconciliar tipo de cambio",
     "empty": {
@@ -186,7 +186,7 @@
     "dueSoonOn": "vence pronto, {date}",
     "overdueOn": "vencido {date}",
     "dueOn": "vence {date}",
-    "seeOrders": "Ver productos",
+    "seeOrders": "Ver pedidos",
     "rowLabel": "{code}, {store}, saldo {amount}",
     "empty": {
       "title": "No tienes pagos próximos",

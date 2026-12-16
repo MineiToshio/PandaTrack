@@ -96,9 +96,13 @@ describe("overdue formula single-source guard", () => {
   });
 
   it("uses the shared arrival predicate in the product workspace", () => {
-    for (const file of ["page.tsx", "_components/StoreProductGroup.tsx"]) {
-      const source = readFileSync(join(process.cwd(), "src/app/[locale]/(app)/orders", file), "utf8");
-      expect(source).toContain('import { resolveArrivalState } from "@/lib/arrivalWindow"');
+    for (const file of [
+      "src/lib/data/orders/pendingProductsByStoreQueries.ts",
+      "src/lib/orders/storeGroupOverdue.ts",
+      "src/app/[locale]/(app)/orders/_components/share/ArrivalMeta.tsx",
+    ]) {
+      const source = readFileSync(join(process.cwd(), file), "utf8");
+      expect(source).toContain('resolveArrivalState(');
     }
   });
 });

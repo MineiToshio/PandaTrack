@@ -55,7 +55,7 @@
     "title": "Editar entrega",
     "backToDetail": "Volver a la entrega",
     "storeSection": "Tienda",
-    "storeLockedHelper": "La tienda queda fija porque determina los productos de esta entrega. Cuando lleguen productos de otra tienda, anota su llegada desde Productos.",
+    "storeLockedHelper": "La tienda queda fija porque determina los productos de esta entrega. Cuando lleguen productos de otra tienda, anota su llegada desde Pedidos.",
     "productsSection": "Productos",
     "products": {
       "inThisDelivery": "En esta entrega",
@@ -302,8 +302,8 @@
     "empty": {
       "noDeliveries": {
         "title": "Sin entregas todavía",
-        "description": "Consulta las entregas que has recibido, incluidas las llegadas parciales. Registra tu primera llegada desde Productos.",
-        "secondaryCta": "Ver mis productos"
+        "description": "Consulta las entregas que has recibido, incluidas las llegadas parciales. Registra tu primera llegada desde Pedidos.",
+        "secondaryCta": "Ver mis pedidos"
       },
       "noResults": {
         "title": "Sin resultados con estos filtros",

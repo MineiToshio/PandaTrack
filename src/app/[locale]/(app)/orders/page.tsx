@@ -1,22 +1,27 @@
+import { Suspense } from "react";
 import { useTranslations } from "next-intl";
-import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { SearchX, Store as StoreIcon } from "lucide-react";
 import Button from "@/components/core/Button/Button";
-import Input from "@/components/core/Input";
+import EmptyState from "@/components/modules/EmptyState";
 import { getIsAdmin, getSession } from "@/lib/auth/auth-server";
-import { getProductsByStore } from "@/lib/data/orders/pendingProductsByStoreQueries";
-import { listOrdersPendingFxReconciliation } from "@/lib/data/orders/orderQueries";
+import { getPendingProductsByStore } from "@/lib/data/orders/pendingProductsByStoreQueries";
+import { getOrdersHeadingCounts, listOrdersPendingFxReconciliation } from "@/lib/data/orders/orderQueries";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getImageIntakeQuotaSnapshotCached } from "@/lib/data/imageIntake/imageIntakeQuotaQueries";
-import { resolveArrivalState } from "@/lib/arrivalWindow";
-import { mapToItemDeliveryState } from "@/lib/deliveries/deliveryState";
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
-import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import { ROUTES } from "@/lib/constants";
 import { buildPageMetadata } from "@/lib/seo";
-import AddPurchaseButton from "../_components/AddPurchaseButton";
+import { parseStoreViewSort, sortStoreGroups } from "@/lib/orders/storeViewSort";
+import { filterStoreGroups } from "@/lib/orders/storeViewSearch";
 import FxAnnouncer from "./_components/FxAnnouncer";
 import StoreGroupedView from "./_components/StoreGroupedView";
-import { parseProductListing, productListingHref, PRODUCT_VIEWS } from "./_utils/productListing";
+import StoreGroupedViewLoadingSkeleton from "./_components/StoreGroupedViewLoadingSkeleton";
+import StoreViewFilterChips from "./_components/StoreViewFilterChips";
+import StoreViewToolbar from "./_components/StoreViewToolbar";
+import { parseProductListing, productListingHref } from "./_utils/productListing";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -26,9 +31,10 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return buildPageMetadata({
     locale: (await params).locale,
-    namespace: "orders",
+    namespace: "orderListing",
     pathSegment: "orders",
-    titleKey: "products.title",
+    titleKey: "meta.title",
+    descriptionKey: "meta.description",
   });
 }
 
@@ -37,172 +43,162 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const session = await getSession();
   if (!session?.user?.id) redirect(`/${locale}/sign-in`);
   const userId = session.user.id;
-  const filters = parseProductListing(await searchParams);
-  const [groups, preferences, photoCounter] = await Promise.all([
-    getProductsByStore(userId, filters.view, filters.query),
-    getCollectorPreferencesSnapshot(userId),
+  const [rawParams, photoCounter] = await Promise.all([
+    searchParams,
     getImageIntakeQuotaSnapshotCached(userId, getIsAdmin(session)),
   ]);
+  const filters = parseProductListing(rawParams);
+  const storeSort = parseStoreViewSort(rawParams.sort);
+  const returnTo = productListingHref(locale, filters, storeSort);
+
+  return (
+    <div className="text-foreground">
+      <div className="space-y-5">
+        <div className="hidden flex-wrap items-baseline gap-2.5 lg:flex">
+          <OrdersHeading />
+          <Suspense
+            fallback={
+              <span
+                className="skeleton rounded-[6px]"
+                style={{ width: 120, height: 16, display: "inline-block" }}
+                aria-hidden
+              />
+            }
+          >
+            <OrdersHeadingCount locale={locale} userId={userId} />
+          </Suspense>
+        </div>
+        <StoreViewToolbar
+          locale={locale}
+          photoCounter={photoCounter}
+          storeSort={storeSort}
+          storeQuery={filters.query}
+        />
+        <div className="flex items-center gap-3 empty:hidden">
+          <StoreViewFilterChips query={filters.query} />
+        </div>
+        <Suspense key={returnTo} fallback={<StoreViewFallback />}>
+          <StoreViewDataSection
+            locale={locale}
+            userId={userId}
+            filters={filters}
+            storeSort={storeSort}
+            returnTo={returnTo}
+          />
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+function OrdersHeading() {
+  const t = useTranslations("orderListing");
+  return (
+    <h1 className="[font-size:var(--text-display)] [font-weight:var(--font-weight-title)] [color:var(--text-primary)]">
+      {t("hero.title")}
+    </h1>
+  );
+}
+
+async function OrdersHeadingCount({ locale, userId }: { locale: string; userId: string }) {
+  const [t, { activeCount, closedCount }] = await Promise.all([
+    getTranslations({ locale, namespace: "orderListing" }),
+    getOrdersHeadingCounts(userId),
+  ]);
+  return (
+    <span className="[font-size:var(--text-caption)] [color:var(--text-muted)] tabular-nums">
+      {t("heading.meta", { active: activeCount, closed: closedCount })}
+    </span>
+  );
+}
+
+function StoreViewFallback() {
+  const t = useTranslations("components");
+  return <StoreGroupedViewLoadingSkeleton loadingLabel={t("skeleton.loading")} />;
+}
+
+async function StoreViewDataSection({
+  locale,
+  userId,
+  filters,
+  storeSort,
+  returnTo,
+}: {
+  locale: string;
+  userId: string;
+  filters: ReturnType<typeof parseProductListing>;
+  storeSort: ReturnType<typeof parseStoreViewSort>;
+  returnTo: string;
+}) {
+  const preferences = await getCollectorPreferencesSnapshot(userId);
   const baseCurrencyCode = preferences?.baseCurrencyCode ?? null;
   const today = getTodayStart(new Date(), preferences?.timezone);
   const fxProducts =
     filters.fx && baseCurrencyCode ? await listOrdersPendingFxReconciliation(userId, baseCurrencyCode) : [];
-  const pendingFxIds = new Set(fxProducts.map((product) => product.id));
-  const visibleGroups = groups
-    .filter(({ store }) => !filters.store || filters.store === store.id)
-    .map(({ store, debts, products, credits }) => ({
-      credits,
-      store,
-      debts,
-      products: products
-        .map((p) => ({
-          ...p,
-          isParcelWindow: p.deliveryState === "IN_TRANSIT",
-          deliveryState:
-            p.deliveryState === "ARRIVED_AT_STORE"
-              ? ("arrived_at_store" as const)
-              : mapToItemDeliveryState(p.deliveryState),
-          expectedDeliveryFrom:
-            p.deliveryState === "IN_TRANSIT" ? (p.delivery?.expectedArrivalFrom ?? null) : p.expectedDeliveryFrom,
-          expectedDeliveryTo:
-            p.deliveryState === "IN_TRANSIT" ? (p.delivery?.expectedArrivalTo ?? null) : p.expectedDeliveryTo,
-        }))
-        .filter(
-          (p) =>
-            (!filters.balance || p.balance > 0) &&
-            (!filters.overdue || resolveArrivalState(p, today) === "overdue") &&
-            (!filters.fx || pendingFxIds.has(p.id)) &&
-            (!filters.productType || p.productTypeKey === filters.productType),
-        )
-        .map(
-          ({
-            id,
-            name,
-            quantity,
-            purchaseDate,
-            expectedDeliveryFrom,
-            expectedDeliveryTo,
-            currencyCode,
-            paid,
-            balance,
-            isEstimated,
-            delivery,
-            deliveryState,
-            readyAtStore,
-            cancellationDisposition,
-          }) => ({
-            id,
-            name,
-            quantity,
-            purchaseDate,
-            expectedDeliveryFrom,
-            expectedDeliveryTo,
-            currencyCode,
-            paid,
-            balance,
-            isEstimated,
-            deliveryId: delivery?.id,
-            isParcelWindow: deliveryState === "in_transit",
-            deliveryState,
-            readyAtStore: Boolean(readyAtStore),
-            cancellationDisposition,
-          }),
-        ),
-    }))
-    .filter(({ products }) => products.length > 0);
-  const returnTo = productListingHref(locale, filters);
+  const groupsRaw = await getPendingProductsByStore(userId, {
+    ...filters,
+    today,
+    pendingFxIds: new Set(fxProducts.map((product) => product.id)),
+  });
+  const matched = filterStoreGroups(groupsRaw, filters.query);
+  const scoped = Boolean(
+    filters.view !== "pending" ||
+    filters.store ||
+    filters.balance ||
+    filters.overdue ||
+    filters.fx ||
+    filters.productType,
+  );
+  const resetHref = filters.query
+    ? productListingHref(locale, { ...filters, query: "" }, storeSort)
+    : `/${locale}${ROUTES.orders}`;
+
   return (
-    <section className="space-y-5">
-      <ListingControls locale={locale} filters={filters}>
-        <AddPurchaseButton
+    <>
+      {filters.fx && <FxAnnouncer count={fxProducts.length} baseCurrencyCode={baseCurrencyCode} orders={fxProducts} />}
+      {matched.length > 0 ? (
+        <StoreGroupedView
+          groups={sortStoreGroups(matched, storeSort)}
           locale={locale}
-          source="products"
-          photoCounter={photoCounter}
-          className="hidden lg:inline-flex"
+          returnTo={returnTo}
+          baseCurrencyCode={baseCurrencyCode}
+          today={today}
+          storeSort={storeSort}
         />
-      </ListingControls>
-      <FxAnnouncer count={fxProducts.length} baseCurrencyCode={baseCurrencyCode} orders={fxProducts} />
-      <StoreGroupedView
-        key={returnTo}
-        groups={visibleGroups}
-        view={filters.view}
-        matching={Boolean(
-          filters.query || filters.store || filters.balance || filters.overdue || filters.fx || filters.productType,
-        )}
-        returnTo={returnTo}
-        locale={locale}
-        today={today}
-        baseCurrencyCode={baseCurrencyCode}
-      />
-    </section>
+      ) : (
+        <StoreViewEmpty matching={Boolean(scoped || (groupsRaw.length && filters.query))} resetHref={resetHref} />
+      )}
+    </>
   );
 }
 
-function ListingControls({
-  locale,
-  filters,
-  children,
-}: {
-  locale: string;
-  filters: ReturnType<typeof parseProductListing>;
-  children: React.ReactNode;
-}) {
-  const t = useTranslations("orders.products");
-  const action = `/${locale}${ROUTES.orders}`;
-  const scope = { ...filters, balance: false, overdue: false, fx: false };
-  const scoped = Boolean(filters.store || filters.balance || filters.overdue || filters.fx || filters.productType);
-  const searchParams = new URLSearchParams(productListingHref(locale, { ...filters, query: "" }).split("?")[1]);
+function StoreViewEmpty({ matching, resetHref }: { matching: boolean; resetHref: string }) {
+  const t = useTranslations("orderListing");
+  if (!matching) {
+    return (
+      <EmptyState
+        appearance="card"
+        headingAs="h2"
+        icon={<StoreIcon width={28} height={28} />}
+        iconTone="accent"
+        title={t("storeView.empty.title")}
+        subtitle={t("storeView.empty.description")}
+      />
+    );
+  }
   return (
-    <>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-title [font-size:var(--text-display)] [font-weight:var(--font-weight-title)]">
-          {t("title")}
-        </h1>
-        {children}
-      </header>
-      <nav aria-label={t("status")} className="flex flex-wrap gap-1">
-        {PRODUCT_VIEWS.map((view) => (
-          <Button
-            key={view}
-            as="a"
-            href={productListingHref(locale, view === filters.view ? filters : { ...scope, view })}
-            aria-current={filters.view === view ? "page" : undefined}
-            variant={filters.view === view ? "secondary" : "ghost"}
-            size="sm"
-            data-ph-event={POSTHOG_EVENTS.ORDER.PRODUCT_VIEW_SELECTED}
-            data-ph-props={JSON.stringify({ view })}
-          >
-            {t(view)}
-          </Button>
-        ))}
-      </nav>
-      <form action={action} className="flex flex-wrap items-end gap-2">
-        {[...searchParams].map(([key, value]) => (
-          <input key={key} type="hidden" name={key} value={value} />
-        ))}
-        <div className="min-w-48 flex-1 sm:max-w-sm">
-          <Input
-            name="q"
-            type="search"
-            aria-label={t("search")}
-            placeholder={t("search")}
-            defaultValue={filters.query}
-            maxLength={150}
-          />
-        </div>
-        <Button type="submit" variant="secondary" data-ph-event={POSTHOG_EVENTS.ORDER.PRODUCT_SEARCHED}>
-          {t("searchButton")}
+    <EmptyState
+      appearance="card"
+      headingAs="h2"
+      icon={<SearchX width={28} height={28} />}
+      iconTone="neutral"
+      title={t("storeView.noResults.title")}
+      subtitle={t("storeView.noResults.description")}
+      actions={
+        <Button as="a" href={resetHref} variant="ghost" size="md">
+          {t("storeView.noResults.cta")}
         </Button>
-        {(scoped || filters.query) && (
-          <Button
-            as="a"
-            href={productListingHref(locale, { ...parseProductListing({}), view: filters.view })}
-            variant="ghost"
-          >
-            {t("clear")}
-          </Button>
-        )}
-      </form>
-    </>
+      }
+    />
   );
 }

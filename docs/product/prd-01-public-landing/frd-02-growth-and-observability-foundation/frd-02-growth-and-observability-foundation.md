@@ -34,7 +34,7 @@ It combines:
 - `Sentry.captureRequestError` wired via `onRequestError` export in `instrumentation.ts` (captures all server/edge request errors)
 - `Sentry.captureRouterTransitionStart` wired via `onRouterTransitionStart` export in `instrumentation-client.ts` (client navigation traces)
 - `global-error.tsx` captures root-layout render failures with `Sentry.captureException`; `(app)/error.tsx` captures app-shell subtree failures with `area: "app_shell"` tag
-- `POSTHOG_EVENTS` constants in `src/lib/constants.ts` cover 187 events across 13 categories; `FEATURE_FLAGS` in the same file holds runtime PostHog feature flags
+- `POSTHOG_EVENTS` constants in `src/lib/constants.ts` cover 192 events across 13 categories; `FEATURE_FLAGS` in the same file holds runtime PostHog feature flags
 - Server-side capture via `getPostHogClient()` is used by Server Actions in stores, orders, deliveries, and auth (password recovery, verification) — see "PostHog Capture Pattern" below
 - `src/lib/analytics/posthogDataAttributes.ts` provides `getPosthogDataAttributes()` and `serializePosthogProps()` helpers for declarative `data-ph-event`/`data-ph-props` attributes on React elements
 
@@ -108,7 +108,7 @@ The capture-point inventory of record lives in `docs/development/sentry.md`.
 
 ## PostHog Event Taxonomy (snapshot 2026-12-11)
 
-`src/lib/constants.ts` `POSTHOG_EVENTS` — **187 events across 13 categories**. This is a snapshot for product traceability; the code is authoritative if it diverges. The naming enforcement rules (declarative `data-ph-event` / `data-ph-props` for simple clicks, two-level `module_action` naming, snake_case non-PII properties) are defined in `.agents/rules/posthog-events.mdc`.
+`src/lib/constants.ts` `POSTHOG_EVENTS` — **192 events across 13 categories**. This is a snapshot for product traceability; the code is authoritative if it diverges. The naming enforcement rules (declarative `data-ph-event` / `data-ph-props` for simple clicks, two-level `module_action` naming, snake_case non-PII properties) are defined in `.agents/rules/posthog-events.mdc`.
 
 | Category | Count | Events |
 | -------- | ----- | ------ |

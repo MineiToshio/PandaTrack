@@ -5,12 +5,14 @@ import Chip from "@/components/core/Chip";
 import { getSession } from "@/lib/auth/auth-server";
 import { ROUTES } from "@/lib/constants";
 import { formatAmountWithSymbol } from "@/lib/currency";
+import { getAvailableStoreCredits } from "@/lib/data/orders/storePaymentQueries";
 import { readProducts } from "@/lib/data/orders/productQueries";
 import { listActiveStoreProductTypeKeysCached } from "@/lib/data/catalog/storeProductTypeQueries";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
 import { formatDomainShortDate } from "@/lib/domainDate";
 import ProductForm from "../../_components/share/ProductForm";
+import ProductDetailActions from "./_components/ProductDetailActions";
 import { editOrderAction } from "../../_actions/orderActions";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ returnTo?: string }> };
@@ -29,6 +31,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
     searchParams,
   ]);
   if (!product) notFound();
+  const today = getTodayStart(new Date(), preferences?.timezone);
+  const credits = !product.cancelledAt && product.balance > 0
+    ? await getAvailableStoreCredits(userId, product.storeId, product.currencyCode)
+    : [];
   const base = `/${locale}${ROUTES.orders}`;
   const requested = typeof query.returnTo === "string" ? query.returnTo : "";
   const dashboard = `/${locale}${ROUTES.dashboard}`;
@@ -44,7 +50,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   return (
     <section className="mx-auto max-w-3xl space-y-5">
-      <BackNavLink href={back}>{t(back === dashboard ? "backToDashboard" : "backToProducts")}</BackNavLink>
+      <BackNavLink href={back}>{t(back === dashboard ? "backToDashboard" : "backToOrders")}</BackNavLink>
       <header>
         <h1 className="text-title [font-size:var(--text-display)] [font-weight:var(--font-weight-title)] break-words">
           {product.name}
@@ -99,6 +105,24 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <p className="break-words whitespace-pre-wrap">{product.note}</p>
         )}
       </div>
+      <ProductDetailActions
+        key={product.id}
+        product={{
+          id: product.id,
+          storeId: product.storeId,
+          name: product.name,
+          purchaseDate: product.purchaseDate,
+          currencyCode: product.currencyCode,
+          paid: product.paid,
+          balance: product.balance,
+          isEstimated: product.isEstimated,
+          cancelled: Boolean(product.cancelledAt),
+          hasDelivery: Boolean(product.delivery),
+        }}
+        credits={credits}
+        today={today}
+        locale={locale}
+      />
       {!product.delivery && !product.cancelledAt && (
         <ProductForm
           key={`${userId}:${id}`}
@@ -106,7 +130,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           returnTo={back}
           stores={[product.store]}
           productTypes={types.map(({ key }) => ({ value: key, label: tTypes.has(key) ? tTypes(key) : key }))}
-          today={getTodayStart(new Date(), preferences?.timezone)}
+          today={today}
           baseCurrencyCode={preferences?.baseCurrencyCode ?? null}
           product={{
             id,

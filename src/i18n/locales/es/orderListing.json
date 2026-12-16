@@ -21,5 +21,95 @@
       "successToast": "Tipos de cambio actualizados",
       "errorToast": "No se pudieron actualizar los tipos de cambio. Intenta de nuevo."
     }
+  },
+  "meta": {
+    "title": "Pedidos",
+    "description": "Tu lista de pedidos: filtra, sigue pagos y entregas."
+  },
+  "hero": {
+    "title": "Pedidos"
+  },
+  "heading": {
+    "meta": "{active} {active, plural, one {activo} other {activos}} · {closed} {closed, plural, one {cerrado} other {cerrados}}"
+  },
+  "sort": {
+    "label": "Ordenar por",
+    "newest": "Más recientes",
+    "oldest": "Más antiguas",
+    "storeAZ": "Tienda A–Z",
+    "totalDesc": "Total: mayor",
+    "storeZA": "Tienda Z–A",
+    "arrivalAsc": "Llegada más próxima",
+    "compactAriaLabel": "Ordenar por: {value}"
+  },
+  "chips": {
+    "remove": "Quitar filtro {label}"
+  },
+  "card": {
+    "paymentPercentage": "{pct}% pagado",
+    "paymentBarLabel": "Progreso de pago",
+    "paymentBarValueText": "{paid} pagados de {total}, {pct} por ciento",
+    "itemDelivery": {
+      "open": "Pendiente en tienda",
+      "arrived_at_store": "Listo en tienda",
+      "in_transit": "En camino",
+      "delivered": "Entregado"
+    }
+  },
+  "storeView": {
+    "search": {
+      "label": "Buscar tiendas o productos",
+      "placeholder": "Tienda o producto (Amazon, Nendoroid…)",
+      "placeholderCompact": "Tienda o producto"
+    },
+    "registerPayment": "Registrar pago",
+    "registerPaymentDisabledHint": "Sin deuda pendiente con esta tienda",
+    "viewStore": "Ver tienda",
+    "columnProduct": "Producto",
+    "columnPrice": "Precio",
+    "columnState": "Estado",
+    "columnPaid": "Pagado",
+    "selection": {
+      "enter": "Seleccionar",
+      "exit": "Cancelar selección",
+      "selectAll": "Seleccionar todo",
+      "selectAllAriaLabel": "Seleccionar todos los productos pendientes de {store}",
+      "itemAriaLabel": "Seleccionar {name}",
+      "notSelectable": "En camino en otra entrega. No se puede seleccionar desde aquí.",
+      "count": "{count, plural, one {# producto} other {# productos}} de {orders, plural, one {# pedido} other {# pedidos}}",
+      "countSingleOrder": "{count, plural, one {# producto seleccionado} other {# productos seleccionados}}",
+      "liveStatus": "{count, plural, =0 {Sin productos seleccionados} one {# producto seleccionado} other {# productos seleccionados}} en {store}",
+      "barAriaLabel": "Acciones para los productos seleccionados de {store}",
+      "clear": "Cancelar",
+      "ineligibleRow": "Ya no disponible",
+      "storeArrivalAriaLabel": "Anotar la llegada de los productos seleccionados de {store}"
+    },
+    "arrival": {
+      "arrives": "Llega {window}",
+      "resolvedAtStore": "Ya llegó a la tienda",
+      "resolvedInTransit": "Ya está en camino",
+      "noDate": "Sin fecha estimada",
+      "overdue": "Atrasado",
+      "overdueDays": "Atrasado {days, plural, one {# día} other {# días}}",
+      "overdueMonths": "Atrasado {months, plural, one {# mes} other {# meses}}"
+    },
+    "addPrice": "Añadir precio",
+    "settled": "Saldado",
+    "empty": {
+      "title": "Sin productos pendientes",
+      "description": "No tienes productos por llegar de ninguna tienda en este momento."
+    },
+    "noResults": {
+      "title": "Sin resultados",
+      "description": "Ninguna tienda ni producto pendiente coincide con tu búsqueda.",
+      "cta": "Limpiar búsqueda"
+    },
+    "overdueSummary": "{overdue} de {total} {overdue, plural, one {atrasado} other {atrasados}}",
+    "productSummary": "{products, plural, one {# producto} other {# productos}}",
+    "groupSummary": "{orders, plural, one {# pedido} other {# pedidos}} · {products, plural, one {# producto} other {# productos}}",
+    "pendingLabel": "pendiente",
+    "creditLabel": "a tu favor",
+    "noDebtLabel": "sin deuda",
+    "priceWithPaidPercent": "{price} · {pct}%"
   }
 }

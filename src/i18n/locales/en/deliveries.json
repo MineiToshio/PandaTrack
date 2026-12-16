@@ -55,7 +55,7 @@
     "title": "Edit delivery",
     "backToDetail": "Back to the delivery",
     "storeSection": "Store",
-    "storeLockedHelper": "The store is fixed for this delivery because it determines which products belong to it. When products from another store arrive, log their arrival from Products.",
+    "storeLockedHelper": "The store is fixed for this delivery because it determines which products belong to it. When products from another store arrive, log their arrival from Orders.",
     "productsSection": "Products",
     "products": {
       "inThisDelivery": "In this delivery",
@@ -302,8 +302,8 @@
     "empty": {
       "noDeliveries": {
         "title": "No deliveries yet",
-        "description": "See the deliveries you have received, including partial arrivals. Log your first arrival from Products.",
-        "secondaryCta": "View my products"
+        "description": "See the deliveries you have received, including partial arrivals. Log your first arrival from Orders.",
+        "secondaryCta": "View my orders"
       },
       "noResults": {
         "title": "No results with these filters",

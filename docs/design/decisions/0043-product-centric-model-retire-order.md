@@ -28,7 +28,7 @@ one product. One product remains an indivisible delivery unit regardless of quan
 
 `lineTotal` includes the product's share of charges. Keep nullable `unitPrice` as entered. Flag
 missing prices, price differences and inferred multi-product payments with `isEstimated`.
-Pending, received and cancelled are the three product views. Keep store readiness independent.
+Pending, received and cancelled are product scopes. The Orders workspace uses the former Por tienda layout as its only view and defaults to pending products. Keep store readiness independent.
 Derive transit and receipt from the sole non-cancelled delivery link and retain cancelled links.
 Keep delivery cost, currency and FX once on the parcel, including parcels without products.
 

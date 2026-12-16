@@ -1,20 +1,20 @@
 ---
-title: "FDD-05 Products by Store"
+title: "FDD-05 Orders by Store"
 status: active
-date: 2026-12-12
+date: 2026-12-15
 ---
 
-# FDD-05 Products by Store
+# FDD-05 Orders by Store
 
 The [FRD](frd-05-order-payment-shipment.md) governs behavior. The [prototype](prototype/order-payment-shipment.html) illustrates the workspace. Shared component rules live in [the design system](../../../design/README.md).
 
-## Products workspace
+## Orders workspace
 
-The page uses a single Products heading and one visible Add control. Desktop puts Add in the header. Mobile uses the shell’s fixed button. The shared selector offers From a photo and By hand. Both use the standard adaptive Modal when opened from the workspace.
+`a3bf0c87` is the visual reference for the former **Por tienda** view. This is the only layout. **Pedidos / Orders** appears in navigation, breadcrumbs, metadata and the desktop heading. The heading retains the active/closed count. In the desktop toolbar, the search field is followed by sort and **Agregar / Add**. Mobile retains the sticky search and compact sort controls plus the shell's **Agregar** button. The shared picker offers **Por foto** and **A mano**.
 
-Below the heading, three links switch the current product state and identify it with `aria-current`. The search field describes store and product search. Links from other sections can narrow the workspace and Clear returns to the full current state. Matching store groups open when narrowed. Other store groups start collapsed with a count and overdue cue. The header is a keyboard-operable disclosure and names its store. Inside, the store’s payment summary and actions sit above the product list.
+Search matches a store or product name and shows one removable chip below the toolbar. Sorting affects groups and their rows. Store groups start collapsed. Their keyboard-operable headers show the store identity, product and overdue counts, and balance. **Registrar pago** and **Ver tienda** appear in the header on tablet and desktop, and inside the open group on smaller screens.
 
-Each product links by name. Small grouped facts state purchase date, arrival window, paid and remaining amounts. Estimated amounts use a quiet chip. Store readiness and transit are separate states. A row can wrap its facts and controls on narrow screens. Selections apply to one store, and their arrival action counts the selected products. A single product can be received directly.
+Desktop uses the original **Producto / Precio / Estado / Pagado** grid. Mobile keeps the two-line row with the name, compact money and arrival text, plus the trailing state chip. The name opens the corresponding product detail and preserves the list URL. Desktop selection starts at a row checkbox, and mobile selection starts at **Seleccionar**. The selection bar confirms arrival for one store. The original group skeleton and empty states serve the initial load and search.
 
 ## Detail and intake
 
@@ -24,4 +24,4 @@ The manual form has one page. Pick or create a store, enter date and arrival win
 
 ## Store actions
 
-Use adaptive Modal for recording payments, confirming a receipt, cancelling and reopening. Date, amount and choice controls have labels. Cancellation shows the amount already paid and requires a choice when that amount is positive. If an estimate has changed, reload the facts and have the collector confirm again. Receipt displays which products are affected. Reopening a linked delivery states the scope before confirmation. Group mutations close their confirmation immediately, show the optimistic change and announce a refusal or result.
+The restored **Registrar pago** sheet assigns cash amounts per product and can leave a remainder as store credit. Receipt uses the existing adaptive confirmation, with one delivery for the selected products and a refreshed shared settlement preview if the original becomes stale. Payment of a single balance and cancellation or reactivation are on the product detail. Receipt correction is on the linked delivery detail. A manual paid mark has no equivalent in the ledger.

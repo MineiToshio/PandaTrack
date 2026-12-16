@@ -40,7 +40,7 @@ This PRD covers:
 
 ## Product Summary
 
-The approved [product model](../../design/decisions/0043-product-centric-model-retire-order.md) makes the product at a store the unit of tracking. The development data layer tracks pending, received and cancelled products by store. Search matches a store or product name. Each intake has an immutable batch ID. The Products workspace groups them by store. The retired order detail redirects to a product or its store.
+The approved [product model](../../design/decisions/0043-product-centric-model-retire-order.md) makes the product at a store the unit of tracking. The development data layer tracks pending, received and cancelled products by store. Search matches a store or product name. Each intake has an immutable batch ID. The Pedidos / Orders workspace uses the former Por tienda layout as its sole view, with search, sorting and store-level actions. The retired order detail redirects to a product or its store.
 
 PandaTrack helps collectors organize orders, payments, deliveries, reminders, and store trust context in one place.
 

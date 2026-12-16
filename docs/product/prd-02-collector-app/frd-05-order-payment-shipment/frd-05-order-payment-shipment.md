@@ -8,7 +8,7 @@ parent: PRD-02
 children:
   - BP-01
   - BP-02
-last_updated: 2026-12-12
+last_updated: 2026-12-15
 source_features:
   - FEAT-0014
 implementation_status: PARTIALLY_IMPLEMENTED
@@ -16,19 +16,19 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # FRD-05 Product and Payment Tracking
 
-## Current requirements (ADR 0043, 2026-12-12)
+## Current requirements
 
 Paying a product balance applies eligible dated credit first and records only the remaining cash. Full coverage uses credit alone. Automatic multi-product transfers flag their destinations as estimated. Saving a confirmed unit price or product total clears the estimate. Cancellation then shows the standard paid-amount wording and still checks the displayed paid total, including zero, before any write. A changed total requires a new confirmation and a choice for any payment. Legacy batches open a populated view, preferring pending, then received, then cancelled.
 
 - Products belong to a collector and a store. Each product has its own purchase date, expected arrival window, price, balances, readiness and cancellation state. Deliveries determine transit and receipt. The internal batch attributes progression to one intake and identifies split arrivals.
-- Products has one store-grouped view at `/{locale}/orders`. Pending is the default. Received and Cancelled remain distinct because received products can carry a payment gap and cancelled products can carry a loss or store credit. The collector searches by store or product. There is no view switch, pagination or general-purpose filter drawer. Links can scope by store, balance, lateness, category or FX reconciliation.
-- Rows show purchase date, arrival window, paid amount and balance. A quiet label identifies estimates. Each name opens `/{locale}/orders/product/{id}`, with editing for products outside a delivery that have not been cancelled. Old detail and edit URLs redirect to the product or the store group. The previous order history is retired.
+- **Pedidos / Orders** at `/{locale}/orders` uses the former **Por tienda** layout from `a3bf0c87` as its only view. It opens on pending products grouped by store. Store groups start collapsed and show a product count, overdue cue and balance. The toolbar keeps store/product search, sorting, one removable search chip and Add. There is no group-by control, status selector or pagination. Existing links can scope this same store layout by store, receipt, cancellation, balance, lateness, category or FX reconciliation.
+- Desktop shows Product, Price, Status and Paid columns. Mobile keeps the two-line product rows, state control and selection strip. The name opens `/{locale}/orders/product/{id}` and carries the list URL for return. The detail retains purchase dates, estimates, editing, payment and lifecycle actions. Old detail and edit URLs still redirect to the product or its store scope.
 - Add opens the shared photo/manual selector. Manual entry uses one form with inline store creation, separately priced lines, a calculated total and an optional initial payment (none, deposit or 100%). The purchase and payment commit together. Photo confirmation is atomic and returns the same IDs on retry.
-- Record payment at the store or record a product's full balance. An optional distribution applies a transfer to eligible visible products in its currency. Any unassigned remainder is credit. The summary distinguishes active open balance, unrecorded payments on received products, lifetime debt, losses and unassigned credit per currency. Progress uses active paid and active committed amounts.
-- Products can be marked ready at store, received separately or as a batch, and cancelled or reopened. Cancellation with applied funds requires a loss or credit choice. For estimated allocations, confirm the current paid amount. A concurrent change requires a fresh confirmation. A delivery already in progress blocks cancellation. Reopening a receipt affects its entire delivery and reverses only money created by that receipt.
+- Record payment at the store or record a product's full balance. The restored store payment sheet assigns amounts to individual products. The collector can explicitly park the rest as store credit. The summary distinguishes active open balance, unrecorded payments on received products, lifetime debt, losses and unassigned credit per currency. Progress uses active paid and active committed amounts.
+- The status chip toggles readiness. Select one or more products within a store to log a shared receipt. A stale settlement preview keeps the dialog open and must be reviewed again. Cancel or reopen a product from its detail, and manage an existing receipt from the delivery detail. Cancellation with applied funds requires a loss or credit choice. For estimated allocations, confirm the current paid amount. A concurrent change requires a fresh confirmation. A delivery already in progress blocks cancellation. Reopening a receipt affects its entire delivery and reverses only money created by that receipt.
 - Payment amounts follow allocations. The manual paid mark and store account adjustment controls are retired. Cash history stays available on the store page.
 
-> The pre-0043 requirements below are preserved for traceability. The current requirements above govern where they differ.
+> The earlier per-order requirements below record historical delivery scope. The current requirements above govern the workspace.
 
 
 ## Overview

@@ -163,6 +163,11 @@ export async function getStorePaymentRemainders(
   }));
 }
 
+export async function getAvailableStoreCredits(userId: string, storeId: string, currencyCode: string) {
+  const remainders = await getStorePaymentRemainders(prisma, userId, storeId, currencyCode);
+  return remainders.filter((payment) => payment.remainderMinor > 0);
+}
+
 export async function readSettlementPlan(
   userId: string,
   products: Product[],

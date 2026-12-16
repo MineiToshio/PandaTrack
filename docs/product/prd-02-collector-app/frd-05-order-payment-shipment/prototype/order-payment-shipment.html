@@ -1,36 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Products by store</title>
+<title>Pedidos</title>
 <style>
   :root { color-scheme: light dark; font: 1rem system-ui; }
   body { margin: 2rem auto; max-width: 58rem; padding-inline: 1rem; }
-  header, nav, form, .actions, dl { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
-  header { justify-content: space-between; }
-  a { color: LinkText; }
-  button, input, nav a { padding: .65rem; font: inherit; }
-  details { border: 1px solid GrayText; border-radius: 1rem; margin-block: 1rem; padding: 1rem; }
-  summary { cursor: pointer; font-weight: 650; padding-block: .5rem; }
-  li { padding-block: .75rem; }
-  dt { color: GrayText; }
-  dd { margin: 0; }
+  header, .toolbar, .actions, summary { align-items: center; display: flex; flex-wrap: wrap; gap: .75rem; }
   small { color: GrayText; }
+  .toolbar input { flex: 1; min-width: 0; }
+  a { color: LinkText; }
+  button, input, select { padding: .55rem; font: inherit; }
+  details { background: Canvas; border: 1px solid GrayText; border-radius: 1rem; margin-block: 1rem; }
+  summary { cursor: pointer; padding: 1rem; }
+  summary::before { content: "▸"; }
+  [open] summary::before { content: "▾"; }
+  .amount, .actions { margin-inline-start: auto; }
+  .group-body { border-top: 1px solid GrayText; padding: 1rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem 9rem 8.75rem; gap: .75rem; margin: 0; padding: .65rem 0; }
+  .grid + .grid { border-top: 1px solid GrayText; }
+  .grid span:not(:first-child) { text-align: right; }
+  .grid small { display: block; }
+  @media (max-width: 48rem) {
+    body { margin-block-start: 1rem; }
+    .grid { grid-template-columns: 1fr auto; }
+    .grid-labels { display: none; }
+    #add { position: fixed; inset: auto 1rem 1rem auto; }
+  }
 </style>
-<header><h1>Products</h1><button type="button" onclick="document.querySelector('dialog').showModal()">Add</button></header>
-<dialog><h2>Add products</h2><p><a href="#photo">From a photo</a></p><p><a href="#manual">By hand</a></p><form method="dialog"><button>Back</button></form></dialog>
-<nav aria-label="Product status"><a href="#pending" aria-current="page">Pending</a><a href="#received">Received</a><a href="#cancelled">Cancelled</a></nav>
-<form><label for="query">Search by store or product</label><input id="query" name="q" type="search"><button>Search</button></form>
-<details open id="pending">
-  <summary>Acorn Collectibles · 2 products</summary>
-  <p>Pending balance S/ 42.00 PEN</p>
-  <div class="actions"><button>Record payment</button><a href="#store">View store</a></div>
-  <ul>
-    <li><a href="#detail">Enamel pin</a> <small>Estimated amounts</small>
-      <dl><div><dt>Purchase date</dt><dd>12 Dec</dd></div><div><dt>Expected arrival</dt><dd>16 to 20 Dec</dd></div><div><dt>Paid</dt><dd>S/ 18.00</dd></div><div><dt>Balance</dt><dd>S/ 42.00</dd></div></dl>
-      <div class="actions"><button>I paid the balance</button><button>It arrived</button><button>Ready at store</button><button>Cancel product</button></div>
-    </li>
-    <li><a href="#detail">Illustration book</a><dl><div><dt>Purchase date</dt><dd>10 Dec</dd></div><div><dt>Expected arrival</dt><dd>18 Dec</dd></div><div><dt>Paid</dt><dd>S/ 80.00</dd></div><div><dt>Balance</dt><dd>S/ 0.00</dd></div></dl></li>
-  </ul>
+<header><h1>Pedidos</h1><small>2 activos · 0 cerrados</small></header>
+<div class="toolbar" role="search">
+  <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto">
+  <select aria-label="Ordenar por"><option>Próxima llegada</option><option>Tienda A–Z</option></select>
+  <button id="add" type="button" onclick="document.querySelector('dialog').showModal()">Agregar</button>
+</div>
+<dialog><h2>Agregar productos</h2><p>Por foto</p><p>A mano</p><form method="dialog"><button>Volver</button></form></dialog>
+<details>
+  <summary><strong>Acorn Collectibles</strong><small>2 productos</small><span class="amount">S/ 42.00 <small>pendiente</small></span></summary>
+  <div class="group-body">
+    <div class="actions"><button>Registrar pago</button><a href="#tienda">Ver tienda</a></div>
+    <p class="grid grid-labels"><span>Producto</span><span>Precio</span><span>Estado</span><span>Pagado</span></p>
+    <p class="grid"><span><label><input type="checkbox" aria-label="Seleccionar Pin esmaltado"></label> <a href="#producto">Pin esmaltado</a><small>Llega 16–20 dic</small></span><span>S/ 60.00</span><span>Pendiente en tienda</span><span>30%</span></p>
+    <p class="grid"><span><label><input type="checkbox" aria-label="Seleccionar Libro de ilustraciones"></label> <a href="#producto">Libro de ilustraciones</a><small>Ya está en tienda</small></span><span>S/ 80.00</span><span>Listo en tienda</span><span>Liquidado</span></p>
+  </div>
 </details>
 </html>

@@ -1,4 +1,4 @@
-import { fillProductForm, productRow, productsPath, saveProducts } from "./_helpers/purchasedProducts";
+import { expandProductStore, fillProductForm, openProductDetail, productsPath, saveProducts } from "./_helpers/purchasedProducts";
 import { setCheckbox } from "./_helpers/checkbox";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signInAsProgressionUser, skipUnlessProgressionEnv } from "./_helpers/auth";
@@ -263,14 +263,15 @@ async function createCreditingOrder(page: Page, purchaseDaysAgo?: number, record
     await page.getByRole("button", { name: /next month/i }).click();
     await page.getByRole("grid").getByRole("button", { disabled: false }).first().click();
   }
-  await saveProducts(page, [name]);
+  await saveProducts(page, [name], CREDITING_STORE_NAME);
   return name;
 }
 
 async function recordFullPayment(page: Page, name: string, paymentDateIso: string) {
   await page.goto(productsPath(name));
-  const row = productRow(page, name);
-  await row.getByRole("button", { name: "I paid the balance" }).click();
+  await expandProductStore(page, CREDITING_STORE_NAME);
+  await openProductDetail(page, name);
+  await page.getByRole("button", { name: "I paid the balance" }).click();
   const dialog = page.getByRole("dialog", { name: "I paid the balance" });
   await dialog.getByLabel("Payment date").fill(paymentDateIso);
   await dialog.getByRole("button", { name: "Record payment" }).click();
@@ -279,7 +280,9 @@ async function recordFullPayment(page: Page, name: string, paymentDateIso: strin
 
 async function logArrival(page: Page, name: string, settleRemainingBalance = true) {
   await page.goto(productsPath(name));
-  await productRow(page, name).getByRole("button", { name: "It arrived" }).click();
+  await expandProductStore(page, CREDITING_STORE_NAME);
+  await setCheckbox(page.getByRole("checkbox", { name: `Select ${name}`, exact: true }), true);
+  await page.getByRole("button", { name: /log the arrival of the selected products/i }).click();
   const dialog = page.getByRole("dialog", { name: "It arrived" });
   await expect(dialog.getByText(/calculating the payment/i)).toHaveCount(0);
   const settlement = dialog.getByRole("checkbox", { name: "I already paid the rest" });

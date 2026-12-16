@@ -11,7 +11,7 @@ import { cn } from "@/lib/styles";
 
 type AddPurchaseButtonProps = {
   locale: string;
-  source: "dashboard_header" | "dashboard_empty_state" | "products";
+  source: "dashboard_header" | "dashboard_empty_state" | "toolbar";
   photoCounter?: PhotoCounterSnapshot | null;
   /** Overrides the default "New order" label (e.g. the empty state's "Create your first order"). */
   label?: string;

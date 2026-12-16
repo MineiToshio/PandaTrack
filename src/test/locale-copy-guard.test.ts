@@ -75,6 +75,21 @@ const ENGLISH_SEQUENCE_PATHS = new Set([
   "src/i18n/locales/en/privacy.json",
   "src/i18n/locales/en/terms.json",
 ]);
+const ORDERS_WORKSPACE_PATHS = [
+  "app-layout.json.nav.purchases",
+  "app-layout.json.notFound.ordersCta",
+  "dashboard.json.cash.unrecordedLink",
+  "dashboard.json.cash.seeOrders",
+  "dashboard.json.upcomingPayments.seeOrders",
+  "deliveries.json.list.empty.noDeliveries",
+  "deliveries.json.edit.storeLockedHelper",
+  "orderListing.json.meta",
+  "orderListing.json.hero.title",
+  "orderListing.json.storeView.groupSummary",
+  "orderListing.json.storeView.selection.count",
+  "orders.json.detail.storePayment",
+  "orders.json.products.backToOrders",
+];
 const MARKETING_SHIPPING_PATHS = new Set(["src/i18n/locales/en/landing.json.features.cards.deliveries.description"]);
 
 type Locale = "es" | "en";
@@ -98,7 +113,10 @@ function collectViolations(value: unknown, path: string, locale: Locale = "es"):
   if (typeof value === "string") {
     const text = visibleText(parse(value)).normalize("NFC");
     const pattern = locale === "es" ? FORBIDDEN_WORDS : ENGLISH_FORBIDDEN_WORDS;
+    const key = path.replace(`src/i18n/locales/${locale}/`, "");
+    const isOrdersWorkspace = ORDERS_WORKSPACE_PATHS.some((prefix) => key === prefix || key.startsWith(`${prefix}.`));
     return Array.from(text.matchAll(pattern))
+      .filter((match) => !(isOrdersWorkspace && /^(?:pedidos?|orders?)$/i.test(match[0])))
       .filter((match) => !(locale === "en" && MARKETING_SHIPPING_PATHS.has(path) && /^shipments?$/i.test(match[0])))
       .filter(
         (match) =>

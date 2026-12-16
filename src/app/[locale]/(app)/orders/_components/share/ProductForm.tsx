@@ -251,7 +251,7 @@ export default function ProductForm({
     <section className="mx-auto max-w-3xl space-y-5">
       {!product && (
         <>
-          <BackNavLink href={returnTo}>{t("backToProducts")}</BackNavLink>
+          <BackNavLink href={returnTo}>{t("backToOrders")}</BackNavLink>
           <h1 className="text-title [font-size:var(--text-display)] [font-weight:var(--font-weight-title)]">
             {t("manualTitle")}
           </h1>

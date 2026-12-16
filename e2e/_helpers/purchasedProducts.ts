@@ -1,13 +1,25 @@
 import { expect, type Page } from "@playwright/test";
 
 export function productsPath(query: string, view?: "received" | "cancelled") {
-  const search = new URLSearchParams({ q: query });
+  const search = new URLSearchParams({ sq: query });
   if (view) search.set("view", view);
   return `/en/orders?${search}`;
 }
 
 export function productRow(page: Page, name: string) {
-  return page.getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
+  return page.getByRole("listitem").filter({ visible: true }).filter({ has: page.getByRole("link", { name, exact: true }) });
+}
+
+export async function expandProductStore(page: Page, storeName: string) {
+  const group = page.getByRole("button", { name: new RegExp(storeName) }).and(page.locator("[aria-expanded][aria-controls^='store-group-body-']"));
+  await expect(group).toBeVisible();
+  if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+}
+
+export async function openProductDetail(page: Page, name: string) {
+  await productRow(page, name).getByRole("link", { name, exact: true }).click();
+  await expect(page).toHaveURL(/\/orders\/product\//);
 }
 
 /**
@@ -46,8 +58,9 @@ export async function fillProductForm(page: Page, storeName: string, names: stri
   }
 }
 
-export async function saveProducts(page: Page, names: string[]) {
+export async function saveProducts(page: Page, names: string[], storeName: string) {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/orders\?store=/, { timeout: 60_000 });
+  await expandProductStore(page, storeName);
   for (const name of names) await expect(productRow(page, name)).toBeVisible();
 }

@@ -1,7 +1,7 @@
 import { ROUTES } from "@/lib/constants";
 import type { ProductView } from "@/lib/data/orders/pendingProductsByStoreQueries";
 
-export const PRODUCT_VIEWS = ["pending", "received", "cancelled"] as const satisfies readonly ProductView[];
+import { DEFAULT_STORE_VIEW_SORT, type StoreViewSort } from "@/lib/orders/storeViewSort";
 
 export function parseProductListing(raw: Record<string, string | string[] | undefined>) {
   const status = Array.isArray(raw.status) ? raw.status[0] : raw.status;
@@ -11,7 +11,8 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
       : raw.view === "cancelled" || status === "CANCELLED"
         ? "cancelled"
         : "pending";
-  const query = typeof raw.q === "string" ? raw.q : typeof raw.sq === "string" ? raw.sq : "";
+  const search = raw.sq ?? raw.q;
+  const query = (Array.isArray(search) ? search[0] : search) ?? "";
   return {
     view,
     query: query.trim().slice(0, 150),
@@ -23,15 +24,20 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
   };
 }
 
-export function productListingHref(locale: string, filters: ReturnType<typeof parseProductListing>) {
+export function productListingHref(
+  locale: string,
+  filters: ReturnType<typeof parseProductListing>,
+  sort: StoreViewSort = DEFAULT_STORE_VIEW_SORT,
+) {
   const params = new URLSearchParams();
   if (filters.view !== "pending") params.set("view", filters.view);
-  if (filters.query) params.set("q", filters.query);
+  if (filters.query) params.set("sq", filters.query);
   if (filters.store) params.set("store", filters.store);
   if (filters.productType) params.set("productType", filters.productType);
   if (filters.balance) params.set("balance", "true");
   if (filters.overdue) params.set("delLate", "true");
   if (filters.fx) params.set("fxPending", "true");
+  if (sort !== DEFAULT_STORE_VIEW_SORT) params.set("sort", sort);
   const query = params.toString();
   return `/${locale}${ROUTES.orders}${query ? `?${query}` : ""}`;
 }

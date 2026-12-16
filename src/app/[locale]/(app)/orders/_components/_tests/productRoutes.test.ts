@@ -1,7 +1,8 @@
 import { expect, it, vi } from "vitest";
 import { product, delivered } from "@/lib/data/orders/_tests/productFixtures";
 import { composeReminderPayload } from "@/lib/notifications/reminderPayload";
-import OrdersPage from "../../page";
+import { parseProductListing } from "../../_utils/productListing";
+import { getPendingProductsByStore } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import LegacyOrderRedirect from "../../[id]/page";
 const findMany = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({
@@ -38,12 +39,11 @@ it("opens late transit from a store reminder and excludes ready products", async
     descriptor: "Store",
     translate: (k) => k,
   });
-  const page = await OrdersPage({
-    params: Promise.resolve({ locale: "en" }),
-    searchParams: Promise.resolve(Object.fromEntries(new URL(url!, "https://example.com").searchParams)),
-  });
-  const groups = page.props.children.at(-1).props.groups;
-  expect(groups).toMatchObject([{ products: [{ id: "box", deliveryState: "in_transit", expectedDeliveryTo: past }] }]);
+  const filters = parseProductListing(Object.fromEntries(new URL(url!, "https://example.com").searchParams));
+  const groups = await getPendingProductsByStore("u", { ...filters, today: new Date("2026-01-01") });
+  expect(groups).toMatchObject([
+    { pendingProducts: [{ itemId: "box", deliveryState: "in_transit", expectedDeliveryTo: past }] },
+  ]);
 });
 it("redirects a received and cancelled legacy batch to received", async () => {
   findMany.mockResolvedValue([
