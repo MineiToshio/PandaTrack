@@ -660,11 +660,11 @@ describe("untouched intake defaults after structural edits", () => {
       buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments: [{ amount: 15000, paidAt: "2026-07-21" }] }),
     );
     openBreakdown(0);
-    fireEvent.click(screen.getByRole("button", { name: "Añadir producto" }));
-    const sheet = screen.getByRole("dialog", { name: "Añadir producto" });
+    fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
+    const sheet = screen.getByRole("dialog", { name: "Agregar producto" });
     fireEvent.change(within(sheet).getByLabelText("Nombre"), { target: { value: "Manga 10" } });
     fireEvent.change(within(sheet).getByLabelText(/Precio unitario/), { target: { value: "50" } });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Añadir" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Agregar" }));
     expect(screen.queryByText(/Cambiaste los productos/)).toBeNull();
     openBreakdown(0);
     const checkboxes = within(productListIn(0)).getAllByRole("checkbox");

@@ -58,14 +58,27 @@ function parseItemsJson(raw: FormDataEntryValue | null): unknown[] {
 function parseInitialPayment(
   formData: FormData,
   currencyCode: string | undefined,
-): { amount: number | null; paymentDate: unknown } | undefined {
+): { amount: number | null; paymentDate: unknown; lines?: unknown } | undefined {
   const amountRaw = formData.get("initialPaymentAmount");
   if (typeof amountRaw !== "string" || amountRaw.trim() === "") return undefined;
 
   const dateRaw = formData.get("initialPaymentDate");
   const paymentDate = typeof dateRaw === "string" && dateRaw !== "" ? dateRaw : formData.get("orderDate");
 
-  return { amount: parseDecimalToMinorUnits(amountRaw, currencyCode), paymentDate };
+  // The collector's own split of the advance across the products, when they chose to make one.
+  // Absent means the automatic split; malformed JSON becomes a value the schema refuses, never a
+  // silent fall back to the automatic split the collector explicitly overrode.
+  const linesRaw = formData.get("initialPaymentLines");
+  if (typeof linesRaw !== "string" || linesRaw === "") {
+    return { amount: parseDecimalToMinorUnits(amountRaw, currencyCode), paymentDate };
+  }
+  let lines: unknown;
+  try {
+    lines = JSON.parse(linesRaw);
+  } catch {
+    lines = null;
+  }
+  return { amount: parseDecimalToMinorUnits(amountRaw, currencyCode), paymentDate, lines };
 }
 
 export async function createOrderAction(
@@ -151,7 +164,7 @@ export async function createOrderAction(
       posthog.capture({
         distinctId: userId,
         event: POSTHOG_EVENTS.ORDER.CREATED_WITH_ADVANCE,
-        properties: { orderId: result.orderId },
+        properties: { orderId: result.orderId, split: parsed.data.initialPayment.lines ? "manual" : "automatic" },
       });
     }
     await posthog.shutdown();

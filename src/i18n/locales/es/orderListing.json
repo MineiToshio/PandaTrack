@@ -93,7 +93,7 @@
       "overdueDays": "Atrasado {days, plural, one {# día} other {# días}}",
       "overdueMonths": "Atrasado {months, plural, one {# mes} other {# meses}}"
     },
-    "addPrice": "Añadir precio",
+    "addPrice": "Agregar precio",
     "settled": "Saldado",
     "empty": {
       "title": "Sin productos pendientes",

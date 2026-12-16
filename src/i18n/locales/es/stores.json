@@ -4,7 +4,7 @@
     "sanction": "Esta tienda fue retirada por incumplir nuestras políticas."
   },
   "create": {
-    "heroEyebrow": "Añadir tienda",
+    "heroEyebrow": "Agregar tienda",
     "heroDescription": "Crea una ficha pública para que otros coleccionistas descubran la tienda, sus canales y qué vende.",
     "title": "Nueva tienda",
     "basicsEyebrow": "Paso 1",
@@ -30,7 +30,7 @@
     "receivesOrdersLabel": "Acepta productos",
     "importCountriesLabel": "Países de importación (opcional)",
     "importCountriesPlaceholder": "Escribe país o código y presiona Enter",
-    "importCountriesHelper": "Puedes buscar por nombre o código y añadir más de uno.",
+    "importCountriesHelper": "Puedes buscar por nombre o código y agregar más de uno.",
     "noImportCountries": "Aún no agregaste países de importación.",
     "contactChannelsLabel": "Canales de contacto",
     "contactChannelType": "Tipo",
@@ -46,17 +46,17 @@
       "OTHER": "Ej. Telegram: @usuario"
     },
     "contactChannelLabel": "Etiqueta (opcional)",
-    "addContactChannel": "Añadir canal",
+    "addContactChannel": "Agregar canal",
     "addressesLabel": "Direcciones",
     "addressCountry": "País",
     "addressCity": "Ciudad",
     "addressLine": "Dirección",
     "addressReference": "Referencia (opcional)",
     "addressItemLabel": "Dirección #{index}",
-    "addAddress": "Añadir dirección",
-    "add": "Añadir",
-    "noContactChannels": "No hay canales agregados. Añade al menos uno para que los usuarios puedan contactar.",
-    "noAddresses": "No hay direcciones agregadas. Puedes añadir una cuando tengas el dato.",
+    "addAddress": "Agregar dirección",
+    "add": "Agregar",
+    "noContactChannels": "No hay canales agregados. Agrega al menos uno para que los usuarios puedan contactar.",
+    "noAddresses": "No hay direcciones agregadas. Puedes agregar una cuando tengas el dato.",
     "remove": "Quitar",
     "submit": "Crear tienda",
     "submitting": "Creando…",
@@ -166,7 +166,7 @@
       "description": "Solo tú puedes ver esta nota. Esta no se muestra en el perfil público de la tienda. Úsala para recordatorios, alertas o detalles de seguimiento.",
       "lastUpdated": "Última actualización: {date}",
       "form": {
-        "contentPlaceholder": "Añade un recordatorio o contexto privado sobre esta tienda.",
+        "contentPlaceholder": "Agrega un recordatorio o contexto privado sobre esta tienda.",
         "submitting": "Guardando nota…",
         "errors": {
           "unauthorized": "Debes iniciar sesión para guardar una nota privada.",
@@ -580,7 +580,7 @@
         "save": "Guardar",
         "cancel": "Cancelar",
         "remove": "Quitar",
-        "addChannel": "Añadir canal",
+        "addChannel": "Agregar canal",
         "empty": "Aún no hay canales de contacto.",
         "formOpenWarning": "Hay un canal sin agregar. Agrégalo o cancela antes de continuar.",
         "validationError": {

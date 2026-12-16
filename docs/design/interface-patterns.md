@@ -702,7 +702,7 @@ is asymmetric: the card's own padding above, the inter-line gap below, and then 
 
 The product-name link of `StorePendingProductCard` is the worked example. It expands vertically into
 10px of card padding and the 4px gap (`before:[inset:-10px_0_-4px]`), which takes it from 22px to
-36px, and stops there because line 2 carries the paid mark and the "Añadir precio" link directly
+36px, and stops there because line 2 carries the paid mark and the "Agregar precio" link directly
 underneath, and overlapping their hit areas trades one defect for a worse one. The 22px is the
 element's real height and not an estimate: the link is an `inline-flex` holding one line of
 `--text-body`, whose line height is `1.375rem`. Resizing to `min-h-11`

@@ -26,7 +26,7 @@
     "ONLINE": "Tienda online",
     "PHYSICAL": "Con local"
   },
-  "empty": "Aún no hay tiendas. Sé el primero en añadir una.",
+  "empty": "Aún no hay tiendas. Sé el primero en agregar una.",
   "noResults": "Ninguna tienda coincide con los filtros. Prueba a cambiarlos o quitarlos.",
   "clearFilters": "Quitar filtros",
   "pagination": {

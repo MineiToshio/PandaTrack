@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import posthog from "posthog-js";
 import type { LucideProps } from "lucide-react";
 import { Check, CircleDollarSign, Info, NotebookPen, Plus, ShoppingCart, Store } from "lucide-react";
 import BackNavLink from "@/components/core/BackNavLink";
@@ -29,6 +30,8 @@ import { deriveManualFormPrefill, readAndClearManualPrefillStash } from "@/lib/i
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { createStoreFromIntakeAction } from "../../_actions/imageIntakeStoreActions";
 import type { OrderActionResult } from "../../_actions/orderActions";
+import { checkManualSplit, planInitialPaymentSplit, toInitialPaymentLines } from "../../_utils/initialPaymentSplit";
+import InitialPaymentSplit from "./InitialPaymentSplit";
 import OrderDeliveryRangeField from "./OrderDeliveryRangeField";
 import OrderItemsGrid, { createEmptyRow, type ItemRow } from "./OrderItemsGrid";
 import OrderItemsMobileList from "./OrderItemsMobileList";
@@ -77,6 +80,7 @@ type FieldErrors = {
   items?: string;
   total?: string;
   advance?: string;
+  split?: string;
 };
 
 /** Label recipe every form in the Orders module uses. */
@@ -142,6 +146,8 @@ export default function ProductForm({
   const [intakeUsageId, setIntakeUsageId] = useState<string>();
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("none");
   const [advance, setAdvance] = useState("");
+  const [splitManual, setSplitManual] = useState(false);
+  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
   const [lineCost, setLineCost] = useState(product ? formatCentsForInput(product.lineTotal, product.currencyCode) : "");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [rowErrors, setRowErrors] = useState<RowErrors>({});
@@ -206,6 +212,37 @@ export default function ProductForm({
   const productTypeName = (key: string) => productTypes.find(({ value }) => value === key)?.label ?? key;
   const namedRows = rows.filter((row) => row.name.trim());
 
+  // The per-product split of an advance only exists on create, with two or more products that all
+  // carry a price, and an advance the purchase can hold. Anything else stores the advance exactly as
+  // before (one product takes it whole), so there is nothing to show.
+  const splitProducts = namedRows.map((row) => ({
+    key: row.rowId,
+    name: row.name.trim(),
+    unitPrice: parseDecimalToMinorUnits(row.unitPrice, currency),
+    quantity: Number(row.quantity),
+  }));
+  const splitPricesComplete = splitProducts.every(
+    (item) => item.unitPrice !== null && Number.isSafeInteger(item.quantity) && item.quantity >= 1,
+  );
+  const offersSplit = !isEdit && paymentMode === "advance" && Boolean(currency) && splitProducts.length > 1;
+  const splitPlan =
+    offersSplit && splitPricesComplete && advanceMinor !== null && advanceMinor > 0 && advanceMinor < total
+      ? planInitialPaymentSplit({
+          products: splitProducts.map(({ key, unitPrice, quantity }) => ({ key, unitPrice: unitPrice ?? 0, quantity })),
+          advanceMinor,
+          currencyCode: currency,
+        })
+      : null;
+  const manualSplitActive = Boolean(splitPlan) && splitManual;
+  const manualAmounts = splitProducts.map(({ key }) => {
+    const raw = splitValues[key]?.trim() ?? "";
+    return raw === "" ? 0 : parseDecimalToMinorUnits(raw, currency);
+  });
+  const manualCheck =
+    splitPlan && advanceMinor !== null
+      ? checkManualSplit({ amounts: manualAmounts, capacities: splitPlan.capacities, advanceMinor })
+      : null;
+
   function clearFieldError(field: keyof FieldErrors) {
     setFieldErrors((previous) => (previous[field] ? { ...previous, [field]: undefined } : previous));
   }
@@ -241,6 +278,11 @@ export default function ProductForm({
     if (paymentMode === "advance") {
       if (advanceMinor === null || advanceMinor <= 0) nextErrors.advance = tValidation("initialPaymentInvalid");
       else if (advanceMinor >= total) nextErrors.advance = tValidation("initialPaymentExceedsTotal");
+      else if (manualSplitActive && manualCheck && !manualCheck.isValid)
+        nextErrors.split =
+          !manualCheck.allParsed || manualCheck.overIndexes.length
+            ? tValidation("initialPaymentSplitLineOver")
+            : tValidation("initialPaymentSplitMismatch", { amount: money(advanceMinor) });
     }
 
     setFieldErrors(nextErrors);
@@ -276,6 +318,8 @@ export default function ProductForm({
       ),
     );
     if (paidAtPurchase > 0) data.set("initialPaymentAmount", formatCentsForInput(paidAtPurchase, currency));
+    if (paymentMode === "advance" && manualSplitActive)
+      data.set("initialPaymentLines", JSON.stringify(toInitialPaymentLines(manualAmounts)));
     setServerError(null);
     startTransition(async () => {
       try {
@@ -312,6 +356,29 @@ export default function ProductForm({
   function handleEditRowChange(patch: Partial<ItemRow>) {
     setRows((previous) => previous.map((row, index) => (index === 0 ? { ...row, ...patch } : row)));
     setRowErrors({});
+  }
+
+  function handleSplitManualChange(next: boolean) {
+    // Manual mode starts from the automatic split, so the collector adjusts a proposal that already
+    // adds up instead of typing every line from nothing.
+    if (next && splitPlan) {
+      setSplitValues(
+        Object.fromEntries(
+          splitProducts.map(({ key }, index) => [key, formatCentsForInput(splitPlan.automatic[index], currency)]),
+        ),
+      );
+    }
+    setSplitManual(next);
+    clearFieldError("split");
+    posthog.capture(POSTHOG_EVENTS.ORDER.INITIAL_PAYMENT_SPLIT_TOGGLED, {
+      manual: next,
+      product_count: splitProducts.length,
+    });
+  }
+
+  function handleSplitValueChange(key: string, raw: string) {
+    setSplitValues((previous) => ({ ...previous, [key]: sanitizeDecimalInput(raw, currency) }));
+    clearFieldError("split");
   }
 
   function handleStoreCreated(store: StoreOption) {
@@ -657,6 +724,29 @@ export default function ProductForm({
                       />
                     </Field>
                   </div>
+                )}
+                {splitPlan && advanceMinor !== null && (
+                  <InitialPaymentSplit
+                    lines={splitProducts.map((item, index) => ({
+                      key: item.key,
+                      name: item.name,
+                      capacityMinor: splitPlan.capacities[index],
+                      automaticMinor: splitPlan.automatic[index],
+                      value: splitValues[item.key] ?? "",
+                      isOver: manualCheck?.overIndexes.includes(index) ?? false,
+                    }))}
+                    currencyCode={currency}
+                    advanceMinor={advanceMinor}
+                    remainingMinor={manualCheck?.remainingMinor ?? 0}
+                    manual={splitManual}
+                    onManualChange={handleSplitManualChange}
+                    onValueChange={handleSplitValueChange}
+                    error={fieldErrors.split}
+                    disabled={busy}
+                  />
+                )}
+                {offersSplit && !splitPricesComplete && (
+                  <p className={FIELD_HELPER_CLASS}>{t("form.splitNeedsPrices")}</p>
                 )}
                 {paymentMode === "full" && total > 0 && (
                   <p className={FIELD_HELPER_CLASS}>{t("form.fullPaymentHint", { amount: money(total) })}</p>

@@ -415,3 +415,74 @@ describe("domain dates must arrive at UTC midnight", () => {
     }
   });
 });
+
+describe("orderCreateSchema initial payment lines", () => {
+  const base = {
+    storeId: VALID_CUID,
+    items: [
+      { name: "Figure", quantity: 1, unitPrice: 10000, position: 1 },
+      { name: "Manga", quantity: 2, unitPrice: 2500, position: 2 },
+    ],
+    orderDate: utcMidnightToday(),
+    currencyCode: "PEN",
+    totalCost: 15000,
+  };
+  const withLines = (lines: { position: number; amountMinor: number }[], currencyCode = "PEN") =>
+    orderCreateSchema.safeParse({
+      ...base,
+      currencyCode,
+      initialPayment: { amount: 6000, paymentDate: utcMidnightToday(), lines },
+    });
+  const messages = (result: ReturnType<typeof withLines>) =>
+    result.success ? [] : result.error.issues.map((issue) => issue.message);
+
+  it("accepts a split that adds up to the advance within each product's price", () => {
+    const result = withLines([
+      { position: 1, amountMinor: 1000 },
+      { position: 2, amountMinor: 5000 },
+    ]);
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.initialPayment?.lines).toHaveLength(2);
+  });
+
+  it("refuses lines that do not add up to the advance", () => {
+    expect(messages(withLines([{ position: 1, amountMinor: 5999 }]))).toContain("INITIAL_PAYMENT_LINES_MISMATCH");
+  });
+
+  it("refuses a line above its product's price (unit price times quantity)", () => {
+    expect(
+      messages(
+        withLines([
+          { position: 1, amountMinor: 999 },
+          { position: 2, amountMinor: 5001 },
+        ]),
+      ),
+    ).toContain("INITIAL_PAYMENT_LINE_EXCEEDS_PRODUCT");
+  });
+
+  it("refuses a line naming no product or the same product twice", () => {
+    expect(messages(withLines([{ position: 3, amountMinor: 6000 }]))).toContain("INITIAL_PAYMENT_LINE_INVALID");
+    expect(
+      messages(
+        withLines([
+          { position: 1, amountMinor: 3000 },
+          { position: 1, amountMinor: 3000 },
+        ]),
+      ),
+    ).toContain("INITIAL_PAYMENT_LINE_INVALID");
+  });
+
+  it("refuses fractional subunits on a line in a zero-decimal currency", () => {
+    expect(
+      messages(
+        withLines(
+          [
+            { position: 1, amountMinor: 1050 },
+            { position: 2, amountMinor: 4950 },
+          ],
+          "JPY",
+        ),
+      ),
+    ).toContain("AMOUNT_FRACTIONAL_SUBUNITS");
+  });
+});

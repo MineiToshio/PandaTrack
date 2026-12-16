@@ -53,7 +53,7 @@ export type StoreAddressEditorProps = {
   labels: Labels;
   onFormOpenChange?: (open: boolean) => void;
   /**
-   * When true, hides the internal "Añadir dirección" ghost trigger.
+   * When true, hides the internal "Agregar dirección" ghost trigger.
    * Open the form externally via a ref (StoreAddressEditorHandle).
    */
   hideTrigger?: boolean;

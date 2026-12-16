@@ -57,7 +57,7 @@ export type StoreContactChannelEditorProps = {
   labels: Labels;
   onFormOpenChange?: (open: boolean) => void;
   /**
-   * When true, hides the internal "Añadir canal" ghost trigger button.
+   * When true, hides the internal "Agregar canal" ghost trigger button.
    * Use alongside a ref (StoreContactChannelEditorHandle) to open the form externally
    * from a header row button placed next to the section label.
    */

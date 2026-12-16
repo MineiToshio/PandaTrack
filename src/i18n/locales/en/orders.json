@@ -147,7 +147,9 @@
     "unitPriceInvalid": "Invalid price (e.g. 9.99)",
     "deliveryToBeforeFrom": "End date must be after start date",
     "initialPaymentInvalid": "Enter a valid amount (e.g. 25.99)",
-    "initialPaymentExceedsTotal": "The amount can't be more than the product total"
+    "initialPaymentExceedsTotal": "The amount can't be more than the product total",
+    "initialPaymentSplitLineOver": "A product gets more than its price. Check the breakdown amounts.",
+    "initialPaymentSplitMismatch": "The breakdown has to add up to the whole deposit ({amount})."
   },
   "error": {
     "server_error": "An unexpected error occurred. Please try again.",
@@ -569,7 +571,19 @@
       "summaryProducts": "Products",
       "summaryTotal": "Total",
       "summaryPaid": "Paid at purchase",
-      "saving": "Saving"
+      "saving": "Saving",
+      "splitTitle": "Deposit breakdown",
+      "splitAutoHint": "Split in proportion to each product's price.",
+      "splitManualHint": "Type how much of the deposit goes to each product.",
+      "splitManualToggle": "Split manually",
+      "splitPrice": "Price {amount}",
+      "splitAmountAria": "Deposit amount for {name}",
+      "splitLineOver": "More than this product's price ({amount}).",
+      "splitAdvance": "Deposit",
+      "splitRemainingLabel": "To split",
+      "splitOverLabel": "Over by",
+      "splitComplete": "The whole deposit is split ({amount})",
+      "splitNeedsPrices": "Add a price to every product to see how the deposit is split."
     }
   }
 }

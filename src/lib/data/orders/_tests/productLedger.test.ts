@@ -98,6 +98,32 @@ describe("intake", () => {
       ),
     ).toEqual(["c", "a"]);
   });
+  it("persists the manual form's own split of the advance as explicit per-product lines", async () => {
+    const lines = [
+      { position: 1, amountMinor: 50 },
+      { position: 2, amountMinor: 250 },
+    ];
+    await createOrder("u", { ...intake, initialPayment: { amount: 300, paymentDate: day, lines } });
+    const products: { id: string; isEstimated: boolean }[] = tx.purchasedProduct.createMany.mock.calls[0][0].data;
+    expect(tx.paymentAllocation.createMany.mock.calls[0][0].data).toEqual([
+      expect.objectContaining({ purchasedProductId: products[0].id, amountMinor: 50 }),
+      expect.objectContaining({ purchasedProductId: products[1].id, amountMinor: 250 }),
+    ]);
+    // A split the collector declared is not an estimate.
+    expect(products.map((row) => row.isEstimated)).toEqual([false, false]);
+  });
+  it("refuses a manual split line above its product's price before writing anything", async () => {
+    const lines = [
+      { position: 1, amountMinor: 401 },
+      { position: 2, amountMinor: 99 },
+    ];
+    expect(await createOrder("u", { ...intake, initialPayment: { amount: 500, paymentDate: day, lines } })).toEqual({
+      ok: false,
+      error: "INITIAL_PAYMENT_INVALID",
+    });
+    expect(tx.purchasedProduct.createMany).not.toHaveBeenCalled();
+    expect(tx.storePayment.create).not.toHaveBeenCalled();
+  });
   it("propagates an allocation failure so the transaction rolls back", async () => {
     tx.paymentAllocation.createMany.mockRejectedValue(new Error("failed"));
     await expect(createOrder("u", intake, "photo", [{ amount: 1000, paymentDate: day }])).rejects.toThrow("failed");

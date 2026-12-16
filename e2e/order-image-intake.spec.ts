@@ -36,7 +36,7 @@ test.describe("Order image intake", () => {
       return;
     }
 
-    await expect(page.getByRole("button", { name: /add photos|añadir fotos/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /add photos|agregar fotos/i })).toBeVisible();
     // Nothing is attached yet, so the thumbnail list must not exist at all.
     await expect(page.getByRole("list", { name: /attached photos|fotos adjuntas/i })).toHaveCount(0);
   });

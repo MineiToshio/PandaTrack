@@ -14,7 +14,7 @@ function zeroDecimalAmountRefinement(
     currencyCode?: string;
     totalCost?: number;
     items?: { unitPrice?: number | null }[];
-    initialPayment?: { amount: number } | null;
+    initialPayment?: { amount: number; lines?: { amountMinor: number }[] } | null;
   },
   ctx: z.RefinementCtx,
 ) {
@@ -35,6 +35,15 @@ function zeroDecimalAmountRefinement(
       message: "AMOUNT_FRACTIONAL_SUBUNITS",
     });
   }
+  data.initialPayment?.lines?.forEach((line, index) => {
+    if (!isWholeMajorAmount(line.amountMinor)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["initialPayment", "lines", index, "amountMinor"],
+        message: "AMOUNT_FRACTIONAL_SUBUNITS",
+      });
+    }
+  });
   data.items?.forEach((item, index) => {
     if (typeof item.unitPrice === "number" && !isWholeMajorAmount(item.unitPrice)) {
       ctx.addIssue({
@@ -112,7 +121,68 @@ export const orderItemRowSchema = z.object({
 const initialPaymentSchema = z.object({
   amount: paymentAmountSchema,
   paymentDate: domainDateSchema.refine((date) => date <= new Date(), { message: "PAYMENT_DATE_IN_FUTURE" }),
+  /**
+   * How much of the advance the collector declared against each product, keyed by the product's
+   * `position` in this same payload because the products have no ids until the create transaction
+   * commits. Absent means "split it for me": the write path apportions the advance by remaining
+   * capacity, the same rule every shared payment follows. Present, it must account for the whole
+   * advance (checked below), so nothing is left for the automatic split to place.
+   */
+  lines: z
+    .array(
+      z.object({
+        position: z.number().int().min(1, { message: "POSITION_TOO_LOW" }),
+        amountMinor: z.number().int().min(1, { message: "AMOUNT_TOO_LOW" }).max(MAX_PAYMENT_AMOUNT),
+      }),
+    )
+    .min(1)
+    .max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" })
+    .optional(),
 });
+
+/**
+ * A per-product split of the advance has to be one the write path can honour as written: every
+ * line names a product of this payload once, no line asks a product for more than its own price,
+ * and the lines add up to the advance exactly. Refusing here keeps the collector's declaration from
+ * being silently re-split by the automatic rule.
+ */
+function initialPaymentLinesRefinement(
+  data: {
+    items: { position: number; quantity: number; unitPrice?: number | null }[];
+    initialPayment?: { amount: number; lines?: { position: number; amountMinor: number }[] };
+  },
+  ctx: z.RefinementCtx,
+) {
+  const lines = data.initialPayment?.lines;
+  if (!data.initialPayment || !lines) return;
+  const itemByPosition = new Map(data.items.map((item) => [item.position, item]));
+  const seen = new Set<number>();
+  lines.forEach((line, index) => {
+    const item = itemByPosition.get(line.position);
+    if (!item || seen.has(line.position)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["initialPayment", "lines", index, "position"],
+        message: "INITIAL_PAYMENT_LINE_INVALID",
+      });
+    } else if (typeof item.unitPrice === "number" && line.amountMinor > item.unitPrice * item.quantity) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["initialPayment", "lines", index, "amountMinor"],
+        message: "INITIAL_PAYMENT_LINE_EXCEEDS_PRODUCT",
+      });
+    }
+    seen.add(line.position);
+  });
+  const assigned = lines.reduce((sum, line) => sum + line.amountMinor, 0);
+  if (assigned !== data.initialPayment.amount) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["initialPayment", "lines"],
+      message: "INITIAL_PAYMENT_LINES_MISMATCH",
+    });
+  }
+}
 
 export const orderCreateSchema = z
   .object({
@@ -151,6 +221,7 @@ export const orderCreateSchema = z
         message: "DATE_BEFORE_ORDER",
       });
     }
+    initialPaymentLinesRefinement(data, ctx);
     zeroDecimalAmountRefinement(data, ctx);
   });
 

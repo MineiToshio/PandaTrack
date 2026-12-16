@@ -35,9 +35,9 @@
   "create": {
     "draftAccountChanged": "Tu cuenta cambió. Se descartó este borrador. Recarga la página para empezar de nuevo.",
     "submit": "Guardar productos",
-    "addProductButton": "Añadir producto",
+    "addProductButton": "Agregar producto",
     "addProduct": {
-      "title": "Añadir producto",
+      "title": "Agregar producto",
       "titleEdit": "Editar producto",
       "nameLabel": "Nombre",
       "namePlaceholder": "Nombre del producto",
@@ -48,7 +48,7 @@
       "unitPriceOptional": "(opcional)",
       "unitPricePlaceholder": "0",
       "unitPriceHelper": "Si dejas el precio vacío, puedes agregarlo más tarde.",
-      "add": "Añadir",
+      "add": "Agregar",
       "save": "Guardar cambios",
       "cancel": "Cancelar",
       "delete": "Eliminar",
@@ -147,7 +147,9 @@
     "unitPriceInvalid": "Precio no válido (ej. 9.99)",
     "deliveryToBeforeFrom": "La fecha de fin debe ser posterior a la de inicio",
     "initialPaymentInvalid": "Ingresa un monto válido (ej. 25.99)",
-    "initialPaymentExceedsTotal": "El monto no puede superar el total del producto"
+    "initialPaymentExceedsTotal": "El monto no puede superar el total del producto",
+    "initialPaymentSplitLineOver": "Un producto recibe más que su precio. Revisa los montos del desglose.",
+    "initialPaymentSplitMismatch": "El desglose tiene que sumar el adelanto completo ({amount})."
   },
   "error": {
     "server_error": "Ocurrió un error inesperado. Intenta de nuevo.",
@@ -360,7 +362,7 @@
       "fxPlaceholder": "0.00",
       "fxHelper": "1 {from} en {to}.",
       "shipping": {
-        "show": "Añadir costo y fecha de salida",
+        "show": "Agregar costo y fecha de salida",
         "hide": "Ocultar costo y fecha de salida",
         "defaultsNotice": "Se guardará sin costo de entrega y con la fecha de salida igual a la de llegada, que es lo único que se sabe con certeza. Puedes completarlo después desde la entrega."
       },
@@ -569,7 +571,19 @@
       "summaryProducts": "Productos",
       "summaryTotal": "Total",
       "summaryPaid": "Pagado al comprar",
-      "saving": "Guardando"
+      "saving": "Guardando",
+      "splitTitle": "Desglose del adelanto",
+      "splitAutoHint": "Se reparte en proporción al precio de cada producto.",
+      "splitManualHint": "Escribe cuánto del adelanto va a cada producto.",
+      "splitManualToggle": "Repartir manualmente",
+      "splitPrice": "Precio {amount}",
+      "splitAmountAria": "Monto del adelanto para {name}",
+      "splitLineOver": "Supera el precio de este producto ({amount}).",
+      "splitAdvance": "Adelanto",
+      "splitRemainingLabel": "Por repartir",
+      "splitOverLabel": "Te pasaste por",
+      "splitComplete": "Repartiste todo el adelanto ({amount})",
+      "splitNeedsPrices": "Pon el precio de cada producto para ver cómo se reparte el adelanto."
     }
   }
 }

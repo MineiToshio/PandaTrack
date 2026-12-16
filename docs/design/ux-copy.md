@@ -192,6 +192,8 @@ The label describes the action, not just confirms it.
 
 Exception: "Cancelar" and "Volver" are fine for cancel/back actions where the object is implicit.
 
+The add verb is **Agregar**, never "Añadir" (added 2026-12-16): "Agregar producto", "Agregar tienda", "Agregar pago", "Agregar fotos", and "agrega" / "agregas" / "agregues" in running text. It is the LATAM-first choice (the verb Peruvian and Latin American retail and Shopify's Spanish use), and one verb for one action keeps the mobile and desktop labels of the same control identical. Legal pages (`privacy`, `terms`) keep their own wording until they are next revised. See `docs/product/glossary.md`.
+
 ### Required vs optional field labels
 
 Forms use one consistent convention: required is the default and is unmarked; optional fields are tagged explicitly. Never mix asterisks and tags.
