@@ -14,20 +14,19 @@ test("cancels paid products as a loss or store credit and reopens a product", as
   await createFixtureStore(page, store);
   const names = ["E2E Keep the Loss", "E2E Release the Credit"];
   await fillProductForm(page, store, names);
-  await page.getByLabel("Initial payment").click();
-  await page.getByRole("option", { name: "100% paid" }).click();
+  await page.getByRole("button", { name: "100% paid", exact: true }).click();
   await saveProducts(page, names, store);
 
   for (const [index, name] of names.entries()) {
     await openProductDetail(page, name);
     await page.getByRole("button", { name: "Cancel product" }).click();
     const dialog = page.getByRole("alertdialog", { name: "Cancel product" });
-    await dialog.getByLabel("Payment disposition").click();
-    await dialog.getByRole("option", { name: index === 0 ? "Keep as a loss" : "Release as store credit" }).click();
+    await dialog.getByLabel(index === 0 ? "Keep as a loss" : "Release as store credit").check();
     await dialog.getByRole("button", { name: "Cancel product" }).click();
+    // Optimistic Confirmation: the modal is gone before the server answers, and the row with it.
+    await expect(dialog).toHaveCount(0);
+    await expect(productRow(page, name)).toHaveCount(0);
     await expect(page.getByText("Product cancelled.", { exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "Back to Orders" }).click();
-    if (index === 0) await expandProductStore(page, store);
   }
 
   for (const [index, name] of names.entries()) {
@@ -37,7 +36,7 @@ test("cancels paid products as a loss or store credit and reopens a product", as
     await expect(page.getByText(index === 0 ? "Loss" : "Store credit", { exact: true })).toBeVisible();
   }
   await page.getByRole("button", { name: "Reopen" }).click();
-  await page.getByRole("dialog", { name: "Reopen" }).getByRole("button", { name: "Reopen" }).click();
+  await page.getByRole("dialog", { name: "Reopen product" }).getByRole("button", { name: "Reopen" }).click();
   await expect(page.getByText("Reopened.", { exact: true })).toBeVisible();
   await page.goto(productsPath(store));
   await expandProductStore(page, store);

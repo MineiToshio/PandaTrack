@@ -18,9 +18,15 @@ for (const viewport of [
     await expect(dialog.getByText("From a photo", { exact: true })).toBeVisible();
     await dialog.getByRole("link", { name: /by hand/i }).click();
     await expect(page).toHaveURL(/\/en\/orders\/new$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Add by hand" })).toBeVisible();
-    await expect(page.getByLabel("Unit price")).toBeVisible();
-    await expect(page.getByLabel("Initial payment")).toBeVisible();
+    // Phones read the title from the app header; the page heading and the inline product grid are
+    // desktop surfaces, and the phone adds products through the add-product sheet instead.
+    if (viewport.width >= 768) {
+      await expect(page.getByRole("heading", { level: 1, name: "Add by hand" })).toBeVisible();
+      await expect(page.getByLabel("Unit price")).toBeVisible();
+    } else {
+      await expect(page.getByRole("button", { name: "Add product" }).filter({ visible: true })).toBeVisible();
+    }
+    await expect(page.getByRole("group", { name: "Initial payment" })).toBeVisible();
     await expect(add).toHaveCount(0);
   });
 }

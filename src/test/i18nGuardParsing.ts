@@ -171,6 +171,22 @@ export function referencedKeyCandidates(masked: string, source: string): Array<{
       if (!key || key.includes("${")) continue;
       out.push({ key, candidates: [...namespaces].map((namespace) => `${namespace}.${key}`) });
     }
+    // `t(cond ? "a" : "b")`: both branches are keys, the condition is not. The condition may hold
+    // its own string literals (`code === "x" ? ...`), which must never be read as keys, so only the
+    // two literals right after `?` and `:` are taken. A nested ternary or a call in the condition is
+    // out of reach, and stays so rather than guessing.
+    const ternary = new RegExp(
+      String.raw`\b${variable}\s*(?:\.(?:rich|markup))?\s*\(\s*(?:[^()"'?:\n]|"[^"\n]*"|'[^'\n]*')+?\?\s*(["'])([^"'\n]+)\1\s*:\s*(["'])([^"'\n]+)\3\s*[,)]`,
+      "dg",
+    );
+    while ((match = ternary.exec(masked)) !== null) {
+      for (const group of [2, 4]) {
+        const [start, end] = match.indices?.[group] ?? [0, 0];
+        const key = source.slice(start, end);
+        if (!key || key.includes("${")) continue;
+        out.push({ key, candidates: [...namespaces].map((namespace) => `${namespace}.${key}`) });
+      }
+    }
   }
   return out;
 }

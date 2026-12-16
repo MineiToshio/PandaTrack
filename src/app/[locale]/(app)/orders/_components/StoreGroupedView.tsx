@@ -48,6 +48,7 @@ import StorePendingProductRow, {
   STORE_PRODUCT_TILE_GAP,
 } from "./StorePendingProductRow";
 import { useStoreProductSelection } from "./useStoreProductSelection";
+import { useProductOptimisticChanges, type ProductOptimisticChange } from "./ProductDetail/ProductDetailProvider";
 
 type StoreGroupedViewProps = {
   groups: PendingProductsByStoreGroup[];
@@ -128,6 +129,15 @@ export default function StoreGroupedView({
       pruneSelection(groups);
     }
   }, [groupsSignature, groups, pruneSelection]);
+
+  // The product modal closes before its write lands: cancelling or reopening takes the product out
+  // of this view, paying its balance fills its progress. The returned rollback restores the exact
+  // groups the collector was looking at when the write started.
+  useProductOptimisticChanges((change) => {
+    const previous = groupsState;
+    setGroupsState((current) => applyProductChange(current, change));
+    return () => setGroupsState(previous);
+  });
 
   const activeGroup = groupsState.find((group) => group.store.id === activeStoreId) ?? null;
   const selectionStoreId = selection.selection?.storeId ?? null;
@@ -689,6 +699,7 @@ export default function StoreGroupedView({
                         product={product}
                         locale={locale}
                         returnTo={returnTo}
+                        storeName={group.store.name}
                         isSelected={selectedHere.has(product.itemId)}
                         isArmed={selectedEligibleCount > 0}
                         isFlaggedIneligible={flaggedIneligibleIds.has(product.itemId)}
@@ -741,6 +752,7 @@ export default function StoreGroupedView({
                         product={product}
                         locale={locale}
                         returnTo={returnTo}
+                        storeName={group.store.name}
                         showCurrencyCode={showCurrencyCode}
                         isSelectable={Boolean(isSelectingHere)}
                         isSelected={selectedHere.has(product.itemId)}
@@ -816,4 +828,26 @@ export default function StoreGroupedView({
       />
     </div>
   );
+}
+
+function applyProductChange(
+  groups: PendingProductsByStoreGroup[],
+  change: ProductOptimisticChange,
+): PendingProductsByStoreGroup[] {
+  if (change.type === "pay") {
+    return groups.map((group) => ({
+      ...group,
+      pendingProducts: group.pendingProducts.map((product) =>
+        product.itemId === change.productId
+          ? { ...product, allocatedMinor: product.allocatedMinor + change.amountMinor }
+          : product,
+      ),
+    }));
+  }
+  return groups
+    .map((group) => ({
+      ...group,
+      pendingProducts: group.pendingProducts.filter((product) => product.itemId !== change.productId),
+    }))
+    .filter((group) => group.pendingProducts.length > 0);
 }

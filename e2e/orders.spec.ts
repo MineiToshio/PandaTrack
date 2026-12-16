@@ -4,6 +4,7 @@ import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
 import {
   expandProductStore,
   fillProductForm,
+  openProductDetail,
   productRow,
   productsPath,
   saveProducts,
@@ -37,20 +38,22 @@ test("searches by store or product and edits one product", async ({ page }) => {
   await expect(productRow(page, names[1])).toHaveCount(0);
 
   const detail = productRow(page, names[0]).getByRole("link", { name: names[0] });
-  const href = (await detail.getAttribute("href"))!;
-  await detail.click();
-  await expect(page).toHaveURL(/\/orders\/product\//);
+  const productId = new URL((await detail.getAttribute("href"))!, "http://localhost").searchParams.get("product")!;
+  await openProductDetail(page, names[0]);
+  await page.getByRole("dialog", { name: names[0] }).getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/orders/${productId}/edit`));
   await waitForProductFormHydration(page);
   await page.getByLabel("Name", { exact: true }).fill("E2E Search Edited");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   // Saving is not optimistic: leaving before the redirect would abort the Server Action.
-  await expect(page).not.toHaveURL(/\/orders\/product\//);
+  await expect(page).not.toHaveURL(/\/edit/);
   await page.goto(productsPath("E2E Search Edited"));
   await expandProductStore(page, fixtureStore);
   await expect(productRow(page, "E2E Search Edited")).toBeVisible();
-  await page.goto(href.replace("/orders/product/", "/orders/"));
-  await expect(page).toHaveURL(/\/orders\/product\//);
-  await expect(page.getByRole("heading", { name: "E2E Search Edited", level: 1 })).toBeVisible();
+  // The old per-product URL still lands on the product, now as the modal over its store.
+  await page.goto(`/en/orders/${productId}`);
+  await expect(page).toHaveURL(new RegExp(`[?&]product=${productId}`));
+  await expect(page.getByRole("dialog", { name: "E2E Search Edited" })).toBeVisible();
 });
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {

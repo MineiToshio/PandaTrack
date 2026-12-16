@@ -67,3 +67,52 @@ it("keeps a recognized PEN 180 total for PEN 200 in manual lines", () => {
     JSON.parse(action.mock.calls[0][1].get("items")).map((line: { unitPrice: string }) => Number(line.unitPrice)),
   ).toEqual([100, 100]);
 });
+
+function renderManualForm(action = vi.fn().mockReturnValue(new Promise(() => {}))) {
+  render(
+    <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ orders, common }}>
+      <ProductForm
+        action={action}
+        userId="u"
+        today={new Date("2026-08-01")}
+        returnTo="/en/orders"
+        initialStoreId={VALID_CUID}
+        stores={[{ id: VALID_CUID, name: "Pop Dealer" }]}
+        productTypes={[]}
+        baseCurrencyCode="PEN"
+      />
+    </NextIntlClientProvider>,
+  );
+  return action;
+}
+
+it("saves the typed products and the deposit paid at purchase in one submit", () => {
+  const action = renderManualForm();
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Kingdom 23" } });
+  fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "40.50" } });
+  fireEvent.click(screen.getByRole("button", { name: "Deposit" }));
+  fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: "10" } });
+  fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
+
+  const data = action.mock.calls[0][1] as FormData;
+  expect(data.get("storeId")).toBe(VALID_CUID);
+  expect(Number(data.get("totalCost"))).toBe(40.5);
+  expect(Number(data.get("initialPaymentAmount"))).toBe(10);
+  expect(JSON.parse(String(data.get("items")))).toEqual([
+    expect.objectContaining({ name: "Kingdom 23", quantity: 1, unitPrice: "40.50", position: 1 }),
+  ]);
+});
+
+it("explains a deposit that covers the whole total beside its field instead of submitting", () => {
+  const action = renderManualForm();
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Kingdom 23" } });
+  fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "40" } });
+  fireEvent.click(screen.getByRole("button", { name: "Deposit" }));
+  fireEvent.change(screen.getByLabelText(/Amount/), { target: { value: "40" } });
+  fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
+
+  expect(action).not.toHaveBeenCalled();
+  expect(screen.getByText(orders.validation.initialPaymentExceedsTotal)).toBeInTheDocument();
+  // Every label on the screen is copy: a missing message would render its dotted path.
+  expect(document.body.textContent).not.toMatch(/orders\.(products|validation|form)\./);
+});

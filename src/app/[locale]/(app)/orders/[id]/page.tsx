@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/auth-server";
 import { ROUTES } from "@/lib/constants";
 import { readProducts } from "@/lib/data/orders/productQueries";
+import { productDetailView } from "../_types/productDetail";
+import { productDetailHref, withProductDetail } from "../_utils/productListing";
 
 type Props = { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ returnTo?: string }> };
 
@@ -19,8 +21,14 @@ export default async function LegacyOrderRedirect({ params, searchParams }: Prop
         ? `/${locale}${returnTo}`
         : returnTo
       : "";
-  const query = back ? `?${new URLSearchParams({ returnTo: back })}` : "";
-  if (product) redirect(`${base}/product/${product.id}${query}`);
+  const backIsList = back === base || back.startsWith(`${base}?`);
+  if (product) {
+    redirect(
+      backIsList
+        ? withProductDetail(back, product.id)
+        : productDetailHref(locale, { id: product.id, storeId: product.storeId, view: productDetailView(product) }),
+    );
+  }
   const store = products[0]?.storeId;
   if (store) {
     const view = products.every((row) => row.cancelledAt)
@@ -30,6 +38,6 @@ export default async function LegacyOrderRedirect({ params, searchParams }: Prop
         : "pending";
     redirect(`${base}?store=${encodeURIComponent(store)}&view=${view}`);
   }
-  if (back === base || back.startsWith(`${base}?`)) redirect(back);
+  if (backIsList) redirect(back);
   redirect(base);
 }

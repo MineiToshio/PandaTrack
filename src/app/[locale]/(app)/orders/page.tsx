@@ -21,7 +21,8 @@ import StoreGroupedView from "./_components/StoreGroupedView";
 import StoreGroupedViewLoadingSkeleton from "./_components/StoreGroupedViewLoadingSkeleton";
 import StoreViewFilterChips from "./_components/StoreViewFilterChips";
 import StoreViewToolbar from "./_components/StoreViewToolbar";
-import { parseProductListing, productListingHref } from "./_utils/productListing";
+import ProductDetailProvider from "./_components/ProductDetail/ProductDetailProvider";
+import { PRODUCT_DETAIL_PARAM, parseProductListing, productListingHref } from "./_utils/productListing";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -50,6 +51,8 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const filters = parseProductListing(rawParams);
   const storeSort = parseStoreViewSort(rawParams.sort);
   const returnTo = productListingHref(locale, filters, storeSort);
+  const productParam = rawParams[PRODUCT_DETAIL_PARAM];
+  const initialProductId = typeof productParam === "string" && productParam ? productParam : null;
 
   return (
     <div className="text-foreground">
@@ -84,6 +87,7 @@ export default async function OrdersPage({ params, searchParams }: Props) {
             filters={filters}
             storeSort={storeSort}
             returnTo={returnTo}
+            initialProductId={initialProductId}
           />
         </Suspense>
       </div>
@@ -123,12 +127,14 @@ async function StoreViewDataSection({
   filters,
   storeSort,
   returnTo,
+  initialProductId,
 }: {
   locale: string;
   userId: string;
   filters: ReturnType<typeof parseProductListing>;
   storeSort: ReturnType<typeof parseStoreViewSort>;
   returnTo: string;
+  initialProductId: string | null;
 }) {
   const preferences = await getCollectorPreferencesSnapshot(userId);
   const baseCurrencyCode = preferences?.baseCurrencyCode ?? null;
@@ -153,8 +159,10 @@ async function StoreViewDataSection({
     ? productListingHref(locale, { ...filters, query: "" }, storeSort)
     : `/${locale}${ROUTES.orders}`;
 
+  // The provider wraps the empty state too: a link from another screen can open a product that the
+  // current scope does not list, and the modal still has to appear.
   return (
-    <>
+    <ProductDetailProvider initialProductId={initialProductId} locale={locale} today={today}>
       {filters.fx && <FxAnnouncer count={fxProducts.length} baseCurrencyCode={baseCurrencyCode} orders={fxProducts} />}
       {matched.length > 0 ? (
         <StoreGroupedView
@@ -168,7 +176,7 @@ async function StoreViewDataSection({
       ) : (
         <StoreViewEmpty matching={Boolean(scoped || (groupsRaw.length && filters.query))} resetHref={resetHref} />
       )}
-    </>
+    </ProductDetailProvider>
   );
 }
 

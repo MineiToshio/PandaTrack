@@ -166,7 +166,7 @@ describe("StorePendingProductRow arrival window (T7)", () => {
 
     expect(screen.getByRole("link", { name: /Kingdom 23/ })).toHaveAttribute(
       "href",
-      "/es/orders/product/item-1?returnTo=%2Fes%2Forders",
+      "/es/orders?product=item-1",
     );
   });
 });

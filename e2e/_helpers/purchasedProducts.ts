@@ -17,9 +17,11 @@ export async function expandProductStore(page: Page, storeName: string) {
   await expect(group).toHaveAttribute("aria-expanded", "true");
 }
 
+/** The product detail is a modal over the Orders list; its URL only gains `?product=<id>`. */
 export async function openProductDetail(page: Page, name: string) {
   await productRow(page, name).getByRole("link", { name, exact: true }).click();
-  await expect(page).toHaveURL(/\/orders\/product\//);
+  await expect(page).toHaveURL(/[?&]product=/);
+  await expect(page.getByRole("dialog", { name })).toBeVisible();
 }
 
 /**
@@ -29,7 +31,7 @@ export async function openProductDetail(page: Page, name: string) {
  */
 export async function waitForProductFormHydration(page: Page) {
   await page.waitForFunction(() => {
-    const field = document.querySelector('[id^="line-name-"]');
+    const field = document.querySelector("form[data-product-form] input");
     return Boolean(field && Object.keys(field).some((key) => key.startsWith("__reactProps$")));
   });
 }

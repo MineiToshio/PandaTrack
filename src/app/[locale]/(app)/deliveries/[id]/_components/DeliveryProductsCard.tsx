@@ -61,7 +61,7 @@ export default function DeliveryProductsCard({
               <span>
                 {t("detail.products.fromOrder")}{" "}
                 <Link
-                  href={`/${locale}${ROUTES.orders}/product/${group.orderId}`}
+                  href={`/${locale}${ROUTES.orders}/${group.orderId}`}
                   className="text-accent font-mono normal-case hover:underline"
                 >
                   {group.orderHumanReadableId}

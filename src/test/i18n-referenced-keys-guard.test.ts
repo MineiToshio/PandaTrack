@@ -172,7 +172,10 @@ describe("i18n referenced keys", () => {
         return t("reportNoticeTitle");
       }
       export default function Outer() {
-        return [t("detail.items.title"), tOther("storeView.title")];
+        return [t("detail.items.title"), tOther("storeView.title"), t(isEdit ? "product" : "title")];
+      }
+      function Refusal({ code }) {
+        return tOther(code === "country-required" ? "countryRequired" : "error", { code });
       }
     `;
     const masked = maskComments(fixture);
@@ -191,6 +194,12 @@ describe("i18n referenced keys", () => {
     expect(referenced.find((entry) => entry.key === "storeView.title")?.candidates).toEqual([
       "orderListing.storeView.title",
     ]);
+    // Both branches of a ternary first argument are keys. That shape is how `orders.products.title`
+    // reached the manual form's screen as a raw path while this guard stayed green.
+    expect(referenced.map((entry) => entry.key)).toEqual(expect.arrayContaining(["product", "title"]));
+    // ...and a literal inside the CONDITION is not one.
+    expect(referenced.map((entry) => entry.key)).toEqual(expect.arrayContaining(["countryRequired", "error"]));
+    expect(referenced.map((entry) => entry.key)).not.toContain("country-required");
 
     const unionFixture = `
       type SampleResult =

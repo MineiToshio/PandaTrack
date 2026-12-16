@@ -1,0 +1,235 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useToast } from "@/contexts/ToastContext";
+import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
+import { applyProductCreditAction, createStorePaymentAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
+import { getProductDetailAction } from "../../_actions/productDetailActions";
+import { cancelOrderAction, reactivateOrderAction } from "../../_actions/productLifecycleActions";
+import type { ProductDetail, ProductDetailPreview } from "../../_types/productDetail";
+import { productEditHref, withoutProductDetail, withProductDetail } from "../../_utils/productListing";
+import ProductDetailModal, { type ProductCancelChoice, type ProductPayBalanceInput } from "./ProductDetailModal";
+
+/**
+ * A change the modal is about to make, announced BEFORE the server answers so the list behind the
+ * closing modal can show it. A listener returns its own rollback, which runs if the write fails.
+ */
+export type ProductOptimisticChange =
+  | { type: "remove"; productId: string }
+  | { type: "pay"; productId: string; amountMinor: number };
+
+type Listener = (change: ProductOptimisticChange) => (() => void) | void;
+
+type ProductDetailContextValue = {
+  openProduct: (preview: ProductDetailPreview) => void;
+  subscribe: (listener: Listener) => () => void;
+};
+
+const ProductDetailContext = createContext<ProductDetailContextValue | null>(null);
+
+/** Opens the product modal. Outside a provider it is a no-op, so a row renders anywhere. */
+export function useOpenProductDetail() {
+  return useContext(ProductDetailContext)?.openProduct ?? null;
+}
+
+/** Lets the list apply the modal's optimistic changes to its own state. */
+export function useProductOptimisticChanges(listener: Listener) {
+  const context = useContext(ProductDetailContext);
+  const latest = useRef(listener);
+  useEffect(() => {
+    latest.current = listener;
+  });
+  useEffect(() => context?.subscribe((change) => latest.current(change)), [context]);
+}
+
+type Status = "loading" | "ready" | "error" | "notFound";
+
+type ProductDetailProviderProps = {
+  children: ReactNode;
+  /** `?product=` of the current URL: the modal opens on it when the page loads. */
+  initialProductId: string | null;
+  locale: string;
+  today: Date;
+};
+
+/**
+ * Owns the Orders product modal: which product is open, its data, the URL that names it, and the
+ * three writes it can start (cancel, reopen, pay the balance). Every write closes the modal first
+ * and patches the list optimistically through {@link useProductOptimisticChanges}; a refusal rolls
+ * the patch back and explains itself in a toast.
+ */
+export default function ProductDetailProvider({ children, initialProductId, locale, today }: ProductDetailProviderProps) {
+  const t = useTranslations("orders.products");
+  const tPayment = useTranslations("orders.detail.storePayment");
+  const router = useRouter();
+  const { addToast } = useToast();
+  const { announceProgression } = useProgressionFeedback();
+  const listeners = useRef(new Set<Listener>());
+  const [preview, setPreview] = useState<ProductDetailPreview | null>(() =>
+    initialProductId ? { id: initialProductId, name: "" } : null,
+  );
+  const [isOpen, setIsOpen] = useState(Boolean(initialProductId));
+  const [product, setProduct] = useState<ProductDetail | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
+  const [reloadKey, setReloadKey] = useState(0);
+  const openId = preview?.id ?? null;
+
+  useEffect(() => {
+    if (!openId || !isOpen) return;
+    let active = true;
+    getProductDetailAction(openId)
+      .then((result) => {
+        if (!active) return;
+        if (result.ok) {
+          setProduct(result.product);
+          setStatus("ready");
+        } else {
+          setProduct(null);
+          setStatus(result.error === "not_found" || result.error === "validation" ? "notFound" : "error");
+        }
+      })
+      .catch(() => {
+        if (active) setStatus("error");
+      });
+    return () => {
+      active = false;
+    };
+  }, [openId, isOpen, reloadKey]);
+
+  const replaceUrl = useCallback((next: (href: string) => string) => {
+    const current = `${window.location.pathname}${window.location.search}`;
+    const target = next(current);
+    if (target !== current) window.history.replaceState(window.history.state, "", target);
+  }, []);
+
+  const openProduct = useCallback(
+    (next: ProductDetailPreview) => {
+      setPreview(next);
+      setProduct(null);
+      setStatus("loading");
+      setIsOpen(true);
+      replaceUrl((href) => withProductDetail(href, next.id));
+    },
+    [replaceUrl],
+  );
+
+  const handleClose = useCallback(() => {
+    setIsOpen(false);
+    replaceUrl(withoutProductDetail);
+  }, [replaceUrl]);
+
+  const subscribe = useCallback((listener: Listener) => {
+    listeners.current.add(listener);
+    return () => {
+      listeners.current.delete(listener);
+    };
+  }, []);
+
+  const applyOptimistic = useCallback((change: ProductOptimisticChange) => {
+    const rollbacks = [...listeners.current].map((listener) => listener(change)).filter(Boolean) as Array<() => void>;
+    return () => rollbacks.forEach((rollback) => rollback());
+  }, []);
+
+  /** Close first, patch the list, then write. The modal is gone before the server answers. */
+  const runWrite = useCallback(
+    (change: ProductOptimisticChange, write: () => Promise<{ ok: boolean; message?: string; success: string }>) => {
+      handleClose();
+      const rollback = applyOptimistic(change);
+      write()
+        .then((result) => {
+          if (!result.ok) {
+            rollback();
+            addToast(result.message ?? t("error"), { variant: "error" });
+            return;
+          }
+          addToast(result.success, { variant: "success" });
+          router.refresh();
+        })
+        .catch(() => {
+          rollback();
+          addToast(t("error"), { variant: "error" });
+        });
+    },
+    [addToast, applyOptimistic, handleClose, router, t],
+  );
+
+  function handleEdit(target: ProductDetail) {
+    const listHref = withoutProductDetail(`${window.location.pathname}${window.location.search}`);
+    router.push(productEditHref(locale, target.id, withProductDetail(listHref, target.id)));
+  }
+
+  function handleCancel(target: ProductDetail, input: { reason: string; choice: ProductCancelChoice }) {
+    runWrite({ type: "remove", productId: target.id }, async () => {
+      const result = await cancelOrderAction(target.id, input.reason || null, input.choice, target.paid);
+      return result.ok
+        ? { ok: true, success: t("cancelledSuccess") }
+        : {
+            ok: false,
+            success: "",
+            message: result.error === "PAYMENT_CONFIRMATION_REQUIRED" ? t("amountChanged") : t("error"),
+          };
+    });
+  }
+
+  function handleReopen(target: ProductDetail) {
+    runWrite({ type: "remove", productId: target.id }, async () => {
+      const result = await reactivateOrderAction(target.id);
+      return { ok: result.ok, success: t("reopened") };
+    });
+  }
+
+  function handlePayBalance(target: ProductDetail, input: ProductPayBalanceInput) {
+    runWrite({ type: "pay", productId: target.id, amountMinor: target.balance }, async () => {
+      const base = {
+        storeId: target.store.id,
+        currencyCode: target.currencyCode,
+        paymentDate: input.paymentDate,
+      };
+      if (input.cashMinor === 0) {
+        const result = await applyProductCreditAction({ ...base, productId: target.id, amount: input.creditMinor });
+        return { ok: result.ok, success: t("creditApplied") };
+      }
+      const result = await createStorePaymentAction({
+        ...base,
+        amount: input.cashMinor,
+        applyCreditMinor: input.creditMinor,
+        allocations: [{ orderId: target.id, amountMinor: input.cashMinor }],
+      });
+      if (!result.ok) {
+        const key = `error.${result.error}`;
+        return { ok: false, success: "", message: tPayment.has(key as never) ? tPayment(key as never) : t("error") };
+      }
+      announceProgression(result.progression);
+      return { ok: true, success: t("paymentSaved") };
+    });
+  }
+
+  const value = useMemo(() => ({ openProduct, subscribe }), [openProduct, subscribe]);
+
+  return (
+    <ProductDetailContext.Provider value={value}>
+      {children}
+      {preview && (
+        <ProductDetailModal
+          isOpen={isOpen}
+          onClose={handleClose}
+          preview={preview.name ? preview : null}
+          product={product}
+          status={status}
+          onRetry={() => {
+            setStatus("loading");
+            setReloadKey((key) => key + 1);
+          }}
+          locale={locale}
+          today={today}
+          onEdit={handleEdit}
+          onCancel={handleCancel}
+          onReopen={handleReopen}
+          onPayBalance={handlePayBalance}
+        />
+      )}
+    </ProductDetailContext.Provider>
+  );
+}

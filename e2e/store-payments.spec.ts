@@ -14,9 +14,8 @@ test("registers a store transfer and pays a product's remaining balance", async 
   const slug = await createFixtureStore(page, store);
   const names = ["E2E Transfer First Product", "E2E Transfer Second Product"];
   await fillProductForm(page, store, names);
-  await page.getByLabel("Initial payment").click();
-  await page.getByRole("option", { name: "Deposit" }).click();
-  await page.getByLabel("Amount", { exact: true }).fill("4");
+  await page.getByRole("button", { name: "Deposit", exact: true }).click();
+  await page.getByLabel(/^Amount/).fill("4");
   await saveProducts(page, names, store);
 
   await page.getByRole("button", { name: "Register payment", exact: true }).click();
@@ -35,7 +34,7 @@ test("registers a store transfer and pays a product's remaining balance", async 
   const balance = page.getByRole("dialog", { name: "I paid the balance" });
   await balance.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByText("Payment recorded.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "I paid the balance" })).toHaveCount(0);
+  await expect(balance).toHaveCount(0);
   await page.goto(`/en/stores/${slug}`);
   await expect(page.getByText("Payments to this store", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /reconcile account|mark as paid/i })).toHaveCount(0);

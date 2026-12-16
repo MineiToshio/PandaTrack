@@ -7,13 +7,13 @@ status: ACTIVE
 parent: BP-02
 source_features:
   - FEAT-0014
-last_updated: 2026-11-19
+last_updated: 2026-12-16
 implementation_status: IMPLEMENTED
 ---
 
 # WO-05 Order Detail View, Private Note, Payments Panel, and Action Menu
 
-> Current behavior, 2026-12-12. A product has a dedicated detail route. Store-group rows own payment, arrival, readiness, cancellation and reopening. Legacy detail and edit URLs redirect; legacy history, identifiers and manual payment marks are retired.
+> Current behavior, 2026-12-16. The product detail is a modal over the Orders list (`?product={id}`), with no standalone route: figures, dates, payments, delivery and note, plus pay the balance, edit (full-page form at `/orders/{id}/edit`), cancel and reopen confirmed inside the same modal with Optimistic Confirmation. Store-group rows own payment, arrival and readiness. Legacy detail URLs redirect to the list with the modal open; legacy history, identifiers and manual payment marks are retired.
 
 
 > The formal "Create delivery" CTA and its event were retired on 2026-12-11. References below describe the original design. See the [current order actions](../../frd-05-order-payment-shipment.md) for quick-arrival eligibility and the retained actions.

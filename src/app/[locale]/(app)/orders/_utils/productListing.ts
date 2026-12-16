@@ -41,3 +41,44 @@ export function productListingHref(
   const query = params.toString();
   return `/${locale}${ROUTES.orders}${query ? `?${query}` : ""}`;
 }
+
+/** Search param that opens the product modal over the Orders list. */
+export const PRODUCT_DETAIL_PARAM = "product";
+
+/** `href` (an Orders list URL) with the product modal open on `productId`. */
+export function withProductDetail(href: string, productId: string) {
+  const [path, query = ""] = href.split("?");
+  const params = new URLSearchParams(query);
+  params.set(PRODUCT_DETAIL_PARAM, productId);
+  return `${path}?${params}`;
+}
+
+/** `href` with the product modal closed: every other list parameter is kept. */
+export function withoutProductDetail(href: string) {
+  const [path, query = ""] = href.split("?");
+  const params = new URLSearchParams(query);
+  params.delete(PRODUCT_DETAIL_PARAM);
+  const rest = params.toString();
+  return rest ? `${path}?${rest}` : path;
+}
+
+/**
+ * The link other surfaces (dashboard, delivery, store) use to open one product: the Orders list
+ * scoped to its store and view, with the product modal on top.
+ */
+export function productDetailHref(
+  locale: string,
+  product: { id: string; storeId: string; view?: ProductView },
+) {
+  const params = new URLSearchParams();
+  if (product.view && product.view !== "pending") params.set("view", product.view);
+  params.set("store", product.storeId);
+  params.set(PRODUCT_DETAIL_PARAM, product.id);
+  return `/${locale}${ROUTES.orders}?${params}`;
+}
+
+/** The full-page edit form of one product. */
+export function productEditHref(locale: string, productId: string, returnTo?: string) {
+  const base = `/${locale}${ROUTES.orders}/${productId}/edit`;
+  return returnTo ? `${base}?${new URLSearchParams({ returnTo })}` : base;
+}

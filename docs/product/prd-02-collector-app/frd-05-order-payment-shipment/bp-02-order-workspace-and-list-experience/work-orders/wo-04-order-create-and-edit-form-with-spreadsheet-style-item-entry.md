@@ -7,13 +7,13 @@ status: ACTIVE
 parent: BP-02
 source_features:
   - FEAT-0014
-last_updated: 2026-06-16
+last_updated: 2026-12-16
 implementation_status: IMPLEMENTED
 ---
 
 # WO-04 Order Create and Edit Form With Spreadsheet-Style Item Entry
 
-> Current behavior, 2026-12-12. Manual intake is a single page with inline store creation, priced lines, calculated total and optional initial payment. The product detail edits one product. FRD-05’s current requirements replace the wizard and batch edit below.
+> Current behavior, 2026-12-16. Manual intake is a single page with inline store creation, priced lines, calculated total and optional initial payment, built from the shared Orders form anatomy (section cards, field labels, product grid or mobile product sheet, `AsideSummary`, sticky mobile action bar). One product is edited at `/orders/{id}/edit`, reached from the product detail modal. FRD-05’s current requirements and FDD-05 replace the wizard and batch edit below.
 
 
 ## Summary

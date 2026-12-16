@@ -1,18 +1,18 @@
 "use client";
 
-import { ArrowUpRight, CheckCircle } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Chip from "@/components/core/Chip";
 import ProgressBar from "@/components/core/ProgressBar";
-import ViewTransitionLink from "@/components/core/ViewTransitionLink";
 import { formatAmountWithSymbol } from "@/lib/currency";
 import { calculatePaymentSummary } from "@/lib/orders/paymentSummary";
-import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/styles";
 import { isItemEligibleForDelivery, type ItemDeliveryState } from "@/lib/orders/orderState";
 import type { PendingProductRow } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { ArrivalMeta } from "./share/ArrivalMeta";
+import ProductDetailLink from "./ProductDetail/ProductDetailLink";
+import { productEditHref } from "../_utils/productListing";
 import OrderItemStateChip from "./share/OrderItemStateChip";
 import PendingProductSelectToggle from "./PendingProductSelectToggle";
 
@@ -30,6 +30,8 @@ type StorePendingProductRowProps = {
   product: PendingProductRow;
   locale: string;
   returnTo: string;
+  /** Shown in the product modal's header while its detail loads. */
+  storeName?: string;
   isSelected: boolean;
   /** True once the group has a live selection: the tiles stop waiting for hover. */
   isArmed: boolean;
@@ -48,6 +50,7 @@ export default function StorePendingProductRow({
   product,
   locale,
   returnTo,
+  storeName,
   isSelected,
   isArmed,
   isFlaggedIneligible,
@@ -60,7 +63,7 @@ export default function StorePendingProductRow({
   // and until the page revalidates `product.deliveryState` still says `open`. The chip reports every
   // transition, the rollback included, so this never lags behind a refusal.
   const [liveDeliveryState, setLiveDeliveryState] = useState<ItemDeliveryState>(product.deliveryState);
-  const productHref = `/${locale}${ROUTES.orders}/product/${product.itemId}?returnTo=${encodeURIComponent(returnTo)}`;
+  const editHref = productEditHref(locale, product.itemId, returnTo);
   const base = product.basePagableMinor;
   const paidRatio =
     base != null && product.allocatedMinor > 0
@@ -91,22 +94,19 @@ export default function StorePendingProductRow({
           {/* Line 1 carries the name and, at most, the ineligible flag. The arrival state has no
               pill of its own: it is line 2's text, so the two can never compete for this line. */}
           <p className="flex min-w-0 items-center gap-1.5 [font-size:var(--text-body)] [color:var(--text-primary)]">
-            <ViewTransitionLink
-              href={productHref}
-              viewTransitionEntity="order"
-              // The order link moved here from the (now removed) order date, which was this row's
-              // only route into the order: 11 rows have no date at all and would have been left
-              // with no navigation. The name is the row's primary identifier and the natural
-              // target. It is NOT inside the select toggle's `<label>` — that wraps only the
-              // invisible input and three `aria-hidden` spans — so no invalid markup is created.
-              // No hit-area expansion here: this row only renders from `lg` up (its container is
-              // `hidden lg:block`), which is the density this grid was designed for. The touch
-              // surface is `StorePendingProductCard`, and the expansion lives there.
-              className="inline-flex min-w-0 items-center gap-1 hover:[color:var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
+            <ProductDetailLink
+              productId={product.itemId}
+              name={product.name}
+              storeName={storeName}
+              listHref={returnTo}
+              // The name is the row's primary identifier and opens the product modal over the list.
+              // It is NOT inside the select toggle's `<label>`, so no invalid markup is created. No
+              // hit-area expansion: this row only renders from `lg` up; the touch surface is
+              // `StorePendingProductCard`, and the expansion lives there.
+              className="inline-flex min-w-0 items-center gap-1 rounded-sm hover:[color:var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
             >
               <span className="min-w-0 truncate">{product.name}</span>
-              <ArrowUpRight width={10} height={10} className="shrink-0" aria-hidden />
-            </ViewTransitionLink>
+            </ProductDetailLink>
             {isFlaggedIneligible && (
               <Chip variant="warning" size="sm">
                 {t("storeView.selection.ineligibleRow")}
@@ -127,13 +127,9 @@ export default function StorePendingProductRow({
         {base != null ? (
           formatAmountWithSymbol(base, product.currencyCode, locale)
         ) : (
-          <ViewTransitionLink
-            href={productHref}
-            viewTransitionEntity="order"
-            className="[color:var(--accent)] underline-offset-4 hover:underline"
-          >
+          <a href={editHref} className="[color:var(--accent)] underline-offset-4 hover:underline">
             {t("storeView.addPrice")}
-          </ViewTransitionLink>
+          </a>
         )}
       </div>
 

@@ -263,7 +263,7 @@ function OrderReferenceLink({
 }) {
   return (
     <ViewTransitionLink
-      href={`/${locale}${ROUTES.orders}/product/${orderId}`}
+      href={`/${locale}${ROUTES.orders}/${orderId}`}
       viewTransitionEntity="order"
       className="[color:var(--accent)] underline-offset-2 hover:underline"
     >

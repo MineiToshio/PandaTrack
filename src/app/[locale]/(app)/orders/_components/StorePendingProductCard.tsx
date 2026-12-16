@@ -1,17 +1,17 @@
 "use client";
 
-import { ArrowUpRight, CheckCircle } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Chip from "@/components/core/Chip";
-import ViewTransitionLink from "@/components/core/ViewTransitionLink";
 import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
 import { calculatePaymentSummary } from "@/lib/orders/paymentSummary";
-import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/styles";
 import { isItemEligibleForDelivery, type ItemDeliveryState } from "@/lib/orders/orderState";
 import type { PendingProductRow } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { ArrivalMeta } from "./share/ArrivalMeta";
+import ProductDetailLink from "./ProductDetail/ProductDetailLink";
+import { productEditHref } from "../_utils/productListing";
 import OrderItemStateChip from "./share/OrderItemStateChip";
 import PendingProductSelectToggle from "./PendingProductSelectToggle";
 
@@ -19,6 +19,8 @@ type StorePendingProductCardProps = {
   product: PendingProductRow;
   locale: string;
   returnTo: string;
+  /** Shown in the product modal's header while its detail loads. */
+  storeName?: string;
   /**
    * Touch has no hover to reveal a control with, so the tile only exists once the group's own
    * "Seleccionar" strip has been pressed.
@@ -59,6 +61,7 @@ export default function StorePendingProductCard({
   product,
   locale,
   returnTo,
+  storeName,
   isSelectable,
   isSelected,
   isFlaggedIneligible,
@@ -69,7 +72,7 @@ export default function StorePendingProductCard({
   const t = useTranslations("orderListing");
   // The state this card is CURRENTLY showing, reported by the chip that owns the optimistic toggle.
   const [liveDeliveryState, setLiveDeliveryState] = useState<ItemDeliveryState>(product.deliveryState);
-  const productHref = `/${locale}${ROUTES.orders}/product/${product.itemId}?returnTo=${encodeURIComponent(returnTo)}`;
+  const editHref = productEditHref(locale, product.itemId, returnTo);
   const base = product.basePagableMinor;
   const money = (amountMinor: number) =>
     showCurrencyCode
@@ -104,9 +107,11 @@ export default function StorePendingProductCard({
       <div className="flex min-w-0 grow flex-col gap-1">
         {/* Line 1: the name, up to two lines, and nothing else competing for it. */}
         <p className="min-w-0 [font-size:var(--text-body)] [color:var(--text-primary)]">
-          <ViewTransitionLink
-            href={productHref}
-            viewTransitionEntity="order"
+          <ProductDetailLink
+            productId={product.itemId}
+            name={product.name}
+            storeName={storeName}
+            listHref={returnTo}
             // `[display:-webkit-box]` is THE display here and must stay the only one: a stray `block`
             // beside it silently wins on source order and takes the clamp with it, which renders as
             // names running to three and four lines with nothing in the class list looking wrong.
@@ -121,8 +126,7 @@ export default function StorePendingProductCard({
             className="relative [display:-webkit-box] overflow-hidden [-webkit-box-orient:vertical] [-webkit-line-clamp:2] before:absolute before:[inset:-10px_0_-4px] before:content-[''] hover:[color:var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
           >
             {product.name}
-            <ArrowUpRight width={10} height={10} className="ml-1 inline shrink-0 align-baseline" aria-hidden />
-          </ViewTransitionLink>
+          </ProductDetailLink>
           {isFlaggedIneligible && (
             <Chip variant="warning" size="sm" className="mt-1">
               {t("storeView.selection.ineligibleRow")}
@@ -134,13 +138,9 @@ export default function StorePendingProductCard({
         <div className="flex min-w-0 items-center justify-between gap-2.5 [font-size:var(--text-caption)] [color:var(--text-secondary)] tabular-nums">
           <span className="flex min-w-0 items-center gap-1.5 truncate">
             {base == null ? (
-              <ViewTransitionLink
-                href={productHref}
-                viewTransitionEntity="order"
-                className="[color:var(--accent)] underline-offset-4 hover:underline"
-              >
+              <a href={editHref} className="[color:var(--accent)] underline-offset-4 hover:underline">
                 {t("storeView.addPrice")}
-              </ViewTransitionLink>
+              </a>
             ) : !isPaid && paidRatio ? (
               // One string rather than price + gap + percentage: "24% pagado" is 79px of a 275px
               // line, and the word repeats on every priced row. The figure keeps the precision a

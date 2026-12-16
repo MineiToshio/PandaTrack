@@ -173,7 +173,7 @@ describe("StorePendingProductCard arrival window (T8)", () => {
 
     expect(screen.getByRole("link", { name: /Brook \(Wanted\)/ })).toHaveAttribute(
       "href",
-      "/es/orders/product/item-1?returnTo=%2Fes%2Forders",
+      "/es/orders?product=item-1",
     );
   });
 });
@@ -278,7 +278,7 @@ describe("StorePendingProductCard does not predict a resolved arrival (T5)", () 
       // wrap-when-the-text-is-the-decision case; line 2 below is the secondary half and still cuts.
       const container = renderCard({ name: "Bitty Pop! Going Merry Display (One Piece, incluye Bitty Nami + Usopp)" });
 
-      const link = container.querySelector('a[href*="/orders/"]') as HTMLElement;
+      const link = container.querySelector('a[href*="product="]') as HTMLElement;
       const tokens = link.className.split(/\s+/).filter(Boolean);
       expect(tokens).toContain("[-webkit-line-clamp:2]");
       expect(tokens).toContain("[-webkit-box-orient:vertical]");
