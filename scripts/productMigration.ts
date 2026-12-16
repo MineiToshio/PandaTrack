@@ -16,6 +16,7 @@ import { prisma } from "../src/lib/prisma";
 import { isUtcMidnight } from "../src/lib/domainDate";
 import { allocateProducts } from "../src/lib/orders/productAllocation";
 import { isZeroDecimalCurrency, MINOR_UNITS_PER_MAJOR } from "../src/lib/currency";
+import { stripInternalNoteMarkers } from "../src/lib/strings/stripInternalNoteMarkers";
 
 export type Tx = Prisma.TransactionClient;
 export const transactionOptions = { isolationLevel: "Serializable", timeout: 120_000 } as const;
@@ -240,7 +241,8 @@ export function project(source: Source) {
         purchaseDate: order.orderDate,
         expectedDeliveryFrom: order.expectedDeliveryFrom,
         expectedDeliveryTo: order.expectedDeliveryTo,
-        note: order.note,
+        // Importer and image-intake markers are provenance, not collector text: they never reach the product.
+        note: stripInternalNoteMarkers(order.note),
         currencyCode,
         exchangeRate: order.exchangeRate,
         exchangeRateBaseCode: order.exchangeRateBaseCode,

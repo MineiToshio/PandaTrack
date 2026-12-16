@@ -107,3 +107,31 @@ it("reopens only the second parcel after migrating a common settlement", async (
   });
   expect(projected.splits).toEqual([{ allocationId: "a", purchasedProductId: "q", amountMinor: 5000 }]);
 });
+
+it("projects order notes without the internal provenance markers", () => {
+  const noted = (note: string | null) =>
+    ({
+      ...source,
+      payments: [],
+      orders: [
+        {
+          ...scope,
+          id: "batch",
+          orderDate: day,
+          createdAt: day,
+          history: [],
+          totalCost: 1000,
+          allocatedAmountMinor: 0,
+          paymentAllocations: [],
+          note,
+          items: [product({ id: "p", unitPrice: 1000, deliveryState: "NONE" })],
+        },
+      ],
+    }) as unknown as Source;
+  const notes = (note: string | null) => project(noted(note)).products.map((row) => row.note);
+  expect(notes("Llega en marzo\n\n[import:notion-pedidos:0123456789abcdef]")).toEqual(["Llega en marzo"]);
+  expect(notes("[import:whatsapp-some-store:0123456789abcdef]")).toEqual([null]);
+  expect(notes("[image-intake:0123456789abcdef]")).toEqual([null]);
+  expect(notes("Sin marca")).toEqual(["Sin marca"]);
+  expect(notes(null)).toEqual([null]);
+});
