@@ -7,7 +7,7 @@ import { SearchX, Store as StoreIcon } from "lucide-react";
 import Button from "@/components/core/Button/Button";
 import EmptyState from "@/components/modules/EmptyState";
 import { getIsAdmin, getSession } from "@/lib/auth/auth-server";
-import { getPendingProductsByStore } from "@/lib/data/orders/pendingProductsByStoreQueries";
+import { getPendingProductsByStore, getProductListingFacets } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { getOrdersHeadingCounts, listOrdersPendingFxReconciliation } from "@/lib/data/orders/orderQueries";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getImageIntakeQuotaSnapshotCached } from "@/lib/data/imageIntake/imageIntakeQuotaQueries";
@@ -22,7 +22,12 @@ import StoreGroupedViewLoadingSkeleton from "./_components/StoreGroupedViewLoadi
 import StoreViewFilterChips from "./_components/StoreViewFilterChips";
 import StoreViewToolbar from "./_components/StoreViewToolbar";
 import ProductDetailProvider from "./_components/ProductDetail/ProductDetailProvider";
-import { PRODUCT_DETAIL_PARAM, parseProductListing, productListingHref } from "./_utils/productListing";
+import {
+  countProductListingFilters,
+  PRODUCT_DETAIL_PARAM,
+  parseProductListing,
+  productListingHref,
+} from "./_utils/productListing";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -44,15 +49,22 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const session = await getSession();
   if (!session?.user?.id) redirect(`/${locale}/sign-in`);
   const userId = session.user.id;
-  const [rawParams, photoCounter] = await Promise.all([
+  const [rawParams, photoCounter, facets, tTypes] = await Promise.all([
     searchParams,
     getImageIntakeQuotaSnapshotCached(userId, getIsAdmin(session)),
+    getProductListingFacets(userId),
+    getTranslations({ locale, namespace: "storeProductTypes" }),
   ]);
   const filters = parseProductListing(rawParams);
   const storeSort = parseStoreViewSort(rawParams.sort);
   const returnTo = productListingHref(locale, filters, storeSort);
   const productParam = rawParams[PRODUCT_DETAIL_PARAM];
   const initialProductId = typeof productParam === "string" && productParam ? productParam : null;
+  const storeOptions = facets.stores.map((store) => ({ value: store.id, label: store.name }));
+  const productTypeOptions = facets.productTypeKeys.map((key) => ({
+    value: key,
+    label: tTypes.has(key) ? tTypes(key) : key,
+  }));
 
   return (
     <div className="text-foreground">
@@ -76,9 +88,18 @@ export default async function OrdersPage({ params, searchParams }: Props) {
           photoCounter={photoCounter}
           storeSort={storeSort}
           storeQuery={filters.query}
+          filters={filters}
+          storeOptions={storeOptions}
+          productTypeOptions={productTypeOptions}
         />
         <div className="flex items-center gap-3 empty:hidden">
-          <StoreViewFilterChips query={filters.query} />
+          <StoreViewFilterChips
+            locale={locale}
+            filters={filters}
+            storeSort={storeSort}
+            storeOptions={storeOptions}
+            productTypeOptions={productTypeOptions}
+          />
         </div>
         <Suspense key={returnTo} fallback={<StoreViewFallback />}>
           <StoreViewDataSection
@@ -147,14 +168,7 @@ async function StoreViewDataSection({
     pendingFxIds: new Set(fxProducts.map((product) => product.id)),
   });
   const matched = filterStoreGroups(groupsRaw, filters.query);
-  const scoped = Boolean(
-    filters.view !== "pending" ||
-    filters.store ||
-    filters.balance ||
-    filters.overdue ||
-    filters.fx ||
-    filters.productType,
-  );
+  const scoped = countProductListingFilters(filters) > 0;
   const resetHref = filters.query
     ? productListingHref(locale, { ...filters, query: "" }, storeSort)
     : `/${locale}${ROUTES.orders}`;

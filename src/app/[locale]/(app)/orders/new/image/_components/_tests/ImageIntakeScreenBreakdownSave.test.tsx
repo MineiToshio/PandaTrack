@@ -227,3 +227,21 @@ describe("ImageIntakeScreen · the breakdown reaches the action (T13, client hal
     expect(saveOrderFromDraftActionMock.mock.calls[0][2]).toBeUndefined();
   });
 });
+
+describe("ImageIntakeScreen · where a saved purchase lands", () => {
+  it("opens the whole Orders list, not one narrowed to the matched store, and says what was added", async () => {
+    saveOrderFromDraftActionMock.mockResolvedValue({
+      ok: true,
+      orderId: ORDER_ID,
+      paymentsRecorded: 0,
+      paymentsSkipped: 0,
+      skippedBreakdownIndexes: [],
+      breakdownDropped: 0,
+    });
+
+    await saveThrough("save-plain");
+
+    expect(replaceMock).toHaveBeenCalledWith("/es/orders");
+    expect(addToastMock).toHaveBeenCalledWith('created:{"count":1}', { variant: "success" });
+  });
+});

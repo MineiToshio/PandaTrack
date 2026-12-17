@@ -508,6 +508,7 @@
     "fullPayment": "100% pagado",
     "formInvalid": "Revisa los productos, las fechas y los importes.",
     "save": "Guardar",
+    "created": "{count, plural, one {Producto agregado.} other {# productos agregados.}}",
     "deliveryReceived": "Entrega recibida.",
     "backToOrders": "Volver a Pedidos",
     "clear": "Limpiar",

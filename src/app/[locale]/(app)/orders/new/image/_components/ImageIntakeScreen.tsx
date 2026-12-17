@@ -57,6 +57,7 @@ import {
   type IntakeErrorState,
   type IntakePhotoIssueMessage,
 } from "./intakeErrorCopy";
+import { useToast } from "@/contexts/ToastContext";
 
 export type ImageIntakeScreenProps = {
   userId: string;
@@ -196,9 +197,11 @@ function ImageIntakeScreenContent({
   discardDraft,
 }: ImageIntakeScreenProps & { discardDraft: () => void }) {
   const t = useTranslations("imageIntake");
+  const tProducts = useTranslations("orders.products");
   const locale = useLocale();
   const router = useRouter();
   const { announceProgression } = useProgressionFeedback();
+  const { addToast } = useToast();
   const searchParams = useSearchParams();
   const shareSource = searchParams.get(SHARE_SOURCE_PARAM);
   const shareStashStatus = searchParams.get(SHARE_STASH_PARAM);
@@ -702,15 +705,22 @@ function ImageIntakeScreenContent({
           return;
         }
         announceProgression(result.progression);
-        const storeId = confirmedDraft.store.matchedStoreId;
-        router.replace(`/${locale}${ROUTES.orders}${storeId ? `?store=${encodeURIComponent(storeId)}` : ""}`);
+        // Same landing as a manual purchase: the whole list, unfiltered, with a toast naming what
+        // was added.
+        addToast(
+          tProducts("created", {
+            count: confirmedDraft.groups.reduce((sum, group) => sum + group.products.length, 0),
+          }),
+          { variant: "success" },
+        );
+        router.replace(`/${locale}${ROUTES.orders}`);
       } catch {
         setError({ messageKey: "serverError" });
       } finally {
         setIsSaving(false);
       }
     },
-    [announceProgression, discardDraft, locale, router, userId],
+    [addToast, announceProgression, discardDraft, locale, router, tProducts, userId],
   );
 
   /**

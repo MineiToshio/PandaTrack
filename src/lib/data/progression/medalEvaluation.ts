@@ -3,7 +3,7 @@ import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveTimeZone } from "@/lib/data/dashboard/dashboardPeriods";
 import { hasImageIntakeMarker } from "@/lib/imageIntake/imageIntakeMarker";
-import { batchFacts, countOrdersWithCompleteProductRecords, resolveSettledOrderIds } from "./moneyPredicateAdapter";
+import { batchCoverage, batchFacts, resolveSettledOrderIds } from "./moneyPredicateAdapter";
 import { CREDITABLE_STORE_FILTER } from "./storeCreditEligibility";
 import {
   MEDAL_CONDITIONS,
@@ -326,11 +326,6 @@ async function hasSameDaySettlement(db: Prisma.TransactionClient, userId: string
   const batches = await batchFacts(userId, { batchId: { in: [...arrivalDayByOrderId.keys()] } }, db);
   return batches.some((batch) => batch.paymentDays.some((day) => day.getTime() === arrivalDayByOrderId.get(batch.id)));
 }
-async function hasFullyClosedOrder(db: Prisma.TransactionClient, userId: string): Promise<boolean> {
-  return (await batchFacts(userId, creditableOrderFilter(userId), db)).some(
-    (b) => b.status === "COMPLETED" && b.settled,
-  );
-}
 /** Whether an order was created inside the collector's own 00:00 to 04:00 window. */
 async function hasMidnightOrder(db: Prisma.TransactionClient, userId: string): Promise<boolean> {
   const [user, orders] = await Promise.all([
@@ -369,9 +364,10 @@ export async function resolveMedalConditions(
     }),
   );
   const creditableReviewCount = once(() => db.storeReview.count({ where: creditableReviewFilter(userId) }));
-  const completeRecordCount = once(() =>
-    countOrdersWithCompleteProductRecords(userId, creditableOrderFilter(userId), db),
-  );
+  // One lean read of every creditable batch, shared by `order-fully-closed` and the
+  // `complete-record-*` pair: both are batch-level booleans over the same rows.
+  const coverage = once(() => batchCoverage(userId, creditableOrderFilter(userId), db));
+  const completeRecordCount = once(async () => (await coverage()).filter((batch) => batch.complete).length);
 
   const resolvers: Readonly<Record<MedalCondition, () => Promise<boolean>>> = {
     [ANY_ORDER]: async () =>
@@ -417,7 +413,8 @@ export async function resolveMedalConditions(
         select: { id: true },
       })) !== null,
 
-    [ORDER_FULLY_CLOSED]: () => hasFullyClosedOrder(db, userId),
+    [ORDER_FULLY_CLOSED]: async () =>
+      (await coverage()).some((batch) => batch.status === "COMPLETED" && batch.settled),
 
     [REVIEW_AFTER_ARRIVAL]: async () => (await creditableReviewCount()) >= 1,
 

@@ -199,6 +199,7 @@ export const POSTHOG_EVENTS = {
     CREATE_METHOD_SELECTED: "order_create_method_selected",
     LIST_FILTER_CHIP_REMOVED: "orders_list_filter_chip_removed",
     LIST_FILTERED: "orders_list_filtered",
+    LIST_FILTERS_RESET: "orders_list_filters_reset",
     LIST_STORE_GROUP_EXPANDED: "orders_list_store_group_expanded",
     LIST_STORE_GROUP_COLLAPSED: "orders_list_store_group_collapsed",
     CREATED_WITH_ADVANCE: "order_created_with_advance",

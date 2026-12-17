@@ -10,6 +10,8 @@ vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({ revalidateCollectio
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: async () => ({ user: { id: "user-1" } }) }));
 vi.mock("@/lib/analytics/posthog-server", () => ({ getPostHogClient: () => ({ capture, shutdown: vi.fn() }) }));
 vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder }));
+// The analytics flush is deferred past the response; outside a request it simply runs here.
+vi.mock("next/server", () => ({ after: (task: () => unknown) => void task() }));
 
 const USAGE_ID = "clh1234567890abcdefghijklm";
 

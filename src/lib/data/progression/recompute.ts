@@ -1,7 +1,7 @@
 import { OrderStatus, DeliveryStatus } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { batchFacts } from "./moneyPredicateAdapter";
+import { batchCoverage } from "./moneyPredicateAdapter";
 import { getMeritLockDenominator } from "./medalCatalogue";
 import { evaluateUnlocks, type MedalEvaluationContext } from "./medalEvaluation";
 import { deriveRank, FIRST_RANK_INDEX } from "./rankLadder";
@@ -304,35 +304,100 @@ export async function loadProgressionFacts(
     }
   }
 
-  const deliveryRows =
-    deliveryIds.size === 0
+  // The store and product-type facts depend only on the ledger, not on the delivery-to-order chain
+  // below, so both branches run concurrently: over a remote database every one of these is a full
+  // round trip, and running them one after another was most of a recompute.
+  const storeRowsPromise =
+    storeIds.size === 0
       ? []
-      : await db.delivery.findMany({
-          where: { userId, id: { in: [...deliveryIds] } },
-          select: {
-            id: true,
-            status: true,
-            store: { select: STORE_CREDIT_ELIGIBILITY_SELECT },
-            purchasedProducts: { select: { purchasedProduct: { select: { batchId: true } } } },
-          },
+      : db.store.findMany({
+          where: { id: { in: [...storeIds] } },
+          select: { id: true, ...STORE_CREDIT_ELIGIBILITY_SELECT },
         });
 
-  // A delivery's own eligibility depends on the orders behind it, so their ids join the order query
-  // rather than triggering a second one.
-  for (const delivery of deliveryRows) {
-    for (const link of delivery.purchasedProducts) {
-      orderIds.add(link.purchasedProduct.batchId);
-    }
-  }
+  const storesWithOrderRowsPromise =
+    storeIds.size === 0
+      ? []
+      : db.purchasedProduct.findMany({
+          where: { userId, storeId: { in: [...storeIds] }, cancelledAt: null },
+          select: { storeId: true },
+          distinct: ["storeId"],
+        });
+  // The anchor `store-reviewed` reads: a review is only worth anything once the collector has
+  // actually received something from that store, which is a property of the store, not the review.
+  const storesWithArrivalRowsPromise =
+    storeIds.size === 0
+      ? []
+      : db.purchasedProduct.findMany({
+          where: {
+            userId,
+            storeId: { in: [...storeIds] },
+            cancelledAt: null,
+            deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
+          },
+          select: { storeId: true },
+          distinct: ["storeId"],
+        });
+  // The store gate is pushed into the query itself: a product delivered through a store the
+  // collector never got approved, or kept private, must not register as a discovery at all.
+  const deliveredTypeRowsPromise =
+    productTypeKeys.size === 0
+      ? []
+      : db.purchasedProduct.findMany({
+          where: {
+            userId,
+            productTypeKey: { in: [...productTypeKeys] },
+            deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
+            cancelledAt: null,
+            store: CREDITABLE_STORE_FILTER,
+          },
+          select: { productTypeKey: true },
+          distinct: ["productTypeKey"],
+        });
 
-  const orderRows = orderIds.size ? await batchFacts(userId, { batchId: { in: [...orderIds] } }, db) : [];
+  // Prisma queries only start when awaited, so the two independent branches are awaited together.
+  const loadOrderChain = async () => {
+    const deliveryRows =
+      deliveryIds.size === 0
+        ? []
+        : await db.delivery.findMany({
+            where: { userId, id: { in: [...deliveryIds] } },
+            select: {
+              id: true,
+              status: true,
+              store: { select: STORE_CREDIT_ELIGIBILITY_SELECT },
+              purchasedProducts: { select: { purchasedProduct: { select: { batchId: true } } } },
+            },
+          });
+
+    // A delivery's own eligibility depends on the orders behind it, so their ids join the order query
+    // rather than triggering a second one.
+    for (const delivery of deliveryRows) {
+      for (const link of delivery.purchasedProducts) {
+        orderIds.add(link.purchasedProduct.batchId);
+      }
+    }
+
+    const orderRows = orderIds.size ? await batchCoverage(userId, { batchId: { in: [...orderIds] } }, db) : [];
+    return { deliveryRows, orderRows };
+  };
+  const [{ deliveryRows, orderRows }, [storeRows, storesWithOrderRows, storesWithArrivalRows, deliveredTypeRows]] =
+    await Promise.all([
+      loadOrderChain(),
+      Promise.all([
+        storeRowsPromise,
+        storesWithOrderRowsPromise,
+        storesWithArrivalRowsPromise,
+        deliveredTypeRowsPromise,
+      ]),
+    ]);
   const orders = new Map<string, OrderFact>();
   for (const order of orderRows) {
     orders.set(order.id, {
       cancelled: order.status === OrderStatus.CANCELLED,
       completed: order.status === OrderStatus.COMPLETED,
       storeCreditEligible: isStoreCreditEligible(order.store),
-      hasAssignedPayment: order.paymentDays.length > 0,
+      hasAssignedPayment: order.hasAssignedPayment,
       settled: settledCandidateIds.has(order.id) && order.settled,
     });
   }
@@ -350,39 +415,8 @@ export async function loadProgressionFacts(
     });
   }
 
-  const storeRows =
-    storeIds.size === 0
-      ? []
-      : await db.store.findMany({
-          where: { id: { in: [...storeIds] } },
-          select: { id: true, ...STORE_CREDIT_ELIGIBILITY_SELECT },
-        });
-
-  const storesWithOrderRows =
-    storeIds.size === 0
-      ? []
-      : await db.purchasedProduct.findMany({
-          where: { userId, storeId: { in: [...storeIds] }, cancelledAt: null },
-          select: { storeId: true },
-          distinct: ["storeId"],
-        });
   const storeIdsWithOrder = new Set(storesWithOrderRows.map((row) => row.storeId));
 
-  // The anchor `store-reviewed` reads: a review is only worth anything once the collector has
-  // actually received something from that store, which is a property of the store, not the review.
-  const storesWithArrivalRows =
-    storeIds.size === 0
-      ? []
-      : await db.purchasedProduct.findMany({
-          where: {
-            userId,
-            storeId: { in: [...storeIds] },
-            cancelledAt: null,
-            deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
-          },
-          select: { storeId: true },
-          distinct: ["storeId"],
-        });
   const storeIdsWithArrival = new Set(storesWithArrivalRows.map((row) => row.storeId));
 
   const stores = new Map<string, StoreFact>();
@@ -393,23 +427,6 @@ export async function loadProgressionFacts(
       productReceived: storeIdsWithArrival.has(store.id),
     });
   }
-
-  // The store gate is pushed into the query itself: a product delivered through a store the
-  // collector never got approved, or kept private, must not register as a discovery at all.
-  const deliveredTypeRows =
-    productTypeKeys.size === 0
-      ? []
-      : await db.purchasedProduct.findMany({
-          where: {
-            userId,
-            productTypeKey: { in: [...productTypeKeys] },
-            deliveryItems: { some: { delivery: { status: "DELIVERED" } } },
-            cancelledAt: null,
-            store: CREDITABLE_STORE_FILTER,
-          },
-          select: { productTypeKey: true },
-          distinct: ["productTypeKey"],
-        });
 
   const deliveredProductTypes = new Set<string>();
   for (const row of deliveredTypeRows) {

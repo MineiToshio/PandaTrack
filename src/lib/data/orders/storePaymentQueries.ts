@@ -109,8 +109,10 @@ export async function getStoreDebtByCurrency(
   storeId?: string,
   tx: Prisma.TransactionClient = prisma,
 ): Promise<StoreDebtRow[]> {
-  const products = await readProducts(userId, { storeId }, tx);
-  const payments = await readStoreCash(tx, userId, storeId);
+  const [products, payments] = await Promise.all([
+    readProducts(userId, { storeId }, tx),
+    readStoreCash(tx, userId, storeId),
+  ]);
   return summarizeDebt(products, payments);
 }
 

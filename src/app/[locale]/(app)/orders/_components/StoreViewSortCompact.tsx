@@ -19,16 +19,13 @@ type StoreViewSortCompactProps = {
 };
 
 /**
- * Mobile sort trigger for the Orders list "Por tienda" view: an icon button that opens the sort
- * options in a `MobilePicker` sheet.
+ * Mobile sort trigger for the Orders list: an icon button that opens the sort options in a
+ * `MobilePicker` sheet.
  *
- * It exists because the sticky mobile row now leads with the search input, and below
- * `lg` there is no width left for a `Select` whose intrinsic floor is its longest option label
- * ("Llegada más próxima"): the two controls together left the search box around 70px. The order
- * view already answers the same squeeze the same way — below `lg` its sort moves inside the filter
- * drawer, so sort is a control you OPEN on mobile, never a value you read off the toolbar. This
- * keeps that rule in the view that has no drawer to move it into, and keeps the row's geometry
- * identical across views: search, one icon trigger, group by.
+ * Below `lg` the sticky row leads with the search input and has no width left for a `Select`
+ * whose intrinsic floor is its longest option label ("Llegada más próxima"), so sort is a control
+ * you OPEN on mobile, never a value read off the toolbar. It sits beside the Filter icon, both
+ * fixed-size, so the search field absorbs all the shrink.
  */
 export default function StoreViewSortCompact({
   value,

@@ -1,6 +1,7 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { after } from "next/server";
 import { flattenError, z } from "zod";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import { getSession } from "@/lib/auth/auth-server";
@@ -167,7 +168,8 @@ export async function createOrderAction(
         properties: { orderId: result.orderId, split: parsed.data.initialPayment.lines ? "manual" : "automatic" },
       });
     }
-    await posthog.shutdown();
+    // Flushing analytics is a network round trip the collector has no reason to wait for.
+    after(() => posthog.shutdown());
 
     return {
       success: true,

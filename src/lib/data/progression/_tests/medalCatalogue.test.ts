@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DeliveryStatus, OrderItemDeliveryState, StoreStatus } from "../../../../../generated/prisma/client";
 import {
   MEDAL_CATALOGUE,
+  MEDAL_CONDITIONS,
   MEDAL_RARITY_ORDER,
   MEDAL_SERIES_ORDER,
   getMeritLockDenominator,
@@ -15,7 +16,12 @@ import {
   SHIPPED_MEDALS,
 } from "../medalCatalogue";
 import { RANK_LADDER, isMeritLockSatisfied, type MeritLockedRankIndex } from "../rankLadder";
-import { evaluateUnlocks, getCivilHour, resolveStatefulMedalCurrency } from "../medalEvaluation";
+import {
+  evaluateUnlocks,
+  getCivilHour,
+  resolveMedalConditions,
+  resolveStatefulMedalCurrency,
+} from "../medalEvaluation";
 import { civilDay, eligibleStore, makeFakeDb, OTHER_USER_ID, USER_ID, type FakeWorld } from "./progressionFixtures";
 
 /**
@@ -589,6 +595,26 @@ describe("query cost", () => {
       db.purchasedProduct.findMany.mock.calls.length + db.purchasedProduct.findFirst.mock.calls.length,
     ).toBeLessThanOrEqual(3);
     expect(db.delivery.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("answers order-fully-closed and complete-record with ONE lean read, never the full money projection", async () => {
+    const { db } = makeFakeDb(firstStepsWorld());
+
+    await resolveMedalConditions(
+      db as never,
+      USER_ID,
+      new Set([
+        MEDAL_CONDITIONS.ORDER_FULLY_CLOSED,
+        MEDAL_CONDITIONS.COMPLETE_RECORD_1,
+        MEDAL_CONDITIONS.COMPLETE_RECORD_10,
+      ]),
+    );
+
+    // The full projection (`include`, every allocation with its payment's other allocations) took
+    // seconds per call over a real history; these three are batch booleans over four columns.
+    const calls = db.purchasedProduct.findMany.mock.calls.map((call) => call[0] as { include?: unknown });
+    expect(calls.filter((args) => args.include)).toHaveLength(0);
+    expect(calls).toHaveLength(1);
   });
 
   it("scopes every read to the session collector, never to another user's rows", async () => {

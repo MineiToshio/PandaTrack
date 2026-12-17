@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import orders from "@/i18n/locales/en/orders.json";
@@ -6,7 +6,12 @@ import common from "@/i18n/locales/en/common.json";
 import { writeManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
 import type { ImageIntakeDraft } from "@/lib/imageIntake/draftSchema";
 import ProductForm from "../share/ProductForm";
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+const replaceMock = vi.hoisted(() => vi.fn());
+const addToastMock = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: replaceMock }) }));
+vi.mock("@/contexts/ToastContext", () => ({
+  useToast: () => ({ addToast: addToastMock, removeToast: vi.fn() }),
+}));
 vi.mock("@/contexts/ProgressionFeedbackContext", () => ({
   useProgressionFeedback: () => ({ announceProgression: vi.fn() }),
 }));
@@ -181,4 +186,15 @@ it("refuses a manual line above its product's price", () => {
   fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
   expect(action).not.toHaveBeenCalled();
   expect(screen.getByText(orders.validation.initialPaymentSplitLineOver)).toBeInTheDocument();
+});
+
+it("lands a new purchase on the whole Orders list, not one narrowed to its store", async () => {
+  const action = renderManualForm(vi.fn().mockResolvedValue({ success: true }));
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Kingdom 23" } });
+  fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "40" } });
+  fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
+
+  await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/en/orders"));
+  expect(action).toHaveBeenCalledTimes(1);
+  expect(addToastMock).toHaveBeenCalledWith("Product added.", { variant: "success" });
 });

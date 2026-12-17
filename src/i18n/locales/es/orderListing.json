@@ -43,6 +43,18 @@
     "compactAriaLabel": "Ordenar por: {value}"
   },
   "chips": {
+    "search": "\"{query}\"",
+    "store": "Tienda: {name}",
+    "productType": "Tipo: {name}",
+    "purchaseFrom": "Compra desde {date}",
+    "purchaseTo": "Compra hasta {date}",
+    "purchaseRange": "Compra: {from} al {to}",
+    "deliveryFrom": "Llegada desde {date}",
+    "deliveryTo": "Llegada hasta {date}",
+    "deliveryRange": "Llegada: {from} al {to}",
+    "deliveryLate": "Llegada atrasada",
+    "withBalance": "Con saldo pendiente",
+    "fxPending": "Tipo de cambio pendiente",
     "remove": "Quitar filtro {label}"
   },
   "card": {
@@ -111,5 +123,44 @@
     "creditLabel": "a tu favor",
     "noDebtLabel": "sin deuda",
     "priceWithPaidPercent": "{price} · {pct}%"
+  },
+  "filters": {
+    "openButton": "Filtrar",
+    "iconLabel": "Abrir filtros",
+    "dialogTitle": "Filtrar productos",
+    "closeDialog": "Cerrar filtros",
+    "apply": "Aplicar filtros",
+    "applyWithCount": "Aplicar ({count})",
+    "reset": "Limpiar",
+    "clearAll": "Limpiar filtros",
+    "stateLabel": "Estado",
+    "statePending": "Pendientes",
+    "stateReceived": "Recibidos",
+    "stateCancelled": "Cancelados",
+    "storeLabel": "Tienda",
+    "storeSearchPlaceholder": "Buscar tienda…",
+    "productTypeLabel": "Tipo de producto",
+    "productTypeSearchPlaceholder": "Buscar tipo…",
+    "dateLabel": "Fecha de compra",
+    "dateFromLabel": "Desde",
+    "dateToLabel": "Hasta",
+    "deliveryDateLabel": "Llegada estimada",
+    "deliveryRangePlaceholder": "Elegir rango de fechas",
+    "deliveryRangeClearLabel": "Limpiar rango de llegada",
+    "deliveryLateLabel": "Llegada atrasada",
+    "deliveryQuickHelper": "Solo los productos cuya fecha estimada ya pasó y siguen sin llegar.",
+    "paymentLabel": "Pago",
+    "withBalanceLabel": "Solo con saldo pendiente",
+    "withBalanceHelper": "Productos que todavía no están pagados por completo.",
+    "fxLabel": "Tipo de cambio",
+    "fxPendingLabel": "Solo con actualización pendiente",
+    "fxPendingHelper": "Productos que necesitan refrescar el tipo de cambio."
+  },
+  "datePresets": {
+    "deliveryNext7": "Próximos 7 días",
+    "deliveryNext14": "Próximos 14 días",
+    "deliveryNext30": "Próximos 30 días",
+    "deliveryThisMonth": "Este mes",
+    "deliveryNextMonth": "Próximo mes"
   }
 }

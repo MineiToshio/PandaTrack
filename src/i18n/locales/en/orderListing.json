@@ -43,6 +43,18 @@
     "compactAriaLabel": "Sort by: {value}"
   },
   "chips": {
+    "search": "\"{query}\"",
+    "store": "Store: {name}",
+    "productType": "Type: {name}",
+    "purchaseFrom": "Bought from {date}",
+    "purchaseTo": "Bought until {date}",
+    "purchaseRange": "Bought: {from} to {to}",
+    "deliveryFrom": "Arrival from {date}",
+    "deliveryTo": "Arrival until {date}",
+    "deliveryRange": "Arrival: {from} to {to}",
+    "deliveryLate": "Late arrival",
+    "withBalance": "With an outstanding balance",
+    "fxPending": "Exchange rate pending",
     "remove": "Remove filter {label}"
   },
   "card": {
@@ -111,5 +123,44 @@
     "creditLabel": "credit balance",
     "noDebtLabel": "no debt",
     "priceWithPaidPercent": "{price} · {pct}%"
+  },
+  "filters": {
+    "openButton": "Filter",
+    "iconLabel": "Open filters",
+    "dialogTitle": "Filter products",
+    "closeDialog": "Close filters",
+    "apply": "Apply filters",
+    "applyWithCount": "Apply ({count})",
+    "reset": "Clear",
+    "clearAll": "Clear filters",
+    "stateLabel": "Status",
+    "statePending": "Pending",
+    "stateReceived": "Received",
+    "stateCancelled": "Cancelled",
+    "storeLabel": "Store",
+    "storeSearchPlaceholder": "Search store…",
+    "productTypeLabel": "Product type",
+    "productTypeSearchPlaceholder": "Search type…",
+    "dateLabel": "Purchase date",
+    "dateFromLabel": "From",
+    "dateToLabel": "To",
+    "deliveryDateLabel": "Expected arrival",
+    "deliveryRangePlaceholder": "Pick a date range",
+    "deliveryRangeClearLabel": "Clear arrival range",
+    "deliveryLateLabel": "Late arrival",
+    "deliveryQuickHelper": "Only products whose expected date has passed and that have not arrived.",
+    "paymentLabel": "Payment",
+    "withBalanceLabel": "Only with an outstanding balance",
+    "withBalanceHelper": "Products that are not fully paid yet.",
+    "fxLabel": "Exchange rate",
+    "fxPendingLabel": "Only with pending update",
+    "fxPendingHelper": "Products that need their exchange rate refreshed."
+  },
+  "datePresets": {
+    "deliveryNext7": "Next 7 days",
+    "deliveryNext14": "Next 14 days",
+    "deliveryNext30": "Next 30 days",
+    "deliveryThisMonth": "This month",
+    "deliveryNextMonth": "Next month"
   }
 }

@@ -3,6 +3,24 @@ import type { ProductView } from "@/lib/data/orders/pendingProductsByStoreQuerie
 
 import { DEFAULT_STORE_VIEW_SORT, type StoreViewSort } from "@/lib/orders/storeViewSort";
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function listParam(value: string | string[] | undefined): string[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  return [...new Set(values.map((item) => item.trim()).filter(Boolean))];
+}
+
+/** A calendar day from the URL (`YYYY-MM-DD`), or `""` when absent or malformed. */
+function dayParam(value: string | string[] | undefined): string {
+  const day = Array.isArray(value) ? value[0] : value;
+  return day && ISO_DAY.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00.000Z`)) ? day : "";
+}
+
+/**
+ * The Orders list scope read from its URL. Parameter names are the ones the list has always used
+ * (`store`, `dateFrom`, `deliveryFrom`, `delLate`...), so links saved before the product model,
+ * and the ones the dashboard and reminders build, keep landing on the same scope.
+ */
 export function parseProductListing(raw: Record<string, string | string[] | undefined>) {
   const status = Array.isArray(raw.status) ? raw.status[0] : raw.status;
   const view: ProductView =
@@ -16,24 +34,50 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
   return {
     view,
     query: query.trim().slice(0, 150),
-    store: typeof raw.store === "string" ? raw.store : "",
-    productType: typeof raw.productType === "string" ? raw.productType : "",
+    stores: listParam(raw.store),
+    productTypes: listParam(raw.productType),
+    purchaseFrom: dayParam(raw.dateFrom),
+    purchaseTo: dayParam(raw.dateTo),
+    arrivalFrom: dayParam(raw.deliveryFrom),
+    arrivalTo: dayParam(raw.deliveryTo),
     balance: raw.balance === "true",
+    // `delOverdue` ("due now") is read as late: in the product model "still to arrive" is the
+    // Pending state itself, so the only arrival shortcut left is the one that says "late".
     overdue: raw.delLate === "true" || raw.delOverdue === "true",
     fx: raw.fxPending === "true",
   };
 }
 
+export type ProductListingFilters = ReturnType<typeof parseProductListing>;
+
+/** How many refinements the scope carries beyond the default (Pending, everything). */
+export function countProductListingFilters(filters: ProductListingFilters): number {
+  return (
+    (filters.view !== "pending" ? 1 : 0) +
+    filters.stores.length +
+    filters.productTypes.length +
+    (filters.purchaseFrom || filters.purchaseTo ? 1 : 0) +
+    (filters.arrivalFrom || filters.arrivalTo ? 1 : 0) +
+    (filters.overdue ? 1 : 0) +
+    (filters.balance ? 1 : 0) +
+    (filters.fx ? 1 : 0)
+  );
+}
+
 export function productListingHref(
   locale: string,
-  filters: ReturnType<typeof parseProductListing>,
+  filters: ProductListingFilters,
   sort: StoreViewSort = DEFAULT_STORE_VIEW_SORT,
 ) {
   const params = new URLSearchParams();
   if (filters.view !== "pending") params.set("view", filters.view);
   if (filters.query) params.set("sq", filters.query);
-  if (filters.store) params.set("store", filters.store);
-  if (filters.productType) params.set("productType", filters.productType);
+  for (const store of filters.stores) params.append("store", store);
+  for (const type of filters.productTypes) params.append("productType", type);
+  if (filters.purchaseFrom) params.set("dateFrom", filters.purchaseFrom);
+  if (filters.purchaseTo) params.set("dateTo", filters.purchaseTo);
+  if (filters.arrivalFrom) params.set("deliveryFrom", filters.arrivalFrom);
+  if (filters.arrivalTo) params.set("deliveryTo", filters.arrivalTo);
   if (filters.balance) params.set("balance", "true");
   if (filters.overdue) params.set("delLate", "true");
   if (filters.fx) params.set("fxPending", "true");
@@ -66,10 +110,7 @@ export function withoutProductDetail(href: string) {
  * The link other surfaces (dashboard, delivery, store) use to open one product: the Orders list
  * scoped to its store and view, with the product modal on top.
  */
-export function productDetailHref(
-  locale: string,
-  product: { id: string; storeId: string; view?: ProductView },
-) {
+export function productDetailHref(locale: string, product: { id: string; storeId: string; view?: ProductView }) {
   const params = new URLSearchParams();
   if (product.view && product.view !== "pending") params.set("view", product.view);
   params.set("store", product.storeId);

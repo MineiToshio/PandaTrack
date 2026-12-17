@@ -35,6 +35,7 @@ import InitialPaymentSplit from "./InitialPaymentSplit";
 import OrderDeliveryRangeField from "./OrderDeliveryRangeField";
 import OrderItemsGrid, { createEmptyRow, type ItemRow } from "./OrderItemsGrid";
 import OrderItemsMobileList from "./OrderItemsMobileList";
+import { useToast } from "@/contexts/ToastContext";
 
 type ProductEdit = {
   id: string;
@@ -111,6 +112,7 @@ export default function ProductForm({
   const router = useRouter();
   const isMobile = useIsMobile();
   const { announceProgression } = useProgressionFeedback();
+  const { addToast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const rowCounter = useRef(1);
   const isEdit = Boolean(product);
@@ -336,7 +338,14 @@ export default function ProductForm({
           return;
         }
         announceProgression(result.progression);
-        router.replace(product ? returnTo : `/${locale}${ROUTES.orders}?store=${encodeURIComponent(storeId)}`);
+        if (product) {
+          router.replace(returnTo);
+          return;
+        }
+        // A new purchase lands on the whole list, never one narrowed to its store: the collector
+        // came to add something, not to change what the list shows. The toast says where it went.
+        addToast(t("created", { count: lines.length }), { variant: "success" });
+        router.replace(`/${locale}${ROUTES.orders}`);
       } catch {
         setServerError(t("error"));
       }

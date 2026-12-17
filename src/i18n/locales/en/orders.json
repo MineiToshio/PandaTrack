@@ -508,6 +508,7 @@
     "fullPayment": "100% paid",
     "formInvalid": "Check the products, dates and amounts.",
     "save": "Save",
+    "created": "{count, plural, one {Product added.} other {# products added.}}",
     "deliveryReceived": "Delivery received.",
     "backToOrders": "Back to Orders",
     "clear": "Clear",
