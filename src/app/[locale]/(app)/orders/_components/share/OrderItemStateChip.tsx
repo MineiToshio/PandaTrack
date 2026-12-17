@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { CircleSlash } from "lucide-react";
 import { cn } from "@/lib/styles";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
 import { describeItemDeliveryState, getItemDeliveryStateToneClassName } from "./orderItemDeliveryChip";
@@ -153,6 +154,31 @@ export default function OrderItemStateChip({
       >
         {body}
       </button>
+    </span>
+  );
+}
+
+/**
+ * The state of a received or cancelled product, as plain text in the same pill. Never a button:
+ * nothing in the history bands can be toggled, and a pill that looks pressable there would offer an
+ * action that does not exist.
+ */
+export function HistoryStateChip({ kind }: { kind: "received" | "cancelled" }) {
+  const t = useTranslations("orderListing");
+  if (kind === "received") {
+    const descriptor = describeItemDeliveryState("delivered");
+    const StateIcon = descriptor.icon;
+    return (
+      <span className={cn(CHIP_BASE, getItemDeliveryStateToneClassName(descriptor.toneKey))}>
+        <StateIcon width={10} height={10} aria-hidden />
+        <span>{t(descriptor.labelKey)}</span>
+      </span>
+    );
+  }
+  return (
+    <span className={cn(CHIP_BASE, getItemDeliveryStateToneClassName("neutral"))}>
+      <CircleSlash width={10} height={10} aria-hidden />
+      <span>{t("card.itemDelivery.cancelled")}</span>
     </span>
   );
 }

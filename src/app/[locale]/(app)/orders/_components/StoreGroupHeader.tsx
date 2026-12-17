@@ -12,6 +12,9 @@ type StoreGroupHeaderProps = {
   pendingProductCount: number;
   /** Pending products of this group whose arrival window has already passed (`countOverdueProducts`). */
   overdueProductCount: number;
+  /** Received and cancelled products listed in this group (only when the scope includes them). */
+  receivedProductCount?: number;
+  cancelledProductCount?: number;
   debts: PendingProductsByStoreGroup["debts"];
   locale: string;
   isExpanded: boolean;
@@ -76,6 +79,8 @@ export default function StoreGroupHeader({
   store,
   pendingProductCount,
   overdueProductCount,
+  receivedProductCount = 0,
+  cancelledProductCount = 0,
   debts,
   locale,
   isExpanded,
@@ -106,10 +111,23 @@ export default function StoreGroupHeader({
 
   const primary = figures[0];
   const secondary = figures.slice(1);
-  const summaryLabel =
+  const hasHistory = receivedProductCount + cancelledProductCount > 0;
+  // Without history the summary is the one this header always had. With it, "productos" would no
+  // longer say which products, so every part names its state.
+  const pendingPart =
     overdueProductCount > 0
       ? t("storeView.overdueSummary", { overdue: overdueProductCount, total: pendingProductCount })
-      : t("storeView.productSummary", { products: pendingProductCount });
+      : hasHistory
+        ? pendingProductCount > 0
+          ? t("storeView.history.pendingCount", { count: pendingProductCount })
+          : null
+        : t("storeView.productSummary", { products: pendingProductCount });
+  const historySummary = [
+    receivedProductCount > 0 ? t("storeView.history.receivedCount", { count: receivedProductCount }) : null,
+    cancelledProductCount > 0 ? t("storeView.history.cancelledCount", { count: cancelledProductCount }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     // `relative` is load-bearing: it is what the disclosure's `::after` overlay resolves `inset-0`
@@ -165,13 +183,14 @@ export default function StoreGroupHeader({
                 </span>
               )}
             </span>
-            <span
-              className={cn(
-                "block truncate [font-size:var(--text-caption)]",
-                overdueProductCount > 0 ? "[color:var(--warning-chip-text)]" : "[color:var(--text-secondary)]",
+            {/* Only the late count takes the warning colour; the history counts that may follow it
+                are plain facts and stay secondary. */}
+            <span className="block truncate [font-size:var(--text-caption)] [color:var(--text-secondary)]">
+              {pendingPart && (
+                <span className={cn(overdueProductCount > 0 && "[color:var(--warning-chip-text)]")}>{pendingPart}</span>
               )}
-            >
-              {summaryLabel}
+              {pendingPart && historySummary && " · "}
+              {historySummary}
             </span>
           </span>
 
@@ -216,9 +235,7 @@ export default function StoreGroupHeader({
       {/* `relative` puts this cluster above the disclosure overlay: both are positioned with
           `z-index: auto`, so tree order decides and this comes later. Without it the overlay would
           swallow "Registrar pago" and "Ver tienda" on desktop. */}
-      {desktopActions && (
-        <div className="relative hidden shrink-0 items-center gap-2 md:flex">{desktopActions}</div>
-      )}
+      {desktopActions && <div className="relative hidden shrink-0 items-center gap-2 md:flex">{desktopActions}</div>}
 
       <span
         aria-hidden

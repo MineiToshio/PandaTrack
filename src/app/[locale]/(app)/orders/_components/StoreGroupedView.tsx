@@ -40,6 +40,7 @@ import {
 } from "@/components/modules/StorePaymentSheet";
 import StoreGroupActions from "./StoreGroupActions";
 import StoreGroupHeader, { resolveDebtFigures } from "./StoreGroupHeader";
+import StoreGroupHistorySection from "./StoreGroupHistorySection";
 import StoreGroupSelectionBar from "./StoreGroupSelectionBar";
 import StorePendingProductCard from "./StorePendingProductCard";
 import StorePendingProductRow, {
@@ -72,7 +73,39 @@ type StoreGroupedViewProps = {
    * mismatch the server render and compare a wall-clock instant against midnight-UTC domain dates.
    */
   today: Date;
+  /**
+   * The one store a search opens on its own (`resolveAutoExpandedStoreId`): set only when the whole
+   * result is a single product found by name. Everything else starts closed (FR-05-70).
+   */
+  initialExpandedStoreId?: string | null;
+  /** A search is active: pending rows show their purchase date, like the history rows always do. */
+  datesByPurchase?: boolean;
 };
+
+/** Received and cancelled rows of a group; absent when the scope is pending only. */
+function historyOf(group: PendingProductsByStoreGroup) {
+  return group.historyProducts ?? [];
+}
+
+/** A group stays on screen while it shows anything, pending or history. */
+function hasRows(group: PendingProductsByStoreGroup) {
+  return group.pendingProducts.length > 0 || historyOf(group).length > 0;
+}
+
+/**
+ * What decides whether the server sent a genuinely different list. Pending rows go in whole (see
+ * the note at the effect). History rows go in by the fields a row renders and a write can change:
+ * the state, the total and what is paid, so a balance paid in another tab still resyncs. Serialising
+ * every history row whole would rebuild a string of the catalogue's size on every render.
+ */
+function serverSignature(groups: PendingProductsByStoreGroup[]) {
+  return JSON.stringify(
+    groups.map((group) => ({
+      ...group,
+      historyProducts: historyOf(group).map((row) => [row.itemId, row.kind, row.totalMinor, row.paidMinor]),
+    })),
+  );
+}
 
 /** Coordinates the store disclosures, selection, payment and arrival flows. */
 export default function StoreGroupedView({
@@ -82,6 +115,8 @@ export default function StoreGroupedView({
   baseCurrencyCode,
   storeSort,
   today,
+  initialExpandedStoreId = null,
+  datesByPurchase = false,
 }: StoreGroupedViewProps) {
   const t = useTranslations("orderListing");
   const tPayment = useTranslations("orders.detail.storePayment");
@@ -92,7 +127,9 @@ export default function StoreGroupedView({
   const { announceProgression } = useProgressionFeedback();
   // Expanded, not collapsed: the default is closed, so the set holds the exceptions either way and
   // naming it for what it contains keeps the `has()` reading the same as the state it describes.
-  const [expandedStoreIds, setExpandedStoreIds] = useState<Set<string>>(() => new Set());
+  const [expandedStoreIds, setExpandedStoreIds] = useState<Set<string>>(
+    () => new Set(initialExpandedStoreId ? [initialExpandedStoreId] : []),
+  );
   const [groupsState, setGroupsState] = useState<PendingProductsByStoreGroup[]>(groups);
   const [activeStoreId, setActiveStoreId] = useState<string | null>(null);
   const [isArrivalOpen, setIsArrivalOpen] = useState(false);
@@ -115,7 +152,7 @@ export default function StoreGroupedView({
   // id, its `allocatedMinor` and its `settled` — an identical signature — while becoming
   // unselectable. Without the field the effect never fires, the tile stays live, and the whole
   // batch is refused with nothing on screen explaining why.
-  const groupsSignature = JSON.stringify(groups);
+  const groupsSignature = useMemo(() => serverSignature(groups), [groups]);
   const lastServerSignatureRef = useRef(groupsSignature);
   const pruneSelection = selection.prune;
   useEffect(() => {
@@ -334,8 +371,9 @@ export default function StoreGroupedView({
             openOrdersCount: new Set(remaining.map((product) => product.orderId)).size,
           };
         })
-        // A group only exists while it has a pending product, exactly as the query builds it.
-        .filter((candidate) => candidate.pendingProducts.length > 0),
+        // A group only exists while it shows a product, exactly as the query builds it: with the
+        // history in scope, a store whose last pending product arrived keeps its history band.
+        .filter(hasRows),
       storeSort,
     );
 
@@ -498,7 +536,9 @@ export default function StoreGroupedView({
     setGroupsState((prev) =>
       prev.map((group) => {
         if (group.store.id !== storeId) return group;
-        const amountByProductId = new Map(input.allocations.map((allocation) => [allocation.orderId, allocation.amountMinor]));
+        const amountByProductId = new Map(
+          input.allocations.map((allocation) => [allocation.orderId, allocation.amountMinor]),
+        );
         return {
           ...group,
           debts: group.debts.map((debt) =>
@@ -623,10 +663,43 @@ export default function StoreGroupedView({
         const handleToggleProduct = (itemId: string, shiftKey: boolean) =>
           selection.toggle(group.store.id, itemId, { shiftKey, eligibleIds });
 
+        // prettier-ignore
         const overdueProductCount = countOverdueProducts(group.pendingProducts.filter((product) => !product.isCancelled), today);
+        const history = historyOf(group);
+        const receivedRows = history.filter((product) => product.kind === "received");
+        const cancelledRows = history.filter((product) => product.kind === "cancelled");
+        const hasPending = group.pendingProducts.length > 0;
         // One decision per group, taken here so the header figure and every row underneath it can
-        // never disagree about whether this store's amounts carry their currency code.
-        const showCurrencyCode = resolveDebtFigures(group.debts).length > 1;
+        // never disagree about whether this store's amounts carry their currency code. The rows'
+        // own currencies count too: a history row can be in a currency the store no longer owes.
+        const showCurrencyCode =
+          new Set([
+            ...resolveDebtFigures(group.debts).map((figure) => figure.currencyCode),
+            ...group.pendingProducts.map((product) => product.currencyCode),
+            ...history.map((product) => product.currencyCode),
+          ]).size > 1;
+        const historyBands = (layout: "row" | "card") => (
+          <>
+            <StoreGroupHistorySection
+              rows={receivedRows}
+              kind="received"
+              layout={layout}
+              locale={locale}
+              returnTo={returnTo}
+              storeName={group.store.name}
+              showCurrencyCode={showCurrencyCode}
+            />
+            <StoreGroupHistorySection
+              rows={cancelledRows}
+              kind="cancelled"
+              layout={layout}
+              locale={locale}
+              returnTo={returnTo}
+              storeName={group.store.name}
+              showCurrencyCode={showCurrencyCode}
+            />
+          </>
+        );
         const groupActions = (
           <StoreGroupActions
             store={group.store}
@@ -651,6 +724,8 @@ export default function StoreGroupedView({
               store={group.store}
               pendingProductCount={group.pendingProducts.length}
               overdueProductCount={overdueProductCount}
+              receivedProductCount={receivedRows.length}
+              cancelledProductCount={cancelledRows.length}
               debts={group.debts}
               locale={locale}
               isExpanded={isExpanded}
@@ -678,13 +753,15 @@ export default function StoreGroupedView({
                         left by the difference between a 16px checkbox and a 32px tile. */}
                     <span className={cn("flex min-w-0 items-center", STORE_PRODUCT_TILE_GAP)}>
                       <span className={cn("grid shrink-0 place-items-center", STORE_PRODUCT_TILE_BOX)}>
-                        <Checkbox
-                          checked={masterChecked}
-                          onChange={handleMaster}
-                          disabled={eligibleIds.length === 0}
-                          ariaLabel={t("storeView.selection.selectAllAriaLabel", { store: group.store.name })}
-                          size="sm"
-                        />
+                        {hasPending && (
+                          <Checkbox
+                            checked={masterChecked}
+                            onChange={handleMaster}
+                            disabled={eligibleIds.length === 0}
+                            ariaLabel={t("storeView.selection.selectAllAriaLabel", { store: group.store.name })}
+                            size="sm"
+                          />
+                        )}
                       </span>
                       <span>{t("storeView.columnProduct")}</span>
                     </span>
@@ -704,10 +781,12 @@ export default function StoreGroupedView({
                         isArmed={selectedEligibleCount > 0}
                         isFlaggedIneligible={flaggedIneligibleIds.has(product.itemId)}
                         today={today}
+                        datesByPurchase={datesByPurchase}
                         onToggleSelect={handleToggleProduct}
                       />
                     ))}
                   </ul>
+                  {historyBands("row")}
                 </div>
 
                 {/* Mobile: an explicit entry strip (there is no hover to reveal a tile with) plus
@@ -717,34 +796,36 @@ export default function StoreGroupedView({
                       states the group's own counts, and it is where selection is entered and left.
                       The order count lives here rather than in the header, which has no width for
                       it once the money has a column of its own. */}
-                  <div className="flex items-center justify-between gap-3 pt-3">
-                    {isSelectingHere && eligibleIds.length > 0 ? (
-                      <Checkbox
-                        checked={masterChecked}
-                        onChange={handleMaster}
-                        label={t("storeView.selection.selectAll")}
-                        size="sm"
-                        // The label IS the target and a 16px box plus caption text renders about
-                        // 20px tall. Resized rather than expanded (`interface-patterns.md` §12):
-                        // this strip only exists on touch, so there is no compact end to drop to.
-                        className="min-h-11"
-                      />
-                    ) : (
-                      <span className="min-w-0 truncate [font-family:var(--font-mono)] [font-size:11px] [letter-spacing:0.06em] [color:var(--text-muted)] uppercase">
-                        {t("storeView.groupSummary", {
-                          orders: group.openOrdersCount,
-                          products: group.pendingProducts.length,
-                        })}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => (isSelectingHere ? selection.clear() : selection.begin(group.store.id))}
-                      className="relative inline-flex min-h-9 items-center px-2 [font-size:var(--text-caption)] [font-weight:var(--font-weight-medium-body)] [color:var(--accent)] before:absolute before:[inset:-4px_0] before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
-                    >
-                      {isSelectingHere ? t("storeView.selection.exit") : t("storeView.selection.enter")}
-                    </button>
-                  </div>
+                  {hasPending && (
+                    <div className="flex items-center justify-between gap-3 pt-3">
+                      {isSelectingHere && eligibleIds.length > 0 ? (
+                        <Checkbox
+                          checked={masterChecked}
+                          onChange={handleMaster}
+                          label={t("storeView.selection.selectAll")}
+                          size="sm"
+                          // The label IS the target and a 16px box plus caption text renders about
+                          // 20px tall. Resized rather than expanded (`interface-patterns.md` §12):
+                          // this strip only exists on touch, so there is no compact end to drop to.
+                          className="min-h-11"
+                        />
+                      ) : (
+                        <span className="min-w-0 truncate [font-family:var(--font-mono)] [font-size:11px] [letter-spacing:0.06em] [color:var(--text-muted)] uppercase">
+                          {t("storeView.groupSummary", {
+                            orders: group.openOrdersCount,
+                            products: group.pendingProducts.length,
+                          })}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => (isSelectingHere ? selection.clear() : selection.begin(group.store.id))}
+                        className="relative inline-flex min-h-9 items-center px-2 [font-size:var(--text-caption)] [font-weight:var(--font-weight-medium-body)] [color:var(--accent)] before:absolute before:[inset:-4px_0] before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
+                      >
+                        {isSelectingHere ? t("storeView.selection.exit") : t("storeView.selection.enter")}
+                      </button>
+                    </div>
+                  )}
                   <ul role="list" className="flex flex-col">
                     {group.pendingProducts.map((product) => (
                       <StorePendingProductCard
@@ -758,10 +839,12 @@ export default function StoreGroupedView({
                         isSelected={selectedHere.has(product.itemId)}
                         isFlaggedIneligible={flaggedIneligibleIds.has(product.itemId)}
                         today={today}
+                        datesByPurchase={datesByPurchase}
                         onToggleSelect={handleToggleProduct}
                       />
                     ))}
                   </ul>
+                  {historyBands("card")}
                 </div>
 
                 {selectionStoreId === group.store.id && selectedProducts.length > 0 && (
@@ -842,12 +925,26 @@ function applyProductChange(
           ? { ...product, allocatedMinor: product.allocatedMinor + change.amountMinor }
           : product,
       ),
+      // A received product with a balance is paid from its modal, so its band row fills too.
+      ...(group.historyProducts
+        ? {
+            historyProducts: group.historyProducts.map((product) =>
+              product.itemId === change.productId
+                ? { ...product, paidMinor: product.paidMinor + change.amountMinor }
+                : product,
+            ),
+          }
+        : {}),
     }));
   }
+  // Cancelling or reopening moves the product to another state; the revalidated payload places it.
   return groups
     .map((group) => ({
       ...group,
       pendingProducts: group.pendingProducts.filter((product) => product.itemId !== change.productId),
+      ...(group.historyProducts
+        ? { historyProducts: group.historyProducts.filter((product) => product.itemId !== change.productId) }
+        : {}),
     }))
-    .filter((group) => group.pendingProducts.length > 0);
+    .filter(hasRows);
 }

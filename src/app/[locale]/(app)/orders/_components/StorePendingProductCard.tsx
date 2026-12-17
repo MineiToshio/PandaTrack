@@ -9,7 +9,9 @@ import { calculatePaymentSummary } from "@/lib/orders/paymentSummary";
 import { cn } from "@/lib/styles";
 import { isItemEligibleForDelivery, type ItemDeliveryState } from "@/lib/orders/orderState";
 import type { PendingProductRow } from "@/lib/data/orders/pendingProductsByStoreQueries";
+import type { HistoryProductRow } from "@/lib/data/orders/productHistoryQueries";
 import { ArrivalMeta } from "./share/ArrivalMeta";
+import { EstimatedMark, PurchaseDateMeta, QuantityMark } from "./share/ProductListingMeta";
 import ProductDetailLink from "./ProductDetail/ProductDetailLink";
 import { productEditHref } from "../_utils/productListing";
 import OrderItemStateChip from "./share/OrderItemStateChip";
@@ -32,6 +34,8 @@ type StorePendingProductCardProps = {
   today: Date;
   /** True when this store group holds more than one currency, which is the only case the code earns. */
   showCurrencyCode: boolean;
+  /** A search is active: the date slot answers "when did I order this" instead of the arrival. */
+  datesByPurchase?: boolean;
   onToggleSelect: (itemId: string, shiftKey: boolean) => void;
 };
 
@@ -67,6 +71,7 @@ export default function StorePendingProductCard({
   isFlaggedIneligible,
   today,
   showCurrencyCode,
+  datesByPurchase = false,
   onToggleSelect,
 }: StorePendingProductCardProps) {
   const t = useTranslations("orderListing");
@@ -126,6 +131,7 @@ export default function StorePendingProductCard({
             className="relative [display:-webkit-box] overflow-hidden [-webkit-box-orient:vertical] [-webkit-line-clamp:2] before:absolute before:[inset:-10px_0_-4px] before:content-[''] hover:[color:var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
           >
             {product.name}
+            <QuantityMark quantity={product.quantity} />
           </ProductDetailLink>
           {isFlaggedIneligible && (
             <Chip variant="warning" size="sm" className="mt-1">
@@ -134,9 +140,22 @@ export default function StorePendingProductCard({
           )}
         </p>
 
-        {/* Line 2: money left, arrival right. Two slots, always the same two, never a wrap. */}
-        <div className="flex min-w-0 items-center justify-between gap-2.5 [font-size:var(--text-caption)] [color:var(--text-secondary)] tabular-nums">
-          <span className="flex min-w-0 items-center gap-1.5 truncate">
+        {/* Line 2: money left, arrival right. Two slots, always the same two, never a wrap. A search
+            result is the exception: its slots are the amount and the dated purchase, the two halves
+            of the answer, so neither may be cut. They wrap onto a second line instead when a narrow
+            screen or enlarged text cannot hold both. */}
+        <div
+          className={cn(
+            "flex min-w-0 items-center justify-between gap-2.5 [font-size:var(--text-caption)] [color:var(--text-secondary)] tabular-nums",
+            datesByPurchase && "flex-wrap gap-y-0.5",
+          )}
+        >
+          <span
+            className={cn(
+              "flex items-center gap-1.5",
+              datesByPurchase ? "shrink-0 whitespace-nowrap" : "min-w-0 truncate",
+            )}
+          >
             {base == null ? (
               <a href={editHref} className="[color:var(--accent)] underline-offset-4 hover:underline">
                 {t("storeView.addPrice")}
@@ -145,14 +164,18 @@ export default function StorePendingProductCard({
               // One string rather than price + gap + percentage: "24% pagado" is 79px of a 275px
               // line, and the word repeats on every priced row. The figure keeps the precision a
               // 34px bar could not carry anyway.
-              <span className="truncate">
+              <span className={cn(!datesByPurchase && "truncate")}>
+                {product.isEstimated && <EstimatedMark />}
                 {t("storeView.priceWithPaidPercent", {
                   price: money(base),
                   pct: paidRatio.paymentPercentage,
                 })}
               </span>
             ) : (
-              <span className="truncate">{money(base)}</span>
+              <span className={cn(!datesByPurchase && "truncate")}>
+                {product.isEstimated && <EstimatedMark />}
+                {money(base)}
+              </span>
             )}
 
             {isPaid && (
@@ -165,13 +188,17 @@ export default function StorePendingProductCard({
           {/* The one piece of line 2 that must not wrap. An overdue row is the CHEAPEST case here,
               not the most expensive: "Atrasado 17 días" replaces "Llega 20 sep a 31 oct" rather
               than joining it, so the widest string this slot can hold is a future irregular window. */}
-          <ArrivalMeta
-            product={product}
-            deliveryState={liveDeliveryState}
-            today={today}
-            locale={locale}
-            className="shrink-0 whitespace-nowrap"
-          />
+          {datesByPurchase ? (
+            <PurchaseDateMeta date={product.orderDate} locale={locale} compact className="shrink-0 whitespace-nowrap" />
+          ) : (
+            <ArrivalMeta
+              product={product}
+              deliveryState={liveDeliveryState}
+              today={today}
+              locale={locale}
+              className="shrink-0 whitespace-nowrap"
+            />
+          )}
         </div>
       </div>
 
@@ -194,6 +221,91 @@ export default function StorePendingProductCard({
           />
         </span>
       )}
+    </li>
+  );
+}
+
+type StoreHistoryProductCardProps = {
+  product: HistoryProductRow;
+  locale: string;
+  returnTo: string;
+  storeName?: string;
+  showCurrencyCode: boolean;
+};
+
+/**
+ * Mobile row for a received or cancelled product: the pending card's two lines, minus everything
+ * that acts. There is no selection tile and no trailing state chip; the band heading above it
+ * ("Ya recibidos · 3") already says the state in words, and dropping the chip is what gives line 2
+ * the width for the amount AND the dated purchase at 320px.
+ */
+export function StoreHistoryProductCard({
+  product,
+  locale,
+  returnTo,
+  storeName,
+  showCurrencyCode,
+}: StoreHistoryProductCardProps) {
+  const t = useTranslations("orderListing");
+  const total = product.totalMinor;
+  const money = (amountMinor: number) =>
+    showCurrencyCode
+      ? formatAmountWithSymbol(amountMinor, product.currencyCode, locale)
+      : formatAmountSymbolOnly(amountMinor, product.currencyCode, locale);
+  const isReceived = product.kind === "received";
+  const paidRatio =
+    isReceived && total != null && product.paidMinor > 0
+      ? calculatePaymentSummary(total, [{ amount: product.paidMinor }])
+      : null;
+  const isPaid = isReceived && total !== null && product.paidMinor >= total;
+
+  return (
+    <li className="flex items-start gap-4 py-2.5 [border-bottom:1px_solid_var(--border)] last:border-b-0">
+      <div className="flex min-w-0 grow flex-col gap-1">
+        <p className="min-w-0 [font-size:var(--text-body)] [color:var(--text-primary)]">
+          <ProductDetailLink
+            productId={product.itemId}
+            name={product.name}
+            storeName={storeName}
+            listHref={returnTo}
+            fromHistory
+            className="relative [display:-webkit-box] overflow-hidden [-webkit-box-orient:vertical] [-webkit-line-clamp:2] before:absolute before:[inset:-10px_0_-4px] before:content-[''] hover:[color:var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
+          >
+            {product.name}
+            <QuantityMark quantity={product.quantity} />
+          </ProductDetailLink>
+        </p>
+
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2.5 gap-y-0.5 [font-size:var(--text-caption)] [color:var(--text-secondary)] tabular-nums">
+          {/* The amount and the dated purchase are the answer, so neither truncates: when both do
+              not fit (enlarged text) the date wraps below. "Saldado" is its icon here rather than
+              the chip, which is what keeps both on one line at 320px. */}
+          <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            {total == null ? (
+              <a
+                href={productEditHref(locale, product.itemId, returnTo)}
+                className="[color:var(--accent)] underline-offset-4 hover:underline"
+              >
+                {t("storeView.addPrice")}
+              </a>
+            ) : (
+              <span>
+                {product.isEstimated && <EstimatedMark />}
+                {!isPaid && paidRatio
+                  ? t("storeView.priceWithPaidPercent", { price: money(total), pct: paidRatio.paymentPercentage })
+                  : money(total)}
+              </span>
+            )}
+            {isPaid && (
+              <span className="inline-flex [color:var(--success-chip-text)]" title={t("storeView.settled")}>
+                <CheckCircle width={13} height={13} aria-hidden />
+                <span className="sr-only">{t("storeView.settled")}</span>
+              </span>
+            )}
+          </span>
+          <PurchaseDateMeta date={product.orderDate} locale={locale} compact className="shrink-0 whitespace-nowrap" />
+        </div>
+      </div>
     </li>
   );
 }

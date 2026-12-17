@@ -1,7 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { formatExpectedArrival, getOverdueDays, OVERDUE_MONTHS_THRESHOLD_DAYS, resolveArrivalState } from "@/lib/arrivalWindow";
+import {
+  formatExpectedArrival,
+  getOverdueDays,
+  OVERDUE_MONTHS_THRESHOLD_DAYS,
+  resolveArrivalState,
+} from "@/lib/arrivalWindow";
 import { resolveOrderArrivalDueDate } from "@/lib/orders/orderDerivedState";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
 import { cn } from "@/lib/styles";
@@ -112,7 +117,9 @@ export function ArrivalMeta({
       <span className={cn("[color:var(--text-muted)]", className)}>
         {deliveryState === "in_transit"
           ? t("storeView.arrival.resolvedInTransit")
-          : t("storeView.arrival.resolvedAtStore")}
+          : deliveryState === "delivered"
+            ? t("storeView.arrival.resolvedDelivered")
+            : t("storeView.arrival.resolvedAtStore")}
       </span>
     );
   }

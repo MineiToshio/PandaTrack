@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SearchX, Store as StoreIcon } from "lucide-react";
+import { PackagePlus, SearchX, Store as StoreIcon } from "lucide-react";
 import Button from "@/components/core/Button/Button";
 import EmptyState from "@/components/modules/EmptyState";
 import { getIsAdmin, getSession } from "@/lib/auth/auth-server";
@@ -15,18 +15,22 @@ import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
 import { ROUTES } from "@/lib/constants";
 import { buildPageMetadata } from "@/lib/seo";
 import { parseStoreViewSort, sortStoreGroups } from "@/lib/orders/storeViewSort";
-import { filterStoreGroups } from "@/lib/orders/storeViewSearch";
+import { filterStoreGroups, resolveAutoExpandedStoreId } from "@/lib/orders/storeViewSearch";
 import FxAnnouncer from "./_components/FxAnnouncer";
 import StoreGroupedView from "./_components/StoreGroupedView";
 import StoreGroupedViewLoadingSkeleton from "./_components/StoreGroupedViewLoadingSkeleton";
 import StoreViewFilterChips from "./_components/StoreViewFilterChips";
 import StoreViewToolbar from "./_components/StoreViewToolbar";
+import SearchResultAnnouncer from "./_components/SearchResultAnnouncer";
 import ProductDetailProvider from "./_components/ProductDetail/ProductDetailProvider";
 import {
-  countProductListingFilters,
   PRODUCT_DETAIL_PARAM,
+  PRODUCT_VIEWS,
   parseProductListing,
   productListingHref,
+  resolveEmptyKind,
+  resolveProductScope,
+  type StoreViewEmptyKind,
 } from "./_utils/productListing";
 
 type Props = {
@@ -109,6 +113,7 @@ export default async function OrdersPage({ params, searchParams }: Props) {
             storeSort={storeSort}
             returnTo={returnTo}
             initialProductId={initialProductId}
+            hasProducts={facets.stores.length > 0}
           />
         </Suspense>
       </div>
@@ -149,6 +154,7 @@ async function StoreViewDataSection({
   storeSort,
   returnTo,
   initialProductId,
+  hasProducts,
 }: {
   locale: string;
   userId: string;
@@ -156,6 +162,8 @@ async function StoreViewDataSection({
   storeSort: ReturnType<typeof parseStoreViewSort>;
   returnTo: string;
   initialProductId: string | null;
+  /** The collector has recorded at least one product, in any state. */
+  hasProducts: boolean;
 }) {
   const preferences = await getCollectorPreferencesSnapshot(userId);
   const baseCurrencyCode = preferences?.baseCurrencyCode ?? null;
@@ -164,39 +172,75 @@ async function StoreViewDataSection({
     filters.fx && baseCurrencyCode ? await listOrdersPendingFxReconciliation(userId, baseCurrencyCode) : [];
   const groupsRaw = await getPendingProductsByStore(userId, {
     ...filters,
+    views: resolveProductScope(filters),
     today,
     pendingFxIds: new Set(fxProducts.map((product) => product.id)),
   });
-  const matched = filterStoreGroups(groupsRaw, filters.query);
-  const scoped = countProductListingFilters(filters) > 0;
-  const resetHref = filters.query
-    ? productListingHref(locale, { ...filters, query: "" }, storeSort)
-    : `/${locale}${ROUTES.orders}`;
+  const matched = sortStoreGroups(filterStoreGroups(groupsRaw, filters.query), storeSort);
+  const resultCount = filters.query
+    ? matched.reduce((sum, group) => sum + group.pendingProducts.length + (group.historyProducts?.length ?? 0), 0)
+    : null;
 
   // The provider wraps the empty state too: a link from another screen can open a product that the
   // current scope does not list, and the modal still has to appear.
   return (
     <ProductDetailProvider initialProductId={initialProductId} locale={locale} today={today}>
       {filters.fx && <FxAnnouncer count={fxProducts.length} baseCurrencyCode={baseCurrencyCode} orders={fxProducts} />}
+      {resultCount !== null && <SearchResultAnnouncer count={resultCount} />}
       {matched.length > 0 ? (
         <StoreGroupedView
-          groups={sortStoreGroups(matched, storeSort)}
+          groups={matched}
           locale={locale}
           returnTo={returnTo}
           baseCurrencyCode={baseCurrencyCode}
           today={today}
           storeSort={storeSort}
+          initialExpandedStoreId={resolveAutoExpandedStoreId(matched, filters.query)}
+          datesByPurchase={Boolean(filters.query)}
         />
       ) : (
-        <StoreViewEmpty matching={Boolean(scoped || (groupsRaw.length && filters.query))} resetHref={resetHref} />
+        <StoreViewEmpty
+          kind={resolveEmptyKind(filters, hasProducts)}
+          locale={locale}
+          clearSearchHref={productListingHref(locale, { ...filters, query: "" }, storeSort)}
+          allStatesHref={productListingHref(locale, { ...filters, views: [...PRODUCT_VIEWS] }, storeSort)}
+        />
       )}
     </ProductDetailProvider>
   );
 }
 
-function StoreViewEmpty({ matching, resetHref }: { matching: boolean; resetHref: string }) {
+function StoreViewEmpty({
+  kind,
+  locale,
+  clearSearchHref,
+  allStatesHref,
+}: {
+  kind: StoreViewEmptyKind;
+  locale: string;
+  clearSearchHref: string;
+  allStatesHref: string;
+}) {
   const t = useTranslations("orderListing");
-  if (!matching) {
+  const tCreate = useTranslations("orders.createEntry");
+  if (kind === "firstPurchase") {
+    return (
+      <EmptyState
+        appearance="card"
+        headingAs="h2"
+        icon={<PackagePlus width={28} height={28} />}
+        iconTone="accent"
+        title={t("storeView.empty.firstTitle")}
+        subtitle={t("storeView.empty.firstDescription")}
+        actions={
+          <Button as="a" href={`/${locale}${ROUTES.ordersNew}`} variant="primary" size="md">
+            {tCreate("fabLabel")}
+          </Button>
+        }
+      />
+    );
+  }
+  if (kind === "pendingDone") {
     return (
       <EmptyState
         appearance="card"
@@ -204,7 +248,12 @@ function StoreViewEmpty({ matching, resetHref }: { matching: boolean; resetHref:
         icon={<StoreIcon width={28} height={28} />}
         iconTone="accent"
         title={t("storeView.empty.title")}
-        subtitle={t("storeView.empty.description")}
+        subtitle={t("storeView.empty.historyDescription")}
+        actions={
+          <Button as="a" href={allStatesHref} variant="ghost" size="md">
+            {t("storeView.empty.historyCta")}
+          </Button>
+        }
       />
     );
   }
@@ -215,10 +264,15 @@ function StoreViewEmpty({ matching, resetHref }: { matching: boolean; resetHref:
       icon={<SearchX width={28} height={28} />}
       iconTone="neutral"
       title={t("storeView.noResults.title")}
-      subtitle={t("storeView.noResults.description")}
+      subtitle={kind === "noMatches" ? t("storeView.noResults.description") : t("storeView.noResults.scopeDescription")}
       actions={
-        <Button as="a" href={resetHref} variant="ghost" size="md">
-          {t("storeView.noResults.cta")}
+        <Button
+          as="a"
+          href={kind === "noMatches" ? clearSearchHref : `/${locale}${ROUTES.orders}`}
+          variant="ghost"
+          size="md"
+        >
+          {kind === "noMatches" ? t("storeView.noResults.cta") : t("filters.clearAll")}
         </Button>
       }
     />

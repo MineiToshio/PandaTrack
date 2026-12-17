@@ -1,6 +1,8 @@
 "use client";
 
 import type { MouseEvent, ReactNode } from "react";
+import posthog from "posthog-js";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import { withProductDetail } from "../../_utils/productListing";
 import { useOpenProductDetail } from "./ProductDetailProvider";
 
@@ -10,6 +12,8 @@ type ProductDetailLinkProps = {
   storeName?: string;
   /** The list URL the modal opens over; the link's `href` is this URL with `?product=`. */
   listHref: string;
+  /** The row is a received or cancelled product: tells analytics a search reached the history. */
+  fromHistory?: boolean;
   className?: string;
   children: ReactNode;
 };
@@ -23,6 +27,7 @@ export default function ProductDetailLink({
   name,
   storeName,
   listHref,
+  fromHistory = false,
   className,
   children,
 }: ProductDetailLinkProps) {
@@ -31,6 +36,7 @@ export default function ProductDetailLink({
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     if (!openProduct || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    posthog.capture(POSTHOG_EVENTS.ORDER.PRODUCT_OPENED, { product_id: productId, from_history: fromHistory });
     openProduct({ id: productId, name, storeName });
   }
 

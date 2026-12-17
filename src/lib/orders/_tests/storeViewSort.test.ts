@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseStoreViewSort, sortStoreGroups, STORE_VIEW_SORT_VALUES } from "../storeViewSort";
 import type { PendingProductRow, PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
+import type { HistoryProductRow } from "@/lib/data/orders/productHistoryQueries";
 
 function makeStore(id: string, name: string): PendingProductsByStoreGroup["store"] {
   return { id, slug: id, name, logoUrl: null, sellerType: "RETAILER", status: "APPROVED" };
@@ -26,6 +27,21 @@ function makeProduct(overrides: Partial<PendingProductRow> = {}): PendingProduct
     orderItemCount: 1,
     currencyCode: "PEN",
     basePagableMinor: 1000,
+    ...overrides,
+  };
+}
+
+function makeHistory(overrides: Partial<HistoryProductRow> = {}): HistoryProductRow {
+  return {
+    itemId: "h-1",
+    name: "Old product",
+    quantity: 1,
+    kind: "received",
+    currencyCode: "PEN",
+    totalMinor: 1000,
+    isEstimated: false,
+    paidMinor: 1000,
+    orderDate: new Date("2022-03-03T00:00:00.000Z"),
     ...overrides,
   };
 }
@@ -200,5 +216,40 @@ describe("sortStoreGroups total-desc", () => {
     const sorted = sortStoreGroups([registrationGap, genuinelyOwing], "total-desc");
 
     expect(sorted.map((g) => g.store.id)).toEqual(["owing", "gap"]);
+  });
+});
+
+describe("sortStoreGroups with history", () => {
+  const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+  const withHistory = (group: PendingProductsByStoreGroup, history: HistoryProductRow[]) => ({
+    ...group,
+    historyProducts: history,
+  });
+  const active = withHistory(makeGroup(makeStore("a", "Zeta"), [makeProduct({ itemId: "p" })]), [
+    makeHistory({ itemId: "old", orderDate: day("2021-01-01") }),
+    makeHistory({ itemId: "new", orderDate: day("2023-01-01") }),
+  ]);
+  const historyRecent = withHistory(makeGroup(makeStore("b", "Alfa"), []), [
+    makeHistory({ itemId: "b1", orderDate: day("2024-05-01") }),
+  ]);
+  const historyOld = withHistory(makeGroup(makeStore("c", "Beta"), []), [
+    makeHistory({ itemId: "c1", orderDate: day("2020-05-01") }),
+  ]);
+
+  it("lists stores with pending products first, then history-only stores by most recent purchase", () => {
+    const sorted = sortStoreGroups([historyOld, historyRecent, active], "arrival-asc");
+    expect(sorted.map((group) => group.store.id)).toEqual(["a", "b", "c"]);
+    expect(sorted[0].historyProducts?.map((row) => row.itemId)).toEqual(["new", "old"]);
+  });
+
+  it("reverses both the history-only stores and the history rows for the oldest sort", () => {
+    const sorted = sortStoreGroups([historyRecent, active, historyOld], "oldest");
+    expect(sorted.map((group) => group.store.id)).toEqual(["a", "c", "b"]);
+    expect(sorted[0].historyProducts?.map((row) => row.itemId)).toEqual(["old", "new"]);
+  });
+
+  it("keeps one alphabetical list for the store-name sorts", () => {
+    const sorted = sortStoreGroups([active, historyOld, historyRecent], "store-asc");
+    expect(sorted.map((group) => group.store.name)).toEqual(["Alfa", "Beta", "Zeta"]);
   });
 });

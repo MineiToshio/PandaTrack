@@ -55,7 +55,9 @@
     "deliveryLate": "Late arrival",
     "withBalance": "With an outstanding balance",
     "fxPending": "Exchange rate pending",
-    "remove": "Remove filter {label}"
+    "remove": "Remove filter {label}",
+    "allStates": "All states",
+    "receivedWithBalance": "Received with a balance"
   },
   "card": {
     "paymentPercentage": "{pct}% paid",
@@ -65,14 +67,16 @@
       "open": "Pending at store",
       "arrived_at_store": "Ready at store",
       "in_transit": "In transit",
-      "delivered": "Delivered"
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
     }
   },
   "storeView": {
     "search": {
       "label": "Search stores or products",
-      "placeholder": "Store or product (Amazon, Nendoroid…)",
-      "placeholderCompact": "Store or product"
+      "placeholder": "Store or product, including what arrived",
+      "placeholderCompact": "Store or product",
+      "results": "{count, plural, =0 {No products found} one {# product found} other {# products found}}"
     },
     "registerPayment": "Register payment",
     "registerPaymentDisabledHint": "No outstanding balance with this store",
@@ -103,18 +107,24 @@
       "noDate": "No estimated date",
       "overdue": "Overdue",
       "overdueDays": "Overdue {days, plural, one {# day} other {# days}}",
-      "overdueMonths": "Overdue {months, plural, one {# month} other {# months}}"
+      "overdueMonths": "Overdue {months, plural, one {# month} other {# months}}",
+      "resolvedDelivered": "Already received"
     },
     "addPrice": "Add price",
     "settled": "Settled",
     "empty": {
       "title": "No pending products",
-      "description": "You have no products on the way from any store right now."
+      "description": "You have no products on the way from any store right now.",
+      "firstTitle": "No products yet",
+      "firstDescription": "Add your first purchase to see here what is still to arrive and what is left to pay.",
+      "historyDescription": "Everything you bought has arrived or was cancelled.",
+      "historyCta": "Show what arrived"
     },
     "noResults": {
       "title": "No results",
-      "description": "No store or pending product matches your search.",
-      "cta": "Clear search"
+      "description": "No store or product matches your search.",
+      "cta": "Clear search",
+      "scopeDescription": "No product matches these filters."
     },
     "overdueSummary": "{overdue} of {total} overdue",
     "productSummary": "{products, plural, one {# product} other {# products}}",
@@ -122,7 +132,19 @@
     "pendingLabel": "pending",
     "creditLabel": "credit balance",
     "noDebtLabel": "no debt",
-    "priceWithPaidPercent": "{price} · {pct}%"
+    "priceWithPaidPercent": "{price} · {pct}%",
+    "estimatedPrice": "Estimated price",
+    "quantityShort": "×{count}",
+    "quantityLabel": "{count, plural, one {# unit} other {# units}}",
+    "history": {
+      "receivedHeading": "Already received · {count}",
+      "cancelledHeading": "Cancelled · {count}",
+      "purchasedOn": "Bought {date}",
+      "purchasedOnShort": "Bought {date}",
+      "pendingCount": "{count} pending",
+      "receivedCount": "{count} received",
+      "cancelledCount": "{count} cancelled"
+    }
   },
   "filters": {
     "openButton": "Filter",

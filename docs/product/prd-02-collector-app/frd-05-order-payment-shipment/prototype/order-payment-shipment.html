@@ -21,6 +21,8 @@
   .grid + .grid { border-top: 1px solid GrayText; }
   .grid span:not(:first-child) { text-align: right; }
   .grid small { display: block; }
+  .band { font: .7rem ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: GrayText; margin: 1rem 0 .25rem; }
+  .tile { display: inline-block; width: 1rem; }
   @media (max-width: 48rem) {
     body { margin-block-start: 1rem; }
     .grid { grid-template-columns: 1fr auto; }
@@ -30,7 +32,7 @@
 </style>
 <header><h1>Pedidos</h1><small>2 activos · 0 cerrados</small></header>
 <div class="toolbar" role="search">
-  <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto">
+  <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó">
   <select aria-label="Ordenar por"><option>Próxima llegada</option><option>Tienda A–Z</option></select>
   <button id="add" type="button" onclick="document.querySelector('dialog').showModal()">Agregar</button>
 </div>
@@ -44,4 +46,24 @@
     <p class="grid"><span><label><input type="checkbox" aria-label="Seleccionar Libro de ilustraciones"></label> <a href="#producto">Libro de ilustraciones</a><small>Ya está en tienda</small></span><span>S/ 80.00</span><span>Listo en tienda</span><span>Liquidado</span></p>
   </div>
 </details>
+<h2>Búsqueda "chainsaw" (cubre todos los estados)</h2>
+<p><button type="button" aria-label="Quitar filtro chainsaw">"chainsaw" ✕</button> <small role="status">8 productos encontrados</small></p>
+<details open>
+  <summary><strong>Nakamanga Store</strong><small>1 pendiente · 7 recibidos</small><span class="amount">S/ 0.00 <small>sin deuda</small></span></summary>
+  <div class="group-body">
+    <p class="grid grid-labels"><span>Producto</span><span>Precio</span><span>Estado</span><span>Pagado</span></p>
+    <p class="grid"><span><label><input type="checkbox" aria-label="Seleccionar Chainsaw Man 18"></label> <a href="#producto">Chainsaw Man 18</a><small>Comprado el 2 nov 2026</small></span><span>S/ 45.00</span><span>Pendiente en tienda</span><span>40%</span></p>
+    <p class="band" id="band-received">Ya recibidos · 7</p>
+    <div role="list" aria-labelledby="band-received">
+      <p class="grid" role="listitem"><span><span class="tile"></span> <a href="#producto">Chainsaw Man 9</a><small>Comprado el 23 dic 2021</small></span><span><span aria-hidden="true">≈ </span><span hidden>Precio estimado</span>S/ 29.80</span><span>Entregado</span><span>Saldado</span></p>
+      <p class="grid" role="listitem"><span><span class="tile"></span> <a href="#producto">Chainsaw Man 1 ×2</a><small>Comprado el 29 ene 2022</small></span><span>S/ 59.60</span><span>Entregado</span><span>Saldado</span></p>
+    </div>
+    <p class="band" id="band-cancelled">Cancelados · 1</p>
+    <div role="list" aria-labelledby="band-cancelled">
+      <p class="grid" role="listitem"><span><span class="tile"></span> <a href="#producto">Chainsaw Man 2</a><small>Comprado el 4 feb 2022</small></span><span>S/ 29.80</span><span>Cancelado</span><span></span></p>
+    </div>
+  </div>
+</details>
+<h2>Sin pendientes, con historial</h2>
+<p><strong>Sin productos pendientes</strong><br>Todo lo que compraste ya llegó o se canceló.<br><a href="#todos">Ver lo que ya llegó</a></p>
 </html>

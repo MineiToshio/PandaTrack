@@ -40,7 +40,7 @@ Typical sequence:
 
 ## Product workspace
 
-The current product list emits `products_view_selected`, `products_searched` (without the search text), `purchased_product_opened`, `product_payment_opened`, and `product_cancel_opened`. Manual intake uses `purchase_product_line_added`, `product_inline_store_opened`, and `product_inline_store_created`. Store expansion, intake method selection, and successful writes retain their existing event names.
+The current product list emits `purchased_product_opened` (with `from_history: true` when the row is a received or cancelled product, so searches that reach the history can be told apart), `product_payment_opened`, and `product_cancel_opened`. `orders_list_filtered` carries `view` (the Estado states, comma-joined) and, for a search, `scope` (the states the search covered: every state unless a state or a pending-only filter was set); the search text is never sent. Manual intake uses `purchase_product_line_added`, `product_inline_store_opened`, and `product_inline_store_created`. Store expansion, intake method selection, and successful writes retain their existing event names.
 
 ## Pending emission
 

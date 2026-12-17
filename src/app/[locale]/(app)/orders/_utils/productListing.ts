@@ -16,23 +16,46 @@ function dayParam(value: string | string[] | undefined): string {
   return day && ISO_DAY.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00.000Z`)) ? day : "";
 }
 
+/** Every product state, in the order the list shows them. */
+export const PRODUCT_VIEWS: readonly ProductView[] = ["pending", "received", "cancelled"];
+
+/** The default scope: what is still to arrive. */
+const DEFAULT_VIEWS: readonly ProductView[] = ["pending"];
+
+/** `view=all` is the short, shareable form of "every state". */
+const ALL_VIEWS_PARAM = "all";
+
+/** The given states in canonical order, de-duplicated; the default when none is valid. */
+export function normalizeProductViews(values: readonly string[]): ProductView[] {
+  const wanted = new Set(values.includes(ALL_VIEWS_PARAM) ? PRODUCT_VIEWS : values);
+  const views = PRODUCT_VIEWS.filter((view) => wanted.has(view));
+  return views.length ? views : [...DEFAULT_VIEWS];
+}
+
+export function isDefaultProductViews(views: readonly ProductView[]): boolean {
+  return views.length === 1 && views[0] === "pending";
+}
+
+export function isAllProductViews(views: readonly ProductView[]): boolean {
+  return views.length === PRODUCT_VIEWS.length;
+}
+
 /**
  * The Orders list scope read from its URL. Parameter names are the ones the list has always used
  * (`store`, `dateFrom`, `deliveryFrom`, `delLate`...), so links saved before the product model,
  * and the ones the dashboard and reminders build, keep landing on the same scope.
+ *
+ * `views` is the Estado filter as the collector set it (several states may be chosen; `view=all`
+ * is every state). It is NOT always what the list shows: see {@link resolveProductScope}.
  */
 export function parseProductListing(raw: Record<string, string | string[] | undefined>) {
   const status = Array.isArray(raw.status) ? raw.status[0] : raw.status;
-  const view: ProductView =
-    raw.view === "received" || status === "COMPLETED"
-      ? "received"
-      : raw.view === "cancelled" || status === "CANCELLED"
-        ? "cancelled"
-        : "pending";
+  const legacyView = status === "COMPLETED" ? "received" : status === "CANCELLED" ? "cancelled" : null;
+  const requestedViews = listParam(raw.view).flatMap((value) => value.split(","));
   const search = raw.sq ?? raw.q;
   const query = (Array.isArray(search) ? search[0] : search) ?? "";
   return {
-    view,
+    views: normalizeProductViews(legacyView ? [...requestedViews, legacyView] : requestedViews),
     query: query.trim().slice(0, 150),
     stores: listParam(raw.store),
     productTypes: listParam(raw.productType),
@@ -48,12 +71,27 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
   };
 }
 
+/**
+ * The states the list actually shows. A search answers "when did I order this and what did it
+ * cost", and the answer is usually something that already arrived, so a search on the default
+ * scope covers every state. Two cases keep the scope as set: a state the collector chose in the
+ * filter (it is on screen as a chip), and the filters that only mean something for what is still
+ * pending (with balance, late, exchange rate), which keep Pendientes unless a state was chosen.
+ */
+export function resolveProductScope(
+  filters: Pick<ProductListingFilters, "views" | "query" | "balance" | "overdue" | "fx">,
+): ProductView[] {
+  if (!isDefaultProductViews(filters.views)) return [...filters.views];
+  const pendingOnlyFilter = filters.balance || filters.overdue || filters.fx;
+  return filters.query && !pendingOnlyFilter ? [...PRODUCT_VIEWS] : [...DEFAULT_VIEWS];
+}
+
 export type ProductListingFilters = ReturnType<typeof parseProductListing>;
 
 /** How many refinements the scope carries beyond the default (Pending, everything). */
 export function countProductListingFilters(filters: ProductListingFilters): number {
   return (
-    (filters.view !== "pending" ? 1 : 0) +
+    (isDefaultProductViews(filters.views) ? 0 : 1) +
     filters.stores.length +
     filters.productTypes.length +
     (filters.purchaseFrom || filters.purchaseTo ? 1 : 0) +
@@ -64,13 +102,27 @@ export function countProductListingFilters(filters: ProductListingFilters): numb
   );
 }
 
+export type StoreViewEmptyKind = "firstPurchase" | "pendingDone" | "noMatches" | "scopeEmpty";
+
+/**
+ * Four different empties, each with its own way out. Telling them apart is the point: "nothing
+ * pending" said to someone whose search found nothing, or to someone who never added a product,
+ * describes neither situation.
+ */
+export function resolveEmptyKind(filters: ProductListingFilters, hasProducts: boolean): StoreViewEmptyKind {
+  if (!hasProducts) return "firstPurchase";
+  if (filters.query) return "noMatches";
+  return countProductListingFilters(filters) > 0 ? "scopeEmpty" : "pendingDone";
+}
+
 export function productListingHref(
   locale: string,
   filters: ProductListingFilters,
   sort: StoreViewSort = DEFAULT_STORE_VIEW_SORT,
 ) {
   const params = new URLSearchParams();
-  if (filters.view !== "pending") params.set("view", filters.view);
+  if (isAllProductViews(filters.views)) params.set("view", ALL_VIEWS_PARAM);
+  else if (!isDefaultProductViews(filters.views)) for (const view of filters.views) params.append("view", view);
   if (filters.query) params.set("sq", filters.query);
   for (const store of filters.stores) params.append("store", store);
   for (const type of filters.productTypes) params.append("productType", type);

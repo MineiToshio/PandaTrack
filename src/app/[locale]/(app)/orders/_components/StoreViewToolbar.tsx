@@ -18,7 +18,12 @@ import {
 import AddPurchaseButton from "../../_components/AddPurchaseButton";
 import type { PhotoCounterSnapshot } from "./share/photoCounterContract";
 import StoreViewSortCompact from "./StoreViewSortCompact";
-import { countProductListingFilters, productListingHref, type ProductListingFilters } from "../_utils/productListing";
+import {
+  countProductListingFilters,
+  productListingHref,
+  resolveProductScope,
+  type ProductListingFilters,
+} from "../_utils/productListing";
 import {
   ARRIVAL_LATE_CHOICE,
   ARRIVAL_PRESETS,
@@ -84,9 +89,10 @@ export default function StoreViewToolbar({
 
   const sections: FilterSection[] = [
     {
+      // Several states can be chosen at once; all three is "everything". Choosing none applies the
+      // default, Pendientes, so the list can never end up scoped to nothing.
       id: "state",
       type: "pills",
-      multi: false,
       label: t("filters.stateLabel"),
       options: [
         { value: "pending", label: t("filters.statePending") },
@@ -157,7 +163,7 @@ export default function StoreViewToolbar({
   function handleApply() {
     const next = filtersFromDrawerValues(draft, filters);
     posthog.capture(POSTHOG_EVENTS.ORDER.LIST_FILTERED, {
-      view: next.view,
+      view: next.views.join(","),
       filter_count: countProductListingFilters(next),
       query_present: Boolean(next.query),
       sort: storeSort,
@@ -190,6 +196,8 @@ export default function StoreViewToolbar({
     const query = value.trim();
     posthog.capture(POSTHOG_EVENTS.ORDER.LIST_FILTERED, {
       view: "store",
+      // A search covers every state unless the collector pinned one: say which scope it searched.
+      scope: resolveProductScope({ ...filters, query }).join(","),
       query_present: Boolean(query),
       sort: storeSort,
     });

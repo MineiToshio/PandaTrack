@@ -1,7 +1,6 @@
 import type { FilterDrawerValues } from "@/components/modules/FilterDrawer";
-import type { ProductView } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { addDays, endOfMonth, startOfMonth, toIsoDateString } from "@/lib/localDate";
-import type { ProductListingFilters } from "./productListing";
+import { normalizeProductViews, type ProductListingFilters } from "./productListing";
 
 /** Switch values of the drawer's Payment and Exchange-rate sections. */
 export const BALANCE_FLAG = "withBalance";
@@ -16,8 +15,6 @@ export const ARRIVAL_PRESETS = [
   "deliveryThisMonth",
   "deliveryNextMonth",
 ] as const;
-
-const PRODUCT_VIEWS: readonly ProductView[] = ["pending", "received", "cancelled"];
 
 type DayRange = { from?: string; to?: string; choice?: string };
 
@@ -45,7 +42,7 @@ export function resolveArrivalPreset(value: string, today = new Date()): { from?
 /** The applied scope as the drawer's section values. */
 export function drawerValuesFromFilters(filters: ProductListingFilters): FilterDrawerValues {
   return {
-    state: filters.view,
+    state: filters.views,
     stores: filters.stores,
     productTypes: filters.productTypes,
     purchaseRange: { from: filters.purchaseFrom || undefined, to: filters.purchaseTo || undefined },
@@ -74,12 +71,12 @@ export function filtersFromDrawerValues(
   values: FilterDrawerValues,
   current: ProductListingFilters,
 ): ProductListingFilters {
-  const state = values.state;
   const purchase = dayRange(values.purchaseRange);
   const arrival = dayRange(values.arrivalRange);
   const late = arrival.choice === ARRIVAL_LATE_CHOICE;
   return {
-    view: PRODUCT_VIEWS.includes(state as ProductView) ? (state as ProductView) : "pending",
+    // Several states may be chosen; choosing none is the default (Pendientes), never an empty list.
+    views: normalizeProductViews(strings(values.state)),
     query: current.query,
     stores: strings(values.stores),
     productTypes: strings(values.productTypes),

@@ -3,7 +3,8 @@ import { resolveArrivalState } from "@/lib/arrivalWindow";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
 import { prisma } from "@/lib/prisma";
 import { readProducts } from "./productQueries";
-import { getStoreDebtByCurrency, type StoreDebtRow } from "./storePaymentQueries";
+import { readProductHistory, type HistoryProductKind, type HistoryProductRow } from "./productHistoryQueries";
+import { getStoreDebtByCurrency } from "./storePaymentQueries";
 import { mapToItemDeliveryState } from "@/lib/deliveries/deliveryState";
 export type PendingProductRow = {
   itemId: string;
@@ -31,6 +32,8 @@ export type PendingProductRow = {
   currencyCode: string;
 
   basePagableMinor: number | null;
+  /** The price was derived rather than typed; the list marks it with `≈`. */
+  isEstimated?: boolean;
 };
 
 export type StoreDebtEntry = {
@@ -59,54 +62,21 @@ export type PendingProductsByStoreGroup = {
 
   openOrdersCount: number;
   pendingProducts: PendingProductRow[];
+  /**
+   * Received and cancelled products, shown after the pending ones when the scope includes them.
+   * Selection, the store arrival and the payment sheet never read this list: a product here cannot
+   * be marked as arrived, and a received one with a balance is paid from its own modal.
+   */
+  historyProducts?: HistoryProductRow[];
   debts: StoreDebtEntry[];
 
   undetailedByOrder: UndetailedOrderPayment[];
 };
 
 export type ProductView = "pending" | "received" | "cancelled";
-export async function getProductsByStore(userId: string, view: ProductView = "pending", search = "") {
-  const query = search.trim();
-  // The store debts are independent of the listing filter, so both reads run at once.
-  const [products, debts] = await Promise.all([
-    readProducts(userId, {
-      ...(view === "cancelled"
-        ? { cancelledAt: { not: null } }
-        : {
-            cancelledAt: null,
-            deliveryItems: { [view === "received" ? "some" : "none"]: { delivery: { status: "DELIVERED" } } },
-          }),
-      ...(query
-        ? {
-            OR: [
-              { name: { contains: query, mode: "insensitive" } },
-              { store: { name: { contains: query, mode: "insensitive" } } },
-            ],
-          }
-        : {}),
-    }),
-    getStoreDebtByCurrency(userId),
-  ]);
-  type Group = {
-    store: PendingProductsByStoreGroup["store"];
-    products: typeof products;
-    debts: StoreDebtRow[];
-  };
-  const groups = new Map<string, Group>();
-  for (const p of products) {
-    const group: Group = groups.get(p.storeId) ?? {
-      store: p.store,
-      products: [],
-      debts: debts.filter((d) => d.storeId === p.storeId),
-    };
-    group.products.push(p);
-    groups.set(p.storeId, group);
-  }
-  return [...groups.values()].sort((a, b) => a.store.name.localeCompare(b.store.name));
-}
-
 type StoreListingScope = {
-  view?: ProductView;
+  /** The states the list shows: the EFFECTIVE scope (`resolveProductScope`), not the raw filter. */
+  views?: readonly ProductView[];
   stores?: readonly string[];
   productTypes?: readonly string[];
   /** Calendar days (`YYYY-MM-DD`), inclusive. */
@@ -126,74 +96,120 @@ export async function getPendingProductsByStore(
   userId: string,
   scope: StoreListingScope,
 ): Promise<PendingProductsByStoreGroup[]> {
-  const { view, stores = [], productTypes = [], balance, overdue, fx, pendingFxIds, today } = scope;
+  const { views = ["pending"], stores = [], productTypes = [], balance, overdue, fx, pendingFxIds, today } = scope;
   const purchaseFrom = dayStart(scope.purchaseFrom);
   const purchaseTo = dayStart(scope.purchaseTo);
   const arrivalFrom = dayStart(scope.arrivalFrom);
   const arrivalTo = dayStart(scope.arrivalTo);
-  return (await getProductsByStore(userId, view))
-    .filter(({ store }) => !stores.length || stores.includes(store.id))
-    .flatMap(({ store, products, debts }) => {
-      const pendingProducts = products
-        .filter(
-          (product) =>
-            (!productTypes.length ||
-              (product.productTypeKey !== null && productTypes.includes(product.productTypeKey))) &&
-            (!purchaseFrom || product.purchaseDate >= purchaseFrom) &&
-            (!purchaseTo || product.purchaseDate <= purchaseTo) &&
-            (!balance || product.balance > 0) &&
-            (!fx || pendingFxIds?.has(product.id)),
-        )
-        .map((product): PendingProductRow => ({
-          itemId: product.id,
-          name: product.name,
-          quantity: product.quantity,
-          isCancelled: Boolean(product.cancelledAt),
-          deliveryState:
-            product.deliveryState === "ARRIVED_AT_STORE"
-              ? "arrived_at_store"
-              : mapToItemDeliveryState(product.deliveryState),
-          unitPrice: product.unitPrice,
-          allocatedMinor: product.paid,
-          paidDeclared: false,
-          orderId: product.batchId,
-          orderHumanReadableId: "",
-          orderDate: product.purchaseDate,
-          expectedDeliveryFrom:
-            product.deliveryState === "IN_TRANSIT"
-              ? (product.delivery?.expectedArrivalFrom ?? null)
-              : product.expectedDeliveryFrom,
-          expectedDeliveryTo:
-            product.deliveryState === "IN_TRANSIT"
-              ? (product.delivery?.expectedArrivalTo ?? null)
-              : product.expectedDeliveryTo,
-          orderTotalCost: product.lineTotal,
-          orderAllocatedAmountMinor: product.paid,
-          orderHasUndetailedMoney: false,
-          orderItemCount: 1,
-          currencyCode: product.currencyCode,
-          basePagableMinor:
-            product.unitPrice === null && product.isEstimated && product.lineTotal === 0 ? null : product.lineTotal,
-        }))
-        .filter(
-          (product) =>
-            (!overdue ||
-              resolveArrivalState({ ...product, isParcelWindow: product.deliveryState === "in_transit" }, today) ===
-                "overdue") &&
-            arrivalWindowTouches(product, arrivalFrom, arrivalTo),
-        );
-      if (!pendingProducts.length) return [];
+  // Late is a fact about something still to arrive: nothing received or cancelled can be late.
+  // With a balance likewise leaves cancelled products out, since nothing is owed on them.
+  const historyKinds: HistoryProductKind[] = overdue
+    ? []
+    : views.filter((view): view is HistoryProductKind => view === "received" || (view === "cancelled" && !balance));
 
-      return [
-        {
-          store,
-          openOrdersCount: new Set(pendingProducts.map((product) => product.orderId)).size,
-          debts,
-          undetailedByOrder: [],
-          pendingProducts,
-        },
-      ];
-    });
+  const [products, history, debts] = await Promise.all([
+    views.includes("pending")
+      ? readProducts(userId, {
+          cancelledAt: null,
+          deliveryItems: { none: { delivery: { status: "DELIVERED" } } },
+        })
+      : [],
+    readProductHistory(userId, { kinds: historyKinds, stores, productTypes, purchaseFrom, purchaseTo }),
+    getStoreDebtByCurrency(userId),
+  ]);
+
+  type Group = PendingProductsByStoreGroup & { historyProducts: HistoryProductRow[] };
+  const groups = new Map<string, Group>();
+  function groupOf(store: PendingProductsByStoreGroup["store"]): Group {
+    const existing = groups.get(store.id);
+    if (existing) return existing;
+    const created: Group = {
+      store: {
+        id: store.id,
+        slug: store.slug,
+        name: store.name,
+        logoUrl: store.logoUrl,
+        sellerType: store.sellerType,
+        status: store.status,
+      },
+      openOrdersCount: 0,
+      pendingProducts: [],
+      historyProducts: [],
+      debts: debts.filter((debt) => debt.storeId === store.id),
+      undetailedByOrder: [],
+    };
+    groups.set(store.id, created);
+    return created;
+  }
+
+  for (const product of products) {
+    if (
+      (stores.length && !stores.includes(product.storeId)) ||
+      (productTypes.length && (product.productTypeKey === null || !productTypes.includes(product.productTypeKey))) ||
+      (purchaseFrom && product.purchaseDate < purchaseFrom) ||
+      (purchaseTo && product.purchaseDate > purchaseTo) ||
+      (balance && product.balance <= 0) ||
+      (fx && !pendingFxIds?.has(product.id))
+    )
+      continue;
+    const row: PendingProductRow = {
+      itemId: product.id,
+      name: product.name,
+      quantity: product.quantity,
+      isCancelled: false,
+      deliveryState:
+        product.deliveryState === "ARRIVED_AT_STORE"
+          ? "arrived_at_store"
+          : mapToItemDeliveryState(product.deliveryState),
+      unitPrice: product.unitPrice,
+      allocatedMinor: product.paid,
+      paidDeclared: false,
+      orderId: product.batchId,
+      orderHumanReadableId: "",
+      orderDate: product.purchaseDate,
+      expectedDeliveryFrom:
+        product.deliveryState === "IN_TRANSIT"
+          ? (product.delivery?.expectedArrivalFrom ?? null)
+          : product.expectedDeliveryFrom,
+      expectedDeliveryTo:
+        product.deliveryState === "IN_TRANSIT"
+          ? (product.delivery?.expectedArrivalTo ?? null)
+          : product.expectedDeliveryTo,
+      orderTotalCost: product.lineTotal,
+      orderAllocatedAmountMinor: product.paid,
+      orderHasUndetailedMoney: false,
+      orderItemCount: 1,
+      currencyCode: product.currencyCode,
+      basePagableMinor:
+        product.unitPrice === null && product.isEstimated && product.lineTotal === 0 ? null : product.lineTotal,
+      isEstimated: product.isEstimated,
+    };
+    if (
+      (overdue &&
+        resolveArrivalState({ ...row, isParcelWindow: row.deliveryState === "in_transit" }, today) !== "overdue") ||
+      !arrivalWindowTouches(row, arrivalFrom, arrivalTo)
+    )
+      continue;
+    groupOf(product.store).pendingProducts.push(row);
+  }
+
+  for (const entry of history) {
+    const { row } = entry;
+    if (
+      (balance && (row.totalMinor === null || row.paidMinor >= row.totalMinor)) ||
+      (fx && !pendingFxIds?.has(row.itemId)) ||
+      !arrivalWindowTouches(entry, arrivalFrom, arrivalTo)
+    )
+      continue;
+    groupOf(entry.store).historyProducts.push(row);
+  }
+
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      openOrdersCount: new Set(group.pendingProducts.map((product) => product.orderId)).size,
+    }))
+    .sort((a, b) => a.store.name.localeCompare(b.store.name));
 }
 
 function dayStart(day: string | undefined): Date | null {

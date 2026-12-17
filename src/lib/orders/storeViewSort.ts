@@ -1,4 +1,5 @@
 import type { PendingProductRow, PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
+import type { HistoryProductRow } from "@/lib/data/orders/productHistoryQueries";
 
 /**
  * Sort options for the Orders list "Por tienda" view. Two-level: products are ordered within their
@@ -137,8 +138,25 @@ function compareGroups(a: PendingProductsByStoreGroup, b: PendingProductsByStore
 }
 
 /**
- * Two-level sort for the Orders "Por tienda" view: orders products within each store first, then
- * orders the stores themselves by an aggregate of their own (already-sorted) products.
+ * History rows read newest purchase first (the question is "when did I order this"), and "oldest"
+ * turns that around. Arrival and amount sorts have no meaning for something already resolved.
+ */
+function sortHistoryWithin(products: HistoryProductRow[], sort: StoreViewSort): HistoryProductRow[] {
+  const direction = sort === "oldest" ? 1 : -1;
+  return [...products].sort(
+    (a, b) => (a.orderDate.getTime() - b.orderDate.getTime()) * direction || a.itemId.localeCompare(b.itemId),
+  );
+}
+
+function historyPurchaseExtreme(group: PendingProductsByStoreGroup, direction: 1 | -1): number {
+  const times = (group.historyProducts ?? []).map((product) => product.orderDate.getTime());
+  return direction === 1 ? Math.min(...times) : Math.max(...times);
+}
+
+/**
+ * Stores with something pending keep the chosen order and come first: they are the work. Stores
+ * that only hold history follow, most recent purchase first. The store-name sorts are the one
+ * exception, since an alphabetical list split in two halves would not read as alphabetical.
  */
 export function sortStoreGroups(
   groups: PendingProductsByStoreGroup[],
@@ -147,7 +165,22 @@ export function sortStoreGroups(
   const withSortedProducts = groups.map((group) => ({
     ...group,
     pendingProducts: sortProductsWithin(group.pendingProducts, sort),
+    ...(group.historyProducts ? { historyProducts: sortHistoryWithin(group.historyProducts, sort) } : {}),
   }));
-  withSortedProducts.sort((a, b) => compareGroups(a, b, sort));
-  return withSortedProducts;
+  if (sort === "store-asc" || sort === "store-desc") {
+    return withSortedProducts.sort((a, b) => compareGroups(a, b, sort));
+  }
+  const active = withSortedProducts.filter((group) => group.pendingProducts.length > 0);
+  const historyOnly = withSortedProducts.filter((group) => group.pendingProducts.length === 0);
+  active.sort((a, b) => compareGroups(a, b, sort));
+  historyOnly.sort((a, b) =>
+    withStoreTieBreak(
+      sort === "oldest"
+        ? historyPurchaseExtreme(a, 1) - historyPurchaseExtreme(b, 1)
+        : historyPurchaseExtreme(b, -1) - historyPurchaseExtreme(a, -1),
+      a,
+      b,
+    ),
+  );
+  return [...active, ...historyOnly];
 }

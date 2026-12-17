@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { filterStoreGroups } from "../storeViewSearch";
+import { filterStoreGroups, resolveAutoExpandedStoreId } from "../storeViewSearch";
+import type { HistoryProductRow } from "@/lib/data/orders/productHistoryQueries";
 import type { PendingProductRow, PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
 
 function makeStore(id: string, name: string): PendingProductsByStoreGroup["store"] {
@@ -26,6 +27,21 @@ function makeProduct(overrides: Partial<PendingProductRow> = {}): PendingProduct
     orderItemCount: 1,
     currencyCode: "PEN",
     basePagableMinor: 1000,
+    ...overrides,
+  };
+}
+
+function makeHistory(overrides: Partial<HistoryProductRow> = {}): HistoryProductRow {
+  return {
+    itemId: "h-1",
+    name: "Old product",
+    quantity: 1,
+    kind: "received",
+    currencyCode: "PEN",
+    totalMinor: 1000,
+    isEstimated: false,
+    paidMinor: 1000,
+    orderDate: new Date("2022-03-03T00:00:00.000Z"),
     ...overrides,
   };
 }
@@ -128,5 +144,60 @@ describe("filterStoreGroups", () => {
     const result = filterStoreGroups([group], "nendoroid");
 
     expect(result[0].debts).toEqual([{ currencyCode: "PEN", debtMinor: 45000, openOrderDebtMinor: 45000 }]);
+  });
+});
+
+describe("search over the history", () => {
+  const store = makeStore("s1", "Nakamanga");
+  const group = makeGroup(store, [makeProduct({ itemId: "p1", name: "Chainsaw Man 18" })], {
+    historyProducts: [
+      makeHistory({ itemId: "h1", name: "Chainsaw Man 9" }),
+      makeHistory({ itemId: "h2", name: "Berserk 1", kind: "cancelled" }),
+    ],
+  });
+
+  it("narrows pending and history rows separately on a product match", () => {
+    const [result] = filterStoreGroups([group], "chainsaw");
+    expect(result.pendingProducts.map((row) => row.itemId)).toEqual(["p1"]);
+    expect(result.historyProducts?.map((row) => row.itemId)).toEqual(["h1"]);
+  });
+
+  it("keeps a group whose only match is in its history", () => {
+    const [result] = filterStoreGroups([group], "berserk");
+    expect(result.pendingProducts).toEqual([]);
+    expect(result.historyProducts?.map((row) => row.itemId)).toEqual(["h2"]);
+  });
+
+  it("keeps the whole history when the store name matches", () => {
+    const [result] = filterStoreGroups([group], "nakamanga");
+    expect(result.historyProducts).toHaveLength(2);
+  });
+});
+
+describe("resolveAutoExpandedStoreId", () => {
+  const store = makeStore("s1", "Nakamanga");
+
+  it("opens the store when the whole result is one product found by its name", () => {
+    const groups = [makeGroup(store, [], { historyProducts: [makeHistory({ name: "Berserk 41 Edición Especial" })] })];
+    expect(resolveAutoExpandedStoreId(groups, "41 edicion")).toBe("s1");
+  });
+
+  it("keeps everything closed for a broader result", () => {
+    const groups = [
+      makeGroup(store, [makeProduct({ name: "Chainsaw Man 18" })], {
+        historyProducts: [makeHistory({ name: "Chainsaw Man 9" })],
+      }),
+    ];
+    expect(resolveAutoExpandedStoreId(groups, "chainsaw")).toBeNull();
+  });
+
+  it("keeps a store-name match closed even when it holds a single product", () => {
+    const groups = [makeGroup(store, [makeProduct({ name: "Kit" })])];
+    expect(resolveAutoExpandedStoreId(groups, "nakamanga")).toBeNull();
+  });
+
+  it("does nothing without a search", () => {
+    const groups = [makeGroup(store, [makeProduct({ name: "Kit" })])];
+    expect(resolveAutoExpandedStoreId(groups, "")).toBeNull();
   });
 });

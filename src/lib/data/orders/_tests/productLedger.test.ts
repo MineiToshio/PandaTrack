@@ -11,7 +11,7 @@ import {
   distributePayment,
 } from "../storePaymentMutations";
 import { getAssignableOrdersByStore } from "../storePaymentAssignableOrdersQueries";
-import { getProductsByStore } from "../pendingProductsByStoreQueries";
+import { getPendingProductsByStore } from "../pendingProductsByStoreQueries";
 import { getOrdersList } from "../orderQueries";
 import { orderCreateSchema } from "@/lib/orders/orderValidation";
 
@@ -243,16 +243,16 @@ describe("money and product projections", () => {
       projectProduct(product({ deliveryItems: [{ delivery: delivered }, { delivery: delivered }] })),
     ).toThrow();
   });
-  it("exposes independent store views with product or store search and currency debt", async () => {
-    for (const view of ["received", "pending", "cancelled"] as const) {
-      const groups = await getProductsByStore("u", view, "Kit");
-      expect(groups[0].debts[0].debtMinor).toBe(1000);
-      const query = tx.purchasedProduct.findMany.mock.calls.at(-2)?.[0].where;
-      expect(query.OR).toHaveLength(2);
-      if (view === "received") expect(query.deliveryItems.some).toBeDefined();
-      if (view === "pending") expect(query.deliveryItems.none).toBeDefined();
-      if (view === "cancelled") expect(query.cancelledAt).toEqual({ not: null });
-    }
+  it("reads the pending store view with its currency debt", async () => {
+    const groups = await getPendingProductsByStore("u", { views: ["pending"], today: new Date("2026-01-01") });
+    expect(groups[0].debts[0].debtMinor).toBe(1000);
+    const pendingQuery = tx.purchasedProduct.findMany.mock.calls
+      .map((call) => call[0].where)
+      .find((where) => where.deliveryItems?.none);
+    expect(pendingQuery).toMatchObject({
+      cancelledAt: null,
+      deliveryItems: { none: { delivery: { status: "DELIVERED" } } },
+    });
     expect(await getStoreDebtByCurrency("u")).toHaveLength(1);
     expect(await getAssignableOrdersByStore("u", "s")).toMatchObject([{ orderId: "p", assignableMinor: 1000 }]);
     expect(await getOrdersList("u", { page: 1, pageSize: 10 })).toMatchObject({

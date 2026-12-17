@@ -55,7 +55,9 @@
     "deliveryLate": "Llegada atrasada",
     "withBalance": "Con saldo pendiente",
     "fxPending": "Tipo de cambio pendiente",
-    "remove": "Quitar filtro {label}"
+    "remove": "Quitar filtro {label}",
+    "allStates": "Todos los estados",
+    "receivedWithBalance": "Recibidos con saldo"
   },
   "card": {
     "paymentPercentage": "{pct}% pagado",
@@ -65,14 +67,16 @@
       "open": "Pendiente en tienda",
       "arrived_at_store": "Listo en tienda",
       "in_transit": "En camino",
-      "delivered": "Entregado"
+      "delivered": "Entregado",
+      "cancelled": "Cancelado"
     }
   },
   "storeView": {
     "search": {
       "label": "Buscar tiendas o productos",
-      "placeholder": "Tienda o producto (Amazon, Nendoroid…)",
-      "placeholderCompact": "Tienda o producto"
+      "placeholder": "Tienda o producto, incluso lo que ya llegó",
+      "placeholderCompact": "Tienda o producto",
+      "results": "{count, plural, =0 {Ningún producto encontrado} one {# producto encontrado} other {# productos encontrados}}"
     },
     "registerPayment": "Registrar pago",
     "registerPaymentDisabledHint": "Sin deuda pendiente con esta tienda",
@@ -103,18 +107,24 @@
       "noDate": "Sin fecha estimada",
       "overdue": "Atrasado",
       "overdueDays": "Atrasado {days, plural, one {# día} other {# días}}",
-      "overdueMonths": "Atrasado {months, plural, one {# mes} other {# meses}}"
+      "overdueMonths": "Atrasado {months, plural, one {# mes} other {# meses}}",
+      "resolvedDelivered": "Ya recibido"
     },
     "addPrice": "Agregar precio",
     "settled": "Saldado",
     "empty": {
       "title": "Sin productos pendientes",
-      "description": "No tienes productos por llegar de ninguna tienda en este momento."
+      "description": "No tienes productos por llegar de ninguna tienda en este momento.",
+      "firstTitle": "Aún no tienes productos",
+      "firstDescription": "Agrega tu primera compra y aquí verás qué falta que llegue y cuánto falta pagar.",
+      "historyDescription": "Todo lo que compraste ya llegó o se canceló.",
+      "historyCta": "Ver lo que ya llegó"
     },
     "noResults": {
       "title": "Sin resultados",
-      "description": "Ninguna tienda ni producto pendiente coincide con tu búsqueda.",
-      "cta": "Limpiar búsqueda"
+      "description": "Ninguna tienda ni producto coincide con tu búsqueda.",
+      "cta": "Limpiar búsqueda",
+      "scopeDescription": "Ningún producto coincide con estos filtros."
     },
     "overdueSummary": "{overdue} de {total} {overdue, plural, one {atrasado} other {atrasados}}",
     "productSummary": "{products, plural, one {# producto} other {# productos}}",
@@ -122,7 +132,19 @@
     "pendingLabel": "pendiente",
     "creditLabel": "a tu favor",
     "noDebtLabel": "sin deuda",
-    "priceWithPaidPercent": "{price} · {pct}%"
+    "priceWithPaidPercent": "{price} · {pct}%",
+    "estimatedPrice": "Precio estimado",
+    "quantityShort": "×{count}",
+    "quantityLabel": "{count, plural, one {# unidad} other {# unidades}}",
+    "history": {
+      "receivedHeading": "Ya recibidos · {count}",
+      "cancelledHeading": "Cancelados · {count}",
+      "purchasedOn": "Comprado el {date}",
+      "purchasedOnShort": "Compra {date}",
+      "pendingCount": "{count, plural, one {# pendiente} other {# pendientes}}",
+      "receivedCount": "{count, plural, one {# recibido} other {# recibidos}}",
+      "cancelledCount": "{count, plural, one {# cancelado} other {# cancelados}}"
+    }
   },
   "filters": {
     "openButton": "Filtrar",
