@@ -6,7 +6,11 @@ import { getPendingProductsByStore } from "@/lib/data/orders/pendingProductsBySt
 import LegacyOrderRedirect from "../../[id]/page";
 const findMany = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({
-  prisma: { purchasedProduct: { findMany }, storePayment: { findMany: async () => [] } },
+  prisma: {
+    purchasedProduct: { findMany },
+    storePayment: { findMany: async () => [] },
+    paymentAllocation: { groupBy: async () => [] },
+  },
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {

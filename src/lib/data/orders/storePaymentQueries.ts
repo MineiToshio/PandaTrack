@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { planSettlement } from "@/lib/deliveries/settlementOrder";
 import { OrderStatus, type Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { readProducts, type Product } from "./productQueries";
+import { readDebtProducts, readProducts, type DebtProduct, type Product } from "./productQueries";
 
 export type StoreDebtRow = {
   storeId: string;
@@ -38,7 +38,7 @@ export function isActiveOrderStatus(status: OrderStatus): boolean {
 }
 
 export function summarizeDebt(
-  products: Product[],
+  products: DebtProduct[],
   payments: { storeId: string; currencyCode: string; amount: number }[],
 ): StoreDebtRow[] {
   const rows = new Map<string, StoreDebtRow>();
@@ -110,7 +110,7 @@ export async function getStoreDebtByCurrency(
   tx: Prisma.TransactionClient = prisma,
 ): Promise<StoreDebtRow[]> {
   const [products, payments] = await Promise.all([
-    readProducts(userId, { storeId }, tx),
+    readDebtProducts(userId, storeId, tx),
     readStoreCash(tx, userId, storeId),
   ]);
   return summarizeDebt(products, payments);
