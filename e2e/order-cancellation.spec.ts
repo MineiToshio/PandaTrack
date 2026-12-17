@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
+import { setCheckbox } from "./_helpers/checkbox";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
 import { expandProductStore, fillProductForm, openProductDetail, productRow, productsPath, saveProducts } from "./_helpers/purchasedProducts";
 import { createFixtureStore } from "./_helpers/storeFixtures";
@@ -21,7 +22,7 @@ test("cancels paid products as a loss or store credit and reopens a product", as
     await openProductDetail(page, name);
     await page.getByRole("button", { name: "Cancel product" }).click();
     const dialog = page.getByRole("alertdialog", { name: "Cancel product" });
-    await dialog.getByLabel(index === 0 ? "Keep as a loss" : "Release as store credit").check();
+    await setCheckbox(dialog.getByLabel(index === 0 ? "Keep as a loss" : "Release as store credit"), true);
     await dialog.getByRole("button", { name: "Cancel product" }).click();
     // Optimistic Confirmation: the modal is gone before the server answers, and the row with it.
     await expect(dialog).toHaveCount(0);

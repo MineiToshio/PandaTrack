@@ -11,7 +11,7 @@ Set these for local and production:
 | Variable                           | Required           | Description                                                                                                    |
 | ---------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET`               | Yes                | Secret used to sign cookies and tokens. Generate with `npx auth@latest secret`. Must be 32+ chars.             |
-| `DATABASE_URL`                     | Yes                | PostgreSQL connection string (Neon). Already used by Prisma.                                                   |
+| `DATABASE_URL`                     | Yes                | PostgreSQL connection string (local cluster in development, Neon on Vercel). Already used by Prisma.            |
 | `BETTER_AUTH_GOOGLE_CLIENT_ID`     | For Google sign-in | Google OAuth 2.0 client ID from Google Cloud Console.                                                          |
 | `BETTER_AUTH_GOOGLE_CLIENT_SECRET` | For Google sign-in | Google OAuth 2.0 client secret.                                                                                |
 | `RESEND_API_KEY`                   | For auth emails    | Resend API key used to send verification and password reset emails.                                            |

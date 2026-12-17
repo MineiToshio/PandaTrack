@@ -35,6 +35,7 @@ Use this index to find documentation by domain.
 
 - `docs/development/file-organization.md`: where every type of file belongs — `docs/` folder structure and `src/` code placement quick-reference
 - `docs/development/i18n.md`: localization setup and conventions
+- `docs/development/local-database.md`: local PostgreSQL 17 dev cluster (start/stop, migrations, disposable E2E database, backups and restore, revert to Neon)
 - `docs/development/og-images.md`: OG image conventions
 - `docs/development/posthog.md`: analytics implementation notes
 - `docs/development/sentry.md`: monitoring implementation notes

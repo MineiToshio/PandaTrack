@@ -25,7 +25,7 @@ const WARMUP_PATHS = [
   "/en/privacy",
 ] as const;
 
-/** A cold `next dev` first compile plus the first Neon round-trip can take far longer than a test. */
+/** A cold `next dev` first compile plus the first database round-trip can take far longer than a test. */
 const WARMUP_REQUEST_TIMEOUT_MS = 90_000;
 
 const DEFAULT_BASE_URL = "http://localhost:3000";

@@ -143,8 +143,9 @@ async function verify(): Promise<void> {
   }
   lines.push(
     "",
-    "  These rows existed before the run. This is real collector data, not fixtures.",
-    "  Restore them from the Neon branch's point-in-time history before continuing.",
+    "  These rows existed before the run. On pandatrack_dev this is real collector data, not fixtures:",
+    "  restore it from the latest backup (docs/development/local-database.md) before continuing.",
+    "  On the disposable pandatrack_e2e copy, the next `npm run test:e2e:local` rebuilds it.",
   );
 
   throw new Error(lines.join("\n"));

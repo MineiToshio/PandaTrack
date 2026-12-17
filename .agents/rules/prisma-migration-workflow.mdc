@@ -64,9 +64,15 @@ A migration is only considered done when:
 
 Do not report "migration done" with only step 1. Document the literal output of each step in the session log so the human can verify.
 
+## Which database `migrate dev` runs against
+
+Since 2026-12-17 development runs against the local PostgreSQL 17 cluster (`pandatrack_dev` on `127.0.0.1:5542`, see `docs/development/local-database.md`). The `pandatrack` role has `CREATEDB`, so `migrate dev` creates and drops its temporary shadow database itself; `SHADOW_DATABASE_URL` (read by `prisma.config.ts`) is optional and only for a server where the role cannot create databases. `pandatrack_dev` holds the collector's real history: never run `migrate reset` or `npm run db-reset` against it, and take a backup before any migration that rewrites or deletes data. Vercel environments stay on Neon and receive migrations only through `prisma migrate deploy` in `npm run build`.
+
+Before running a migration, confirm the target with `npx prisma migrate status` (it prints the host and database). A checkout whose `.env` still points at Neon dev must not be used for migrations; the Neon dev branch is a frozen fallback.
+
 ## `migrate dev` works on Neon: do not reach for a workaround first
 
-`npx prisma migrate dev` runs correctly against this project's Neon database, shadow database included. It was verified end to end on 2026-07-14 by creating and applying a real migration (`add_user_locale`) with no reset prompt and no shadow-database error.
+`npx prisma migrate dev` runs correctly against this project's Neon database, shadow database included. It was verified end to end on 2026-07-14 by creating and applying a real migration (`add_user_locale`) with no reset prompt and no shadow-database error. The same holds for the local cluster.
 
 An earlier version of this rule prescribed a hand-written-SQL workaround, on the belief that Neon's shadow database was unusable. That was a misdiagnosis. The real blocker was metadata drift in the `_prisma_migrations` table (see below), which surfaces as a demand to reset the database and is easy to mistake for a shadow-database failure. Reconciling the metadata restored the standard flow.
 

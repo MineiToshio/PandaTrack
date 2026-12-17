@@ -79,7 +79,7 @@ test.describe("Order image intake", () => {
 
     await page.goto(INTAKE_URL);
     await page
-      .getByRole("link", { name: /^products$|^productos$/i })
+      .getByRole("link", { name: /^orders$|^pedidos$/i })
       .first()
       .click();
     await expect(page).toHaveURL(/\/en\/orders(\?|$)/);

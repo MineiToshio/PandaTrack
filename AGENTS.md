@@ -49,7 +49,7 @@ If still ambiguous, choose the smallest safe change and note assumptions.
 - TypeScript
 - Tailwind CSS v4
 - next-intl for localization
-- Prisma + Postgres (Neon)
+- Prisma + Postgres (Neon on Vercel; local PostgreSQL 17 for development, see `docs/development/local-database.md`)
 - PostHog analytics
 - Sentry error monitoring
 

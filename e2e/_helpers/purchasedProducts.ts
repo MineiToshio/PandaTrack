@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export function productsPath(query: string, view?: "received" | "cancelled") {
   const search = new URLSearchParams({ sq: query });
@@ -10,8 +10,17 @@ export function productRow(page: Page, name: string) {
   return page.getByRole("listitem").filter({ visible: true }).filter({ has: page.getByRole("link", { name, exact: true }) });
 }
 
+function storeGroupToggle(page: Page, storeName: string) {
+  return page.getByRole("button", { name: new RegExp(storeName) }).and(page.locator("[aria-expanded][aria-controls^='store-group-body-']"));
+}
+
+/** One store's card in the Orders list. The unfiltered list repeats every per-store action once per store. */
+export function storeGroup(page: Page, storeName: string) {
+  return page.locator("section").filter({ has: storeGroupToggle(page, storeName) });
+}
+
 export async function expandProductStore(page: Page, storeName: string) {
-  const group = page.getByRole("button", { name: new RegExp(storeName) }).and(page.locator("[aria-expanded][aria-controls^='store-group-body-']"));
+  const group = storeGroupToggle(page, storeName);
   await expect(group).toBeVisible();
   if ((await group.getAttribute("aria-expanded")) !== "true") await group.click();
   await expect(group).toHaveAttribute("aria-expanded", "true");
@@ -34,6 +43,16 @@ export async function waitForProductFormHydration(page: Page) {
     const field = document.querySelector("form[data-product-form] input");
     return Boolean(field && Object.keys(field).some((key) => key.startsWith("__reactProps$")));
   });
+}
+
+/**
+ * Waits until React owns `locator`'s element. A click on server-rendered markup that React has not
+ * hydrated yet has no handler and is silently lost, which a cold `next dev` route makes likely.
+ */
+export async function waitForReactHydration(locator: Locator) {
+  await expect
+    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps$"))))
+    .toBe(true);
 }
 
 export async function fillProductForm(page: Page, storeName: string, names: string[], price = "10.00") {
@@ -60,9 +79,10 @@ export async function fillProductForm(page: Page, storeName: string, names: stri
   }
 }
 
+/** A new purchase lands on the whole, unfiltered Orders list (FR-05-75), never one narrowed to its store. */
 export async function saveProducts(page: Page, names: string[], storeName: string) {
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/en\/orders\?store=/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/en\/orders$/, { timeout: 60_000 });
   await expandProductStore(page, storeName);
   for (const name of names) await expect(productRow(page, name)).toBeVisible();
 }

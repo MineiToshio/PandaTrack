@@ -204,8 +204,24 @@ credentials; `signInAndLandOnDashboard()` drives the actual sign-in form. `.env.
 the variable names (`PLAYWRIGHT_PORT`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`,
 `BETTER_AUTH_EXTRA_ORIGINS`) with placeholders only — never commit real values.
 
-To run the full authenticated suite locally: ensure `.env`/`.env.local` have the vars above, then
-run `npm run test:e2e` as usual (`PLAYWRIGHT_PORT` already defaults to `7100` via `.env`).
+To run the full authenticated suite locally: ensure `.env`/`.env.local` have the vars above, stop
+the dev server, then run `npm run test:e2e:local` (`PLAYWRIGHT_PORT` already defaults to `7100` via
+`.env`).
+
+### Local runs use a disposable database
+
+Since 2026-12-17 development runs against a local PostgreSQL 17 cluster (see
+[local-database.md](local-database.md)). `npm run test:e2e:local` (`scripts/e2e-local.sh`) rebuilds
+`pandatrack_e2e` as a fresh copy of `pandatrack_dev` (same migrations, the same E2E accounts and
+catalogs), applies pending migrations, and runs Playwright with `DATABASE_URL` pointed at the copy.
+Playwright's server, the baseline guard and every cleanup helper inherit that value, because
+`dotenv` never overrides an exported variable. The script refuses to start while the Playwright
+port is taken, so `reuseExistingServer` can never attach to a dev server reading `pandatrack_dev`.
+Extra arguments go to Playwright: `npm run test:e2e:local -- e2e/orders.spec.ts`.
+
+A plain `npm run test:e2e` still runs against whatever `DATABASE_URL` resolves to (normally
+`pandatrack_dev`, the real history). The baseline guard below still protects that path, but it only
+detects damage after the fact.
 
 ## Why a full E2E pass is slow, and what protects it
 
@@ -215,7 +231,7 @@ command is `npm run dev`). That single fact drives most of the suite's timing be
 ### Cold compilation is the main source of flakiness
 
 `next dev` compiles each route lazily, on its first request. That compile is charged to whichever
-test happens to reach the route first, on top of the first Neon round-trip for every query the
+test happens to reach the route first, on top of the first database round-trip for every query the
 route's server components issue (the `(app)` layout alone fans out to about eight). With the former
 15s `navigationTimeout` this regularly overran, and a full pass lost a rotating handful of specs
 that then all passed on a warm re-run.
@@ -411,7 +427,16 @@ setup — the workflows themselves need no other secrets:
 | `E2E_USER_PASSWORD`      | Password for that same test account.                                                                                     |
 
 **Owner decision (2026-07-10): these four secrets point at the development environment**, not a
-dedicated E2E database. Concretely:
+dedicated E2E database.
+
+> **Stale since 2026-12-17.** Local development moved to a local PostgreSQL 17 cluster, so the Neon
+> dev branch no longer receives day-to-day writes and is kept only as a fallback. CI cannot reach the
+> local cluster. Before enabling this workflow, move it to a PostgreSQL 17 service container seeded
+> with explicit fixtures (migrations, `npm run db-seed`, the E2E accounts and a test store) instead
+> of `E2E_DATABASE_URL` on Neon, so CI neither writes to Neon dev nor spends its network transfer.
+> The rest of this section describes the original setup.
+
+Concretely:
 
 - `E2E_DATABASE_URL` = the same Neon **dev** `DATABASE_URL` already used for local development.
 - `E2E_BETTER_AUTH_SECRET` = the same `BETTER_AUTH_SECRET` used in dev.

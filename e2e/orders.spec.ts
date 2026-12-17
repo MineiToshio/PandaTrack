@@ -22,7 +22,8 @@ test("searches by store or product and edits one product", async ({ page }) => {
   await createFixtureStore(page, fixtureStore);
   const names = ["E2E Search Needle", "E2E Search Sibling"];
   await fillProductForm(page, fixtureStore, names);
-  await expect(page.getByText(/total: .*20/i)).toBeVisible();
+  // The form keeps a running total under the product lines (the summary panel repeats it).
+  await expect(page.getByRole("paragraph").filter({ hasText: /^total\s*S\/\s*20\.00$/i })).toBeVisible();
   await saveProducts(page, names, fixtureStore);
 
   await page.getByRole("searchbox").fill(fixtureStore);
@@ -39,11 +40,17 @@ test("searches by store or product and edits one product", async ({ page }) => {
 
   const detail = productRow(page, names[0]).getByRole("link", { name: names[0] });
   const productId = new URL((await detail.getAttribute("href"))!, "http://localhost").searchParams.get("product")!;
+  // `next dev` compiles a route on its first request. On a fresh dev server, the modal's client-side
+  // navigation to the never-compiled edit route intermittently resolved to the `[...rest]` catch-all
+  // and rendered a 404 (a production build compiles every route ahead of time). A plain request
+  // through the signed-in context compiles it first.
+  await page.request.get(`/en/orders/${productId}/edit`);
   await openProductDetail(page, names[0]);
   await page.getByRole("dialog", { name: names[0] }).getByRole("button", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/orders/${productId}/edit`));
   await waitForProductFormHydration(page);
-  await page.getByLabel("Name", { exact: true }).fill("E2E Search Edited");
+  // The edit form marks the field required, so its accessible name is "Name *".
+  await page.getByRole("textbox", { name: /^Name\b/ }).fill("E2E Search Edited");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   // Saving is not optimistic: leaving before the redirect would abort the Server Action.
   await expect(page).not.toHaveURL(/\/edit/);

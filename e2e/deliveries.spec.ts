@@ -2,7 +2,15 @@ import { expect, test } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 import { setCheckbox } from "./_helpers/checkbox";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
-import { expandProductStore, fillProductForm, openProductDetail, productRow, productsPath, saveProducts } from "./_helpers/purchasedProducts";
+import {
+  expandProductStore,
+  fillProductForm,
+  openProductDetail,
+  productRow,
+  productsPath,
+  saveProducts,
+  waitForReactHydration,
+} from "./_helpers/purchasedProducts";
 import { createFixtureStore } from "./_helpers/storeFixtures";
 
 const store = `E2E Product Arrivals ${Date.now()}`;
@@ -54,7 +62,9 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   }).toPass();
   await openProductDetail(page, names[1]);
   await page.getByRole("link", { name: "View delivery" }).click();
-  await page.getByRole("button", { name: "Reopen delivery" }).click();
+  const reopen = page.getByRole("button", { name: "Reopen delivery" });
+  await waitForReactHydration(reopen);
+  await reopen.click();
   await expect(page.getByText(/^Delivery reopened/)).toBeVisible({ timeout: 60_000 });
 
   await page.goto(productsPath(store));
@@ -62,13 +72,19 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   await expect(productRow(page, names[1])).toContainText("In transit");
   await openProductDetail(page, names[1]);
   await page.getByRole("link", { name: "View delivery" }).click();
-  await page.getByRole("button", { name: "Mark as delivered" }).click();
+  const markAsDelivered = page.getByRole("button", { name: "Mark as delivered" });
+  await waitForReactHydration(markAsDelivered);
+  await markAsDelivered.click();
   const reopenReceipt = page.getByRole("dialog", { name: "Mark as delivered?" });
   await expect(reopenReceipt.getByText(/all 2 products/i)).toBeVisible();
+  // The delivery page confirms optimistically and raises no toast of its own, so the Server Action's
+  // response is the commit signal. Leaving the page before it would abort the action.
+  const markDelivered = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.request().headers()["next-action"] !== undefined,
+  );
   await reopenReceipt.getByRole("button", { name: "Mark as delivered" }).click();
-  await expect(page.getByText(/^(Delivery received\.|Arrival recorded, and .* logged as a payment\.)$/)).toBeVisible({
-    timeout: 60_000,
-  });
+  expect((await markDelivered).ok()).toBe(true);
+  await expect(page.getByRole("button", { name: "Reopen delivery" })).toBeVisible();
   await expect(async () => {
     await page.goto(productsPath(store, "received"));
     await expandProductStore(page, store);

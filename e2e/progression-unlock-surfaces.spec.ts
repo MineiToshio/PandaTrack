@@ -179,11 +179,6 @@ async function resolvePastCivilDay(page: Page, daysAgo: number): Promise<PastCiv
   }, daysAgo);
 }
 
-/** `yyyy-mm-dd`, the literal value a native `<input type="date">` needs. */
-function toDateInputValue({ year, month, day }: PastCivilDay): string {
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
-
 /**
  * Opens the calendar behind `trigger` (a `DatePickerInput`, e.g. the order wizard's "Order date")
  * and picks `civilDay`. This field has no typable input — only a `react-day-picker` popup — so
@@ -259,21 +254,24 @@ async function createCreditingOrder(page: Page, purchaseDaysAgo?: number, record
     await pickPastCalendarDate(page, page.locator("#purchase-date"), await resolvePastCivilDay(page, purchaseDaysAgo));
   }
   if (recordPreorderWindow) {
-    await page.locator("#arrival-to").click();
-    await page.getByRole("button", { name: /next month/i }).click();
-    await page.getByRole("grid").getByRole("button", { disabled: false }).first().click();
+    // The arrival window is one range picker; its preset rail fills both ends in one click. The
+    // preset reads "7 days" on desktop and "Next 7 days" on a phone.
+    await page.locator("#purchase-arrival").click();
+    await page.getByRole("dialog").getByRole("button", { name: /^(next )?7 days$/i }).click();
+    await expect(page.locator("#purchase-arrival")).not.toHaveText("Select range");
   }
   await saveProducts(page, [name], CREDITING_STORE_NAME);
   return name;
 }
 
-async function recordFullPayment(page: Page, name: string, paymentDateIso: string) {
+async function recordFullPayment(page: Page, name: string, paymentDay: PastCivilDay) {
   await page.goto(productsPath(name));
   await expandProductStore(page, CREDITING_STORE_NAME);
   await openProductDetail(page, name);
   await page.getByRole("button", { name: "I paid the balance" }).click();
   const dialog = page.getByRole("dialog", { name: "I paid the balance" });
-  await dialog.getByLabel("Payment date").fill(paymentDateIso);
+  // A `DatePickerInput`, not a typable field: the past day is picked on the calendar.
+  await pickPastCalendarDate(page, dialog.locator("#product-payment-date"), paymentDay);
   await dialog.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByText("Payment recorded.", { exact: true })).toBeVisible({ timeout: 20_000 });
 }
@@ -357,8 +355,8 @@ test.describe("Progression unlock surfaces", () => {
       const orderUrl = await createCreditingOrder(page, RANK_CROSSING_PAYMENT_OFFSET_DAYS);
       // Resolved again (not reused from inside `createCreditingOrder`) so it reflects the SAME
       // civil day the order itself just landed on, read fresh from this now-loaded order page.
-      const paymentDate = toDateInputValue(await resolvePastCivilDay(page, RANK_CROSSING_PAYMENT_OFFSET_DAYS));
-      await recordFullPayment(page, orderUrl, paymentDate);
+      const paymentDay = await resolvePastCivilDay(page, RANK_CROSSING_PAYMENT_OFFSET_DAYS);
+      await recordFullPayment(page, orderUrl, paymentDay);
       await logArrival(page, orderUrl);
     }
 

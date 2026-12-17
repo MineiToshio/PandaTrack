@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
-import { expandProductStore, fillProductForm, openProductDetail, saveProducts } from "./_helpers/purchasedProducts";
+import {
+  expandProductStore,
+  fillProductForm,
+  openProductDetail,
+  saveProducts,
+  storeGroup,
+} from "./_helpers/purchasedProducts";
 import { createFixtureStore } from "./_helpers/storeFixtures";
 
 const store = `E2E Product Payments ${Date.now()}`;
@@ -18,7 +24,7 @@ test("registers a store transfer and pays a product's remaining balance", async 
   await page.getByLabel(/^Amount/).fill("4");
   await saveProducts(page, names, store);
 
-  await page.getByRole("button", { name: "Register payment", exact: true }).click();
+  await storeGroup(page, store).getByRole("button", { name: "Register payment", exact: true }).click();
   const payment = page.getByRole("dialog", { name: `Register a payment to ${store}` });
   await payment.getByLabel(/^Amount/).fill("6");
   await payment.getByRole("button", { name: "Assign", exact: true }).click();

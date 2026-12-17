@@ -70,7 +70,7 @@ test.describe("App layout at mobile and tablet viewport", () => {
     // whose accessible name matches an unscoped, non-exact "Stores" query.
     await expect(primaryNavigation.getByRole("link", { name: "Dashboard" })).toBeVisible();
     await expect(primaryNavigation.getByRole("link", { name: "Stores", exact: true })).toBeVisible();
-    await expect(primaryNavigation.getByRole("link", { name: "Products" })).toBeVisible();
+    await expect(primaryNavigation.getByRole("link", { name: "Orders", exact: true })).toBeVisible();
     await expect(primaryNavigation.getByRole("link", { name: "Deliveries" })).toBeVisible();
     await expect(primaryNavigation.getByRole("link", { name: "Settings" })).toHaveCount(0);
     await page.getByRole("button", { name: ACCOUNT_ACTIONS_LABEL_REGEX }).click();
@@ -148,7 +148,7 @@ test.describe("App layout header and breadcrumbs", () => {
 
     const breadcrumbNav = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(breadcrumbNav).toBeVisible();
-    await expect(breadcrumbNav.getByRole("link", { name: "Products" })).toBeVisible();
+    await expect(breadcrumbNav.getByRole("link", { name: "Orders", exact: true })).toBeVisible();
 
     // The shell header shows the page title as plain text, not a heading: the page itself
     // owns the single real h1 in main content, so scope the heading assertion to main instead.

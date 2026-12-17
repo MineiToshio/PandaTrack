@@ -24,7 +24,7 @@ export default defineConfig({
   // database holds the collector's real imported history, not fixtures. See `e2e/_helpers/dataGuard.ts`.
   globalTeardown: "./e2e/_helpers/globalTeardown.ts",
   // Timeouts below are sized for `next dev`, not for a production build. `webServer` runs
-  // `npm run dev`, so a route's first request pays a Turbopack compile *plus* the first Neon
+  // `npm run dev`, so a route's first request pays a Turbopack compile *plus* the first database
   // round-trip for every query the route's server components issue (the `(app)` layout alone
   // fans out to about eight). The previous 15s navigation budget was under that cost, which is
   // why a full pass lost 4-6 rotating specs that all passed on a warm re-run. These are

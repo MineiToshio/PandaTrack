@@ -49,17 +49,17 @@ See [docs/product/README.md](docs/product/README.md) for the product-documentati
 
 ## Tech stack
 
-| Area       | Technology                   |
-| ---------- | ---------------------------- |
-| Framework  | Next.js 16 (App Router)      |
-| Language   | TypeScript                   |
-| Styling    | Tailwind CSS v4              |
-| i18n       | next-intl                    |
-| Database   | PostgreSQL (Neon) + Prisma 7 |
-| Validation | Zod                          |
-| Analytics  | PostHog                      |
-| Monitoring | Sentry                       |
-| Deployment | Vercel (intended)            |
+| Area       | Technology                                                                  |
+| ---------- | --------------------------------------------------------------------------- |
+| Framework  | Next.js 16 (App Router)                                                     |
+| Language   | TypeScript                                                                  |
+| Styling    | Tailwind CSS v4                                                             |
+| i18n       | next-intl                                                                   |
+| Database   | PostgreSQL + Prisma 7 (Neon on Vercel, local PostgreSQL 17 for development) |
+| Validation | Zod                                                                         |
+| Analytics  | PostHog                                                                     |
+| Monitoring | Sentry                                                                      |
+| Deployment | Vercel (intended)                                                           |
 
 ---
 
@@ -67,7 +67,7 @@ See [docs/product/README.md](docs/product/README.md) for the product-documentati
 
 - **Node.js** 20+
 - **npm** (or pnpm/yarn)
-- **PostgreSQL** (e.g. [Neon](https://neon.tech) or local)
+- **PostgreSQL 17** for development: a local Homebrew cluster on `127.0.0.1:5542` (see [`docs/development/local-database.md`](docs/development/local-database.md)). Deployed environments use [Neon](https://neon.tech).
 - **Environment variables**: Copy `.env.example` to `.env` and set your values (database URL, optional PostHog/Sentry keys for analytics and errors).
 
 ---
@@ -93,17 +93,19 @@ cp .env.example .env
 
 ### 3. Database
 
-Generate the Prisma client and sync the schema (development):
+Development uses a local PostgreSQL 17 cluster (`pandatrack_dev` on `127.0.0.1:5542`, started at
+login by a LaunchAgent). Setup, start/stop, backups and the revert path are in
+[`docs/development/local-database.md`](docs/development/local-database.md).
+
+Apply migrations and generate the Prisma client:
 
 ```bash
-npm run db-push
+npm run db-migrate-deploy
+npx prisma generate
 ```
 
-For a clean reset (drops data):
-
-```bash
-npm run db-reset
-```
+`npm run db-reset` drops every row. Never run it against `pandatrack_dev`, which holds the
+collector's real history.
 
 ### 4. Run the app
 
@@ -125,6 +127,7 @@ Open [http://localhost:3000](http://localhost:3000). The app will redirect to th
 | `npm run start`              | Start production server (after `build`)                              |
 | `npm run db-push`            | Push Prisma schema and generate client                               |
 | `npm run db-reset`           | Force-reset DB and push schema                                       |
+| `npm run test:e2e:local`     | Playwright suite against a fresh local `pandatrack_e2e` copy         |
 | `npm run type-check`         | Run TypeScript check (`tsc --noEmit`)                                |
 | `npm run lint`               | Run ESLint                                                           |
 | `npm run prettier`           | Format code with Prettier                                            |

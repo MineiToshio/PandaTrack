@@ -11,5 +11,9 @@ export default defineConfig({
   },
   datasource: {
     url: process.env["DATABASE_URL"],
+    // Optional. Left unset, `prisma migrate dev` creates and drops a temporary shadow database on
+    // its own, which needs a role with CREATEDB (the local cluster's `pandatrack` role has it). Set
+    // it only for a server where the role cannot create databases.
+    shadowDatabaseUrl: process.env["SHADOW_DATABASE_URL"],
   },
 });
