@@ -403,63 +403,28 @@ Two GitHub Actions workflows run automated checks beyond local development:
   `npm run dev` itself against the configured database (`reuseExistingServer` is disabled
   whenever `CI` is set).
 
-### Required GitHub secrets
+### Disposable PostgreSQL in CI
 
-**Owner decision (2026-07-10): deferred — not needed while the workflow stays local-only.**
-`e2e-critical.yml` only triggers on a `pull_request` targeting `main` or a manual
-`workflow_dispatch` run from the Actions tab. The project's actual workflow does not open PRs or
-merge through GitHub, so this workflow never fires on its own today, and the secrets below have
-no effect until that changes. `validate.yml` (type-check, lint, unit tests, build) still runs on
-every push and needs none of this.
+Each critical E2E job starts a fresh PostgreSQL 17 service on the runner, applies all migrations
+with `npx prisma migrate deploy`, and runs `npm run e2e-ci-seed` before Playwright starts the app.
+The seed creates a verified collector with a Better Auth credential, a fictional store, and the
+country and product-type references used by the orders flow. The job uses public fixture
+credentials defined in the workflow and discards the database when it ends.
 
-Set these secrets only when the workflow starts actually running (e.g. if PRs or manual dispatch
-runs are adopted later):
-
-The `e2e-critical.yml` workflow needs the following repository secrets (Settings → Secrets and
-variables → Actions). This is the one part of R9 (CI: build + critical e2e) that requires manual
-setup — the workflows themselves need no other secrets:
-
-| Secret                   | Used for                                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `E2E_DATABASE_URL`       | Postgres connection string CI uses to run the e2e suite. Migrations are applied automatically (`prisma migrate deploy`). |
-| `E2E_BETTER_AUTH_SECRET` | Better Auth session-signing secret for the E2E app instance.                                                             |
-| `E2E_USER_EMAIL`         | Email of the test account used to sign in during e2e runs.                                                               |
-| `E2E_USER_PASSWORD`      | Password for that same test account.                                                                                     |
-
-**Owner decision (2026-07-10): these four secrets point at the development environment**, not a
-dedicated E2E database.
-
-> **Stale since 2026-12-17.** Local development moved to a local PostgreSQL 17 cluster, so the Neon
-> dev branch no longer receives day-to-day writes and is kept only as a fallback. CI cannot reach the
-> local cluster. Before enabling this workflow, move it to a PostgreSQL 17 service container seeded
-> with explicit fixtures (migrations, `npm run db-seed`, the E2E accounts and a test store) instead
-> of `E2E_DATABASE_URL` on Neon, so CI neither writes to Neon dev nor spends its network transfer.
-> The rest of this section describes the original setup.
-
-Concretely:
-
-- `E2E_DATABASE_URL` = the same Neon **dev** `DATABASE_URL` already used for local development.
-- `E2E_BETTER_AUTH_SECRET` = the same `BETTER_AUTH_SECRET` used in dev.
-- `E2E_USER_EMAIL` / `E2E_USER_PASSWORD` = the existing dev test account (the one
-  `scripts/seed-dev-data.ts` already seeds via `TARGET_USER_EMAIL`), which already has at least one
-  store for `orders.spec.ts`'s order-creation flow.
-
-Consequences of this choice:
-
-1. **No separate E2E database to seed.** The dev database already has the test user and stores
-   the specs need, so there is no additional data-setup step beyond creating the secrets below.
-2. **CI e2e runs create/clean up test data in the dev database**, the same way local e2e runs
-   already do — this is a shared side effect of running Playwright against dev, not something new.
-   If that ever becomes a problem (data noise, contention with local dev work), the fix is to
-   provision a dedicated E2E database and point these same 4 secrets at it — no workflow changes
-   required.
-
-Set the 4 secrets from the values already in the local `.env` (this reads local values and does
-not print or store them anywhere except GitHub's encrypted secret store):
+For a local reproduction, create an empty database such as `pandatrack_ci_sim`, set
+`DATABASE_URL` to it, and use the app and login environment values from the workflow. Run the
+migrations and seed, then run Playwright with Kit and both Sentry DSNs explicitly empty so
+`collector-ci@example.com` stays out of the real Kit list and Sentry project. Remove or clear any
+values for these three variables in `.env.local` first, since Playwright loads that file with
+override enabled.
 
 ```bash
-gh secret set E2E_DATABASE_URL --body "$(grep '^DATABASE_URL=' .env | cut -d= -f2- | tr -d '"')"
-gh secret set E2E_BETTER_AUTH_SECRET --body "$(grep '^BETTER_AUTH_SECRET=' .env | cut -d= -f2- | tr -d '"')"
-gh secret set E2E_USER_EMAIL --body "$(grep '^E2E_USER_EMAIL=' .env | cut -d= -f2- | tr -d '"')"
-gh secret set E2E_USER_PASSWORD --body "$(grep '^E2E_USER_PASSWORD=' .env | cut -d= -f2- | tr -d '"')"
+CI=true KIT_API_KEY= SENTRY_DSN= NEXT_PUBLIC_SENTRY_DSN= npx playwright test e2e/auth.spec.ts e2e/orders.spec.ts
 ```
+
+A second seed run leaves the existing fixtures intact. The seed requires a loopback database URL
+without query parameters and refuses `pandatrack_dev`. Drop the temporary database afterward.
+
+The owner can delete the obsolete GitHub Actions secrets `E2E_DATABASE_URL`,
+`E2E_BETTER_AUTH_SECRET`, `E2E_USER_EMAIL`, and `E2E_USER_PASSWORD`. The local suite still uses
+the login environment variables configured in the local environment.

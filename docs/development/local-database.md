@@ -127,10 +127,9 @@ A plain `npm run test:e2e` still targets whatever `DATABASE_URL` resolves to, wh
 `pandatrack_dev`. The baseline guard in `e2e/_helpers/dataGuard.ts` keeps catching damage there, but
 the copy is the supported path.
 
-CI is not covered by this: `.github/workflows/e2e-critical.yml` still reads its database from the
-`E2E_DATABASE_URL` secret, documented as the Neon dev branch (see [testing](testing.md)). Before
-that workflow is enabled, move it to a PostgreSQL 17 service container with explicit fixtures so CI
-neither writes to Neon dev nor spends its transfer.
+The [critical E2E workflow](testing.md#disposable-postgresql-in-ci) uses its own PostgreSQL 17
+service. It starts from an empty schema, applies migrations, and seeds synthetic fixtures for
+each job.
 
 ## Backups and restore
 

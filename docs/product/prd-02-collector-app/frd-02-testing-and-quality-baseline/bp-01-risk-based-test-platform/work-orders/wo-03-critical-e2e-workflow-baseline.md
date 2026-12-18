@@ -43,6 +43,11 @@ Protect critical App Router flows through Playwright for landing, auth, app-layo
 
 ## E2E Acceptance Tests
 
+The critical GitHub Actions job executes `e2e/auth.spec.ts` and `e2e/orders.spec.ts` on pull
+requests targeting `main` and on manual dispatch. Each job migrates a fresh PostgreSQL 17
+service and seeds a synthetic collector and store so authenticated coverage runs independently
+of development accounts.
+
 The full spec catalog as of 2026-06-16:
 
 | Spec                        | Auth-gated | What is covered                                                                                                                                                                                                                  |

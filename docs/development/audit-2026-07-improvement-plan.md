@@ -395,7 +395,7 @@ Major dependency upgrades (DX-6) as a dedicated later iteration, after round 2 s
 - R8: 165 new unit tests over lifecycle/settings actions; vitest coverage baseline (v8, no gates).
 - R6 `ffca5fa`: persisted `paidAmountMinor`/`paymentPercent` (SQL pagination, take-1000 path removed), `@@unique([orderId, position])` with two-phase renumber, `Decimal(18,8)`.
 - R4+R7 `6e0a23f`/`c369723`: `src/queries` fully migrated to `src/lib/data` per ADR 0015 (~40 importers, behavior-identical, verified); `Store.searchName` normalized column + TS backfill script + SQL accent-insensitive duplicate pre-filter.
-- R9 `b1685d7`: CI build job (no secrets) + e2e-critical workflow (PR→main); required GitHub secrets documented in `docs/development/testing.md` (`E2E_DATABASE_URL`, `E2E_BETTER_AUTH_SECRET`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`) — owner must create them and seed the e2e DB.
+- R9 `b1685d7`: CI build job and critical E2E workflow for PRs targeting main. The workflow now uses a [disposable PostgreSQL service](testing.md#disposable-postgresql-in-ci).
 - R10 `ff04cfb` + fix `5145404`: authenticated e2e enabled off port 3000 via `BETTER_AUTH_EXTRA_ORIGINS` (default 7100); 2 stale specs fixed; the shell-title h1 change was reverted after review (double-h1 regression) — pages own the single h1.
 - Close-out `b2ecb8f`: dead `src/queries` paths in product docs, reorder `INVALID_ITEM_SET` guard, oklab/oklch token policy reconciled.
 - All batches adversarially reviewed; R2 and R10 required fix rounds (both re-verified green).
@@ -415,6 +415,8 @@ Major dependency upgrades (DX-6) as a dedicated later iteration, after round 2 s
   **deferred, not required**, until that workflow habit changes. `validate.yml` (type-check,
   lint, unit tests, build) needs no secrets and already runs on every push.
 - No action needed unless PRs or manual `workflow_dispatch` runs are adopted later.
+- **2026-12-17:** Critical E2E runs now provision a fresh PostgreSQL 17 service, apply migrations,
+  and seed fictional fixtures. The four GitHub E2E secrets are obsolete.
 
 ### Final verification (2026-07-10, tip `92b993d`)
 

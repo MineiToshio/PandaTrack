@@ -1,7 +1,7 @@
 name: E2E Critical Flows
 
 # Only the critical MVP flows (auth + orders), and only where a regression is expensive:
-# PRs targeting main, plus manual runs. NOT on every push — Playwright + a real Postgres
+# PRs targeting main, plus manual runs. NOT on every push: Playwright + a real Postgres
 # round-trip is too costly to run on every branch push.
 on:
   pull_request:
@@ -18,17 +18,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # playwright.config.ts's webServer runs `npm run dev` itself (reuseExistingServer is
-    # disabled when CI is set), against this real E2E database. The seed data required for
-    # orders.spec.ts (the E2E_USER_EMAIL/PASSWORD account plus at least one store) must already
-    # exist in E2E_DATABASE_URL — see docs/development/testing.md for the manual setup this
-    # secret set still requires from the owner.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pandatrack_e2e
+          POSTGRES_PASSWORD: pandatrack_e2e
+          POSTGRES_DB: pandatrack_e2e
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U pandatrack_e2e -d pandatrack_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Public test credentials for the disposable database and app instance in this job.
     env:
       CI: "true"
-      DATABASE_URL: ${{ secrets.E2E_DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.E2E_BETTER_AUTH_SECRET }}
-      E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
-      E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+      DATABASE_URL: postgresql://pandatrack_e2e:pandatrack_e2e@127.0.0.1:5432/pandatrack_e2e
+      BETTER_AUTH_SECRET: panda-e2e-public-test-only-a61f74c9402e
+      E2E_USER_EMAIL: collector-ci@example.com
+      E2E_USER_PASSWORD: panda-e2e-public-password
+      PLAYWRIGHT_PORT: "7100"
+      NEXT_PUBLIC_APP_URL: http://localhost:7100
+      NEXT_PUBLIC_SITE_URL: http://localhost:7100
+      BETTER_AUTH_EXTRA_ORIGINS: http://localhost:7100
+      # Empty DSNs disable Sentry and prevent fallback to the real project.
+      SENTRY_DSN: ""
+      NEXT_PUBLIC_SENTRY_DSN: ""
 
     steps:
       - name: Checkout
@@ -54,6 +72,9 @@ jobs:
       - name: Apply database migrations
         run: npx prisma migrate deploy
 
+      - name: Seed critical E2E fixtures
+        run: npm run e2e-ci-seed
+
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         id: playwright-cache
@@ -65,7 +86,9 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run critical E2E specs
-        run: npx playwright test e2e/auth.spec.ts e2e/orders.spec.ts
+        run: npx playwright test e2e/auth.spec.ts e2e/orders.spec.ts --reporter=line,html
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
