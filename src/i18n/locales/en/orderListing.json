@@ -56,8 +56,7 @@
     "withBalance": "With an outstanding balance",
     "fxPending": "Exchange rate pending",
     "remove": "Remove filter {label}",
-    "allStates": "All states",
-    "receivedWithBalance": "Received with a balance"
+    "allStates": "All states"
   },
   "card": {
     "paymentPercentage": "{pct}% paid",

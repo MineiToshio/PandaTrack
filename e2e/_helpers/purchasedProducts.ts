@@ -1,8 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export function productsPath(query: string, view?: "received" | "cancelled") {
-  const search = new URLSearchParams({ sq: query });
-  if (view) search.set("view", view);
+  const search = new URLSearchParams({ view: view ?? "all", sq: query });
   return `/en/orders?${search}`;
 }
 
@@ -79,10 +78,10 @@ export async function fillProductForm(page: Page, storeName: string, names: stri
   }
 }
 
-/** A new purchase lands on the whole, unfiltered Orders list (FR-05-75), never one narrowed to its store. */
+/** A new purchase lands on the Orders list with pending products from every store. */
 export async function saveProducts(page: Page, names: string[], storeName: string) {
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/en\/orders$/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/en\/orders\?view=pending$/, { timeout: 60_000 });
   await expandProductStore(page, storeName);
   for (const name of names) await expect(productRow(page, name)).toBeVisible();
 }

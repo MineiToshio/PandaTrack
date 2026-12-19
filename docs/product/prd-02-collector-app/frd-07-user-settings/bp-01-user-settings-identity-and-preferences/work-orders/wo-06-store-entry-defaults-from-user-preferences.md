@@ -15,13 +15,13 @@ implementation_status: IMPLEMENTED
 
 ## Summary
 
-Build the private-shell `Stores` navigation target URL from the authenticated user's **saved** preferences (preferred country and preferred product types), using the **same query-string shape** as the public store listing today. The listing remains **URL-canonical** (`FR-07-29`): no server-side redirect that injects filters without the user-visible URL changing.
+Build the private-shell `Stores` navigation target URL from the authenticated user's **saved** preferences (preferred country and preferred product types), using the **same query-string shape** as the public store listing today. The listing URL carries the default `includeClosed=false` and any valid saved preference filters (`FR-07-28`, `FR-07-29`).
 
 ## In Scope
 
 - `Stores` link `href` generation for **primary private shell navigation** (desktop sidebar rail and expanded sidebar links, and mobile/tablet drawer links) driven by the same nav config model as today (`getPrivateAppNavItems` / `navigationConfig`).
 - Reuse of existing listing query keys: repeat `country` for each selected country code and `productType` for each selected product-type key (match `StoreListingFilters` and `parseListingSearchParams` in `src/app/[locale]/(app)/stores`).
-- **Partial preferences:** include **only** query params for preference dimensions the user has **saved**; omit missing dimensions entirely (no placeholder params).
+- **Partial preferences:** add only the preference dimensions the user has saved to the open-store default. Omit missing preference dimensions.
 - **Catalog sanity:** when resolving the user's saved country or product-type keys at link-build time, **omit** any value that does not exist in the **active** `Country` / `StoreProductType` catalog used by the listing (inactive types, removed codes, etc.).
 - **Shell re-entry:** each activation of the shell `Stores` nav item builds the href from **current** saved preferences again, even if the user had previously navigated to a bare `/{locale}/stores` or different filters (the shell link is not a no-op based on current pathname).
 - Doc alignment with store-domain listing behavior and with FRD-06 for **future** dashboard CTAs ([FRD-06 · Cross-domain notes](../../../frd-06-dashboard/frd-06-dashboard.md#cross-domain-notes); see Assumptions).
@@ -49,8 +49,8 @@ Build the private-shell `Stores` navigation target URL from the authenticated us
 
 ## UX Notes
 
-- If the user has **no** saved country and **no** saved product types, the shell `Stores` href remains the plain listing path with **no** query string.
-- Users who clear filters on the listing and land on a bare URL will get preference-driven query params again the **next** time they use the shell `Stores` link, which may feel like a reset; this is intentional and matches explicit URL defaults from the shell.
+- If the user has **no** saved country and **no** saved product types, the shell `Stores` href is `/{locale}/stores?includeClosed=false`.
+- Clearing filters opens `/{locale}/stores?includeClosed=true`. Using the shell `Stores` link again restores the open-store default with any current saved preference filters.
 
 ## Technical Notes
 
@@ -77,15 +77,15 @@ Build the private-shell `Stores` navigation target URL from the authenticated us
 ## Testing Notes
 
 - **Unit or integration:** URL builder with combinations: no prefs; country only; product types only; both; invalid or inactive catalog keys dropped; stable ordering of repeated params if product is required for snapshot tests.
-- **E2E:** shell `Stores` from sidebar and from drawer; direct `/{locale}/stores` without params shows unfiltered listing; manual query params on first load unchanged by server; optional assertion that PostHog payload includes `stores_href_kind` when stores nav is clicked (if E2E captures analytics).
+- **E2E:** shell `Stores` from sidebar and from drawer; direct `/{locale}/stores` normalizes to `?includeClosed=false`; user-supplied filters are preserved during normalization; optional assertion that PostHog payload includes `stores_href_kind` when stores nav is clicked (if E2E captures analytics).
 
 ## E2E Acceptance Tests
 
 - Given saved **country only**, when the user opens `Stores` from the shell nav, then the URL includes `country` for that code and no `productType` params unless the user also saved types.
 - Given saved **product types only**, when the user opens `Stores` from the shell nav, then the URL includes `productType` for each saved key and no `country` param unless the user also saved a country.
 - Given saved **both**, when the user opens `Stores` from the shell nav, then the URL includes both `country` and `productType` params consistent with the listing filters.
-- Given **no** saved country and **no** saved product types, when the user opens `Stores` from the shell nav, then the URL has **no** preference query string.
+- Given **no** saved country and **no** saved product types, when the user opens `Stores` from the shell nav, then the URL is `/{locale}/stores?includeClosed=false`.
 - Given a saved product-type key or country code that **no longer exists** in the active catalog at render time, when the user opens `Stores` from the shell nav, then the generated URL **omits** that invalid value (and still includes any remaining valid saved values).
-- Entering `Stores` **directly** by URL without query params still loads the unfiltered listing (no middleware or RSC redirect that adds hidden filters).
+- Entering `Stores` directly without query params redirects to `/{locale}/stores?includeClosed=false` and shows the "Open stores only" chip.
 - Entering `Stores` with **user-supplied** query params on first navigation still honors those params (`FR-07-29`); the server does not overwrite them with saved preferences.
-- Given the user is already on `/{locale}/stores` with no query string, when they click `Stores` again from the shell nav and they have saved prefs, then the navigation target includes the preference-derived query string again.
+- Given the user is already on `/{locale}/stores?includeClosed=true` without preference filters, when they click `Stores` again from the shell nav and they have saved prefs, then the navigation target includes the preference-derived query string again.

@@ -16,11 +16,11 @@ const NAV_ROUTE_ITEMS: NavItem[] = [
     href: (locale) => `/${locale}${ROUTES.dashboard}`,
     labelKey: "nav.dashboard",
   },
-  { id: "stores", pathSegment: "stores", href: (locale) => `/${locale}${ROUTES.stores}`, labelKey: "nav.stores" },
+  { id: "stores", pathSegment: "stores", href: (locale) => `/${locale}${ROUTES.storesOpen}`, labelKey: "nav.stores" },
   {
     id: "orders",
     pathSegment: "orders",
-    href: (locale) => `/${locale}${ROUTES.orders}`,
+    href: (locale) => `/${locale}${ROUTES.ordersPending}`,
     labelKey: "nav.purchases",
   },
   {

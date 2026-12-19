@@ -54,7 +54,7 @@ export default async function DeliveryListEmptyState({
       actions={
         <Button
           as="a"
-          href={`/${locale}${ROUTES.orders}`}
+          href={`/${locale}${ROUTES.ordersPending}`}
           variant="primary"
           size="md"
           leadingIcon={<Package size={16} aria-hidden />}

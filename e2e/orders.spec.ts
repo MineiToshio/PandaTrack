@@ -28,7 +28,7 @@ test("searches by store or product and edits one product", async ({ page }) => {
 
   await page.getByRole("searchbox").fill(fixtureStore);
   await page.getByRole("searchbox").press("Enter");
-  await expect(page).toHaveURL(/sq=/);
+  await expect(page).toHaveURL(/view=all.*sq=/);
   await expandProductStore(page, fixtureStore);
   await expect(productRow(page, names[0])).toBeVisible();
   await expect(productRow(page, names[1])).toBeVisible();
@@ -70,6 +70,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     await signInAndLandOnDashboard(page);
     await page.goto("/en/orders");
     await expect(page).toHaveTitle(/^Orders/);
+    await expect(page).toHaveURL(/\/en\/orders\?view=pending$/);
+    const pendingChip = page.getByRole("button", { name: "Remove filter Pending" });
+    await expect(pendingChip).toBeVisible();
+    await pendingChip.click();
+    await expect(page).toHaveURL(/\/en\/orders\?view=all$/);
+    await expect(pendingChip).toHaveCount(0);
     await expect(page.getByRole("searchbox")).toBeVisible();
     const sort = page.getByRole(viewport.width >= 1024 ? "combobox" : "button", { name: /^sort by/i });
     await expect(sort).toBeVisible();

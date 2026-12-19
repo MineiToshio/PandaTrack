@@ -272,7 +272,7 @@ export default async function DashboardCollectionZone({ data, locale, storesHref
                             <span className="flex items-center gap-2">{row}</span>
                           ) : (
                             <Link
-                              href={`/${locale}${ROUTES.orders}?productType=${encodeURIComponent(category.key)}`}
+                              href={`/${locale}${ROUTES.ordersPending}&productType=${encodeURIComponent(category.key)}`}
                               data-ph-event={POSTHOG_EVENTS.DASHBOARD.PRODUCT_TYPE_SEGMENT_CLICKED}
                               data-ph-props={JSON.stringify({ product_type: category.key })}
                               className="-mx-1 flex items-center gap-2 rounded-[var(--radius-md)] px-1 py-0.5 transition-colors hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
@@ -414,7 +414,7 @@ export default async function DashboardCollectionZone({ data, locale, storesHref
             <DashboardFxPartialNotice
               message={t("cash.partialWarning", { count: paidVsOutstanding.excludedOrderCount })}
               reconcileLabel={t("cash.reconcileLink")}
-              reconcileHref={`/${locale}${ROUTES.orders}?fxPending=true`}
+              reconcileHref={`/${locale}${ROUTES.ordersPending}&fxPending=true`}
             />
           )}
         </div>

@@ -1,6 +1,18 @@
 import type { SellerType, StorePresenceType } from "../../../../../../generated/prisma/client";
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/constants";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, ROUTES } from "@/lib/constants";
 import { parseStoreListSort, type StoreListSort } from "@/lib/stores/storeListSort";
+
+import { toListingSearchParams } from "@/lib/listingSearchParams";
+
+export function canonicalStoresListingHref(
+  locale: string,
+  raw: Record<string, string | string[] | undefined>,
+): string | null {
+  if (raw.includeClosed === "true" || raw.includeClosed === "false") return null;
+  const params = toListingSearchParams(raw);
+  params.set("includeClosed", "false");
+  return `/${locale}${ROUTES.stores}?${params}`;
+}
 
 /** The seller kinds a listing filter may name. Anything else in the URL is discarded. */
 const SELLER_TYPE_VALUES: readonly SellerType[] = ["RETAILER", "PERSON", "PROXY"];

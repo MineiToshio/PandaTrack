@@ -1,4 +1,3 @@
-import { ROUTES } from "@/lib/constants";
 import { getActiveNavItem, type NavItemId } from "@/app/[locale]/(app)/_components/AppLayout/navigationConfig";
 
 /** Path segments that identify the primary nav area (no locale). */
@@ -65,7 +64,7 @@ export function getBreadcrumbs(pathname: string, locale: string): BreadcrumbItem
   const primary = segments[0] as NavItemId;
   if (!PRIMARY_SEGMENTS.includes(primary)) return [];
 
-  const basePath = `/${locale}${ROUTES[primary] ?? `/${primary}`}`;
+  const basePath = getActiveNavItem(pathname).href(locale);
   const navLabelKey = getNavLabelKeyForSegment(primary);
   const items: BreadcrumbItem[] = [{ labelKey: navLabelKey, href: basePath }];
 

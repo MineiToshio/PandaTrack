@@ -713,7 +713,7 @@ function ImageIntakeScreenContent({
           }),
           { variant: "success" },
         );
-        router.replace(`/${locale}${ROUTES.orders}`);
+        router.replace(`/${locale}${ROUTES.ordersPending}`);
       } catch {
         setError({ messageKey: "serverError" });
       } finally {

@@ -740,9 +740,11 @@ The `FilterDrawer` (right panel on desktop, right-edge `Sheet` on mobile) overla
 which dims to 35% opacity with `pointer-events:none`. **It dismisses only via its close (X)
 control and Esc — never via outside-click** (FR-04-13). Sections in order: Categorías
 (pills), Presencia (pills), País (search + pills), Importa desde (search + pills), Otros
-(switches: Recibe pre-órdenes / Tiene stock / Mostrar tiendas cerradas). Enabling **"Mostrar
-tiendas cerradas"** opts closed (inactive) stores back into the results, which are hidden by
-default (FR-04-36); it surfaces as an applied-filter chip like the other switches. Footer: ghost `"Limpiar"` +
+(switches: Recibe pre-órdenes / Tiene stock / Solo tiendas abiertas / Solo mis tiendas privadas).
+**"Solo tiendas abiertas"** starts enabled at `?includeClosed=false` and counts as a removable
+applied-filter chip (FR-04-36). Switching it off, removing its chip or clearing all filters
+writes `?includeClosed=true`. The unrestricted catalog includes open and closed stores the
+viewer can access and carries no status chip. Footer: ghost `"Limpiar"` +
 primary `"Aplicar"`. Logic: **OR within a family, AND between families** (FR-04-14/15,
 AC-04-07). The `FilterTriggerButton` shows a tinted active state with an applied-filter badge
 count; free text does not increment that count.

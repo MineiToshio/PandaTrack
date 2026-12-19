@@ -432,7 +432,7 @@ export default function StoreForm({ countries, productTypes, mode, submit }: Sto
 
   // Back link label and href depend on mode.
   const backHref =
-    mode.kind === "create" ? `/${locale}${ROUTES.stores}` : `/${locale}${ROUTES.stores}/${editStore?.slug ?? ""}`;
+    mode.kind === "create" ? `/${locale}${ROUTES.storesOpen}` : `/${locale}${ROUTES.stores}/${editStore?.slug ?? ""}`;
   const backLabel = mode.kind === "create" ? tCreate("backToList") : tEdit("backToDetail");
 
   const lockedCaption = isEditMode

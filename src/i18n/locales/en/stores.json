@@ -410,7 +410,7 @@
       "other": "Other",
       "receivesOrders": "Accepts reservations",
       "hasStock": "Has stock",
-      "showClosed": "Show closed stores",
+      "openOnly": "Open stores only",
       "onlyOwnPrivate": "Only my private stores",
       "presencePhysical": "Physical store",
       "presenceOnline": "Online store",

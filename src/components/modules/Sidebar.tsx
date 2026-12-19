@@ -144,7 +144,7 @@ export default function Sidebar({
           const isActive = !isAdminRoute && activeItem.id === item.id;
           const href = item.id === "stores" && storesHref != null ? storesHref : item.href(locale);
           const storesHrefKind =
-            item.id === "stores" ? (href.includes("?") ? "preference_filters" : "plain") : undefined;
+            item.id === "stores" ? (href !== item.href(locale) && href.includes("?") ? "preference_filters" : "plain") : undefined;
 
           return (
             <Link

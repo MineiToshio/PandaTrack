@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Sparkles } from "lucide-react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import EmptyState from "@/components/modules/EmptyState";
 import Button from "@/components/core/Button/Button";
 import { getSession } from "@/lib/auth/auth-server";
@@ -20,7 +21,7 @@ import {
 import { buildAuthoredStoreProductTypeNameMap } from "@/lib/catalog/resolveStoreProductTypeName";
 import { buildPageMetadata } from "@/lib/seo";
 import { DEFAULT_PAGE_SIZE, ROUTES } from "@/lib/constants";
-import { parseListingSearchParams } from "./_utils/listingParams";
+import { canonicalStoresListingHref, parseListingSearchParams } from "./_utils/listingParams";
 import StoreListingContent from "./_components/StoreListingContent";
 import StoreListingFilters from "./_components/StoreListingFilters";
 import StoreListingGridSkeleton from "./_components/StoreListingGridSkeleton";
@@ -86,6 +87,8 @@ export async function generateMetadata({ params }: StoresPageProps): Promise<Met
 export default async function StoresPage({ params, searchParams }: StoresPageProps) {
   const { locale } = await params;
   const rawParams = await searchParams;
+  const canonicalHref = canonicalStoresListingHref(locale, rawParams);
+  if (canonicalHref) redirect(canonicalHref);
   const parsed = parseListingSearchParams(rawParams);
   const hasFilters = Boolean(
     parsed.nameQuery ||
@@ -96,7 +99,7 @@ export default async function StoresPage({ params, searchParams }: StoresPagePro
     parsed.sellerTypes.length > 0 ||
     parsed.receivesOrders ||
     parsed.hasStock ||
-    parsed.includeClosed ||
+    !parsed.includeClosed ||
     parsed.onlyOwnPrivate,
   );
 
@@ -263,7 +266,7 @@ async function StoresGridSection({
 
 function StoresEmptyState({ locale, hasFilters }: { locale: string; hasFilters: boolean }) {
   const tListing = useTranslations("storeListing");
-  const clearHref = `/${locale}${ROUTES.stores}`;
+  const clearHref = `/${locale}${ROUTES.storesAll}`;
 
   return (
     <EmptyState

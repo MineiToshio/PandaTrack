@@ -35,6 +35,17 @@ describe("proxy", () => {
   );
 
   it.each([
+    "/orders?q=a&product=p1&store=s1&store=s2",
+    "/stores?country=PE&includeClosed=true",
+  ])("localizes a listing link without losing its path or filters: %s", (path) => {
+    const url = `https://pandatrack.app${path}`;
+    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
+    const response = proxy(new NextRequest(url));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`https://pandatrack.app/es${path}`);
+  });
+
+  it.each([
     "/api/privacy",
     "/api/auth/get-session",
     "/api/notifications/dispatch",

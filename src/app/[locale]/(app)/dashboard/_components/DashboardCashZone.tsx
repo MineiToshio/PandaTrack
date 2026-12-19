@@ -39,7 +39,7 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
   const ordersHref = `/${locale}${ROUTES.orders}`;
   const trailing = (
     <DashboardZoneLink
-      href={ordersHref}
+      href={`/${locale}${ROUTES.ordersPending}`}
       label={t("cash.seeOrders")}
       posthogEvent={POSTHOG_EVENTS.DASHBOARD.OBLIGATION_ORDERS_CTA_CLICKED}
       posthogProps={{ source: "cash_zone_header" }}
@@ -198,7 +198,7 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
           <DashboardFxPartialNotice
             message={t("cash.partialWarning", { count: paidVsOutstanding.excludedOrderCount })}
             reconcileLabel={t("cash.reconcileLink")}
-            reconcileHref={`/${locale}${ROUTES.orders}?fxPending=true`}
+            reconcileHref={`/${locale}${ROUTES.ordersPending}&fxPending=true`}
           />
         )}
       </div>

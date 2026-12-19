@@ -99,7 +99,7 @@ export default function StoreAdminModerationPanel({
     if (result.success) {
       addToast(t("toasts.removed"), { variant: "success" });
       // The removed store now 404s on its own URL, so route the admin back to the listing.
-      router.push(`/${locale}${ROUTES.stores}`);
+      router.push(`/${locale}${ROUTES.storesOpen}`);
       return;
     }
 

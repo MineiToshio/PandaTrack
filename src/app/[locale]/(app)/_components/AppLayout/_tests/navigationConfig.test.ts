@@ -65,7 +65,7 @@ describe("getPrivateAppNavItems", () => {
   it("returns items with href that include locale and route", () => {
     const items = getPrivateAppNavItems();
     expect(items[0].href("es")).toBe("/es/dashboard");
-    expect(items[1].href("en")).toBe("/en/stores");
+    expect(items[1].href("en")).toBe("/en/stores?includeClosed=false");
   });
 
   it("opens Deliveries without a status filter in both locales", () => {

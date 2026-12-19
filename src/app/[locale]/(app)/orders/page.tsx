@@ -24,12 +24,12 @@ import StoreViewToolbar from "./_components/StoreViewToolbar";
 import SearchResultAnnouncer from "./_components/SearchResultAnnouncer";
 import ProductDetailProvider from "./_components/ProductDetail/ProductDetailProvider";
 import {
+  canonicalProductListingHref,
   PRODUCT_DETAIL_PARAM,
   PRODUCT_VIEWS,
   parseProductListing,
   productListingHref,
   resolveEmptyKind,
-  resolveProductScope,
   type StoreViewEmptyKind,
 } from "./_utils/productListing";
 
@@ -53,13 +53,16 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const session = await getSession();
   if (!session?.user?.id) redirect(`/${locale}/sign-in`);
   const userId = session.user.id;
-  const [rawParams, photoCounter, facets, tTypes] = await Promise.all([
-    searchParams,
+  const rawParams = await searchParams;
+  const filters = parseProductListing(rawParams);
+  const canonicalHref = canonicalProductListingHref(locale, rawParams, filters);
+  if (canonicalHref) redirect(canonicalHref);
+
+  const [photoCounter, facets, tTypes] = await Promise.all([
     getImageIntakeQuotaSnapshotCached(userId, getIsAdmin(session)),
     getProductListingFacets(userId),
     getTranslations({ locale, namespace: "storeProductTypes" }),
   ]);
-  const filters = parseProductListing(rawParams);
   const storeSort = parseStoreViewSort(rawParams.sort);
   const returnTo = productListingHref(locale, filters, storeSort);
   const productParam = rawParams[PRODUCT_DETAIL_PARAM];
@@ -172,7 +175,6 @@ async function StoreViewDataSection({
     filters.fx && baseCurrencyCode ? await listOrdersPendingFxReconciliation(userId, baseCurrencyCode) : [];
   const groupsRaw = await getPendingProductsByStore(userId, {
     ...filters,
-    views: resolveProductScope(filters),
     today,
     pendingFxIds: new Set(fxProducts.map((product) => product.id)),
   });
@@ -268,7 +270,7 @@ function StoreViewEmpty({
       actions={
         <Button
           as="a"
-          href={kind === "noMatches" ? clearSearchHref : `/${locale}${ROUTES.orders}`}
+          href={kind === "noMatches" ? clearSearchHref : `/${locale}${ROUTES.ordersAll}`}
           variant="ghost"
           size="md"
         >

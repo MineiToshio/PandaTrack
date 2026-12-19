@@ -42,7 +42,7 @@ export default async function NewProductsPage({ params, searchParams }: Props) {
       baseCurrencyCode={preferences?.baseCurrencyCode ?? null}
       today={getTodayStart(new Date(), preferences?.timezone)}
       productTypes={types.map(({ key }) => ({ value: key, label: tTypes.has(key) ? tTypes(key) : key }))}
-      returnTo={`/${locale}${ROUTES.orders}`}
+      returnTo={`/${locale}${ROUTES.ordersPending}`}
       action={createOrderAction}
     />
   );

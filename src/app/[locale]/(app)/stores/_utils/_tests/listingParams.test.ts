@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseListingSearchParams } from "../listingParams";
+import { canonicalStoresListingHref, parseListingSearchParams } from "../listingParams";
 import { DEFAULT_PAGE_SIZE } from "@/lib/constants";
 
 const EMPTY_FILTERS = {
@@ -172,4 +172,13 @@ describe("parseListingSearchParams sort", () => {
   it("falls back to the default for a value that is not a real sort", () => {
     expect(parseListingSearchParams({ sort: "by-vibes" }).sort).toBe("topRated");
   });
+});
+
+
+it("canonicalizes open stores and preserves repeated filters and pagination", () => {
+  expect(canonicalStoresListingHref("es", { country: ["PE", "JP"], page: "2" })).toBe(
+    "/es/stores?country=PE&country=JP&page=2&includeClosed=false",
+  );
+  expect(canonicalStoresListingHref("es", { includeClosed: "false" })).toBeNull();
+  expect(canonicalStoresListingHref("es", { includeClosed: "true" })).toBeNull();
 });

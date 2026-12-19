@@ -29,7 +29,7 @@ function buildDeepLink(
   const search = new URLSearchParams({ store: subjectId.split("|")[0] });
   if (type === NotificationType.PAYMENT_DUE) search.set("balance", "true");
   if (type === NotificationType.ARRIVAL_OVERDUE) search.set("delLate", "true");
-  return `/${locale}${ROUTES.orders}?${search}`;
+  return `/${locale}${ROUTES.ordersPending}&${search}`;
 }
 
 export interface ComposeReminderPayloadInput {

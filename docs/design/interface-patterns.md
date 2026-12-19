@@ -493,8 +493,10 @@ For contextual additions that need no information from another screen and only a
 
 ### Filters: drawer, chips, trigger button
 
+- **Defaults are explicit in the URL and chips.** List entry links encode every restrictive default. Normalize older URLs while preserving the rest of the query. The drawer and removable chips show the restrictions in the URL. Removing the last restriction or choosing Clear filters yields a shareable unfiltered URL. Use an explicit all-values parameter when a bare URL would restore a default, and show zero chips for an unrestricted dimension. Sorting and pagination are separate controls.
+
 - Use `FilterDrawer` for list refinement (section types include pills, pills-search, icon-pills, autocomplete, tag-autocomplete, date-range, switches, text). Entity filters (store, user) use `MultiTagAutocomplete` with chips **inside** the bordered input, not below it.
-- After applying, render a **filter chips row** above the list: each selected filter is a filled `primary` chip with a one-click remove (`<X>`). The active-filter shell reuses the shared collector card surface.
+- After applying, render a **filter chips row** above the list: each selected filter is a filled `primary` chip with a one-click remove (`<X>`). Render a separate chip for each restrictive value in a multi-select filter. Removing one chip keeps the other selected values. When every value represents an unrestricted dimension, normalize that selection and show zero chips for that dimension. The active-filter shell reuses the shared collector card surface.
 - Use `FilterTriggerButton` (`src/components/core/FilterTriggerButton/`) as the entry point, aligned with the create CTA. The badge counts **visible chips only** (drawer filters, one chip = one unit); the search query never increments the badge or paints the active state. Use `variant="icon-only"` with an `aria-label` when the button lives in the mobile top bar.
 
 ### File attach surface: picker, drop, paste

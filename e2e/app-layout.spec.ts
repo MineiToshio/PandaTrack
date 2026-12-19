@@ -70,7 +70,9 @@ test.describe("App layout at mobile and tablet viewport", () => {
     // whose accessible name matches an unscoped, non-exact "Stores" query.
     await expect(primaryNavigation.getByRole("link", { name: "Dashboard" })).toBeVisible();
     await expect(primaryNavigation.getByRole("link", { name: "Stores", exact: true })).toBeVisible();
-    await expect(primaryNavigation.getByRole("link", { name: "Orders", exact: true })).toBeVisible();
+    await expect(primaryNavigation.getByRole("link", { name: "Orders", exact: true })).toHaveAttribute(
+      "href", "/en/orders?view=pending",
+    );
     await expect(primaryNavigation.getByRole("link", { name: "Deliveries" })).toBeVisible();
     await expect(primaryNavigation.getByRole("link", { name: "Settings" })).toHaveCount(0);
     await page.getByRole("button", { name: ACCOUNT_ACTIONS_LABEL_REGEX }).click();
@@ -79,8 +81,13 @@ test.describe("App layout at mobile and tablet viewport", () => {
     await expect(page.getByRole("link", { name: "Terms and Conditions" })).toBeVisible();
 
     await primaryNavigation.getByRole("link", { name: "Stores", exact: true }).click();
-    await expect(page).toHaveURL(/\/en\/stores/);
+    await expect(page).toHaveURL(/\/en\/stores\?includeClosed=false/);
     await expect(primaryNavigation).not.toBeVisible();
+    const openStoresChip = page.getByRole("button", { name: "Clear Open stores only" });
+    await expect(openStoresChip).toBeVisible();
+    await openStoresChip.click();
+    await expect(page).toHaveURL(/includeClosed=true/);
+    await expect(openStoresChip).toHaveCount(0);
   });
 });
 

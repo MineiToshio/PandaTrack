@@ -75,7 +75,7 @@ export type PendingProductsByStoreGroup = {
 
 export type ProductView = "pending" | "received" | "cancelled";
 type StoreListingScope = {
-  /** The states the list shows: the EFFECTIVE scope (`resolveProductScope`), not the raw filter. */
+  /** The product states selected by the listing URL. */
   views?: readonly ProductView[];
   stores?: readonly string[];
   productTypes?: readonly string[];

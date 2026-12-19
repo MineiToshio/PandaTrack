@@ -44,7 +44,7 @@ import {
   NotificationType,
   type StoreRemovalReason,
 } from "../../../../generated/prisma/client";
-import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import { buildStoreRejectionPayload, notifyStoreRejected } from "../storeRejectionNotifier";
 
 const CREATOR_ID = "creator-1";
@@ -190,7 +190,7 @@ describe("buildStoreRejectionPayload", () => {
 
     expect(payload.title).toBe("storeRejected.title");
     expect(payload.body).toBe(`storeRejected.body:${STORE_NAME}`);
-    expect(payload.url).toBe(`/en${ROUTES.stores}`);
+    expect(payload.url).toBe("/en/stores?includeClosed=false");
     expect(payload.tag).toBe(`${NotificationType.STORE_REJECTED}:${STORE_ID}`);
   });
 
@@ -204,6 +204,6 @@ describe("buildStoreRejectionPayload", () => {
     });
 
     expect(payload.title).toBe("storeRejectedAbuse.title");
-    expect(payload.url).toBe(`/es${ROUTES.stores}`);
+    expect(payload.url).toBe("/es/stores?includeClosed=false");
   });
 });

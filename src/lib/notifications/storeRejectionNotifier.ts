@@ -70,7 +70,7 @@ export function buildStoreRejectionPayload(input: {
     body: input.translate(`${prefix}.body`, { store: input.storeName }),
     // The store detail page 404s once the store leaves PENDING/APPROVED, so the deep link
     // targets the public listing, which stays reachable after the tombstone transition.
-    url: `/${input.locale}${ROUTES.stores}`,
+    url: `/${input.locale}${ROUTES.storesOpen}`,
     tag: `${NotificationType.STORE_REJECTED}:${input.storeId}`,
   };
 }

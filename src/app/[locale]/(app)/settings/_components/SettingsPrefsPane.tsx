@@ -333,7 +333,7 @@ export default function SettingsPrefsPane({
                 </div>
               ) : fxReconcileCount > 0 ? (
                 <Link
-                  href={`/${locale}${ROUTES.orders}?fxPending=true`}
+                  href={`/${locale}${ROUTES.ordersPending}&fxPending=true`}
                   className="inline-flex w-fit items-center gap-1 text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--accent)] hover:underline focus-visible:[outline:2px_solid_var(--focus-ring)] focus-visible:outline-offset-2"
                 >
                   {t("preferences.collector.currency.reconcileLink", { count: fxReconcileCount })}

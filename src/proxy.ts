@@ -45,11 +45,18 @@ function isPrivateLocalizedPath(localizedPath: string) {
 }
 
 export default function proxy(request: NextRequest) {
-  const localizedPathData = getLocalizedPath(request.nextUrl.pathname);
+  const { pathname } = request.nextUrl;
+  const localizedPathData = getLocalizedPath(pathname);
+
+  if (pathname === ROUTES.orders || pathname === ROUTES.stores) {
+    const redirectUrl = new URL(request.url);
+    redirectUrl.pathname = `/${routing.defaultLocale}${pathname}`;
+    return NextResponse.redirect(redirectUrl);
+  }
 
   // Handle static-page fallbacks before rendering: Next.js can append a layout redirect's
   // Location twice on the first cache miss. Keep the layout guard for unmatched paths.
-  if (!localizedPathData && request.nextUrl.pathname !== "/") {
+  if (!localizedPathData && pathname !== "/") {
     return NextResponse.redirect(new URL(`/${routing.defaultLocale}`, request.url));
   }
 
@@ -90,7 +97,7 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Include public static fallbacks, excluding unlocalized routes and infrastructure.
+  // Match localized routes, bare listing links and public static fallbacks.
   matcher: [
     "/",
     "/(es|en)/:path*",

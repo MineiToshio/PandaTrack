@@ -21,7 +21,8 @@ import StoreViewSortCompact from "./StoreViewSortCompact";
 import {
   countProductListingFilters,
   productListingHref,
-  resolveProductScope,
+  isDefaultProductViews,
+  PRODUCT_VIEWS,
   type ProductListingFilters,
 } from "../_utils/productListing";
 import {
@@ -89,8 +90,7 @@ export default function StoreViewToolbar({
 
   const sections: FilterSection[] = [
     {
-      // Several states can be chosen at once; all three is "everything". Choosing none applies the
-      // default, Pendientes, so the list can never end up scoped to nothing.
+      // Selecting every state or leaving the section empty both remove the state restriction.
       id: "state",
       type: "pills",
       label: t("filters.stateLabel"),
@@ -194,14 +194,17 @@ export default function StoreViewToolbar({
 
   function handleSearch(value: string) {
     const query = value.trim();
+    const widen = query && !filters.query && isDefaultProductViews(filters.views)
+      && !filters.balance && !filters.overdue && !filters.fx;
+    const views = widen ? PRODUCT_VIEWS : filters.views;
     posthog.capture(POSTHOG_EVENTS.ORDER.LIST_FILTERED, {
       view: "store",
-      // A search covers every state unless the collector pinned one: say which scope it searched.
-      scope: resolveProductScope({ ...filters, query }).join(","),
+      scope: views.join(","),
       query_present: Boolean(query),
       sort: storeSort,
     });
     pushParams((params) => {
+      if (widen) params.set("view", "all");
       params.delete("q");
       if (query) params.set("sq", query);
       else params.delete("sq");

@@ -1,4 +1,5 @@
 import { ROUTES } from "@/lib/constants";
+import { toListingSearchParams } from "@/lib/listingSearchParams";
 import type { ProductView } from "@/lib/data/orders/pendingProductsByStoreQueries";
 
 import { DEFAULT_STORE_VIEW_SORT, type StoreViewSort } from "@/lib/orders/storeViewSort";
@@ -25,11 +26,19 @@ const DEFAULT_VIEWS: readonly ProductView[] = ["pending"];
 /** `view=all` is the short, shareable form of "every state". */
 const ALL_VIEWS_PARAM = "all";
 
-/** The given states in canonical order, de-duplicated; the default when none is valid. */
+const LEGACY_STATUS_VIEWS = new Map<string, ProductView>([
+  ["OPEN", "pending"],
+  ["PARTIALLY_IN_TRANSIT", "pending"],
+  ["IN_TRANSIT", "pending"],
+  ["PARTIALLY_DELIVERED", "pending"],
+  ["COMPLETED", "received"],
+  ["CANCELLED", "cancelled"],
+]);
+
+/** The given states in canonical order, de-duplicated. */
 export function normalizeProductViews(values: readonly string[]): ProductView[] {
   const wanted = new Set(values.includes(ALL_VIEWS_PARAM) ? PRODUCT_VIEWS : values);
-  const views = PRODUCT_VIEWS.filter((view) => wanted.has(view));
-  return views.length ? views : [...DEFAULT_VIEWS];
+  return PRODUCT_VIEWS.filter((view) => wanted.has(view));
 }
 
 export function isDefaultProductViews(views: readonly ProductView[]): boolean {
@@ -40,58 +49,68 @@ export function isAllProductViews(views: readonly ProductView[]): boolean {
   return views.length === PRODUCT_VIEWS.length;
 }
 
-/**
- * The Orders list scope read from its URL. Parameter names are the ones the list has always used
- * (`store`, `dateFrom`, `deliveryFrom`, `delLate`...), so links saved before the product model,
- * and the ones the dashboard and reminders build, keep landing on the same scope.
- *
- * `views` is the Estado filter as the collector set it (several states may be chosen; `view=all`
- * is every state). It is NOT always what the list shows: see {@link resolveProductScope}.
- */
-export function parseProductListing(raw: Record<string, string | string[] | undefined>) {
-  const status = Array.isArray(raw.status) ? raw.status[0] : raw.status;
-  const legacyView = status === "COMPLETED" ? "received" : status === "CANCELLED" ? "cancelled" : null;
+function readProductViews(raw: Record<string, string | string[] | undefined>): ProductView[] {
+  const legacyViews = listParam(raw.status).flatMap((status) => {
+    const view = LEGACY_STATUS_VIEWS.get(status);
+    return view ? [view] : [];
+  });
   const requestedViews = listParam(raw.view).flatMap((value) => value.split(","));
+  return normalizeProductViews([...requestedViews, ...legacyViews]);
+}
+
+/** Resolves old links that predate explicit state, including searches and pending shortcuts. */
+export function parseProductListing(raw: Record<string, string | string[] | undefined>) {
   const search = raw.sq ?? raw.q;
-  const query = (Array.isArray(search) ? search[0] : search) ?? "";
+  const query = ((Array.isArray(search) ? search[0] : search) ?? "").trim().slice(0, 150);
+  const balance = raw.balance === "true";
+  const overdue = raw.delLate === "true" || raw.delOverdue === "true";
+  const fx = raw.fxPending === "true";
+  const views = readProductViews(raw);
+  const defaultViews = query && !balance && !overdue && !fx ? PRODUCT_VIEWS : DEFAULT_VIEWS;
   return {
-    views: normalizeProductViews(legacyView ? [...requestedViews, legacyView] : requestedViews),
-    query: query.trim().slice(0, 150),
+    views: views.length ? views : [...defaultViews],
+    query,
     stores: listParam(raw.store),
     productTypes: listParam(raw.productType),
     purchaseFrom: dayParam(raw.dateFrom),
     purchaseTo: dayParam(raw.dateTo),
     arrivalFrom: dayParam(raw.deliveryFrom),
     arrivalTo: dayParam(raw.deliveryTo),
-    balance: raw.balance === "true",
+    balance,
     // `delOverdue` ("due now") is read as late: in the product model "still to arrive" is the
     // Pending state itself, so the only arrival shortcut left is the one that says "late".
-    overdue: raw.delLate === "true" || raw.delOverdue === "true",
-    fx: raw.fxPending === "true",
+    overdue,
+    fx,
   };
 }
 
-/**
- * The states the list actually shows. A search answers "when did I order this and what did it
- * cost", and the answer is usually something that already arrived, so a search on the default
- * scope covers every state. Two cases keep the scope as set: a state the collector chose in the
- * filter (it is on screen as a chip), and the filters that only mean something for what is still
- * pending (with balance, late, exchange rate), which keep Pendientes unless a state was chosen.
- */
-export function resolveProductScope(
-  filters: Pick<ProductListingFilters, "views" | "query" | "balance" | "overdue" | "fx">,
-): ProductView[] {
-  if (!isDefaultProductViews(filters.views)) return [...filters.views];
-  const pendingOnlyFilter = filters.balance || filters.overdue || filters.fx;
-  return filters.query && !pendingOnlyFilter ? [...PRODUCT_VIEWS] : [...DEFAULT_VIEWS];
+function writeProductViews(params: URLSearchParams, views: readonly ProductView[]) {
+  params.delete("view");
+  if (isAllProductViews(views)) params.set("view", ALL_VIEWS_PARAM);
+  else for (const view of views) params.append("view", view);
+}
+
+export function canonicalProductListingHref(
+  locale: string,
+  raw: Record<string, string | string[] | undefined>,
+  filters: ProductListingFilters,
+): string | null {
+  const params = toListingSearchParams(raw);
+  const previousViews = params.getAll("view");
+  writeProductViews(params, filters.views);
+  const canonicalViews = params.getAll("view");
+  if (!params.has("status") && previousViews.length === canonicalViews.length &&
+      previousViews.every((view, index) => view === canonicalViews[index])) return null;
+  params.delete("status");
+  return `/${locale}${ROUTES.orders}?${params}`;
 }
 
 export type ProductListingFilters = ReturnType<typeof parseProductListing>;
 
-/** How many refinements the scope carries beyond the default (Pending, everything). */
+/** Number of applied drawer chips, excluding search. */
 export function countProductListingFilters(filters: ProductListingFilters): number {
   return (
-    (isDefaultProductViews(filters.views) ? 0 : 1) +
+    (isAllProductViews(filters.views) ? 0 : filters.views.length) +
     filters.stores.length +
     filters.productTypes.length +
     (filters.purchaseFrom || filters.purchaseTo ? 1 : 0) +
@@ -112,7 +131,9 @@ export type StoreViewEmptyKind = "firstPurchase" | "pendingDone" | "noMatches" |
 export function resolveEmptyKind(filters: ProductListingFilters, hasProducts: boolean): StoreViewEmptyKind {
   if (!hasProducts) return "firstPurchase";
   if (filters.query) return "noMatches";
-  return countProductListingFilters(filters) > 0 ? "scopeEmpty" : "pendingDone";
+  return isDefaultProductViews(filters.views) && countProductListingFilters(filters) === 1
+    ? "pendingDone"
+    : "scopeEmpty";
 }
 
 export function productListingHref(
@@ -121,8 +142,7 @@ export function productListingHref(
   sort: StoreViewSort = DEFAULT_STORE_VIEW_SORT,
 ) {
   const params = new URLSearchParams();
-  if (isAllProductViews(filters.views)) params.set("view", ALL_VIEWS_PARAM);
-  else if (!isDefaultProductViews(filters.views)) for (const view of filters.views) params.append("view", view);
+  writeProductViews(params, filters.views);
   if (filters.query) params.set("sq", filters.query);
   for (const store of filters.stores) params.append("store", store);
   for (const type of filters.productTypes) params.append("productType", type);
@@ -164,7 +184,7 @@ export function withoutProductDetail(href: string) {
  */
 export function productDetailHref(locale: string, product: { id: string; storeId: string; view?: ProductView }) {
   const params = new URLSearchParams();
-  if (product.view && product.view !== "pending") params.set("view", product.view);
+  params.set("view", product.view ?? DEFAULT_VIEWS[0]);
   params.set("store", product.storeId);
   params.set(PRODUCT_DETAIL_PARAM, product.id);
   return `/${locale}${ROUTES.orders}?${params}`;

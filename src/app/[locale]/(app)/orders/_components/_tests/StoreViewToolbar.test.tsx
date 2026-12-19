@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import orderListing from "@/i18n/locales/en/orderListing.json";
 import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
@@ -8,13 +9,13 @@ import { parseProductListing } from "../../_utils/productListing";
 import StoreViewToolbar from "../StoreViewToolbar";
 import StoreViewFilterChips from "../StoreViewFilterChips";
 
-const pushMock = vi.hoisted(() => vi.fn());
+const { pushMock, captureMock } = vi.hoisted(() => ({ pushMock: vi.fn(), captureMock: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock, replace: vi.fn() }),
   usePathname: () => "/en/orders",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams({ view: "pending", product: "p1" }),
 }));
-vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
+vi.mock("posthog-js", () => ({ default: { capture: captureMock } }));
 vi.mock("../../../_components/AddPurchaseButton", () => ({ default: () => null }));
 
 const STORES = [
@@ -47,7 +48,7 @@ function renderWith(raw: Record<string, string | string[]>) {
   );
 }
 
-beforeEach(() => pushMock.mockClear());
+beforeEach(() => vi.clearAllMocks());
 
 it("offers the filter drawer on desktop and on mobile, next to search and sort", () => {
   renderWith({});
@@ -57,16 +58,18 @@ it("offers the filter drawer on desktop and on mobile, next to search and sort",
   expect(screen.getAllByRole("searchbox").length).toBeGreaterThan(0);
 });
 
-it("applies a status, a store and the balance switch as one list URL", () => {
+it("adds a status without silently replacing the visibly selected pending state", () => {
   renderWith({});
   fireEvent.click(screen.getByRole("button", { name: "Filter" }));
   const drawer = screen.getByRole("dialog", { name: "Filter products" });
-  // Estado takes several states: Pendientes starts checked, so "only received" is two taps.
-  fireEvent.click(within(drawer).getByRole("checkbox", { name: "Pending" }));
+  expect(within(drawer).getByRole("checkbox", { name: "Pending" })).toBeChecked();
   fireEvent.click(within(drawer).getByRole("checkbox", { name: "Received" }));
-  fireEvent.click(within(drawer).getByRole("switch", { name: /Only with an outstanding balance/ }));
   fireEvent.click(within(drawer).getByRole("button", { name: "Apply (2)" }));
-  expect(pushMock).toHaveBeenCalledWith("/en/orders?view=received&balance=true");
+  expect(pushMock).toHaveBeenCalledWith("/en/orders?view=pending&view=received");
+  expect(captureMock).toHaveBeenCalledWith(
+    POSTHOG_EVENTS.ORDER.LIST_FILTERED,
+    expect.objectContaining({ filter_count: 2, view: "pending,received" }),
+  );
 });
 
 it("shows every applied refinement as a removable chip, with one action to clear them all", () => {
@@ -78,25 +81,61 @@ it("shows every applied refinement as a removable chip, with one action to clear
   expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=cancelled&sq=gojo&store=s2");
 
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-  expect(pushMock).toHaveBeenLastCalledWith("/en/orders");
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=all");
 });
 
-it("shows every state as one removable chip that returns to Pendientes", () => {
+it("shows a removable pending chip on entry", () => {
+  renderWith({});
+  fireEvent.click(screen.getByRole("button", { name: "Remove filter Pending" }));
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=all");
+});
+
+it("shows no status chips or selections for the unfiltered state", () => {
   renderWith({ view: "all" });
-  fireEvent.click(screen.getByRole("button", { name: "Remove filter All states" }));
-  expect(pushMock).toHaveBeenLastCalledWith("/en/orders");
+  expect(screen.queryByRole("button", { name: /Remove filter/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+  const drawer = screen.getByRole("dialog", { name: "Filter products" });
+  expect(within(drawer).queryAllByRole("checkbox", { checked: true })).toHaveLength(0);
 });
 
-it("names two chosen states in one chip", () => {
-  renderWith({ view: ["received", "cancelled"] });
-  expect(screen.getByRole("button", { name: "Remove filter Received + Cancelled" })).toBeInTheDocument();
+it("widens a search from the default to an explicit all-state URL", () => {
+  renderWith({});
+  const input = screen.getAllByRole("searchbox")[0];
+  fireEvent.change(input, { target: { value: "chainsaw" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=all&product=p1&sq=chainsaw");
 });
 
-it("shows the dashboard's received-with-a-balance link as one chip and removes both of its params", () => {
+it("renders and counts two independent status chips", () => {
+  renderWith({ view: ["pending", "received"] });
+  expect(within(screen.getByRole("button", { name: "Filter" })).getByText("2")).toBeInTheDocument();
+  const pending = screen.getByRole("button", { name: "Remove filter Pending" });
+  const received = screen.getByRole("button", { name: "Remove filter Received" });
+  fireEvent.click(pending);
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=received");
+  fireEvent.click(received);
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=pending");
+});
+
+it("preserves balance when the last status chip is removed", () => {
   renderWith({ view: "received", balance: "true" });
-  expect(screen.queryByRole("button", { name: "Remove filter With an outstanding balance" })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Remove filter Received with a balance" }));
-  expect(pushMock).toHaveBeenLastCalledWith("/en/orders");
+  fireEvent.click(screen.getByRole("button", { name: "Remove filter Received" }));
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=all&balance=true");
+  fireEvent.click(screen.getByRole("button", { name: "Remove filter With an outstanding balance" }));
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=received");
+});
+
+it("normalizes all three checked statuses to no status restriction", () => {
+  renderWith({ view: ["pending", "received"] });
+  fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+  const drawer = within(screen.getByRole("dialog", { name: "Filter products" }));
+  fireEvent.click(drawer.getByRole("checkbox", { name: "Cancelled" }));
+  fireEvent.click(drawer.getByRole("button", { name: "Apply (0)" }));
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=all");
+  expect(captureMock).toHaveBeenCalledWith(
+    POSTHOG_EVENTS.ORDER.LIST_FILTERED,
+    expect.objectContaining({ filter_count: 0 }),
+  );
 });
 
 it("says in the desktop search box that a search also covers what already arrived", () => {

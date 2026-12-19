@@ -345,7 +345,7 @@ export default function ProductForm({
         // A new purchase lands on the whole list, never one narrowed to its store: the collector
         // came to add something, not to change what the list shows. The toast says where it went.
         addToast(t("created", { count: lines.length }), { variant: "success" });
-        router.replace(`/${locale}${ROUTES.orders}`);
+        router.replace(`/${locale}${ROUTES.ordersPending}`);
       } catch {
         setServerError(t("error"));
       }

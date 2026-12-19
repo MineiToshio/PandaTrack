@@ -4,7 +4,7 @@ import { foldSearchText } from "@/lib/strings/foldSearchText";
 /**
  * Free-text filter for the Orders list "Por tienda" view: a folded (case- and accent-insensitive)
  * substring match against the store name and the names of the products in scope, pending and
- * history alike (a search covers every state, see `resolveProductScope`). Pure and in-memory, like
+ * history alike when the listing scope includes it. Pure and in-memory, like
  * `sortStoreGroups` and for the same reason — this view is not paginated, so the whole result set is
  * already in hand (see `getPendingProductsByStore`).
  *

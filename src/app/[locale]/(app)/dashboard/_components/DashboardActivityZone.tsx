@@ -43,7 +43,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
   const rowLabel = (product: { storeName: string; humanReadableId: string }) =>
     t("activity.rowLabel", { store: product.storeName, code: product.humanReadableId });
   const productHref = (product: { humanReadableId: string; status: string }, overdue = false) => {
-    const params = new URLSearchParams({ q: product.humanReadableId });
+    const params = new URLSearchParams({ q: product.humanReadableId, view: overdue ? "pending" : "all" });
     if (product.status === "COMPLETED") params.set("view", "received");
     if (product.status === "CANCELLED") params.set("view", "cancelled");
     if (overdue) params.set("delLate", "true");
@@ -210,7 +210,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
     {
       key: "recent",
       label: t("activity.tabs.recent"),
-      panel: withFooter(recentPane, ordersHref, t("activity.seeAllOrders")),
+      panel: withFooter(recentPane, `/${locale}${ROUTES.ordersPending}`, t("activity.seeAllOrders")),
     },
     {
       key: "upcoming",
@@ -221,7 +221,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
       key: "overdue",
       label: t("activity.tabs.overdue"),
       count: activity.overdueArrivals.length,
-      panel: withFooter(overduePane, `${ordersHref}?delLate=true`, t("activity.reviewOverdue")),
+      panel: withFooter(overduePane, `/${locale}${ROUTES.ordersPending}&delLate=true`, t("activity.reviewOverdue")),
     },
   ];
 

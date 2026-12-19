@@ -9,7 +9,7 @@ import { formatDomainShortDate } from "@/lib/domainDate";
 import type { StoreViewSort } from "@/lib/orders/storeViewSort";
 import {
   isAllProductViews,
-  isDefaultProductViews,
+  PRODUCT_VIEWS,
   productListingHref,
   type ProductListingFilters,
 } from "../_utils/productListing";
@@ -50,19 +50,15 @@ export default function StoreViewFilterChips({
   if (filters.query) {
     chips.push({ key: "search", label: t("chips.search", { query: filters.query }), change: { query: "" } });
   }
-  // The dashboard's "received with a balance" link is one idea, so it is one chip, and closing it
-  // takes both parameters away together instead of leaving half a scope behind.
-  const receivedWithBalance = filters.balance && filters.views.length === 1 && filters.views[0] === "received";
-  if (receivedWithBalance) {
-    chips.push({ key: "view", label: t("chips.receivedWithBalance"), change: { views: ["pending"], balance: false } });
-  } else if (!isDefaultProductViews(filters.views)) {
-    chips.push({
-      key: "view",
-      label: isAllProductViews(filters.views)
-        ? t("chips.allStates")
-        : filters.views.map((view) => t(`filters.${VIEW_LABELS[view]}`)).join(" + "),
-      change: { views: ["pending"] },
-    });
+  if (!isAllProductViews(filters.views)) {
+    for (const view of filters.views) {
+      const remainingViews = filters.views.filter((selected) => selected !== view);
+      chips.push({
+        key: `view-${view}`,
+        label: t(`filters.${VIEW_LABELS[view]}`),
+        change: { views: remainingViews.length ? remainingViews : [...PRODUCT_VIEWS] },
+      });
+    }
   }
   for (const store of filters.stores) {
     chips.push({
@@ -83,7 +79,7 @@ export default function StoreViewFilterChips({
   const arrival = rangeChip(filters.arrivalFrom, filters.arrivalTo, "delivery");
   if (arrival) chips.push({ ...arrival, change: { arrivalFrom: "", arrivalTo: "" } });
   if (filters.overdue) chips.push({ key: "late", label: t("chips.deliveryLate"), change: { overdue: false } });
-  if (filters.balance && !receivedWithBalance) {
+  if (filters.balance) {
     chips.push({ key: "balance", label: t("chips.withBalance"), change: { balance: false } });
   }
   if (filters.fx) chips.push({ key: "fx", label: t("chips.fxPending"), change: { fx: false } });

@@ -51,9 +51,18 @@ type ListingFilterValues = {
   flags: string[];
 };
 
+const EMPTY_LISTING_FILTERS: ListingFilterValues = {
+  productTypeKeys: [],
+  countryCodes: [],
+  importCountryCodes: [],
+  presenceTypes: [],
+  sellerTypes: [],
+  flags: [],
+};
+
 const FLAGS_RECEIVES_ORDERS = "receivesOrders";
 const FLAGS_HAS_STOCK = "hasStock";
-const FLAGS_INCLUDE_CLOSED = "includeClosed";
+const FLAGS_OPEN_ONLY = "openOnly";
 const FLAGS_ONLY_OWN_PRIVATE = "onlyOwnPrivate";
 
 function buildSearchParams(input: {
@@ -72,7 +81,7 @@ function buildSearchParams(input: {
   input.values.sellerTypes.forEach((value) => params.append("sellerType", value));
   if (input.values.flags.includes(FLAGS_RECEIVES_ORDERS)) params.set("receivesOrders", "true");
   if (input.values.flags.includes(FLAGS_HAS_STOCK)) params.set("hasStock", "true");
-  if (input.values.flags.includes(FLAGS_INCLUDE_CLOSED)) params.set("includeClosed", "true");
+  params.set("includeClosed", String(!input.values.flags.includes(FLAGS_OPEN_ONLY)));
   if (input.values.flags.includes(FLAGS_ONLY_OWN_PRIVATE)) params.set("onlyOwnPrivate", "true");
   if (input.sortBy && input.sortBy !== DEFAULT_STORE_LIST_SORT) params.set("sort", input.sortBy);
   // Carried through every toolbar navigation; it used to be dropped, silently resetting a chosen
@@ -113,6 +122,11 @@ export default function StoreListingFilters({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [nameQuery, setNameQuery] = useState(initialNameQuery);
+  const [committedNameQuery, setCommittedNameQuery] = useState(initialNameQuery);
+  if (initialNameQuery !== committedNameQuery) {
+    setCommittedNameQuery(initialNameQuery);
+    setNameQuery(initialNameQuery);
+  }
   // Seeded from the URL, not from a constant: the control used to reset to "Mejor calificadas" on
   // every navigation while the results stayed sorted by whatever the URL said.
   const [sortBy, setSortBy] = useState<StoreListSort>(initialSort);
@@ -125,7 +139,7 @@ export default function StoreListingFilters({
     const flags: string[] = [];
     if (initialReceivesOrders) flags.push(FLAGS_RECEIVES_ORDERS);
     if (initialHasStock) flags.push(FLAGS_HAS_STOCK);
-    if (initialIncludeClosed) flags.push(FLAGS_INCLUDE_CLOSED);
+    if (!initialIncludeClosed) flags.push(FLAGS_OPEN_ONLY);
     if (initialOnlyOwnPrivate) flags.push(FLAGS_ONLY_OWN_PRIVATE);
     return flags;
   }, [initialReceivesOrders, initialHasStock, initialIncludeClosed, initialOnlyOwnPrivate]);
@@ -144,19 +158,25 @@ export default function StoreListingFilters({
       if (flag === FLAGS_RECEIVES_ORDERS) return tStores("redesign.filter.receivesOrders");
       if (flag === FLAGS_HAS_STOCK) return tStores("redesign.filter.hasStock");
       if (flag === FLAGS_ONLY_OWN_PRIVATE) return tStores("redesign.filter.onlyOwnPrivate");
-      return tStores("redesign.filter.showClosed");
+      return tStores("redesign.filter.openOnly");
     },
     [tStores],
   );
 
-  const [draftValues, setDraftValues] = useState<FilterDrawerValues>({
+  const appliedValues: ListingFilterValues = {
     productTypeKeys: initialProductTypeKeys,
     countryCodes: initialCountryCodes,
     importCountryCodes: initialImportCountryCodes,
     presenceTypes: initialPresenceTypes,
     sellerTypes: initialSellerTypes,
     flags: initialFlags,
-  });
+  };
+  const [draftValues, setDraftValues] = useState<FilterDrawerValues>(appliedValues);
+
+  function handleOpenDrawer() {
+    setDraftValues(appliedValues);
+    setDrawerOpen(true);
+  }
 
   const productTypeOptionsMemo = useMemo(
     () =>
@@ -237,7 +257,7 @@ export default function StoreListingFilters({
         options: [
           { value: FLAGS_RECEIVES_ORDERS, label: tStores("redesign.filter.receivesOrders") },
           { value: FLAGS_HAS_STOCK, label: tStores("redesign.filter.hasStock") },
-          { value: FLAGS_INCLUDE_CLOSED, label: tStores("redesign.filter.showClosed") },
+          { value: FLAGS_OPEN_ONLY, label: tStores("redesign.filter.openOnly") },
           { value: FLAGS_ONLY_OWN_PRIVATE, label: tStores("redesign.filter.onlyOwnPrivate") },
         ],
       },
@@ -255,59 +275,46 @@ export default function StoreListingFilters({
   });
 
   const handleSearchSubmit = (query: string) => {
-    const stateValues = valuesAsState(draftValues);
-    const params = buildSearchParams({ nameQuery: query, values: stateValues, sortBy, perPage: initialPerPage });
+    const params = buildSearchParams({ nameQuery: query, values: appliedValues, sortBy, perPage: initialPerPage });
     const queryString = params.toString();
     navigate(queryString ? `${pathname}?${queryString}` : pathname);
   };
 
   const handleSortChange = (value: string) => {
     setSortBy(parseStoreListSort(value));
-    const stateValues = valuesAsState(draftValues);
-    const params = buildSearchParams({ nameQuery, values: stateValues, sortBy: value, perPage: initialPerPage });
+    const params = buildSearchParams({ nameQuery, values: appliedValues, sortBy: value, perPage: initialPerPage });
     const queryString = params.toString();
     navigate(queryString ? `${pathname}?${queryString}` : pathname);
   };
 
-  const handleApply = useCallback(() => {
-    const stateValues = valuesAsState(draftValues);
-    posthog.capture(POSTHOG_EVENTS.STORE.SEARCHED, {
-      query_present: Boolean(nameQuery.trim()),
-      product_type_count: stateValues.productTypeKeys.length,
-      country_count: stateValues.countryCodes.length,
-      import_country_count: stateValues.importCountryCodes.length,
-      presence_count: stateValues.presenceTypes.length,
-      seller_type_count: stateValues.sellerTypes.length,
-      receives_orders: stateValues.flags.includes(FLAGS_RECEIVES_ORDERS),
-      has_stock: stateValues.flags.includes(FLAGS_HAS_STOCK),
-      include_closed: stateValues.flags.includes(FLAGS_INCLUDE_CLOSED),
-      only_own_private: stateValues.flags.includes(FLAGS_ONLY_OWN_PRIVATE),
-    });
-    const params = buildSearchParams({ nameQuery, values: stateValues, sortBy, perPage: initialPerPage });
-    const queryString = params.toString();
-    navigate(queryString ? `${pathname}?${queryString}` : pathname);
-    setDrawerOpen(false);
-  }, [draftValues, nameQuery, sortBy, pathname, navigate, initialPerPage]);
-
-  const handleClear = useCallback(() => {
-    setDraftValues({
-      productTypeKeys: [],
-      countryCodes: [],
-      importCountryCodes: [],
-      presenceTypes: [],
-      sellerTypes: [],
-      flags: [],
-    });
-  }, []);
-
   const pushFiltered = useCallback(
     (values: ListingFilterValues, query: string) => {
+      posthog.capture(POSTHOG_EVENTS.STORE.SEARCHED, {
+        query_present: Boolean(query.trim()),
+        product_type_count: values.productTypeKeys.length,
+        country_count: values.countryCodes.length,
+        import_country_count: values.importCountryCodes.length,
+        presence_count: values.presenceTypes.length,
+        seller_type_count: values.sellerTypes.length,
+        receives_orders: values.flags.includes(FLAGS_RECEIVES_ORDERS),
+        has_stock: values.flags.includes(FLAGS_HAS_STOCK),
+        include_closed: !values.flags.includes(FLAGS_OPEN_ONLY),
+        only_own_private: values.flags.includes(FLAGS_ONLY_OWN_PRIVATE),
+      });
       const params = buildSearchParams({ nameQuery: query, values, sortBy, perPage: initialPerPage });
-      const queryString = params.toString();
-      navigate(queryString ? `${pathname}?${queryString}` : pathname);
+      navigate(`${pathname}?${params}`);
     },
     [pathname, navigate, sortBy, initialPerPage],
   );
+
+  const handleApply = useCallback(() => {
+    pushFiltered(valuesAsState(draftValues), nameQuery);
+    setDrawerOpen(false);
+  }, [draftValues, nameQuery, pushFiltered]);
+
+  const handleClear = useCallback(() => {
+    setDraftValues(EMPTY_LISTING_FILTERS);
+  }, []);
 
   const removeFilter = useCallback(
     (
@@ -328,7 +335,7 @@ export default function StoreListingFilters({
         sellerTypes: initialSellerTypes,
         flags: initialFlags,
       };
-      let nextQuery = nameQuery;
+      let nextQuery = initialNameQuery;
       let nextValues: ListingFilterValues = current;
       switch (action.kind) {
         case "query":
@@ -367,25 +374,15 @@ export default function StoreListingFilters({
       initialPresenceTypes,
       initialSellerTypes,
       initialFlags,
-      nameQuery,
+      initialNameQuery,
       pushFiltered,
     ],
   );
 
   const handleClearAll = useCallback(() => {
     setNameQuery("");
-    setDraftValues({
-      productTypeKeys: [],
-      countryCodes: [],
-      importCountryCodes: [],
-      presenceTypes: [],
-      sellerTypes: [],
-      flags: [],
-    });
-    pushFiltered(
-      { productTypeKeys: [], countryCodes: [], importCountryCodes: [], presenceTypes: [], sellerTypes: [], flags: [] },
-      "",
-    );
+    setDraftValues(EMPTY_LISTING_FILTERS);
+    pushFiltered(EMPTY_LISTING_FILTERS, "");
   }, [pushFiltered]);
 
   type ActiveChip = { key: string; label: string; onRemove: () => void };
@@ -511,7 +508,7 @@ export default function StoreListingFilters({
           />
           <FilterTriggerButton
             appliedCount={drawerAppliedCount}
-            onClick={() => setDrawerOpen(true)}
+            onClick={handleOpenDrawer}
             label={tListing("s6.toolbar.filter")}
           />
           <Button

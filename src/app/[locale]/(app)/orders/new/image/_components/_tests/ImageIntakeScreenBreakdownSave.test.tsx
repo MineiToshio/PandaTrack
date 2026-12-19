@@ -241,7 +241,7 @@ describe("ImageIntakeScreen · where a saved purchase lands", () => {
 
     await saveThrough("save-plain");
 
-    expect(replaceMock).toHaveBeenCalledWith("/es/orders");
+    expect(replaceMock).toHaveBeenCalledWith("/es/orders?view=pending");
     expect(addToastMock).toHaveBeenCalledWith('created:{"count":1}', { variant: "success" });
   });
 });

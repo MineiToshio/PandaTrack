@@ -42,19 +42,19 @@ describe("getBreadcrumbs", () => {
   it("returns only parent for nested segment (current page shown as title only)", () => {
     const crumbs = getBreadcrumbs("/es/orders/new", "es");
     expect(crumbs).toHaveLength(1);
-    expect(crumbs[0]).toEqual({ labelKey: "nav.purchases", href: "/es/orders" });
+    expect(crumbs[0]).toEqual({ labelKey: "nav.purchases", href: "/es/orders?view=pending" });
   });
 
   it("returns only parent for unknown nested segment (e.g. store slug)", () => {
     const crumbs = getBreadcrumbs("/en/stores/some-id", "en");
     expect(crumbs).toHaveLength(1);
-    expect(crumbs[0]).toEqual({ labelKey: "nav.stores", href: "/en/stores" });
+    expect(crumbs[0]).toEqual({ labelKey: "nav.stores", href: "/en/stores?includeClosed=false" });
   });
 
   it("returns only stores parent for store edit (slug crumb comes from header context)", () => {
     const crumbs = getBreadcrumbs("/en/stores/some-id/edit", "en");
     expect(crumbs).toHaveLength(1);
-    expect(crumbs[0]).toEqual({ labelKey: "nav.stores", href: "/en/stores" });
+    expect(crumbs[0]).toEqual({ labelKey: "nav.stores", href: "/en/stores?includeClosed=false" });
   });
 });
 

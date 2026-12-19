@@ -200,7 +200,7 @@ export default function StoreDetailContent({
         adminOpenReportIds={adminOpenReports?.map((report) => report.id)}
       >
         <div className="text-foreground space-y-4">
-          <BackNavLink href={backHref ?? `/${locale}${ROUTES.stores}`}>{backLabel}</BackNavLink>
+          <BackNavLink href={backHref ?? `/${locale}${ROUTES.storesOpen}`}>{backLabel}</BackNavLink>
 
           {store.isPrivate && store.createdByUserId === viewerId && (
             <AlertBanner tone="info" icon={<Lock size={14} aria-hidden="true" />}>
@@ -493,7 +493,7 @@ export default function StoreDetailContent({
                       {/* Inline hyperlink recipe (playbook §1, `link` variant is legacy) — matches
                       the "Ver entregas" link in OrderItemsReadOnlyList. */}
                       <Link
-                        href={`/${locale}${ROUTES.orders}?store=${store.id}`}
+                        href={`/${locale}${ROUTES.ordersPending}&store=${encodeURIComponent(store.id)}`}
                         className="text-accent inline-flex items-center gap-1.5 self-start [font-size:var(--text-caption)] [font-weight:var(--font-weight-medium-body)] underline-offset-2 hover:underline"
                       >
                         <ExternalLink size={14} aria-hidden="true" />

@@ -32,7 +32,6 @@ export function buildStoresNavHref(
     }
   }
 
-  const basePath = `/${locale}${ROUTES.stores}`;
   const query = params.toString();
-  return query ? `${basePath}?${query}` : basePath;
+  return query ? `/${locale}${ROUTES.storesOpen}&${query}` : `/${locale}${ROUTES.storesOpen}`;
 }

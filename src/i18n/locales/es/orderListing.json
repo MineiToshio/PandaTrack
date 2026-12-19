@@ -56,8 +56,7 @@
     "withBalance": "Con saldo pendiente",
     "fxPending": "Tipo de cambio pendiente",
     "remove": "Quitar filtro {label}",
-    "allStates": "Todos los estados",
-    "receivedWithBalance": "Recibidos con saldo"
+    "allStates": "Todos los estados"
   },
   "card": {
     "paymentPercentage": "{pct}% pagado",

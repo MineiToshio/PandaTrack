@@ -194,7 +194,7 @@ it("lands a new purchase on the whole Orders list, not one narrowed to its store
   fireEvent.change(screen.getByLabelText("Unit price"), { target: { value: "40" } });
   fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
 
-  await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/en/orders"));
+  await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/en/orders?view=pending"));
   expect(action).toHaveBeenCalledTimes(1);
   expect(addToastMock).toHaveBeenCalledWith("Product added.", { variant: "success" });
 });

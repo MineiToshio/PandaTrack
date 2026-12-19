@@ -87,7 +87,7 @@ export default async function OrdersNewImagePage({ params, searchParams }: Props
     listActiveStoreProductTypeKeysCached(),
   ]);
 
-  const ordersHref = `/${locale}${ROUTES.orders}`;
+  const ordersHref = `/${locale}${ROUTES.ordersPending}`;
 
   return (
     <div className={cn(APP_SHELL_FORM_RAIL_CLASSNAME, "flex flex-col gap-[var(--space-4)]")}>

@@ -32,7 +32,7 @@ export default function AppNotFound() {
           >
             {t("homeCta")}
           </Button>
-          <Button as="a" href={`/${locale}${ROUTES.orders}`} variant="ghost" size="md">
+          <Button as="a" href={`/${locale}${ROUTES.ordersPending}`} variant="ghost" size="md">
             {t("ordersCta")}
           </Button>
         </>

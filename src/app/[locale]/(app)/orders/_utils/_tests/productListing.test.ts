@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  canonicalProductListingHref,
   countProductListingFilters,
   parseProductListing,
   productListingHref,
   resolveEmptyKind,
-  resolveProductScope,
 } from "../productListing";
 import {
   clearedProductListingFilters,
@@ -61,14 +61,14 @@ describe("Orders list scope in the URL", () => {
     });
   });
 
-  it("counts nothing for the default scope, so the plain list carries no badge", () => {
-    expect(countProductListingFilters(parseProductListing({}))).toBe(0);
-    expect(productListingHref("es", parseProductListing({}))).toBe("/es/orders");
+  it("writes and counts the pending filter on the default list", () => {
+    expect(countProductListingFilters(parseProductListing({}))).toBe(1);
+    expect(productListingHref("es", parseProductListing({}))).toBe("/es/orders?view=pending");
   });
 });
 
 describe("Estado filter and the effective scope", () => {
-  const scopeOf = (raw: Record<string, string | string[]>) => resolveProductScope(parseProductListing(raw));
+  const scopeOf = (raw: Record<string, string | string[]>) => parseProductListing(raw).views;
 
   it("reads several states, view=all and the legacy status, always in the list's order", () => {
     expect(parseProductListing({ view: ["cancelled", "pending"] }).views).toEqual(["pending", "cancelled"]);
@@ -87,7 +87,8 @@ describe("Estado filter and the effective scope", () => {
       "received",
       "cancelled",
     ]);
-    expect(countProductListingFilters(all)).toBe(1);
+    expect(countProductListingFilters(pair)).toBe(2);
+    expect(countProductListingFilters(all)).toBe(0);
   });
 
   it("widens a search on the default scope to every state", () => {
@@ -103,16 +104,40 @@ describe("Estado filter and the effective scope", () => {
     expect(scopeOf({ view: "received", balance: "true" })).toEqual(["received"]);
   });
 
-  it("never writes the widened scope into the URL, so clearing the search returns to Pendientes", () => {
-    expect(productListingHref("es", parseProductListing({ sq: "chainsaw" }))).toBe("/es/orders?sq=chainsaw");
+  it("canonicalizes old links while keeping search, repeated stores and the product modal", () => {
+    const raw = { q: "chainsaw", store: ["s1", "s2"], product: "p1", sort: "oldest" };
+    expect(canonicalProductListingHref("es", raw, parseProductListing(raw))).toBe(
+      "/es/orders?q=chainsaw&store=s1&store=s2&product=p1&sort=oldest&view=all",
+    );
+    const canonical = { ...raw, view: "all" };
+    expect(canonicalProductListingHref("es", canonical, parseProductListing(canonical))).toBeNull();
+    expect(scopeOf({ sq: "chainsaw", view: "pending" })).toEqual(["pending"]);
+  });
+
+  it("preserves all recognized legacy statuses alongside modern views", () => {
+    const raw = { status: ["CANCELLED", "invalid", "COMPLETED", "COMPLETED"], product: "p1" };
+    const filters = parseProductListing(raw);
+    expect(filters.views).toEqual(["received", "cancelled"]);
+    expect(canonicalProductListingHref("en", raw, filters)).toBe("/en/orders?product=p1&view=received&view=cancelled");
+    expect(scopeOf({ status: ["OPEN", "PARTIALLY_DELIVERED"], view: "received" })).toEqual(["pending", "received"]);
+  });
+
+  it("normalizes legacy statuses, invalid views and bare links", () => {
+    const href = (raw: Record<string, string | string[]>) =>
+      canonicalProductListingHref("en", raw, parseProductListing(raw));
+    expect(href({})).toBe("/en/orders?view=pending");
+    expect(href({ status: "COMPLETED", product: "p1" })).toBe("/en/orders?product=p1&view=received");
+    expect(href({ view: ["pending", "pending"] })).toBe("/en/orders?view=pending");
+    expect(href({ view: "invalid" })).toBe("/en/orders?view=pending");
+    expect(href({ view: "pending" })).toBeNull();
   });
 });
 
 describe("filter drawer values", () => {
-  it("applies several chosen states and falls back to Pendientes when none is chosen", () => {
+  it("applies several chosen states and includes all states when none is chosen", () => {
     const filters = parseProductListing({});
     expect(filtersFromDrawerValues({ state: ["received", "pending"] }, filters).views).toEqual(["pending", "received"]);
-    expect(filtersFromDrawerValues({ state: [] }, filters).views).toEqual(["pending"]);
+    expect(filtersFromDrawerValues({ state: [] }, filters).views).toEqual(["pending", "received", "cancelled"]);
   });
 
   it("round-trips the applied scope through the drawer, keeping the search outside it", () => {
