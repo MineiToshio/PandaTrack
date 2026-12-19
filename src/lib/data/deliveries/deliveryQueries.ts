@@ -171,6 +171,8 @@ function resolveDeliveryOrderBy(sort: DeliveryListSort) {
   switch (sort) {
     case "recent":
       return [
+        // Postgres enum order is IN_TRANSIT, DELIVERED, CANCELLED.
+        { status: "asc" as const },
         { receivedDate: { sort: "desc" as const, nulls: "last" as const } },
         { deliveryDate: "desc" as const },
         DELIVERY_ID_TIEBREAKER,

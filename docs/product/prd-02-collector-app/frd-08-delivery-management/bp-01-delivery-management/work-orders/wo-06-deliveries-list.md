@@ -16,7 +16,7 @@ implementation_status: IMPLEMENTED
 
 ## Summary
 
-Implement the deliveries workspace list with expandable cards, summary metadata (store, shipping date, expected arrival range, status, received date when delivered), pagination, and newest reception first by default. Expanded cards show a flat product list for that delivery. No filters in this slice; filters land in [`WO-07`](wo-07-deliveries-list-filters.md).
+Implement the deliveries workspace list with expandable cards, summary metadata (store, shipping date, expected arrival range, status, received date when delivered), pagination, and Newest first by default. Expanded cards show a flat product list for that delivery. No filters in this slice; filters land in [`WO-07`](wo-07-deliveries-list-filters.md).
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ Implement the deliveries workspace list with expandable cards, summary metadata 
 - expandable delivery cards, patterned after orders for visual parity
 - summary metadata per card: store, shipping date, expected arrival range, status, received date when delivered
 - expansion surface per card showing the products included in that delivery as one flat list
-- default sort: latest received date first, with missing dates last
+- default sort: in transit first by newest shipping date, delivered next by newest arrival date, then cancelled by newest shipping date. Shipping date descending breaks arrival-date ties, and ID ascending breaks remaining ties
 - empty, loading, and error states
 - link from each card into the delivery detail view (`WO-03`)
 - `Expand all` / `Collapse all` toggle above the list, driving a shared multi-open expansion set (desktop table included) for the current page + filter

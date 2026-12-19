@@ -108,7 +108,7 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
 - deliveries list contract
   - route: `/{locale}/deliveries`
   - initial empty state links to Orders to log an arrival
-  - output: paginated delivery cards sorted by received date descending by default, with missing dates last and ties broken by shipping date descending then ID ascending (`DELIVERY_LIST_PAGE_SIZE` = `DEFAULT_PAGE_SIZE` = 25 per page by default, user-selectable among 10/25/50/100 — `PAGE_SIZE_OPTIONS` — via `?perPage=`. **Updated 2026-07-23, owner-approved:** replaces the earlier fixed 30/page; see [ADR 0018](../../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md))
+  - output: paginated delivery cards sorted by status (in transit, delivered, cancelled), received date descending with missing dates last, then shipping date descending and ID ascending by default (`DELIVERY_LIST_PAGE_SIZE` = `DEFAULT_PAGE_SIZE` = 25 per page by default, user-selectable among 10/25/50/100 — `PAGE_SIZE_OPTIONS` — via `?perPage=`. **Updated 2026-07-23, owner-approved:** replaces the earlier fixed 30/page; see [ADR 0018](../../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md))
   - each card shows store, shipping date, expected arrival range, and status; delivered cards also show received date
   - card expansion renders a flat product list only; it does not group by source order and does not show source-order secondary metadata in this slice
   - sort: `recent` (default), `oldest`, `eta-asc`, `store-asc`, or `store-desc`. The URL omits the default (`FR-08-35`).

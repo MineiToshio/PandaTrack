@@ -16,7 +16,7 @@ implementation_status: IMPLEMENTED
 
 ## Summary
 
-Add URL-backed filters to the deliveries list with an in-transit default view sorted by most recent reception, preserved return context, and two distinct date-filter blocks. The collector can narrow deliveries by status, one store, product-name free text, shipping-date range, and expected-arrival range or preset. Active filters render as removable chips using the same collector-workspace interaction pattern as `Stores`.
+Add URL-backed filters to the deliveries list with an in-transit default view using Newest first (in transit by newest shipping date), preserved return context, and two distinct date-filter blocks. The collector can narrow deliveries by status, one store, product-name free text, shipping-date range, and expected-arrival range or preset. Active filters render as removable chips using the same collector-workspace interaction pattern as `Stores`.
 
 This slice is separate from the list because the filter behavior now includes URL-backed defaults, status-aware preset logic, two date dimensions, chip management, and back-navigation preservation — enough complexity to be an independent vertical slice rather than a folded-in concern of the list.
 

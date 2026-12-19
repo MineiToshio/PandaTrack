@@ -19,13 +19,16 @@ describe("getDeliveriesList ordering", () => {
     vi.clearAllMocks();
   });
 
-  it("orders all deliveries by most recent reception by default and puts undated receptions last", async () => {
-    await getDeliveriesList("user-1", { page: 1, pageSize: 25 });
+  it("orders in-transit deliveries first and breaks date ties by ID before paginating", async () => {
+    await getDeliveriesList("user-1", { page: 2, pageSize: 25 });
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: "user-1" },
+        skip: 25,
+        take: 25,
         orderBy: [
+          { status: "asc" },
           { receivedDate: { sort: "desc", nulls: "last" } },
           { deliveryDate: "desc" },
           { id: "asc" },
