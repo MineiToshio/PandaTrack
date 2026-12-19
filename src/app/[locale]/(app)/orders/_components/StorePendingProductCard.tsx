@@ -303,7 +303,13 @@ export function StoreHistoryProductCard({
               </span>
             )}
           </span>
-          <PurchaseDateMeta date={product.orderDate} locale={locale} compact className="shrink-0 whitespace-nowrap" />
+          <PurchaseDateMeta
+            date={product.orderDate}
+            locale={locale}
+            compact
+            delivered={isReceived}
+            className="shrink-0 whitespace-nowrap"
+          />
         </div>
       </div>
     </li>

@@ -141,6 +141,7 @@
       "cancelledHeading": "Cancelled · {count}",
       "purchasedOn": "Bought {date}",
       "purchasedOnShort": "Bought {date}",
+      "deliveredPurchasedOn": "Delivered · bought {date}",
       "pendingCount": "{count} pending",
       "receivedCount": "{count} received",
       "cancelledCount": "{count} cancelled"

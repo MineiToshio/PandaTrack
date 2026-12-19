@@ -141,6 +141,7 @@
       "cancelledHeading": "Cancelados · {count}",
       "purchasedOn": "Comprado el {date}",
       "purchasedOnShort": "Compra {date}",
+      "deliveredPurchasedOn": "Entregado · compra {date}",
       "pendingCount": "{count, plural, one {# pendiente} other {# pendientes}}",
       "receivedCount": "{count, plural, one {# recibido} other {# recibidos}}",
       "cancelledCount": "{count, plural, one {# cancelado} other {# cancelados}}"

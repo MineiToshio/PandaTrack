@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle } from "lucide-react";
+import { Check, CheckCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Chip from "@/components/core/Chip";
@@ -221,7 +221,8 @@ type StoreHistoryProductRowProps = {
 /**
  * Desktop row for a received or cancelled product, on the same grid as the pending row so the
  * columns line up across the bands. What it leaves out is the point: no selection tile (the box
- * stays, empty, to keep the names aligned) and no state toggle, because nothing here can be marked
+ * stays to keep the names aligned, holding a check for a received product and nothing for a
+ * cancelled one) and no state toggle, because nothing here can be marked
  * as arrived. The name still opens the product modal, which is where a received product with a
  * balance is paid and a cancelled one is reopened.
  */
@@ -236,7 +237,21 @@ export function StoreHistoryProductRow({ product, locale, returnTo, storeName }:
       )}
     >
       <div className={cn("flex min-w-0 items-center", STORE_PRODUCT_TILE_GAP)}>
-        <span aria-hidden className={cn("shrink-0", STORE_PRODUCT_TILE_BOX)} />
+        {isReceived ? (
+          // The pending row's `Package` tile, same box, glyph size and 10% tint, in the success
+          // family and with a check. Decorative: the state chip and line 2 already say "Entregado".
+          <span
+            aria-hidden
+            className={cn(
+              "grid shrink-0 place-items-center rounded-[var(--radius-md)] [color:var(--success-chip-text)] [background:color-mix(in_oklch,var(--success)_10%,transparent)]",
+              STORE_PRODUCT_TILE_BOX,
+            )}
+          >
+            <Check width={14} height={14} />
+          </span>
+        ) : (
+          <span aria-hidden className={cn("shrink-0", STORE_PRODUCT_TILE_BOX)} />
+        )}
         <div className="min-w-0">
           <p className="flex min-w-0 items-center gap-1.5 [font-size:var(--text-body)] [color:var(--text-primary)]">
             <ProductDetailLink
@@ -256,6 +271,7 @@ export function StoreHistoryProductRow({ product, locale, returnTo, storeName }:
           <PurchaseDateMeta
             date={product.orderDate}
             locale={locale}
+            delivered={isReceived}
             className="block [font-size:var(--text-caption)]"
           />
         </div>

@@ -150,7 +150,23 @@ describe("StoreGroupedView history bands", () => {
     expect(body.queryAllByRole("checkbox")).toHaveLength(0);
     expect(body.queryByRole("button", { name: /markAsArrived|revertToPending/ })).toBeNull();
     expect(body.getAllByText("card.itemDelivery.delivered").length).toBeGreaterThan(0);
+    expect(body.getAllByText(/storeView\.history\.deliveredPurchasedOn/).length).toBeGreaterThan(0);
+    // The cancelled row keeps the plain purchase wording: only a received product is "Entregado".
     expect(body.getAllByText(/storeView\.history\.purchasedOn/).length).toBeGreaterThan(0);
+  });
+
+  it("gives a received row the check tile and a cancelled row no leading icon", () => {
+    renderView({
+      groups: [
+        group("s1", [], [history(), history({ itemId: "h2", kind: "cancelled", name: "Chainsaw Man 2" })]),
+      ],
+      initialExpandedStoreId: "s1",
+    });
+    const rows = within(document.getElementById("store-group-body-s1")!).getAllByRole("listitem");
+    const received = rows.find((row) => row.textContent?.includes(history().name));
+    const cancelled = rows.find((row) => row.textContent?.includes("Chainsaw Man 2"));
+    expect(received?.querySelector("svg.lucide-check")).not.toBeNull();
+    expect(cancelled?.querySelector("svg.lucide-check")).toBeNull();
   });
 
   it("keeps selection to the pending rows of a mixed group", () => {

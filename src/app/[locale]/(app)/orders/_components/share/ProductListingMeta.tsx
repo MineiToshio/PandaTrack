@@ -7,26 +7,35 @@ import { cn } from "@/lib/styles";
 /**
  * The purchase day, with its year. On a search result or a history row it is the answer to "when
  * did I order this", and most of what is found is from earlier years, so the year is never dropped.
- * `compact` is the phone's shape ("Pedido 3 mar 2022"), whose slot cannot wrap (FR-05-72).
+ * `compact` is the phone's shape ("Compra 3 mar 2022"), whose slot cannot wrap (FR-05-72).
+ *
+ * `delivered` is the received product's version: the status leads ("Entregado · compra 3 mar 2022")
+ * and the purchase date stays, because the list holds no delivery date to put in its place. It must
+ * never read "Entregado el {date}", which would pin the purchase day on the arrival. One short
+ * string for both shapes: the long one wrapped a received row to three lines at `lg`.
  */
 export function PurchaseDateMeta({
   date,
   locale,
   compact = false,
+  delivered = false,
   className,
 }: {
   date: Date;
   locale: string;
   compact?: boolean;
+  delivered?: boolean;
   className?: string;
 }) {
   const t = useTranslations("orderListing");
   const formatted = formatDomainDate(date, locale);
   return (
     <span className={cn("[color:var(--text-muted)]", className)}>
-      {compact
-        ? t("storeView.history.purchasedOnShort", { date: formatted })
-        : t("storeView.history.purchasedOn", { date: formatted })}
+      {delivered
+        ? t("storeView.history.deliveredPurchasedOn", { date: formatted })
+        : compact
+          ? t("storeView.history.purchasedOnShort", { date: formatted })
+          : t("storeView.history.purchasedOn", { date: formatted })}
     </span>
   );
 }
