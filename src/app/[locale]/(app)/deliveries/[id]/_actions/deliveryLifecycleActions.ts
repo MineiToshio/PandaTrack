@@ -210,7 +210,7 @@ export async function deleteDeliveryAction(deliveryId: string, locale: string): 
     });
     await posthog.shutdown();
 
-    redirect(`/${locale}${ROUTES.deliveries}`);
+    redirect(`/${locale}${ROUTES.deliveriesInTransit}`);
   } catch (err) {
     if (err instanceof Error && err.message === "NEXT_REDIRECT") throw err;
     Sentry.captureException(err);

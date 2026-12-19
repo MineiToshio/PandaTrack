@@ -4,8 +4,11 @@ import {
   DELIVERY_LIST_SORT_VALUES,
   type DeliveryListSort,
 } from "@/lib/deliveries/deliveryListSort";
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/constants";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, ROUTES } from "@/lib/constants";
+import { toListingSearchParams } from "@/lib/listingSearchParams";
 
+const DEFAULT_DELIVERY_STATUS = "IN_TRANSIT";
+const ALL_STATUSES_PARAM = "all";
 const ALL_DELIVERY_STATUSES: DeliveryStatus[] = ["IN_TRANSIT", "DELIVERED", "CANCELLED"];
 
 export type ParsedDeliveryListingParams = {
@@ -38,15 +41,25 @@ export type DeliveryListActiveFilters = {
   perPage: number;
 };
 
+export function normalizeDeliveryStatuses(values: string[]): DeliveryStatus[] {
+  const statuses = [...new Set(values)].filter(
+    (value): value is DeliveryStatus => (ALL_DELIVERY_STATUSES as string[]).includes(value),
+  );
+  return statuses.length === ALL_DELIVERY_STATUSES.length ? [] : statuses;
+}
+
 export function parseDeliveryListingParams(
   raw: Record<string, string | string[] | undefined>,
 ): ParsedDeliveryListingParams {
   const nameQuery = typeof raw.q === "string" ? raw.q.trim() || undefined : undefined;
 
   const overdueOnly = parseBoolean(raw.overdue);
-  const statuses = overdueOnly ? ["IN_TRANSIT" as const] : arrayFromParam(raw.status).filter((value): value is DeliveryStatus =>
-    (ALL_DELIVERY_STATUSES as string[]).includes(value),
-  );
+  // An existing status key with no valid values represented an unrestricted list.
+  const statuses: DeliveryStatus[] = overdueOnly
+    ? ["IN_TRANSIT"]
+    : raw.status !== undefined || nameQuery
+      ? normalizeDeliveryStatuses(arrayFromParam(raw.status))
+      : [DEFAULT_DELIVERY_STATUS];
 
   const arrivalFrom = overdueOnly ? undefined : parseDateParam(raw.arrivalFrom);
   const arrivalTo = overdueOnly ? undefined : parseDateParam(raw.arrivalTo);
@@ -79,6 +92,43 @@ export function parseDeliveryListingParams(
   };
 }
 
+export function canonicalDeliveryListingHref(
+  basePath: string,
+  raw: Record<string, string | string[] | undefined>,
+  parsed: ParsedDeliveryListingParams,
+): string | null {
+  const params = toListingSearchParams(raw);
+  const previousStatuses = params.getAll("status");
+  const statuses = parsed.statuses.length ? parsed.statuses : [ALL_STATUSES_PARAM];
+  const sameStatuses = previousStatuses.length === statuses.length &&
+    previousStatuses.every((value, index) => value === statuses[index]);
+  const clearArrivalRange = parsed.overdueOnly && (params.has("arrivalFrom") || params.has("arrivalTo"));
+
+  if (sameStatuses && !clearArrivalRange) return null;
+
+  params.delete("status");
+  statuses.forEach((status) => params.append("status", status));
+  if (clearArrivalRange) {
+    params.delete("arrivalFrom");
+    params.delete("arrivalTo");
+  }
+  return `${basePath}?${params}`;
+}
+
+export function hasDefaultDeliveryStatus(filters: DeliveryListActiveFilters): boolean {
+  return !filters.overdueOnly && filters.statuses.length === 1 &&
+    filters.statuses[0] === DEFAULT_DELIVERY_STATUS;
+}
+
+export function deliverySearchOverrides(
+  filters: DeliveryListActiveFilters,
+  value: string,
+): Partial<DeliveryListActiveFilters> {
+  const nameQuery = value.trim() || undefined;
+  const widen = nameQuery && !filters.nameQuery && hasDefaultDeliveryStatus(filters);
+  return widen ? { nameQuery, statuses: [] } : { nameQuery };
+}
+
 export function buildDeliveryListFilterUrl(
   basePath: string,
   filters: DeliveryListActiveFilters,
@@ -101,8 +151,9 @@ export function buildDeliveryListFilterUrl(
 
   const params = new URLSearchParams();
   if (next.nameQuery && next.nameQuery.trim()) params.set("q", next.nameQuery.trim());
-  const statuses = next.overdueOnly ? ["IN_TRANSIT"] : next.statuses;
-  statuses.forEach((value) => params.append("status", value));
+  const statuses = next.overdueOnly ? ["IN_TRANSIT"] : normalizeDeliveryStatuses(next.statuses);
+  if (statuses.length === 0) params.set("status", ALL_STATUSES_PARAM);
+  else statuses.forEach((value) => params.append("status", value));
   if (next.overdueOnly) params.set("overdue", "true");
   if (!next.overdueOnly && next.arrivalFromIso) params.set("arrivalFrom", next.arrivalFromIso);
   if (!next.overdueOnly && next.arrivalToIso) params.set("arrivalTo", next.arrivalToIso);
@@ -116,24 +167,21 @@ export function buildDeliveryListFilterUrl(
   const targetPage = overrides.page ?? 1;
   if (targetPage > 1) params.set("page", String(targetPage));
 
-  const qs = params.toString();
-  return qs ? `${basePath}?${qs}` : basePath;
+  return `${basePath}?${params}`;
 }
 
-/** True when the only active state is the canonical default (all statuses, default sort). */
-export function hasOnlyDefaultDeliveryFilters(filters: DeliveryListActiveFilters): boolean {
-  return (
-    !filters.nameQuery &&
-    !filters.overdueOnly &&
-    !filters.arrivalFromIso &&
-    !filters.arrivalToIso &&
-    !filters.storeId &&
-    !filters.productQuery &&
-    !filters.shippedFromIso &&
-    !filters.shippedToIso &&
-    filters.sort === DEFAULT_DELIVERY_LIST_SORT &&
-    filters.statuses.length === 0
-  );
+export function clearedDeliveryListHref(locale: string, perPage: number): string {
+  const href = `/${locale}${ROUTES.deliveriesAll}`;
+  return perPage === DEFAULT_PAGE_SIZE ? href : `${href}&perPage=${perPage}`;
+}
+
+export function countDeliveryListFilters(filters: DeliveryListActiveFilters): number {
+  return (filters.overdueOnly ? 1 : filters.statuses.length) +
+    Number(filters.overdueOnly || Boolean(filters.arrivalFromIso || filters.arrivalToIso)) +
+    Number(Boolean(filters.storeId)) +
+    Number(Boolean(filters.productQuery)) +
+    Number(Boolean(filters.shippedFromIso)) +
+    Number(Boolean(filters.shippedToIso));
 }
 
 function arrayFromParam(value: string | string[] | undefined): string[] {

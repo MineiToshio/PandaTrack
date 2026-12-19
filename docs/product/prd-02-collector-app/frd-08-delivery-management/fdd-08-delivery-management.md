@@ -69,7 +69,7 @@ leads with "when does it land", and cost is demoted to a caption.
 
 | #   | Screen                         | Route                                      | Prototype anchor                     |
 | --- | ------------------------------ | ------------------------------------------ | ------------------------------------ |
-| 1   | Deliveries list (default)      | `/{locale}/deliveries`                     | `#deliveries`                        |
+| 1   | Deliveries list (default)      | `/{locale}/deliveries?status=IN_TRANSIT`   | `#deliveries`                        |
 | 2   | List · empty (initial)         | `/{locale}/deliveries`                     | `#s9-deliveries-list-empty`          |
 | 3   | List · empty (filtered)        | `/{locale}/deliveries?…`                   | `#s9-deliveries-list-empty-filtered` |
 | 4   | List · loading                 | `/{locale}/deliveries`                     | `#s9-deliveries-list-loading`        |
@@ -107,7 +107,7 @@ Vertical rhythm, top to bottom:
 app-topbar (sticky)     título "Entregas" (desktop, no breadcrumb at list root)
 page-heading            <h1>Entregas</h1> + meta "3 en camino · 24 recibidas"
 orders-toolbar          search · FilterTriggerButton · sort select
-orders-filter-chips     removable chips for active filters (none by default)
+orders-filter-chips     removable chips for active filters (En camino by default)
 card (tabular list)     header row + expandable rows + pagination
 ```
 
@@ -124,7 +124,7 @@ The list reuses the Orders tabular pattern verbatim. **Desktop columns** (left�
 
 Each row is `data-expandable`; the chevron expands an inline **flat** product list (no
 source-order grouping at list level — FR-08-32) ending in an `"Abrir detalle →"` link. The
-default includes all statuses and sorts by **latest receipt first** (`receivedDate DESC`, missing dates last, FR-08-30). The optional "En camino" filter stays in the drawer.
+default selects **En camino** in the drawer and shows its removable chip. Removing that chip or clearing the filters opens `?status=all`. A first search from the default view searches all statuses. The trigger badge shows the number of applied chips, while the drawer’s Apply count previews the chips its selections will produce. The search query stays in the search field and is excluded from both counts. Clearing filters preserves page size. The default sort is **latest receipt first** (`receivedDate DESC`, missing dates last, FR-08-30).
 
 A thin right-aligned row above the list (below `orders-filter-chips`, shown only from 2 rows
 up) carries a single `Expand all` / `Collapse all` toggle (`ExpandAllToggle`), the same

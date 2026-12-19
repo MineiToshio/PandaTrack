@@ -26,7 +26,7 @@ const NAV_ROUTE_ITEMS: NavItem[] = [
   {
     id: "deliveries",
     pathSegment: "deliveries",
-    href: (locale) => `/${locale}${ROUTES.deliveries}`,
+    href: (locale) => `/${locale}${ROUTES.deliveriesInTransit}`,
     labelKey: "nav.deliveries",
   },
   {

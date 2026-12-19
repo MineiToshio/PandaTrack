@@ -1,6 +1,6 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { FabVisibilityProvider } from "@/components/modules/CreateOrderFab/FabVisibilityContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import type { PendingProductRow, PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
@@ -8,6 +8,7 @@ import type { HistoryProductRow } from "@/lib/data/orders/productHistoryQueries"
 import { utcMidnightToday } from "@/test/domainDateFixtures";
 import type { ProductOptimisticChange } from "../ProductDetail/ProductDetailProvider";
 import StoreGroupedView from "../StoreGroupedView";
+import StoreViewExpansionScope from "../StoreViewExpansionScope";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => {
@@ -101,6 +102,15 @@ function group(
   };
 }
 
+/** The page's real expansion scope (chips row + toggle + shared set) around the view. */
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <FabVisibilityProvider>
+      <StoreViewExpansionScope chips={null}>{children}</StoreViewExpansionScope>
+    </FabVisibilityProvider>
+  );
+}
+
 function renderView(
   props: Partial<ComponentProps<typeof StoreGroupedView>> & { groups: PendingProductsByStoreGroup[] },
 ) {
@@ -115,7 +125,7 @@ function renderView(
         {...props}
       />
     </ToastProvider>,
-    { wrapper: FabVisibilityProvider },
+    { wrapper: Providers },
   );
 }
 
@@ -157,9 +167,7 @@ describe("StoreGroupedView history bands", () => {
 
   it("gives a received row the check tile and a cancelled row no leading icon", () => {
     renderView({
-      groups: [
-        group("s1", [], [history(), history({ itemId: "h2", kind: "cancelled", name: "Chainsaw Man 2" })]),
-      ],
+      groups: [group("s1", [], [history(), history({ itemId: "h2", kind: "cancelled", name: "Chainsaw Man 2" })])],
       initialExpandedStoreId: "s1",
     });
     const rows = within(document.getElementById("store-group-body-s1")!).getAllByRole("listitem");
@@ -203,5 +211,54 @@ describe("StoreGroupedView history bands", () => {
     expect(screen.queryAllByText("Chainsaw Man 9")).toHaveLength(0);
     play({ type: "remove", productId: "h9" });
     expect(screen.queryByText("Store s2")).toBeNull();
+  });
+});
+
+describe("StoreGroupedView expand/collapse all with optimistic removals", () => {
+  const toggleButton = () => screen.queryByRole("button", { name: /^(expandAll|collapseAll)$/ });
+  const headerOf = (storeId: string) =>
+    document.querySelector<HTMLElement>(`[aria-controls="store-group-body-${storeId}"]`) as HTMLElement;
+
+  it("hides itself when an optimistic removal leaves one store, and the rollback brings it back open", () => {
+    renderView({ groups: [group("s1", [pending()], []), group("s2", [pending({ itemId: "p9" })], [])] });
+    fireEvent.click(screen.getByRole("button", { name: "expandAll" }));
+
+    const rollback = play({ type: "remove", productId: "p9" });
+    expect(screen.queryByText("Store s2")).toBeNull();
+    expect(toggleButton()).toBeNull();
+
+    rollback();
+    expect(document.getElementById("store-group-body-s2")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "collapseAll" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("reads 'all open' from the visible stores only", () => {
+    renderView({
+      groups: [
+        group("s1", [pending()], []),
+        group("s2", [pending({ itemId: "p2" })], []),
+        group("s3", [pending({ itemId: "p3" })], []),
+      ],
+    });
+    fireEvent.click(headerOf("s1"));
+    fireEvent.click(headerOf("s2"));
+    expect(toggleButton()).toHaveAttribute("aria-pressed", "mixed");
+
+    play({ type: "remove", productId: "p3" });
+    expect(screen.getByRole("button", { name: "collapseAll" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("does not count a hidden open store toward the visible ones", () => {
+    renderView({
+      groups: [
+        group("s1", [pending()], []),
+        group("s2", [pending({ itemId: "p2" })], []),
+        group("s3", [pending({ itemId: "p3" })], []),
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "expandAll" }));
+    play({ type: "remove", productId: "p3" });
+    fireEvent.click(headerOf("s1"));
+    expect(screen.getByRole("button", { name: "expandAll" })).toHaveAttribute("aria-pressed", "mixed");
   });
 });

@@ -27,8 +27,14 @@ type ListExpansionApi = {
   expandAll: () => void;
   collapseAll: () => void;
   /** The list body publishes the current page's ids here (in an effect) so the toggle — rendered
-   *  outside the list — knows the total, and stale ids are pruned on filter/page changes. */
-  syncIds: (ids: string[]) => void;
+   *  outside the list — knows the total, and stale ids are pruned on filter/page changes.
+   *  `retainIds` widens what survives the prune beyond the visible `ids`: a list that hides rows
+   *  optimistically keeps their open state, so a rolled-back write restores them as they were. */
+  syncIds: (ids: string[], retainIds?: string[]) => void;
+  /** Replaces the expanded set without firing analytics. For a list that seeds its own default on
+   *  mount (e.g. the one row a search opened), since the provider outlives the list's Suspense
+   *  boundary and would otherwise carry the previous result's expansion into the new one. */
+  resetExpanded: (ids: string[]) => void;
 };
 
 const ListExpansionContext = createContext<ListExpansionApi | null>(null);
@@ -43,11 +49,11 @@ export function ListExpansionProvider({ children, events }: { children: ReactNod
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [ids, setIds] = useState<string[]>([]);
 
-  const syncIds = useCallback((next: string[]) => {
+  const syncIds = useCallback((next: string[], retainIds?: string[]) => {
     setIds((prev) => (prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next));
     setExpandedIds((prev) => {
       if (prev.size === 0) return prev;
-      const allowed = new Set(next);
+      const allowed = new Set([...next, ...(retainIds ?? [])]);
       const pruned = new Set<string>();
       prev.forEach((id) => allowed.has(id) && pruned.add(id));
       return pruned.size === prev.size ? prev : pruned;
@@ -68,8 +74,13 @@ export function ListExpansionProvider({ children, events }: { children: ReactNod
     [expandedIds, events],
   );
 
+  const resetExpanded = useCallback((next: string[]) => {
+    setExpandedIds(new Set(next));
+  }, []);
+
   const expandAll = useCallback(() => {
-    setExpandedIds(new Set(ids));
+    // A union, not a replacement: a retained (hidden) row stays open for when it comes back.
+    setExpandedIds((prev) => new Set([...prev, ...ids]));
     posthog.capture(events.expandedAll, { count: ids.length });
   }, [ids, events]);
 
@@ -78,18 +89,23 @@ export function ListExpansionProvider({ children, events }: { children: ReactNod
     posthog.capture(events.collapsedAll, { count: ids.length });
   }, [ids, events]);
 
+  // Counted over the visible ids only: retained ids are open but not on screen, and counting them
+  // would let the toggle read "all open" while a visible row is still closed.
+  const expandedCount = useMemo(() => ids.filter((id) => expandedIds.has(id)).length, [ids, expandedIds]);
+
   const value = useMemo<ListExpansionApi>(
     () => ({
       expandedIds,
       isExpanded: (id: string) => expandedIds.has(id),
-      expandedCount: expandedIds.size,
+      expandedCount,
       total: ids.length,
       toggleOne,
       expandAll,
       collapseAll,
       syncIds,
+      resetExpanded,
     }),
-    [expandedIds, ids, toggleOne, expandAll, collapseAll, syncIds],
+    [expandedIds, expandedCount, ids, toggleOne, expandAll, collapseAll, syncIds, resetExpanded],
   );
 
   return <ListExpansionContext.Provider value={value}>{children}</ListExpansionContext.Provider>;

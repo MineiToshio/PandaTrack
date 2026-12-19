@@ -19,6 +19,7 @@ import { filterStoreGroups, resolveAutoExpandedStoreId } from "@/lib/orders/stor
 import FxAnnouncer from "./_components/FxAnnouncer";
 import StoreGroupedView from "./_components/StoreGroupedView";
 import StoreGroupedViewLoadingSkeleton from "./_components/StoreGroupedViewLoadingSkeleton";
+import StoreViewExpansionScope from "./_components/StoreViewExpansionScope";
 import StoreViewFilterChips from "./_components/StoreViewFilterChips";
 import StoreViewToolbar from "./_components/StoreViewToolbar";
 import SearchResultAnnouncer from "./_components/SearchResultAnnouncer";
@@ -99,26 +100,29 @@ export default async function OrdersPage({ params, searchParams }: Props) {
           storeOptions={storeOptions}
           productTypeOptions={productTypeOptions}
         />
-        <div className="flex items-center gap-3 empty:hidden">
-          <StoreViewFilterChips
-            locale={locale}
-            filters={filters}
-            storeSort={storeSort}
-            storeOptions={storeOptions}
-            productTypeOptions={productTypeOptions}
-          />
-        </div>
-        <Suspense key={returnTo} fallback={<StoreViewFallback />}>
-          <StoreViewDataSection
-            locale={locale}
-            userId={userId}
-            filters={filters}
-            storeSort={storeSort}
-            returnTo={returnTo}
-            initialProductId={initialProductId}
-            hasProducts={facets.stores.length > 0}
-          />
-        </Suspense>
+        <StoreViewExpansionScope
+          chips={
+            <StoreViewFilterChips
+              locale={locale}
+              filters={filters}
+              storeSort={storeSort}
+              storeOptions={storeOptions}
+              productTypeOptions={productTypeOptions}
+            />
+          }
+        >
+          <Suspense key={returnTo} fallback={<StoreViewFallback />}>
+            <StoreViewDataSection
+              locale={locale}
+              userId={userId}
+              filters={filters}
+              storeSort={storeSort}
+              returnTo={returnTo}
+              initialProductId={initialProductId}
+              hasProducts={facets.stores.length > 0}
+            />
+          </Suspense>
+        </StoreViewExpansionScope>
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import Checkbox from "@/components/core/Checkbox";
 import EmptyState from "@/components/modules/EmptyState";
 import { useToast } from "@/contexts/ToastContext";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
+import { useListExpansion } from "@/hooks/useListExpansion";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { formatAmountWithSymbol } from "@/lib/currency";
 import { isItemEligibleForDelivery } from "@/lib/orders/orderState";
@@ -125,11 +126,16 @@ export default function StoreGroupedView({
   const router = useRouter();
   const { addToast } = useToast();
   const { announceProgression } = useProgressionFeedback();
-  // Expanded, not collapsed: the default is closed, so the set holds the exceptions either way and
-  // naming it for what it contains keeps the `has()` reading the same as the state it describes.
-  const [expandedStoreIds, setExpandedStoreIds] = useState<Set<string>>(
-    () => new Set(initialExpandedStoreId ? [initialExpandedStoreId] : []),
-  );
+  // The expanded set lives in the page's `ListExpansionProvider` so the "expand/collapse all"
+  // toggle in the chips row (outside this Suspense boundary) drives the same disclosures.
+  const expansion = useListExpansion();
+  const { syncIds: syncExpansionIds, resetExpanded } = expansion;
+  // Until this instance has seeded the shared set, it renders its own default instead: the provider
+  // outlives this boundary, so on a new result it still holds the previous one's expansion, and on
+  // the server it is empty even when a search opened a store (FR-05-70).
+  const [hasSeededExpansion, setHasSeededExpansion] = useState(false);
+  const isStoreExpanded = (storeId: string) =>
+    hasSeededExpansion ? expansion.isExpanded(storeId) : storeId === initialExpandedStoreId;
   const [groupsState, setGroupsState] = useState<PendingProductsByStoreGroup[]>(groups);
   const [activeStoreId, setActiveStoreId] = useState<string | null>(null);
   const [isArrivalOpen, setIsArrivalOpen] = useState(false);
@@ -167,6 +173,29 @@ export default function StoreGroupedView({
     }
   }, [groupsSignature, groups, pruneSelection]);
 
+  // Each mount is a new result (the page keys the boundary on the listing URL), so it starts from
+  // its own default, everything closed except the store a search opened, like it did before the
+  // set was shared.
+  useEffect(() => {
+    resetExpanded(initialExpandedStoreId ? [initialExpandedStoreId] : []);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot hand-off to the shared set after mount
+    setHasSeededExpansion(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: a later prop change is not a new result
+  }, []);
+
+  // The toggle counts the VISIBLE groups (an optimistic arrival can hide one), while the prune keeps
+  // every store the SERVER still sent: a hidden store has to come back open, with its selection,
+  // when the write is refused and the rollback restores it.
+  const visibleStoreIdsKey = groupsState.map((group) => group.store.id).join(",");
+  const serverStoreIdsKey = groups.map((group) => group.store.id).join(",");
+  useEffect(() => {
+    const toIds = (key: string) => (key ? key.split(",") : []);
+    syncExpansionIds(toIds(visibleStoreIdsKey), toIds(serverStoreIdsKey));
+  }, [visibleStoreIdsKey, serverStoreIdsKey, syncExpansionIds]);
+  // On unmount (a filter down to the empty state) the toggle, which outlives this boundary, must
+  // hide instead of acting on a list that is gone.
+  useEffect(() => () => syncExpansionIds([]), [syncExpansionIds]);
+
   // The product modal closes before its write lands: cancelling or reopening takes the product out
   // of this view, paying its balance fills its progress. The returned rollback restores the exact
   // groups the collector was looking at when the write started.
@@ -193,19 +222,17 @@ export default function StoreGroupedView({
       ? t("storeView.selection.count", { count: selectedProducts.length, orders: selectedOrderCount })
       : t("storeView.selection.countSingleOrder", { count: selectedProducts.length });
 
+  // A hidden selection is a selection nobody can correct before confirming it. Watched here rather
+  // than only in `handleToggle` because "collapse all" closes groups from outside this component.
+  const clearSelectionStore = selection.clearStore;
+  const isSelectionStoreHidden =
+    hasSeededExpansion && selectionStoreId !== null && !expansion.isExpanded(selectionStoreId);
+  useEffect(() => {
+    if (isSelectionStoreHidden && selectionStoreId) clearSelectionStore(selectionStoreId);
+  }, [isSelectionStoreHidden, selectionStoreId, clearSelectionStore]);
+
   const handleToggle = (storeId: string) => {
-    setExpandedStoreIds((prev) => {
-      const next = new Set(prev);
-      const willExpand = !next.has(storeId);
-      if (willExpand) next.add(storeId);
-      else next.delete(storeId);
-      posthog.capture(
-        willExpand ? POSTHOG_EVENTS.ORDER.LIST_STORE_GROUP_EXPANDED : POSTHOG_EVENTS.ORDER.LIST_STORE_GROUP_COLLAPSED,
-        { store_id: storeId },
-      );
-      return next;
-    });
-    // A hidden selection is a selection nobody can correct before confirming it.
+    expansion.toggleOne(storeId);
     selection.clearStore(storeId);
   };
 
@@ -651,7 +678,7 @@ export default function StoreGroupedView({
       </p>
 
       {groupsState.map((group) => {
-        const isExpanded = expandedStoreIds.has(group.store.id);
+        const isExpanded = isStoreExpanded(group.store.id);
         const bodyId = `store-group-body-${group.store.id}`;
         const isSelectingHere = selection.isSelecting(group.store.id);
         const selectedHere = selection.idsFor(group.store.id);

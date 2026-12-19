@@ -70,7 +70,7 @@ Implement the deliveries workspace list with expandable cards, summary metadata 
 
 ## E2E Acceptance Tests
 
-- The deliveries list opens all statuses and sorts by most recent receipt.
+- The deliveries list opens with the In transit filter and sorts by most recent receipt.
 - The empty list directs collectors to Orders to record their first arrival.
 - Each delivery card shows store, shipping date, expected arrival range, and status. Delivered cards also show received date.
 - A card expands to show the products included in that delivery as one flat list.

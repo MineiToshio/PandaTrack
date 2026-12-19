@@ -20,7 +20,7 @@ import Eyebrow from "@/components/core/Eyebrow";
 import Modal from "@/components/modules/Modal/Modal";
 import StoreAvatar from "@/components/core/StoreAvatar";
 import { AsideSummary, AsideSummaryRow } from "@/components/modules/AsideSummary";
-import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import { formatAmountWithSymbol, formatCentsForInput } from "@/lib/currency";
 import { toLocalIsoDateString, utcDomainDateToLocal } from "@/lib/domainDate";
 import { isValidNonNegativeDecimal, isValidRate } from "@/lib/decimalInput";
@@ -48,6 +48,7 @@ export type DeliveryEditInitialData = {
 export type DeliveryEditFormProps = {
   action: (prev: DeliveryEditActionResult | null, formData: FormData) => Promise<DeliveryEditActionResult>;
   initialDelivery: DeliveryEditInitialData;
+  detailHref: string;
   /** Eligible products for the delivery's store, queried with `excludeDeliveryId`. */
   products: EligibleProductsResult;
   baseCurrencyCode: string | null;
@@ -68,6 +69,7 @@ function sameIdSet(a: string[], b: string[]): boolean {
 export default function DeliveryEditForm({
   action,
   initialDelivery,
+  detailHref,
   products,
   baseCurrencyCode,
 }: DeliveryEditFormProps) {
@@ -111,7 +113,6 @@ export default function DeliveryEditForm({
     posthog.capture(POSTHOG_EVENTS.DELIVERY.EDIT_FLOW_OPENED, { deliveryId: initialDelivery.id });
   }, [initialDelivery.id]);
 
-  const detailHref = `/${locale}${ROUTES.deliveries}/${initialDelivery.id}`;
 
   useEffect(() => {
     if (state?.success) {

@@ -48,7 +48,7 @@ export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const localizedPathData = getLocalizedPath(pathname);
 
-  if (pathname === ROUTES.orders || pathname === ROUTES.stores) {
+  if (pathname === ROUTES.orders || pathname === ROUTES.stores || pathname === ROUTES.deliveries) {
     const redirectUrl = new URL(request.url);
     redirectUrl.pathname = `/${routing.defaultLocale}${pathname}`;
     return NextResponse.redirect(redirectUrl);

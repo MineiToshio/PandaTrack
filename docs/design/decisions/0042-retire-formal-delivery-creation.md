@@ -14,7 +14,7 @@ The owner approved retiring formal creation. The decision uses the report’s po
 
 - Record deliveries through Quick Arrival or By store once products reach the collector. A partial receipt can create its own delivery. There is no dedicated entry for a partial shipment still in transit.
 - Keep the list, detail, and correction cycle. Reopening moves a delivery back to In transit so its products, dates, and cost can be corrected before recording receipt again.
-- Open the menu and list on all statuses, latest received date first. Production had zero deliveries in transit across 551 records. All statuses keeps historical and cancelled deliveries discoverable, and In transit remains available as a filter.
+- Open the menu and bare list at the explicit `status=IN_TRANSIT` default, with latest received date first as the default sort. Clearing the status opens `status=all`, including historical and cancelled deliveries.
 
 ## Alternatives considered
 

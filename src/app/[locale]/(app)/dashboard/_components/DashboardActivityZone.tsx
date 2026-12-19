@@ -215,7 +215,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
     {
       key: "upcoming",
       label: t("activity.tabs.upcoming"),
-      panel: withFooter(upcomingPane, `/${locale}${ROUTES.deliveries}`, t("activity.goToDeliveries")),
+      panel: withFooter(upcomingPane, `/${locale}${ROUTES.deliveriesInTransit}`, t("activity.goToDeliveries")),
     },
     {
       key: "overdue",

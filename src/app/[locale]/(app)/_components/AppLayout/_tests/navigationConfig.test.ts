@@ -70,8 +70,8 @@ describe("getPrivateAppNavItems", () => {
 
   it("opens Deliveries without a status filter in both locales", () => {
     const deliveries = getPrivateAppNavItems().find(({ id }) => id === "deliveries");
-    expect(deliveries?.href("es")).toBe("/es/deliveries");
-    expect(deliveries?.href("en")).toBe("/en/deliveries");
+    expect(deliveries?.href("es")).toBe("/es/deliveries?status=IN_TRANSIT");
+    expect(deliveries?.href("en")).toBe("/en/deliveries?status=IN_TRANSIT");
   });
 });
 

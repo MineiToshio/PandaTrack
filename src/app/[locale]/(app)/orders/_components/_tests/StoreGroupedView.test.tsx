@@ -3,13 +3,16 @@ import { join } from "node:path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps, ReactNode } from "react";
+import posthog from "posthog-js";
 import CreateOrderFab from "@/components/modules/CreateOrderFab/CreateOrderFab";
 import { FabVisibilityProvider } from "@/components/modules/CreateOrderFab/FabVisibilityContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import type { PendingProductRow, PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import { utcMidnightToday } from "@/test/domainDateFixtures";
 import StoreGroupedView from "../StoreGroupedView";
+import StoreViewExpansionScope from "../StoreViewExpansionScope";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => {
@@ -114,6 +117,18 @@ function expandAllGroups() {
   }
 }
 
+/**
+ * The page's composition around the view: the real expansion scope (chips row with its "expand/
+ * collapse all" toggle, plus the shared set) above it, exactly as `orders/page.tsx` mounts it.
+ */
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <FabVisibilityProvider>
+      <StoreViewExpansionScope chips={null}>{children}</StoreViewExpansionScope>
+    </FabVisibilityProvider>
+  );
+}
+
 function renderView(
   props: Partial<ComponentProps<typeof StoreGroupedView>> & {
     groups: PendingProductsByStoreGroup[];
@@ -143,7 +158,7 @@ function renderView(
         view
       )}
     </ToastProvider>,
-    { wrapper: FabVisibilityProvider },
+    { wrapper: Providers },
   );
   if (startExpanded) expandAllGroups();
   return result;
@@ -272,6 +287,71 @@ describe("StoreGroupedView", () => {
 
     fireEvent.click(toggle);
     expect(screen.queryByText("One Piece Vol. 1")).not.toBeInTheDocument();
+  });
+
+  describe("expand/collapse all", () => {
+    const secondStore = () =>
+      makeGroup({
+        store: {
+          id: "store-2",
+          slug: "manga-corner",
+          name: "Manga Corner",
+          logoUrl: null,
+          sellerType: "PERSON",
+          status: "APPROVED",
+        },
+      });
+    const expandedStates = () => groupTriggers().map((trigger) => trigger.getAttribute("aria-expanded"));
+
+    it("opens every store group, then closes them all, flipping its label", () => {
+      renderView({ groups: [makeGroup(), secondStore()], startExpanded: false });
+      expect(expandedStates()).toEqual(["false", "false"]);
+
+      fireEvent.click(screen.getByRole("button", { name: "expandAll" }));
+      expect(expandedStates()).toEqual(["true", "true"]);
+      const collapse = screen.getByRole("button", { name: "collapseAll" });
+      expect(collapse).toHaveAttribute("aria-pressed", "true");
+
+      fireEvent.click(collapse);
+      expect(expandedStates()).toEqual(["false", "false"]);
+      expect(screen.getByRole("button", { name: "expandAll" })).toHaveAttribute("aria-pressed", "false");
+      // The page's scope wires the store view's own events, not the deliveries ones.
+      expect(posthog.capture).toHaveBeenCalledWith(POSTHOG_EVENTS.ORDER.LIST_EXPANDED_ALL, { count: 2 });
+      expect(posthog.capture).toHaveBeenCalledWith(POSTHOG_EVENTS.ORDER.LIST_COLLAPSED_ALL, { count: 2 });
+    });
+
+    it("stays in sync with each group's own header", () => {
+      renderView({ groups: [makeGroup(), secondStore()], startExpanded: false });
+      const [first, second] = groupTriggers();
+
+      fireEvent.click(first);
+      expect(screen.getByRole("button", { name: "expandAll" })).toHaveAttribute("aria-pressed", "mixed");
+
+      fireEvent.click(second);
+      expect(screen.getByRole("button", { name: "collapseAll" })).toBeInTheDocument();
+
+      fireEvent.click(first);
+      expect(screen.getByRole("button", { name: "expandAll" })).toHaveAttribute("aria-pressed", "mixed");
+    });
+
+    it("drops a selection that collapsing all would hide", () => {
+      renderView({ groups: [makeGroup(), secondStore()] });
+      selectProduct("One Piece Vol. 1");
+      expect(
+        screen.getByText(`storeView.selection.countSingleOrder:${JSON.stringify({ count: 1 })}`),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "collapseAll" }));
+      fireEvent.click(screen.getByRole("button", { name: "expandAll" }));
+
+      // Reopened, but nothing is marked: a selection nobody could see must not survive the collapse.
+      expect(screen.queryByText(/storeView\.selection\.count/)).not.toBeInTheDocument();
+    });
+
+    it("is not offered for a single store group", () => {
+      renderView({ groups: [makeGroup()], startExpanded: false });
+      expect(screen.queryByRole("button", { name: "expandAll" })).not.toBeInTheDocument();
+    });
   });
 
   it("renders one collapsible section per store", () => {
@@ -494,7 +574,6 @@ describe("StoreGroupedView", () => {
       expect(tokens, "compact box comes back where the pointer is precise").toContain("md:min-h-9");
       expect(tokens.some((token) => token.startsWith("before:"))).toBe(false);
     });
-
   });
 
   describe("product selection", () => {
@@ -536,7 +615,8 @@ describe("StoreGroupedView", () => {
 
     it("floats on an opaque elevated surface, clears the safe area and reserves its measured height only while visible", () => {
       const { container } = renderView({ groups: [makeGroup()] });
-      const list = container.firstElementChild as HTMLElement;
+      // The view's root follows the page's chips row, which the expansion scope renders first.
+      const list = container.lastElementChild as HTMLElement;
       expect(list.className).not.toContain("--selection-bar-height");
       let measure: (() => void) | undefined;
       const disconnect = vi.fn();

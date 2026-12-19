@@ -42,7 +42,7 @@ Give collectors a reliable way to consolidate products from one store into deliv
 
 ### Implemented
 
-- the delivery workspace provides the list (all statuses by default, newest receptions first), detail, and in-transit edit. It retains list filters, removable URL chips, pagination, and loading and empty states.
+- the delivery workspace provides the list (in transit by default, newest receptions first), detail, and in-transit edit. It retains list filters, removable URL chips, pagination, and loading and empty states.
 - delivery lifecycle actions: mark delivered (with required received date), reopen, cancel, delete, plus inline private-note save — each re-derives affected `OrderStatus` in the same transaction
 - quick arrival ("ya me llegó", `FR-08-36`): one-step capture of an already-received delivery, launched from the order detail (desktop + mobile action cards) and from the dashboard arrival rows (`FR-06-10a`), sharing the `createDelivery` transaction through an optional `receivedDate` rather than a parallel mutation
 - delivery persistence, eligibility queries, and `arrived at store` / `in transit` / `delivered to user` progression (data foundation from BP-01 WO-01/WO-02, lifecycle UI from the S9 redesign)
@@ -106,7 +106,7 @@ As a collector, I want to reopen, cancel, or edit a delivery when a recorded del
 - `FR-08-27`: Delivery detail actions must follow the same action hierarchy as orders: one primary action, one secondary action, and destructive actions inside `More`.
 - `FR-08-28`: The deliveries list must support filters for store, product-name text, and date range.
 - `FR-08-29`: Deliveries list filters must persist in the URL and render removable chips in the same interaction pattern used by `Stores`.
-- `FR-08-30` **(revised 2026-12-11):** The deliveries list and its menu link open with all statuses and paginate using the collector-workspace pattern. The default sorts by received date descending, puts records without a received date last, then breaks ties by shipping date descending and ID ascending. `IN_TRANSIT` remains a selectable filter.
+- `FR-08-30`: The Deliveries menu links to `?status=IN_TRANSIT` and the bare list URL redirects there. The list shows a removable In transit chip and selects that status in the drawer. Removing the last status or clearing filters uses `?status=all`. Name search starts across all statuses from the default view. Shared search URLs honor an explicit status or overdue filter. The list paginates and sorts by received date descending, with missing dates last and ties broken by shipping date descending, then ID ascending.
 - `FR-08-31`: Each delivery card in the list must show store, shipping date, expected arrival range, and status. Delivered cards must also show the received date.
 - `FR-08-32`: Each delivery card must expand to show the products included in that delivery as one flat list, without source-order grouping.
 - `FR-08-33`: **Removed 2026-12-11.** The list’s create action belonged to the unused formal wizard. The initial empty state links to Orders, where arrivals are recorded.
@@ -226,10 +226,10 @@ Removed with the formal wizard on 2026-12-11. Product eligibility and grouping r
 ### `AC-08-07`
 
 - Given a collector opens the bare list URL or the Deliveries menu item
-- Then all statuses are included and the most recent received dates appear first, with undated receipts last
-- When they select In transit or a non-default sort
+- Then only in-transit deliveries appear and the URL, chip, and drawer show the active status
+- When they select a different status or a non-default sort
 - Then the results update and the URL preserves the selection
-- And clearing filters restores the bare list URL and default ordering
+- And clearing filters opens `?status=all` with default ordering
 
 ### `AC-08-08`
 
@@ -328,7 +328,7 @@ Removed with the formal wizard on 2026-12-11. Product eligibility and grouping r
 - The deliveries list reuses the same pagination pattern as Orders and Stores.
 - Deliveries-list expansion should optimize for scannability in this MVP slice: products render as a flat list without source-order grouping or source-order secondary metadata.
 - In delivery detail, that source-order grouping is traceability context rather than the primary content hierarchy: the collector is still reading one delivery first, then the origin of its products.
-- Delivery routes in the collector app use `/{locale}/deliveries`. Deleting a delivery from detail returns the collector to the deliveries list.
+- Delivery routes in the collector app use `/{locale}/deliveries`. Deleting a delivery from detail returns the collector to the in-transit list at `?status=IN_TRANSIT`.
 - In UI copy, `Delivery.deliveryDate` is presented as shipping date. It is the date the shipment is created/sent, not the date the collector receives it.
 - Both quick arrival and the detail mark-delivered action require a received date that is today or in the past.
 
@@ -361,7 +361,7 @@ Delivery events are namespaced under `POSTHOG_EVENTS.DELIVERY` in `src/lib/const
 
 - edit flow: `delivery_edit_flow_opened`, `delivery_edited`
 - lifecycle: `delivery_marked_delivered`, `delivery_reopened`, `delivery_cancelled`, `delivery_deleted`, `delivery_note_saved`, `delivery_note_deleted`
-- list: `deliveries_list_filtered`, `deliveries_list_filter_chip_removed`, `deliveries_list_filters_reset`, `deliveries_list_card_expanded`, `deliveries_list_card_collapsed`, `deliveries_list_expanded_all`, `deliveries_list_collapsed_all`
+- list: `deliveries_list_filtered`, `deliveries_list_searched`, `deliveries_list_filter_drawer_opened`, `deliveries_list_filter_chip_removed`, `deliveries_list_filters_reset`, `deliveries_list_card_expanded`, `deliveries_list_card_collapsed`, `deliveries_list_expanded_all`, `deliveries_list_collapsed_all`
 - mobile detail chrome: `delivery_detail_sticky_primary_clicked`, `delivery_detail_actions_sheet_opened`
 - quick arrival: `delivery_quick_arrival_opened` (client, carries the launcher `source`), `delivery_quick_arrival_logged` (server, sets `entry_point` to the launcher `source`: `actions_card`, `mobile_actions`, `dashboard_activity`, or `order_list`. Older callers without a recognized source are recorded as `unknown`)
 - store-scoped arrival (`FR-08-38`): `delivery_store_arrival_logged` (server, carries `entry_point: "orders_store_view"`, `store_id`, `product_count`, `order_count`, `had_shipped_date`, `backdated`) and `delivery_store_selection_started` (client). The modal open reuses `delivery_quick_arrival_opened` with `source: "orders_store_view"`, so the entry points stay comparable in one funnel.
@@ -376,10 +376,10 @@ Each delivery route under `/{locale}/(app)/deliveries`. All routes are authentic
 
 ### List — `/{locale}/deliveries`
 
-- **Purpose:** browse all deliveries with newest receptions first and filter for follow-up work.
+- **Purpose:** follow up on in-transit deliveries and browse delivery history by clearing the status filter.
 - **Data loaded:** `getDeliveriesList(userId, filters)` (paginated cards with aggregated product count, 25/page by default — `DELIVERY_LIST_PAGE_SIZE` = `DEFAULT_PAGE_SIZE`, user-selectable among 10/25/50/100 via `?perPage=`; **updated 2026-07-23, owner-approved**, replaces the earlier fixed `30`/page, see [ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)); `getDeliveryStoreOptions(userId)` (distinct stores that appear in the user's deliveries, for the filter picker); heading counts for `IN_TRANSIT` and `DELIVERED`.
 - **Actions:** each row or card links to detail and carries the current list URL via `?returnTo=`.
-- **States:** loading skeleton, initial empty state with a link to Orders, and filtered empty state with a reset to the bare list URL.
+- **States:** loading skeleton, initial empty state with a link to Orders, and filtered empty state with a reset to `?status=all`.
 
 ### Detail — `/{locale}/deliveries/[id]`
 

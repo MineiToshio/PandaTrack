@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { withRelativeReturnTo } from "@/lib/navigation/safeRelativeReturnTo";
 import { useTranslations } from "next-intl";
 import { useToast, NEUTRAL_UNDO_DURATION_MS } from "@/contexts/ToastContext";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
@@ -40,6 +41,7 @@ type LifecycleSnapshot = {
 };
 
 type DeliveryDetailClientProps = {
+  returnTo?: string | null;
   delivery: DeliveryDetail;
   baseCurrencyCode: string | null;
   locale: string;
@@ -71,6 +73,7 @@ export default function DeliveryDetailClient({
   locale,
   today,
   noteCard,
+  returnTo,
 }: DeliveryDetailClientProps) {
   const router = useRouter();
   const t = useTranslations("deliveries");
@@ -367,7 +370,7 @@ export default function DeliveryDetailClient({
     );
   }
 
-  const editHref = `/${locale}${ROUTES.deliveries}/${delivery.id}/edit`;
+  const editHref = withRelativeReturnTo(`/${locale}${ROUTES.deliveries}/${delivery.id}/edit`, returnTo);
   const sourceOrderCodes = delivery.sourceOrders.map((group) => group.orderHumanReadableId);
 
   const summaryCard = (

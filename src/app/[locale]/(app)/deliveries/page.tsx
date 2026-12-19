@@ -11,9 +11,17 @@ import {
 } from "@/lib/data/deliveries/deliveryQueries";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
+import { toListingSearchParams } from "@/lib/listingSearchParams";
 import { domainDateToIsoString } from "@/lib/domainDate";
 import { DEFAULT_PAGE_SIZE, POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
-import { buildDeliveryListFilterUrl, parseDeliveryListingParams, type DeliveryListActiveFilters } from "./_utils/deliveryListingParams";
+import {
+  canonicalDeliveryListingHref,
+  clearedDeliveryListHref,
+  countDeliveryListFilters,
+  hasDefaultDeliveryStatus,
+  parseDeliveryListingParams,
+  type DeliveryListActiveFilters,
+} from "./_utils/deliveryListingParams";
 import DeliveryListContent from "./_components/DeliveryListContent";
 import DeliveryListFilters from "./_components/DeliveryListFilters";
 import DeliveryListFilterChips from "./_components/DeliveryListFilterChips";
@@ -40,15 +48,8 @@ function buildListUrl(
   rawParams: Record<string, string | string[] | undefined>,
   page: number,
 ): string {
-  const params = new URLSearchParams();
-  Object.entries(rawParams).forEach(([key, value]) => {
-    if (key === "page" || value == null) return;
-    if (Array.isArray(value)) {
-      value.forEach((item) => params.append(key, item));
-      return;
-    }
-    params.set(key, value);
-  });
+  const params = toListingSearchParams(rawParams);
+  params.delete("page");
   if (page > 1) params.set("page", String(page));
   const qs = params.toString();
   return qs ? `${basePath}?${qs}` : basePath;
@@ -60,15 +61,9 @@ function buildPerPageUrl(
   rawParams: Record<string, string | string[] | undefined>,
   perPageSize: number,
 ): string {
-  const params = new URLSearchParams();
-  Object.entries(rawParams).forEach(([key, value]) => {
-    if (key === "page" || key === "perPage" || value == null) return;
-    if (Array.isArray(value)) {
-      value.forEach((item) => params.append(key, item));
-      return;
-    }
-    params.set(key, value);
-  });
+  const params = toListingSearchParams(rawParams);
+  params.delete("page");
+  params.delete("perPage");
   if (perPageSize !== DEFAULT_PAGE_SIZE) params.set("perPage", String(perPageSize));
   const qs = params.toString();
   return qs ? `${basePath}?${qs}` : basePath;
@@ -88,20 +83,6 @@ function buildActiveFilters(parsed: ReturnType<typeof parseDeliveryListingParams
     sort: parsed.sort,
     perPage: parsed.perPage,
   };
-}
-
-function hasActiveFilter(parsed: ReturnType<typeof parseDeliveryListingParams>): boolean {
-  return (
-    Boolean(parsed.nameQuery) ||
-    parsed.statuses.length > 0 ||
-    parsed.overdueOnly ||
-    Boolean(parsed.arrivalFrom) ||
-    Boolean(parsed.arrivalTo) ||
-    Boolean(parsed.storeId) ||
-    Boolean(parsed.productQuery) ||
-    Boolean(parsed.shippedFrom) ||
-    Boolean(parsed.shippedTo)
-  );
 }
 
 export async function generateMetadata({ params }: DeliveriesPageProps): Promise<Metadata> {
@@ -124,10 +105,9 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
   const basePath = `/${locale}${ROUTES.deliveries}`;
 
   const parsed = parseDeliveryListingParams(rawParams);
+  const canonicalHref = canonicalDeliveryListingHref(basePath, rawParams, parsed);
+  if (canonicalHref) redirect(canonicalHref);
   const activeFilters = buildActiveFilters(parsed);
-  if (parsed.overdueOnly && (rawParams.status !== "IN_TRANSIT" || rawParams.arrivalFrom || rawParams.arrivalTo)) {
-    redirect(buildDeliveryListFilterUrl(basePath, activeFilters, { page: parsed.page }));
-  }
   const fingerprint = JSON.stringify(rawParams);
 
   // Chrome data only (no heavy list query): store options feed the filter drawer + chips.
@@ -136,6 +116,9 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
     getTranslations({ locale, namespace: "deliveries" }),
     getTranslations({ locale, namespace: "components" }),
   ]);
+  const filterCount = countDeliveryListFilters(activeFilters);
+  const onlyDefaultStatus = filterCount === 1 && hasDefaultDeliveryStatus(activeFilters);
+  const hasAnyFilter = Boolean(parsed.nameQuery) || (filterCount > 0 && (storeOptions.length > 0 || !onlyDefaultStatus));
   const storesById: Record<string, string> = {};
   storeOptions.forEach((store) => {
     storesById[store.storeId] = store.storeName;
@@ -203,6 +186,7 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
               userId={userId}
               parsed={parsed}
               rawParams={rawParams}
+              hasAnyFilter={hasAnyFilter}
               basePath={basePath}
             />
           </Suspense>
@@ -231,12 +215,14 @@ async function DeliveriesTableSection({
   userId,
   parsed,
   rawParams,
+  hasAnyFilter,
   basePath,
 }: {
   locale: string;
   userId: string;
   parsed: ReturnType<typeof parseDeliveryListingParams>;
   rawParams: Record<string, string | string[] | undefined>;
+  hasAnyFilter: boolean;
   basePath: string;
 }) {
   const preferences = await getCollectorPreferencesSnapshot(userId);
@@ -271,7 +257,8 @@ async function DeliveriesTableSection({
         locale={locale}
         deliveries={listing.deliveries}
         totalCount={listing.totalCount}
-        hasAnyFilter={hasActiveFilter(parsed)}
+        hasAnyFilter={hasAnyFilter}
+        clearHref={clearedDeliveryListHref(locale, parsed.perPage)}
         searchTerm={parsed.nameQuery}
         today={today}
         returnTo={currentListUrl}

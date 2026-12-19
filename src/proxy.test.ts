@@ -37,6 +37,7 @@ describe("proxy", () => {
   it.each([
     "/orders?q=a&product=p1&store=s1&store=s2",
     "/stores?country=PE&includeClosed=true",
+    "/deliveries?status=IN_TRANSIT&status=DELIVERED",
   ])("localizes a listing link without losing its path or filters: %s", (path) => {
     const url = `https://pandatrack.app${path}`;
     expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);

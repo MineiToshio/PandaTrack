@@ -7,7 +7,7 @@ import AppliedFilterChip from "@/components/core/AppliedFilterChip";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import {
   buildDeliveryListFilterUrl,
-  hasOnlyDefaultDeliveryFilters,
+  clearedDeliveryListHref,
   type DeliveryListActiveFilters,
 } from "../_utils/deliveryListingParams";
 
@@ -32,13 +32,6 @@ export default function DeliveryListFilterChips({
 
   const chips: Array<{ key: string; label: string; onRemove: () => void }> = [];
 
-  if (filters.nameQuery) {
-    chips.push({
-      key: "name",
-      label: `"${filters.nameQuery}"`,
-      onRemove: () => pushOverride({ nameQuery: undefined }, "name"),
-    });
-  }
   filters.statuses.forEach((status) =>
     chips.push({
       key: `status-${status}`,
@@ -109,11 +102,9 @@ export default function DeliveryListFilterChips({
     router.push(buildDeliveryListFilterUrl(basePath, filters, { ...override, page: 1 }));
   }
 
-  const hasResettableFilters = !hasOnlyDefaultDeliveryFilters(filters);
-
   const handleClearAll = () => {
     posthog.capture(POSTHOG_EVENTS.DELIVERY.LIST_FILTERS_RESET);
-    router.push(basePath);
+    router.push(clearedDeliveryListHref(locale, filters.perPage));
   };
 
   if (chips.length === 0) return null;
@@ -128,15 +119,13 @@ export default function DeliveryListFilterChips({
           onRemove={chip.onRemove}
         />
       ))}
-      {hasResettableFilters && (
-        <button
-          type="button"
-          onClick={handleClearAll}
-          className="inline-flex items-center gap-1 px-2 text-[12px] [color:var(--text-muted)] hover:[color:var(--text-primary)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
-        >
-          {t("list.filters.clearAll")}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={handleClearAll}
+        className="inline-flex items-center gap-1 px-2 text-[12px] [color:var(--text-muted)] hover:[color:var(--text-primary)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
+      >
+        {t("list.filters.clearAll")}
+      </button>
     </div>
   );
 }

@@ -17,8 +17,13 @@ import {
   DELIVERY_LIST_SORT_VALUES,
   type DeliveryListSort,
 } from "@/lib/deliveries/deliveryListSort";
-import type { DeliveryStatus } from "../../../../../../generated/prisma/client";
-import { buildDeliveryListFilterUrl, type DeliveryListActiveFilters } from "../_utils/deliveryListingParams";
+import {
+  buildDeliveryListFilterUrl,
+  countDeliveryListFilters,
+  deliverySearchOverrides,
+  normalizeDeliveryStatuses,
+  type DeliveryListActiveFilters,
+} from "../_utils/deliveryListingParams";
 
 type StoreOption = { id: string; name: string };
 
@@ -30,6 +35,7 @@ type DeliveryListFiltersProps = {
 type DateRangeWithFlag = { from?: string; to?: string; flag?: boolean };
 
 type DrawerState = {
+  nameQuery: string;
   statuses: string[];
   /** Range + `flag` (Solo atrasadas) handled by the trailing switch — mutually exclusive. */
   arrivalRange: DateRangeWithFlag;
@@ -67,6 +73,7 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
 
   const initialDrawer = useMemo<DrawerState>(
     () => ({
+      nameQuery: initial.nameQuery ?? "",
       statuses: [...initial.statuses],
       arrivalRange: {
         from: initial.arrivalFromIso,
@@ -97,21 +104,23 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
     setNameQuery(initial.nameQuery ?? "");
   }
 
-  const drawerAppliedCount = useMemo(() => {
-    let count = 0;
-    count += ((draft.statuses as string[] | undefined) ?? []).length;
-    const arrival = (draft.arrivalRange ?? {}) as DateRangeWithFlag;
-    if (arrival.flag) {
-      count += 1;
-    } else if (arrival.from || arrival.to) {
-      count += 1;
-    }
-    count += ((draft.stores as string[] | undefined) ?? []).length;
-    if (typeof draft.product === "string" && draft.product.trim()) count += 1;
-    const shipped = (draft.shippedRange ?? {}) as { from?: string; to?: string };
-    if (shipped.from || shipped.to) count += 1;
-    return count;
-  }, [draft]);
+  const arrival = (draft.arrivalRange ?? {}) as DateRangeWithFlag;
+  const shipped = (draft.shippedRange ?? {}) as DrawerState["shippedRange"];
+  const draftFilters: DeliveryListActiveFilters = {
+    ...initial,
+    nameQuery: (draft.nameQuery as string | undefined) || undefined,
+    statuses: normalizeDeliveryStatuses((draft.statuses as string[] | undefined) ?? []),
+    overdueOnly: arrival.flag === true,
+    arrivalFromIso: arrival.flag ? undefined : arrival.from,
+    arrivalToIso: arrival.flag ? undefined : arrival.to,
+    storeId: (draft.stores as string[] | undefined)?.[0],
+    productQuery: (draft.product as string | undefined)?.trim() || undefined,
+    shippedFromIso: shipped.from,
+    shippedToIso: shipped.to,
+    sort: (draft.sort as DeliveryListSort | undefined) ?? DEFAULT_DELIVERY_LIST_SORT,
+  };
+  const appliedCount = countDeliveryListFilters(initial);
+  const draftCount = countDeliveryListFilters(draftFilters);
 
   const sortOptions = useMemo(
     () =>
@@ -203,10 +212,14 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
 
   const submitSearch = useCallback(
     (value: string) => {
-      const trimmed = value.trim();
-      pushUrl({ nameQuery: trimmed === "" ? undefined : trimmed, page: 1 });
+      const next = deliverySearchOverrides(initial, value);
+      posthog.capture(POSTHOG_EVENTS.DELIVERY.LIST_SEARCHED, {
+        query_present: Boolean(next.nameQuery),
+        filter_count: countDeliveryListFilters({ ...initial, ...next }),
+      });
+      pushUrl(next);
     },
-    [pushUrl],
+    [initial, pushUrl],
   );
 
   const handleSortChange = (value: string) => {
@@ -217,60 +230,46 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
     pushUrl({ sort: next, page: 1 });
   };
 
+  const handleOpenDrawer = () => {
+    posthog.capture(POSTHOG_EVENTS.DELIVERY.LIST_FILTER_DRAWER_OPENED, { filter_count: appliedCount });
+    setDraft(initialDrawer);
+    setDrawerOpen(true);
+  };
+
   const handleFilterChange = (next: FilterDrawerValues) => {
-    const arrival = (next.arrivalRange ?? {}) as DateRangeWithFlag;
-    const previousArrival = (draft.arrivalRange ?? {}) as DateRangeWithFlag;
-    if (arrival.flag && !previousArrival.flag) {
+    const nextArrival = (next.arrivalRange ?? {}) as DateRangeWithFlag;
+    if (nextArrival.flag && !arrival.flag) {
       setDraft({ ...next, statuses: ["IN_TRANSIT"] });
-    } else if (arrival.flag && next.statuses !== draft.statuses) {
-      setDraft({ ...next, arrivalRange: { ...arrival, flag: false } });
+    } else if (nextArrival.flag && next.statuses !== draft.statuses) {
+      setDraft({ ...next, arrivalRange: { ...nextArrival, flag: false } });
     } else {
-      setDraft(next);
+      const stores = (next.stores as string[] | undefined) ?? [];
+      setDraft(stores.length > 1 ? { ...next, stores: stores.slice(-1) } : next);
     }
   };
 
   const handleApply = () => {
-    const statuses = ((draft.statuses as string[] | undefined) ?? []).filter(
-      (value): value is DeliveryStatus => value === "IN_TRANSIT" || value === "DELIVERED" || value === "CANCELLED",
-    );
-    const arrival = (draft.arrivalRange ?? {}) as DateRangeWithFlag;
-    const overdueOnly = arrival.flag === true;
-    const stores = (draft.stores as string[] | undefined) ?? [];
-    const product = typeof draft.product === "string" ? draft.product.trim() : "";
-    const shipped = (draft.shippedRange ?? {}) as { from?: string; to?: string };
-    const sortValue = (draft.sort as DeliveryListSort | undefined) ?? DEFAULT_DELIVERY_LIST_SORT;
-
     posthog.capture(POSTHOG_EVENTS.DELIVERY.LIST_FILTERED, {
-      query_present: Boolean(nameQuery.trim()),
-      status_count: statuses.length,
-      overdue_only: overdueOnly,
-      arrival_from: Boolean(arrival.from),
-      arrival_to: Boolean(arrival.to),
-      store_count: stores.length,
-      product_present: Boolean(product),
-      shipped_from: Boolean(shipped.from),
-      shipped_to: Boolean(shipped.to),
-      sort: sortValue,
+      filter_count: draftCount,
+      query_present: Boolean(draftFilters.nameQuery),
+      status_count: draftFilters.statuses.length,
+      overdue_only: draftFilters.overdueOnly,
+      arrival_from: Boolean(draftFilters.arrivalFromIso),
+      arrival_to: Boolean(draftFilters.arrivalToIso),
+      store_count: Number(Boolean(draftFilters.storeId)),
+      product_present: Boolean(draftFilters.productQuery),
+      shipped_from: Boolean(draftFilters.shippedFromIso),
+      shipped_to: Boolean(draftFilters.shippedToIso),
+      sort: draftFilters.sort,
     });
 
-    pushUrl({
-      statuses,
-      overdueOnly,
-      // "Solo atrasadas" wins — clear the explicit range when the toggle is on.
-      arrivalFromIso: overdueOnly ? undefined : arrival.from,
-      arrivalToIso: overdueOnly ? undefined : arrival.to,
-      storeId: stores[0],
-      productQuery: product || undefined,
-      shippedFromIso: shipped.from,
-      shippedToIso: shipped.to,
-      sort: sortValue,
-      page: 1,
-    });
+    pushUrl(draftFilters);
     setDrawerOpen(false);
   };
 
   const handleClear = () => {
     setDraft({
+      nameQuery: "",
       statuses: [],
       arrivalRange: {},
       stores: [],
@@ -295,8 +294,8 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FilterTriggerButton
-            appliedCount={drawerAppliedCount}
-            onClick={() => setDrawerOpen(true)}
+            appliedCount={appliedCount}
+            onClick={handleOpenDrawer}
             label={t("list.filters.openButton")}
             className="[color:var(--text-primary)] [background:var(--surface-elevated)] [border:1px_solid_var(--border-strong)] hover:[background:color-mix(in_oklab,var(--text-primary)_4%,var(--surface-elevated))]"
           />
@@ -329,8 +328,8 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
           />
         </div>
         <FilterTriggerButton
-          appliedCount={drawerAppliedCount}
-          onClick={() => setDrawerOpen(true)}
+          appliedCount={appliedCount}
+          onClick={handleOpenDrawer}
           variant="icon-only"
           aria-label={t("list.filters.iconLabel")}
           className="shrink-0 [background:var(--surface-elevated)] [border:1px_solid_var(--border-strong)] hover:[background:color-mix(in_oklab,var(--text-primary)_4%,var(--surface-elevated))]"
@@ -350,7 +349,7 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
         clearLabel={t("list.filters.reset")}
         closeLabel={t("list.filters.closeDialog")}
         applyCountLabel={(count) => t("list.filters.applyWithCount", { count })}
-        resultsCount={drawerAppliedCount}
+        resultsCount={draftCount}
       />
     </>
   );

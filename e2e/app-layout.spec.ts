@@ -73,7 +73,9 @@ test.describe("App layout at mobile and tablet viewport", () => {
     await expect(primaryNavigation.getByRole("link", { name: "Orders", exact: true })).toHaveAttribute(
       "href", "/en/orders?view=pending",
     );
-    await expect(primaryNavigation.getByRole("link", { name: "Deliveries" })).toBeVisible();
+    await expect(primaryNavigation.getByRole("link", { name: "Deliveries" })).toHaveAttribute(
+      "href", "/en/deliveries?status=IN_TRANSIT",
+    );
     await expect(primaryNavigation.getByRole("link", { name: "Settings" })).toHaveCount(0);
     await page.getByRole("button", { name: ACCOUNT_ACTIONS_LABEL_REGEX }).click();
     await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();

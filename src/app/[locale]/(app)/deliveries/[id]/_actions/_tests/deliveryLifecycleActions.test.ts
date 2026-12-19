@@ -388,7 +388,7 @@ describe("deleteDeliveryAction", () => {
       event: POSTHOG_EVENTS.DELIVERY.DELETED,
       properties: { deliveryId: VALID_DELIVERY_ID, productCount: 4 },
     });
-    expect(redirectMock).toHaveBeenCalledWith(expect.stringContaining("/en"));
+    expect(redirectMock).toHaveBeenCalledWith("/en/deliveries?status=IN_TRANSIT");
   });
 
   it("maps a data-layer failure to its error code without redirecting", async () => {

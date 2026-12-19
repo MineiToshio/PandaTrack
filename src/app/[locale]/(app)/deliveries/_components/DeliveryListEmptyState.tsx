@@ -6,6 +6,7 @@ import { ROUTES } from "@/lib/constants";
 
 type DeliveryListEmptyStateProps = {
   locale: string;
+  clearHref: string;
   variant: "noDeliveries" | "noResults";
   /** Echoed search term for the filtered-empty copy. */
   searchTerm?: string;
@@ -13,6 +14,7 @@ type DeliveryListEmptyStateProps = {
 
 export default async function DeliveryListEmptyState({
   locale,
+  clearHref,
   variant,
   searchTerm,
 }: DeliveryListEmptyStateProps) {
@@ -35,7 +37,7 @@ export default async function DeliveryListEmptyState({
             : t("list.empty.noResults.description")
         }
         actions={
-          <Button as="a" href={`/${locale}${ROUTES.deliveries}`} variant="primary" size="md">
+          <Button as="a" href={clearHref} variant="primary" size="md">
             {t("list.empty.noResults.cta")}
           </Button>
         }
