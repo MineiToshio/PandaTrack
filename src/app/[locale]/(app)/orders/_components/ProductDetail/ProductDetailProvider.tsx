@@ -8,17 +8,19 @@ import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
 import { applyProductCreditAction, createStorePaymentAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
 import { getProductDetailAction } from "../../_actions/productDetailActions";
 import { cancelOrderAction, reactivateOrderAction } from "../../_actions/productLifecycleActions";
+import { saveProductNoteAction } from "../../_actions/productNoteActions";
 import type { ProductDetail, ProductDetailPreview } from "../../_types/productDetail";
 import { productEditHref, withoutProductDetail, withProductDetail } from "../../_utils/productListing";
+import { ProductNoteSaveQueue, type ProductNoteSnapshot } from "../../_utils/productNoteSaveQueue";
 import ProductDetailModal, { type ProductCancelChoice, type ProductPayBalanceInput } from "./ProductDetailModal";
+import type { ProductNoteFieldState } from "./ProductNoteField";
 
 /**
  * A change the modal is about to make, announced BEFORE the server answers so the list behind the
  * closing modal can show it. A listener returns its own rollback, which runs if the write fails.
  */
 export type ProductOptimisticChange =
-  | { type: "remove"; productId: string }
-  | { type: "pay"; productId: string; amountMinor: number };
+  { type: "remove"; productId: string } | { type: "pay"; productId: string; amountMinor: number };
 
 type Listener = (change: ProductOptimisticChange) => (() => void) | void;
 
@@ -60,7 +62,12 @@ type ProductDetailProviderProps = {
  * and patches the list optimistically through {@link useProductOptimisticChanges}; a refusal rolls
  * the patch back and explains itself in a toast.
  */
-export default function ProductDetailProvider({ children, initialProductId, locale, today }: ProductDetailProviderProps) {
+export default function ProductDetailProvider({
+  children,
+  initialProductId,
+  locale,
+  today,
+}: ProductDetailProviderProps) {
   const t = useTranslations("orders.products");
   const tPayment = useTranslations("orders.detail.storePayment");
   const router = useRouter();
@@ -75,6 +82,40 @@ export default function ProductDetailProvider({ children, initialProductId, loca
   const [status, setStatus] = useState<Status>("loading");
   const [reloadKey, setReloadKey] = useState(0);
   const openId = preview?.id ?? null;
+  // One save queue per product, kept across modal modes, closes and reopens so no save is lost
+  // or answered out of order. Only the open product's queue drives the field.
+  const noteQueues = useRef(new Map<string, ProductNoteSaveQueue>());
+  const noteOpenId = useRef<string | null>(initialProductId);
+  const [noteSnapshot, setNoteSnapshot] = useState<ProductNoteSnapshot | null>(null);
+  const handleNoteFailure = useRef(() => {});
+  useEffect(() => {
+    handleNoteFailure.current = () => addToast(t("detail.noteSaveError"), { variant: "error" });
+  });
+
+  const getNoteQueue = useCallback((productId: string, storedNote: string | null) => {
+    const existing = noteQueues.current.get(productId);
+    if (existing) {
+      // A queue with nothing pending adopts the freshly loaded note; a busy one keeps its draft.
+      if (existing.isSettled()) existing.reset(storedNote);
+      return existing;
+    }
+    const queue = new ProductNoteSaveQueue({
+      initial: storedNote,
+      save: async (note) => (await saveProductNoteAction(productId, note)).ok,
+      onChange: (snapshot) => {
+        if (noteOpenId.current === productId) setNoteSnapshot(snapshot);
+      },
+      onFailure: () => handleNoteFailure.current(),
+    });
+    noteQueues.current.set(productId, queue);
+    return queue;
+  }, []);
+
+  // Leaving the page sends whatever is still waiting on its typing pause.
+  useEffect(() => {
+    const queues = noteQueues.current;
+    return () => queues.forEach((queue) => queue.flush());
+  }, []);
 
   useEffect(() => {
     if (!openId || !isOpen) return;
@@ -83,6 +124,7 @@ export default function ProductDetailProvider({ children, initialProductId, loca
       .then((result) => {
         if (!active) return;
         if (result.ok) {
+          setNoteSnapshot(getNoteQueue(result.product.id, result.product.note).snapshot());
           setProduct(result.product);
           setStatus("ready");
         } else {
@@ -96,7 +138,7 @@ export default function ProductDetailProvider({ children, initialProductId, loca
     return () => {
       active = false;
     };
-  }, [openId, isOpen, reloadKey]);
+  }, [openId, isOpen, reloadKey, getNoteQueue]);
 
   const replaceUrl = useCallback((next: (href: string) => string) => {
     const current = `${window.location.pathname}${window.location.search}`;
@@ -106,6 +148,8 @@ export default function ProductDetailProvider({ children, initialProductId, loca
 
   const openProduct = useCallback(
     (next: ProductDetailPreview) => {
+      noteOpenId.current = next.id;
+      setNoteSnapshot(null);
       setPreview(next);
       setProduct(null);
       setStatus("loading");
@@ -116,6 +160,7 @@ export default function ProductDetailProvider({ children, initialProductId, loca
   );
 
   const handleClose = useCallback(() => {
+    if (noteOpenId.current) noteQueues.current.get(noteOpenId.current)?.flush();
     setIsOpen(false);
     replaceUrl(withoutProductDetail);
   }, [replaceUrl]);
@@ -206,6 +251,18 @@ export default function ProductDetailProvider({ children, initialProductId, loca
     });
   }
 
+  // The snapshot exists only once the product's queue does; the handlers look it up when called.
+  const noteProductId = product?.id ?? null;
+  const noteField: ProductNoteFieldState | null =
+    noteProductId && noteSnapshot
+      ? {
+          value: noteSnapshot.draft,
+          status: noteSnapshot.status,
+          onChange: (next) => noteQueues.current.get(noteProductId)?.edit(next),
+          onBlur: () => noteQueues.current.get(noteProductId)?.flush(),
+        }
+      : null;
+
   const value = useMemo(() => ({ openProduct, subscribe }), [openProduct, subscribe]);
 
   return (
@@ -228,6 +285,7 @@ export default function ProductDetailProvider({ children, initialProductId, loca
           onCancel={handleCancel}
           onReopen={handleReopen}
           onPayBalance={handlePayBalance}
+          note={noteField}
         />
       )}
     </ProductDetailContext.Provider>

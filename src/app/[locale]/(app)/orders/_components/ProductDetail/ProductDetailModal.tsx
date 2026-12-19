@@ -26,6 +26,7 @@ import { cn } from "@/lib/styles";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ProductDetail, ProductDetailPreview } from "../../_types/productDetail";
 import { ArrivalMeta } from "../share/ArrivalMeta";
+import ProductNoteField, { type ProductNoteFieldState } from "./ProductNoteField";
 
 export type ProductCancelChoice = "lost" | "credit";
 
@@ -48,6 +49,8 @@ export type ProductDetailModalProps = {
   onCancel: (product: ProductDetail, input: { reason: string; choice: ProductCancelChoice }) => void;
   onReopen: (product: ProductDetail) => void;
   onPayBalance: (product: ProductDetail, input: ProductPayBalanceInput) => void;
+  /** The inline private note, owned by the coordinator; `null` while it is not ready. */
+  note: ProductNoteFieldState | null;
 };
 
 /** Field label recipe shared by every form in the Orders module. */
@@ -85,6 +88,7 @@ function ProductDetailModalContent({
   onCancel,
   onReopen,
   onPayBalance,
+  note,
 }: ProductDetailModalProps) {
   const t = useTranslations("orders.products");
   const isMobile = useIsMobile();
@@ -314,7 +318,7 @@ function ProductDetailModalContent({
         canCancel && !isMobile ? { label: t("cancelProduct"), onClick: () => setMode("cancel") } : undefined
       }
     >
-      <ProductDetailBody product={product} locale={locale} today={today} />
+      <ProductDetailBody product={product} locale={locale} today={today} note={note} />
       {canCancel && isMobile && (
         <div className="pt-1 pb-2">
           <Button variant="ghost" size="sm" onClick={() => setMode("cancel")}>
@@ -326,7 +330,14 @@ function ProductDetailModalContent({
   );
 }
 
-function ProductDetailBody({ product, locale, today }: { product: ProductDetail; locale: string; today: Date }) {
+type ProductDetailBodyProps = {
+  product: ProductDetail;
+  locale: string;
+  today: Date;
+  note: ProductNoteFieldState | null;
+};
+
+function ProductDetailBody({ product, locale, today, note }: ProductDetailBodyProps) {
   const t = useTranslations("orders.products");
   const money = (minor: number) => formatAmountSymbolOnly(minor, product.currencyCode, locale);
   const isCancelled = Boolean(product.cancelledAt);
@@ -445,36 +456,28 @@ function ProductDetailBody({ product, locale, today }: { product: ProductDetail;
         )}
       </DetailSection>
 
-      {!isCancelled && (
+      {!isCancelled && product.delivery && (
         <DetailSection title={t("detail.deliveryTitle")}>
-          {product.delivery ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] [color:var(--text-secondary)]">
-                <StatusChip
-                  kind="deliveryStatus"
-                  value={product.delivery.status}
-                  size="sm"
-                />
-                {product.delivery.status === "DELIVERED" && product.delivery.receivedDate && (
-                  <span>
-                    {t("detail.deliveryReceivedOn", { date: formatDomainDate(product.delivery.receivedDate, locale) })}
-                  </span>
-                )}
-                {product.delivery.status === "IN_TRANSIT" && product.delivery.deliveryDate && (
-                  <span>
-                    {t("detail.deliveryInTransitSince", {
-                      date: formatDomainDate(product.delivery.deliveryDate, locale),
-                    })}
-                  </span>
-                )}
-              </div>
-              <Button as="a" href={`/${locale}${ROUTES.deliveries}/${product.delivery.id}`} variant="ghost" size="sm">
-                {t("viewDelivery")}
-              </Button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] [color:var(--text-secondary)]">
+              <StatusChip kind="deliveryStatus" value={product.delivery.status} size="sm" />
+              {product.delivery.status === "DELIVERED" && product.delivery.receivedDate && (
+                <span>
+                  {t("detail.deliveryReceivedOn", { date: formatDomainDate(product.delivery.receivedDate, locale) })}
+                </span>
+              )}
+              {product.delivery.status === "IN_TRANSIT" && product.delivery.deliveryDate && (
+                <span>
+                  {t("detail.deliveryInTransitSince", {
+                    date: formatDomainDate(product.delivery.deliveryDate, locale),
+                  })}
+                </span>
+              )}
             </div>
-          ) : (
-            <p className="text-[13px] [color:var(--text-muted)]">{t("detail.deliveryNone")}</p>
-          )}
+            <Button as="a" href={`/${locale}${ROUTES.deliveries}/${product.delivery.id}`} variant="ghost" size="sm">
+              {t("viewDelivery")}
+            </Button>
+          </div>
         </DetailSection>
       )}
 
@@ -495,20 +498,25 @@ function ProductDetailBody({ product, locale, today }: { product: ProductDetail;
         </DetailSection>
       )}
 
-      {product.note && (
-        <DetailSection title={t("detail.noteTitle")}>
-          <p className="text-[13px] break-words whitespace-pre-wrap [color:var(--text-primary)]">{product.note}</p>
+      {note && (
+        <DetailSection title={t("detail.noteTitle")} headingId={`product-note-${product.id}-heading`}>
+          <ProductNoteField
+            inputId={`product-note-${product.id}`}
+            labelledBy={`product-note-${product.id}-heading`}
+            {...note}
+          />
         </DetailSection>
       )}
-
     </div>
   );
 }
 
-function DetailSection({ title, children }: { title: string; children: ReactNode }) {
+function DetailSection({ title, headingId, children }: { title: string; headingId?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2.5 pt-4 [border-top:1px_solid_var(--border)]">
-      <Eyebrow as="h3">{title}</Eyebrow>
+      <Eyebrow as="h3" id={headingId}>
+        {title}
+      </Eyebrow>
       {children}
     </section>
   );

@@ -190,6 +190,8 @@ export const POSTHOG_EVENTS = {
     PRODUCT_CANCEL_OPENED: "product_cancel_opened",
     PRODUCT_PAYMENT_OPENED: "product_payment_opened",
     PRODUCT_OPENED: "purchased_product_opened",
+    PRODUCT_NOTE_SAVED: "purchased_product_note_saved",
+    PRODUCT_NOTE_DELETED: "purchased_product_note_deleted",
     CREATED: "order_created",
     EDITED: "order_edited",
     DISCREPANCY_MODAL_OPENED: "order_discrepancy_modal_opened",

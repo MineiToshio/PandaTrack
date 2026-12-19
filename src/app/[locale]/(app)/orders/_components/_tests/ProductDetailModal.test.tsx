@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
@@ -29,6 +29,10 @@ const reactivateOrderAction = vi.fn();
 vi.mock("../../_actions/productLifecycleActions", () => ({
   cancelOrderAction: (...args: unknown[]) => cancelOrderAction(...args),
   reactivateOrderAction: (...args: unknown[]) => reactivateOrderAction(...args),
+}));
+const saveProductNoteAction = vi.fn();
+vi.mock("../../_actions/productNoteActions", () => ({
+  saveProductNoteAction: (...args: unknown[]) => saveProductNoteAction(...args),
 }));
 vi.mock("@/app/[locale]/(app)/_actions/storePaymentActions", () => ({
   createStorePaymentAction: vi.fn(),
@@ -96,6 +100,7 @@ function renderModal(overrides: Partial<ProductDetailModalProps> = {}) {
     onCancel: vi.fn(),
     onReopen: vi.fn(),
     onPayBalance: vi.fn(),
+    note: { value: "", status: "idle", onChange: vi.fn(), onBlur: vi.fn() },
     ...overrides,
   };
   render(
@@ -150,9 +155,7 @@ describe("ProductDetailModal", () => {
 
   it("subtracts usable store credit from the balance it records", () => {
     const product = buildProduct({
-      credits: [
-        { currencyCode: "PEN", paymentDate: new Date("2026-08-20T00:00:00.000Z"), remainderMinor: 1000 },
-      ],
+      credits: [{ currencyCode: "PEN", paymentDate: new Date("2026-08-20T00:00:00.000Z"), remainderMinor: 1000 }],
     });
     const props = renderModal({ product });
     fireEvent.click(screen.getByRole("button", { name: "I paid the balance" }));
@@ -163,9 +166,62 @@ describe("ProductDetailModal", () => {
       creditMinor: 1000,
     });
   });
+
+  it("leaves the delivery section out entirely while the product is in no delivery", () => {
+    renderModal({ product: buildProduct({ delivery: null }) });
+    const dialog = screen.getByRole("dialog", { name: "Kingdom 23" });
+    // Positive control: the sibling sections render, so the absence below is not an empty body.
+    expect(within(dialog).getByRole("heading", { name: orders.products.detail.paymentsTitle })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("heading", { name: orders.products.detail.deliveryTitle })).toBeNull();
+    expect(within(dialog).queryByText("Not part of a delivery yet.")).toBeNull();
+    expect(within(dialog).queryByRole("link", { name: orders.products.viewDelivery })).toBeNull();
+  });
+
+  it("shows the delivery section with its status and link once the product belongs to a delivery", () => {
+    const product = buildProduct({
+      deliveryState: "IN_TRANSIT",
+      delivery: {
+        id: "cldelivery00000000000001",
+        status: "IN_TRANSIT",
+        deliveryDate: new Date("2026-12-01T00:00:00.000Z"),
+        receivedDate: null,
+      },
+    });
+    renderModal({ product });
+    const dialog = screen.getByRole("dialog", { name: "Kingdom 23" });
+    const heading = within(dialog).getByRole("heading", { name: orders.products.detail.deliveryTitle });
+    const section = heading.closest("section") as HTMLElement;
+    expect(within(section).getByText("In transit since Dec 1, 2026")).toBeInTheDocument();
+    expect(within(section).getByRole("link", { name: orders.products.viewDelivery })).toHaveAttribute(
+      "href",
+      "/en/deliveries/cldelivery00000000000001",
+    );
+  });
+
+  it("renders the coordinator's note as a labelled field and hands every keystroke and blur up", () => {
+    const note = { value: "Signed copy", status: "idle" as const, onChange: vi.fn(), onBlur: vi.fn() };
+    renderModal({ note });
+    const field = screen.getByRole("textbox", { name: orders.products.detail.noteTitle });
+    expect(field).toHaveValue("Signed copy");
+    expect(field).toHaveAttribute("maxlength", "2000");
+    fireEvent.change(field, { target: { value: "Signed copy, with obi" } });
+    expect(note.onChange).toHaveBeenCalledWith("Signed copy, with obi");
+    fireEvent.blur(field);
+    expect(note.onBlur).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(orders.products.detail.noteSaved)).toBeNull();
+  });
+
+  it("names the save state under the note", () => {
+    renderModal({ note: { value: "x", status: "saved", onChange: vi.fn(), onBlur: vi.fn() } });
+    expect(screen.getByText(orders.products.detail.noteSaved)).toBeInTheDocument();
+  });
 });
 
 describe("ProductDetailProvider", () => {
+  beforeEach(() => {
+    saveProductNoteAction.mockReset();
+  });
+
   it("closes before the cancel lands, removes the row at once, and puts it back with a toast when refused", async () => {
     const product = buildProduct();
     getProductDetailAction.mockResolvedValue({ ok: true, product });
@@ -203,5 +259,125 @@ describe("ProductDetailProvider", () => {
     await waitFor(() => expect(changes).toEqual(["apply:remove", "rollback:remove"]));
     expect(addToast).toHaveBeenCalledWith(orders.products.error, { variant: "error" });
     expect(routerRefresh).not.toHaveBeenCalled();
+  });
+
+  async function openNoteField(note: string | null) {
+    const product = buildProduct({ note });
+    getProductDetailAction.mockResolvedValue({ ok: true, product });
+    render(
+      <Intl>
+        <ProductDetailProvider initialProductId={product.id} locale="en" today={TODAY}>
+          {null}
+        </ProductDetailProvider>
+      </Intl>,
+    );
+    await screen.findByRole("dialog", { name: "Kingdom 23" });
+    return { product, field: screen.getByRole("textbox", { name: orders.products.detail.noteTitle }) };
+  }
+
+  it("saves the note through the action while the modal stays open, and keeps it across a mode switch", async () => {
+    addToast.mockClear();
+    saveProductNoteAction.mockResolvedValue({ ok: true, note: "Pre-order bonus", updatedAt: new Date() });
+    const { product, field } = await openNoteField(null);
+
+    fireEvent.change(field, { target: { value: "Pre-order bonus" } });
+    fireEvent.blur(field);
+
+    expect(saveProductNoteAction).toHaveBeenCalledWith(product.id, "Pre-order bonus");
+    await screen.findByText(orders.products.detail.noteSaved);
+    expect(screen.getByRole("dialog", { name: "Kingdom 23" })).toBeInTheDocument();
+    expect(addToast).not.toHaveBeenCalled();
+
+    // The cancel confirmation unmounts the body; back must show the saved note, not the loaded one.
+    fireEvent.click(screen.getByRole("button", { name: "Cancel product" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("textbox", { name: orders.products.detail.noteTitle })).toHaveValue("Pre-order bonus");
+  });
+
+  it("puts the stored note back and explains it in a toast when the save is refused", async () => {
+    addToast.mockClear();
+    let settle: (value: { ok: false; error: string }) => void = () => {};
+    saveProductNoteAction.mockReturnValue(new Promise((resolve) => (settle = resolve)));
+    const { product, field } = await openNoteField("Signed copy");
+
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.blur(field);
+    expect(saveProductNoteAction).toHaveBeenCalledWith(product.id, null);
+    // Optimistic: the cleared text stays on screen while the server has not answered.
+    expect(field).toHaveValue("");
+
+    await act(async () => settle({ ok: false, error: "server_error" }));
+    await waitFor(() => expect(field).toHaveValue("Signed copy"));
+    expect(addToast).toHaveBeenCalledWith(orders.products.detail.noteSaveError, { variant: "error" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel product" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("textbox", { name: orders.products.detail.noteTitle })).toHaveValue("Signed copy");
+  });
+
+  it("treats a transport failure like a refusal", async () => {
+    addToast.mockClear();
+    saveProductNoteAction.mockRejectedValue(new Error("network"));
+    const { field } = await openNoteField(null);
+
+    fireEvent.change(field, { target: { value: "Gift" } });
+    fireEvent.blur(field);
+
+    await waitFor(() => expect(field).toHaveValue(""));
+    expect(addToast).toHaveBeenCalledWith(orders.products.detail.noteSaveError, { variant: "error" });
+  });
+
+  it("keeps the field and the coordinator in step when a refusal lands after a mode switch", async () => {
+    addToast.mockClear();
+    let settle: (value: { ok: boolean }) => void = () => {};
+    saveProductNoteAction.mockImplementationOnce(() => new Promise((resolve) => (settle = resolve)));
+    const { product, field } = await openNoteField("Signed copy");
+
+    fireEvent.change(field, { target: { value: "Obi included" } });
+    fireEvent.blur(field);
+    // Switch to the cancel confirmation and back while the save is still out.
+    fireEvent.click(screen.getByRole("button", { name: "Cancel product" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Back" }));
+    const remounted = screen.getByRole("textbox", { name: orders.products.detail.noteTitle });
+    expect(remounted).toHaveValue("Obi included");
+
+    await act(async () => settle({ ok: false }));
+    await waitFor(() => expect(remounted).toHaveValue("Signed copy"));
+
+    // The field now agrees with what is stored, so typing the same text again is a real save.
+    saveProductNoteAction.mockResolvedValueOnce({ ok: true, note: "Obi included", updatedAt: new Date() });
+    fireEvent.change(remounted, { target: { value: "Obi included" } });
+    fireEvent.blur(remounted);
+    expect(saveProductNoteAction).toHaveBeenLastCalledWith(product.id, "Obi included");
+    expect(saveProductNoteAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("still stores the newest note when it is typed back to the original and the modal closes mid-save", async () => {
+    let settleFirst: (value: { ok: boolean }) => void = () => {};
+    saveProductNoteAction
+      .mockImplementationOnce(() => new Promise((resolve) => (settleFirst = resolve)))
+      .mockResolvedValueOnce({ ok: true, note: "Signed copy", updatedAt: new Date() });
+    const { product, field } = await openNoteField("Signed copy");
+
+    fireEvent.change(field, { target: { value: "Unsigned" } });
+    fireEvent.blur(field);
+    fireEvent.change(field, { target: { value: "Signed copy" } });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(saveProductNoteAction).toHaveBeenCalledTimes(1);
+
+    await act(async () => settleFirst({ ok: true }));
+    await waitFor(() => expect(saveProductNoteAction).toHaveBeenCalledTimes(2));
+    expect(saveProductNoteAction).toHaveBeenLastCalledWith(product.id, "Signed copy");
+  });
+
+  it("sends a note still waiting on its typing pause the moment the modal closes", async () => {
+    saveProductNoteAction.mockResolvedValue({ ok: true, note: "Gift", updatedAt: new Date() });
+    const { product, field } = await openNoteField(null);
+
+    fireEvent.change(field, { target: { value: "Gift" } });
+    expect(saveProductNoteAction).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(saveProductNoteAction).toHaveBeenCalledWith(product.id, "Gift");
   });
 });

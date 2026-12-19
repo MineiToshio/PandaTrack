@@ -67,6 +67,9 @@ const MIN_EXCHANGE_RATE = 0.000001;
 const MAX_EXCHANGE_RATE = 99_999.99;
 const EXCHANGE_RATE_MAX_DECIMALS = 6;
 export const MAX_CANCELLATION_REASON_LENGTH = 500;
+
+/** A product's private note: the same ceiling the stores and deliveries notes use. */
+export const MAX_PRODUCT_NOTE_LENGTH = 2000;
 // Upper bound on line items per order write. Guards the DB and downstream loops against an
 // unbounded array from a tampered client payload; far above any realistic single-order size.
 const MAX_ORDER_ITEMS = 200;
@@ -193,7 +196,7 @@ export const orderCreateSchema = z
     currencyCode: currencyCodeSchema,
     exchangeRate: exchangeRateSchema.nullable().optional(),
     totalCost: totalCostSchema,
-    note: z.string().max(2000).nullable().optional(),
+    note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable().optional(),
     items: z.array(orderItemRowSchema).min(1).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }),
     initialPayment: initialPaymentSchema.optional(),
   })
@@ -238,7 +241,7 @@ export const orderEditSchema = z
     currencyCode: currencyCodeSchema.optional(),
     exchangeRate: exchangeRateSchema.nullable().optional(),
     totalCost: totalCostSchema.optional(),
-    note: z.string().max(2000).nullable().optional(),
+    note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable().optional(),
     items: z.array(orderItemEditRowSchema).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }).optional(),
   })
   .superRefine((data, ctx) => {
@@ -288,6 +291,12 @@ export const orderDeleteSchema = z.object({
 
 export const orderReactivateSchema = z.object({
   orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
+});
+
+/** The product modal's inline note: `null` (or blank, once trimmed) clears it. */
+export const productNoteSaveSchema = z.object({
+  orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
+  note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable(),
 });
 
 /** Upper bound on products one payment may declare covered. Guards against a tampered payload. */
