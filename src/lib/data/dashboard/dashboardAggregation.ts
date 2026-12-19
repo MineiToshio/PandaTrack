@@ -1,3 +1,4 @@
+import { getCurrencyDecimals, MINOR_UNITS_PER_MAJOR } from "@/lib/currency";
 import { allocateConvertedMinor } from "@/lib/orders/productAllocation";
 import {
   BUDGET_WARNING_THRESHOLD_PERCENT,
@@ -302,6 +303,8 @@ function buildBudget(
   const isConfigured = budgetAmountMinor !== null && budgetAmountMinor > 0;
   const percentage = isConfigured ? Math.floor((consumed.totalMinor / budgetAmountMinor) * 100) : null;
   const status = isConfigured ? resolveBudgetStatus(consumed.totalMinor, budgetAmountMinor) : null;
+  const daysLeftInCycle = resolveDaysLeftInCycle(cycleRange.end, now, timeZone);
+  const remainingMinor = isConfigured ? budgetAmountMinor - consumed.totalMinor : 0;
 
   return {
     isConfigured,
@@ -313,7 +316,44 @@ function buildBudget(
     resetDayOfMonth: resetDay,
     cycleStart: cycleRange.start,
     cycleEnd: cycleRange.end,
+    daysLeftInCycle,
+    // A pace read off a partial consumed figure is not a pace: unconverted spend may already have
+    // used up what it says is left.
+    dailyAllowanceMinor: consumed.isPartial
+      ? null
+      : resolveDailyAllowanceMinor(remainingMinor, daysLeftInCycle, baseCurrencyCode),
   };
+}
+
+/**
+ * The remaining budget spread evenly over the days left, floored to the smallest amount the base
+ * currency actually DISPLAYS, so following the shown figure to the letter can never end the cycle
+ * over budget. Money is stored ×100 for every currency, so for a zero-decimal one (JPY, CLP, KRW)
+ * flooring in minor units is not enough: ¥200 over 3 days is 6666 minor, which renders rounded as
+ * ¥67, and ¥67 × 3 overspends. Null when nothing is left to spread, or the share is below one
+ * displayable unit.
+ */
+function resolveDailyAllowanceMinor(
+  remainingMinor: number,
+  daysLeft: number,
+  baseCurrencyCode: string | null,
+): number | null {
+  if (remainingMinor <= 0) {
+    return null;
+  }
+  const displayStepMinor = baseCurrencyCode ? MINOR_UNITS_PER_MAJOR / 10 ** getCurrencyDecimals(baseCurrencyCode) : 1;
+  const allowanceMinor = Math.floor(remainingMinor / daysLeft / displayStepMinor) * displayStepMinor;
+  return allowanceMinor > 0 ? allowanceMinor : null;
+}
+
+/**
+ * Civil days left in the budget cycle, today included: the cycle end is the next reset day
+ * (exclusive), so on the cycle's last day this is 1. Both instants are UTC midnights of civil
+ * days, so the difference is an exact multiple of a day.
+ */
+function resolveDaysLeftInCycle(cycleEnd: Date, now: Date, timeZone: string): number {
+  const todayStart = getTodayStart(now, timeZone);
+  return Math.max(1, Math.round((cycleEnd.getTime() - todayStart.getTime()) / MILLISECONDS_PER_DAY));
 }
 
 /**

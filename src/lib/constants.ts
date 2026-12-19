@@ -90,6 +90,12 @@ export const ROUTES = {
  */
 export const RETURN_TO_ORDER_CREATE = "order-create";
 
+/** Search param that opens `/settings` on a given tab (`?tab=preferences`). */
+export const SETTINGS_TAB_PARAM = "tab";
+
+/** The settings tabs, in display order. Also the only values `SETTINGS_TAB_PARAM` accepts. */
+export const SETTINGS_TABS = ["profile", "account", "preferences"] as const;
+
 export const CONTACT_INFO = {
   email: "panda.d.collector@gmail.com",
   tiktok: "https://www.tiktok.com/@pandadcollector",
@@ -329,6 +335,8 @@ export const POSTHOG_EVENTS = {
     OBLIGATION_ORDERS_CTA_CLICKED: "dashboard_obligation_orders_cta_clicked",
     BUDGET_ZONE_VIEWED: "dashboard_budget_zone_viewed",
     CONFIGURE_BUDGET_CTA_CLICKED: "dashboard_configure_budget_cta_clicked",
+    /** "Ajustar presupuesto" link at the foot of a configured budget card. */
+    ADJUST_BUDGET_LINK_CLICKED: "dashboard_adjust_budget_link_clicked",
     SPEND_ZONE_VIEWED: "dashboard_spend_zone_viewed",
     RANGE_PRESET_SELECTED: "dashboard_range_preset_selected",
     RANGE_CUSTOM_APPLIED: "dashboard_range_custom_applied",

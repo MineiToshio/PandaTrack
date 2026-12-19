@@ -5,7 +5,7 @@ slug: dashboard
 title: Dashboard — Feature Design Document
 status: ACTIVE
 parent: FRD-06
-last_updated: 2026-08-03
+last_updated: 2026-12-19
 prototype: ./prototype/dashboard.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -20,7 +20,6 @@ demo_anchors:
 # FDD-06 · Dashboard — Feature Design Document
 
 > Current behavior, 2026-12-12. Dashboard activity links open the product list with the matching scope. Cash diagnostics open Cancelled or Received with a balance. Product names replace order references.
-
 
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-06, so the feature's design is
@@ -58,16 +57,18 @@ laid out as a responsive **12-column grid of stacked zones**. The primary design
 is _glance-ability_: the protagonist number of each zone leads, supporting detail is demoted,
 and color status is always paired with an icon/label cue.
 
-Reading order, top to bottom, and its functional-group mapping:
+Reading order, top to bottom (the DOM order, which is also the stacking order below `1024px`), and
+its functional-group mapping:
 
 1. **KPI overview strip** — a low-weight roll-up of `FR-06-11` totals (base currency, `FR-06-14`)
 2. **Caja y obligaciones** — `FR-06-02 … FR-06-05`, `FR-06-19`, `FR-06-13`
-3. **Presupuesto** — `FR-06-06`
-4. **Puntualidad de llegadas** — `FR-06-17`
-5. **Tendencias** (four range-scoped line charts) — `FR-06-07`, `FR-06-08`, `FR-06-09`, `FR-06-21`, `FR-06-24`, `FR-06-12`, `FR-06-25`
-6. **Movimiento de pedidos** (recent / upcoming / overdue tabs) — `FR-06-10`
-7. **Próximos pagos** — `FR-06-18` (`FR-06-04`, `FR-06-07`)
-8. **Colección** — `FR-06-11`, `FR-06-20`
+3. **Puntualidad de llegadas** — `FR-06-17`
+4. **Presupuesto** — `FR-06-06`
+5. **Tu rango** (only while progression is on) — `FR-12-35`, `FR-12-38`
+6. **Tendencias** (four range-scoped line charts) — `FR-06-07`, `FR-06-08`, `FR-06-09`, `FR-06-21`, `FR-06-24`, `FR-06-12`, `FR-06-25`
+7. **Movimiento de pedidos** (recent / upcoming / overdue tabs) — `FR-06-10`
+8. **Próximos pagos** — `FR-06-18` (`FR-06-04`, `FR-06-07`)
+9. **Colección** — `FR-06-11`, `FR-06-20`
 
 The **empty / first-run** state (`FR-06-22`) is a full screen of its own.
 
@@ -114,8 +115,10 @@ with a `20px` gap above it, capped by the shell content width. Zone spans, deskt
 
 ```
 KPI overview strip        dash-span-12   (kpi-strip · 4 tinted tiles)
-ZONA 1 Caja y oblig.      dash-span-8    (s8-card-accent · top-accent · dash-stretch)
-Right column              dash-span-4    (right-stack · Presupuesto + Puntualidad + Tu rango)
+ZONA 1 Caja y oblig.      dash-span-8    (s8-card-accent · top-accent · row-stretch)
+ZONA 2b Puntualidad       dash-span-4    (top-success · row-stretch · adaptive donut)
+ZONA 2 Presupuesto        dash-span-6    (s8-card-cool · top-cool · row-stretch; span-12 when Tu rango is off)
+ZONA 2c Tu rango          dash-span-6    (top-accent · row-stretch · only while progression is on)
 ZONA 3 Tendencias         dash-span-12   (top-warm · scoped range picker + 4 line charts, 2 per row)
 ZONA 4b Movimiento        dash-span-6    (top-info · tabbed activity)
 ZONA 4c Próximos pagos    dash-span-6    (top-warning · itemized payments)
@@ -164,9 +167,37 @@ de llegada estimada — informativo, fuera de los totales por mes."` (`FR-06-05`
 - The **FX partial-totals warning** (`.fx-warning`) closes the zone when any order is FX-pending
   (`FR-06-13`, see §5.3).
 
-**Right column** (`dash-span-4 dash-stretch right-stack`). A **flex column** (`height:100%`,
-gap `18px`) that fills the height of Caja. It holds two `rc-grow` cards (`flex:1 1 0`, vertically
-centered), plus a third, non-growing card beneath them (see the progression amendment below):
+**Top block: two rows of paired cards** (revised 2026-12-19). Below the KPI strip the top block is
+**two grid rows whose cards share the row's height** (each cell is `self-stretch`, every card is
+`h-full`), never a tall stack beside a short card:
+
+- **Row 1:** `ZONA 1 · Caja` (span-8) beside `ZONA 2b · Puntualidad` (span-4).
+- **Row 2:** `ZONA 2 · Presupuesto` (span-6) beside `ZONA 2c · Tu rango` (span-6). While
+  `"Ocultar mi progresión"` is on, Tu rango is not rendered and Presupuesto takes the whole row
+  (span-12) instead of leaving a half-empty one.
+
+**Why rows, not a right-hand stack.** The shipped layout first stacked Presupuesto, Puntualidad and
+Tu rango in one span-4 column beside Caja. That column's height is the **sum** of three data-driven
+cards (~620px with the progression widget), while Caja's is ~300 to ~520px depending on footnotes,
+the mini chart and the FX warning, so the page showed a hole of up to ~530px under Caja. No
+amount of tuning can make a sum of three variable heights match a fourth. Pairing cards per row
+makes each row exactly as tall as its taller card, and the pairs are chosen so the shorter card
+can absorb the difference:
+
+- **Caja + Puntualidad**: the punctuality donut is the row's flexible element (adaptive-donut rule
+  below), so the card grows or shrinks with Caja instead of leaving dead space beside it.
+- **Presupuesto + Tu rango**: both show a bar of progress toward a target, read top-aligned so the
+  two bars sit on roughly the same line. The targets differ: the budget meter measures the current
+  budget cycle, while the rank bar measures **accumulated** points (all time) against the next
+  rank's threshold. Both cards end in a **foot pinned to the bottom** (`mt-auto`, a hairline
+  divider, then a link), so the dividers and the two links line up across the row. Presupuesto's
+  foot carries the cycle's pace (below), which is what fills the space its shorter body used to
+  leave empty; measured, the largest internal gap left in the budget card is 53px at 1280 and
+  1440px and 76px at 1024px (the rank card wraps more there), always between the legend and the
+  foot divider, never under the content.
+
+Hierarchy is unchanged where it matters: Caja is still first, top-left and the widest card. On
+viewports below `1024px` every zone stacks in DOM order (see §7).
 
 - **ZONA 2 · Presupuesto** (`s8-card-cool top-cool`). Eyebrow `gauge · "Presupuesto"`, title
   `"Este ciclo"`. The hero pairs consumed with the budget it is measured against, joined by a
@@ -174,26 +205,58 @@ centered), plus a third, non-growing card beneath them (see the progression amen
   separator renders three slashes in one line and reads as a formatting glitch before it reads as a
   ratio. Each amount is `nowrap`, so a long pair breaks between the two rather than stranding a
   symbol at the end of a row. Followed by a `kpi-sub`
-  reminding that this is the **budget cycle**. It reads the same disbursed cash-out as the
+  (`"Consumido en el ciclo actual."`) reminding that this is the **budget cycle**; it no longer
+  names the reset day, because the foot names the real next reset date. It reads the same disbursed cash-out as the
   Desembolso card (order payments plus non-cancelled shipping cost, `BR-06-04`); only the window
   differs, cycle here versus calendar month there (`BR-06-03`). Then a
   `.budget-meter` whose fill class encodes the band (`is-ok` `< 80%` green / `is-warn`
   `80–100%` amber / `is-over` `> 100%` red), and a `.budget-legend` pairing a status **chip**
   (icon + label, `"65% · vas bien"`) with the remaining amount (`"Quedan S/ 710"`) (`FR-06-06`,
   `BR-06-03`).
-- **ZONA 2b · Puntualidad de llegadas** (`top-success`). Eyebrow `clock · "Puntualidad"`, title
-  `"Llegadas a tiempo"`. A donut splits **on-time** (`--success`) vs **late** (`--warning`),
-  center reads `78% · A tiempo`, followed by a two-row legend and a plain-language `kpi-sub`
-  (`"De cada 10 pedidos, unos 8 llegan dentro de la ventana estimada."`) (`FR-06-17`).
 
-> **Adaptive-donut rule (load-bearing).** The Puntualidad donut is the **flexible element** of
-> the right column. It uses `.donut.is-fluid` (`width:auto; aspect-ratio:1/1; height:100%;
-max-width:100%; max-height:280px`), horizontally centered inside a `flex:1 1 auto` slot. Both
-> right-column cards are `rc-grow`, and the column is stretched to Caja's height. Because Caja is
-> **taller when the FX warning shows** and **shorter when it does not**, the donut **grows or
-> shrinks** (staying square, up to ~280px) to absorb the difference, so Presupuesto + Puntualidad
-> always match the Caja card's height with no dead space. The donut is the single element that
-> flexes; Presupuesto's content stays fixed.
+  **Foot (added 2026-12-19, `FR-06-06`).** Pinned to the card's bottom with the same divider and
+  spacing as Tu rango's foot: two short lines and one link, one idea per line.
+  - **Money left, two or more days left:** `"Hasta **S/ 30.76** por día para no pasarte"` (the
+    figure in primary ink) over a muted `"Reinicia el 1 ene, en 13 días."`. The pace is the
+    remaining budget over the days left, today included, **floored to the smallest amount the base
+    currency displays** (a cent in soles, a whole yen in JPY/CLP/KRW, where money is still stored
+    ×100), so following the figure shown can never end the cycle over budget.
+  - **Cycle about to reset (last day):** `"Hoy es el último día del ciclo"` over `"Mañana vuelves a
+empezar con S/ 1,000.00."`. A one-day pace would only repeat `"Quedan"`.
+  - **Over budget, or spent exactly:** no pace; `"Reinicia el 1 ene, en 13 días"` over `"Ahí vuelves
+a empezar con S/ 1,000.00."`, which answers the only useful question left: when it ends.
+  - **Spend still waiting on an FX rate** (`consumedIsPartial`, the card already shows the muted
+    partial note): no pace, only `"Reinicia el 1 ene, en 13 días."`. Unconverted spend may already
+    have used up what looks left, so a pace would be a promise the data cannot back.
+  - **Link:** `"Ajustar presupuesto →"` to settings opened on the **Preferences** tab, where the
+    budget lives (`/settings?tab=preferences`; the no-budget CTA uses the same target), with
+    `dashboard_adjust_budget_link_clicked` and the band as `state`. It is the counterpart of Tu
+    rango's `"Ver el álbum →"`. Like every zone link it is a 44px box on touch, compact from `md`.
+
+  The figures come from the budget block itself (`daysLeftInCycle`, `dailyAllowanceMinor`,
+  `cycleEnd`), derived in the aggregation with no extra query. A comparison with the previous cycle
+  was considered and left out: it needs a second cycle's aggregation and adds a figure the collector
+  cannot act on, while the pace and the reset date both answer "how much can I still spend".
+
+- **ZONA 2b · Puntualidad de llegadas** (`top-success`). Eyebrow `clock · "Puntualidad"`, title
+  `"Llegadas dentro de plazo"`, and a trailing info tooltip (`"Cómo medimos esto"`) explaining that
+  arrival is measured by the delivery's dispatch date (§10). A donut splits **in window**
+  (`--success`) vs **out of window** (`--warning`); the center reads `78% · En plazo`, followed by a
+  one-line legend (`"En plazo 78%"` · `"Fuera de plazo 22%"`). Only when some arrivals have no
+  dispatch date, a muted note says how many were left out (`"74 llegadas sin fecha de despacho
+quedan fuera del cálculo."`). With no judged arrivals the card shows a single empty line
+  instead of the donut (`FR-06-17`).
+
+> **Adaptive-donut rule (load-bearing, revised 2026-12-19).** The Puntualidad donut is the
+> **flexible element** of the first row. From `1024px` up, the donut sits in a `flex:1` slot with a
+> `120px` floor and is positioned out of flow inside it (so it can never push the row taller),
+> filling the slot as a square up to a `220px` cap and never wider than the card. Because Caja is
+> **taller when the FX warning or footnotes show** and **shorter when they do not**, the donut
+> **grows or shrinks** to absorb the difference, so Puntualidad always matches Caja's height.
+> Measured: Caja at ~520px gives a 220px ring; Caja trimmed to ~330px gives a ~137px ring with
+> both cards still ending on the same line. Below `1024px` the ring is a fixed `170px`. The three
+> sizes are named constants in `DashboardPunctualityZone.tsx` (`DONUT_FIXED_SIZE_PX`,
+> `DONUT_MIN_SIZE_PX`, `DONUT_MAX_SIZE_PX`), not literals in the class list.
 
 **ZONA 2c · `"Tu rango"`** (progression widget, `top-accent`). Eyebrow `trophy · "Tu rango"`, title
 = the collector's rank name, trailing a neutral mono chip `"Rango N de 10"`. Body: the rank emblem,
@@ -202,15 +265,14 @@ foot: up to five medal ticks and one link into the album. Anatomy is fixed by
 [`fdd-12-collector-progression.md § 2.1`](../frd-12-collector-progression/fdd-12-collector-progression.md);
 this section resolves only the slot that FDD left open.
 
-**Slot decision (the amendment FDD-12 § 2.1 asked for).** The widget is the **third card of the
-right column**, after `Puntualidad`. It is not `rc-grow`: the adaptive-donut rule above stays
-untouched, `Puntualidad` remains the single flexing element, and the widget simply sits below at its
-natural height. Placing a **non-monetary, non-actionable** card under `ZONA 1 · Caja y obligaciones`
-keeps the page's primary decision on top (decálogo #9, "data is the hero"), and reusing the existing
-column width avoids giving a recognition surface a full-width span it has not earned. The widget
+**Slot decision (the amendment FDD-12 § 2.1 asked for, revised 2026-12-19).** The widget is the
+**right half of the top block's second row**, beside `Presupuesto`. It never sits beside or above
+`ZONA 1 · Caja y obligaciones`, which keeps the page's primary decision on top (decálogo #9, "data
+is the hero"), and it takes half a row rather than a full-width span it has not earned. Its foot
+(medals and album link) is `mt-auto`, so it reads cleanly at the row's height. The widget
 renders with **no animation at all**, matching the calm treatment FDD-12 mandates for the dashboard
 instance, and disappears entirely while `"Ocultar mi progresión"` is on (`FR-12-38`), leaving the
-column exactly as it was before this amendment.
+block with Presupuesto spanning the whole second row.
 
 **ZONA 3 · Tendencias** (`top-warm`, span-12). A **scoped charts section**. The header
 (`.charts-head`) carries the eyebrow `line-chart · "Gráficos"`, the title `"Tendencias"`, a
@@ -315,13 +377,16 @@ title `"El panorama completo"`, a `"Ver tiendas →"` link (`FR-06-11`, `FR-06-2
   empty/CTA state, no fake data (`FR-06-22`).
 - **Over-budget** (`#d6-dashboard-over-budget`): only the budget zone changes — fill goes
   `is-over` (red **plus** a diagonal hatch), chip becomes `destructive` `"122% · pasado"`,
-  remainder flips to a destructive `"S/ 430 de más"`, and a caption states the hatch marks the
-  excess without relying on color. The prototype isolates the budget card plus a stub of the
+  remainder flips to a destructive `"S/ 430 de más"`, a caption states the hatch marks the
+  excess without relying on color, and the foot drops the daily pace for the reset date and the
+  restart amount (§2.2). The prototype isolates the budget card plus a stub of the
   Desembolso card for focus; in production the full grid renders with only the budget zone in
   this state.
 - **No-budget** (`#d6-dashboard-no-budget`): the budget zone swaps the meter for a `.config-cta`
   block — a `target` icon-tile, an explanatory line, and a primary CTA `"Configurar
-presupuesto"` → settings (`FR-06-06`). No meaningless percentage is shown.
+presupuesto"` → settings (`FR-06-06`). No meaningless percentage is shown, and no pace or reset
+  foot either. The CTA is pinned to the card's bottom (`mt-auto`), where a configured card keeps
+  its foot, so beside Tu rango the action lines up with the album link instead of floating.
 - **Loading** (`#d6-dashboard-loading`): the content column is `aria-busy="true"` and the grid is
   filled with `Skeleton` shapes mirroring the zone silhouettes (KPI/hero, gauge, bar block, list
   rows). SSR-delivered — no fake client fallback (see [states.md](../../../design/states.md)).
@@ -392,17 +457,17 @@ Everything below already exists in the catalog — see
 [components.md](../../../design/components.md). The Dashboard is an **assembly of existing
 components**; it must not fork or reinvent any of them.
 
-| Component                               | Tier   | Role in FRD-06                                                      |
-| --------------------------------------- | ------ | ------------------------------------------------------------------- |
-| `Sidebar`, `Header`                     | module | App shell chrome (PUSH sidebar, lang/theme topbar)                  |
+| Component                               | Tier   | Role in FRD-06                                                                                                                              |
+| --------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sidebar`, `Header`                     | module | App shell chrome (PUSH sidebar, lang/theme topbar)                                                                                          |
 | (page heading)                          | n/a    | Greeting `<h1>` at the shared hero scale + base-currency meta, rendered inline; the shared `AppPageHero` component was removed as dead code |
-| `StatusChip`                            | core   | Budget/status chips, activity chips, status distribution (ADR 0002) |
-| `StoreAvatar`                           | core   | `s32` in activity/payment rows, `s24` in "tiendas top"              |
-| `MonoCode`                              | core   | `ORD-…` identifiers in activity/payment lists                       |
-| `Button` (`link` / `primary` / `ghost`) | core   | "Ver pedidos →" links, empty-state CTAs, "Configurar presupuesto"   |
-| `ViewTransitionLink`                    | core   | activity/payment row / zone link → owning surface                   |
-| `Skeleton`                              | core   | loading-state silhouettes                                           |
-| `EmptyState`                            | module | empty/first-run zone states, no-budget configure block              |
+| `StatusChip`                            | core   | Budget/status chips, activity chips, status distribution (ADR 0002)                                                                         |
+| `StoreAvatar`                           | core   | `s32` in activity/payment rows, `s24` in "tiendas top"                                                                                      |
+| `MonoCode`                              | core   | `ORD-…` identifiers in activity/payment lists                                                                                               |
+| `Button` (`link` / `primary` / `ghost`) | core   | "Ver pedidos →" links, empty-state CTAs, "Configurar presupuesto"                                                                           |
+| `ViewTransitionLink`                    | core   | activity/payment row / zone link → owning surface                                                                                           |
+| `Skeleton`                              | core   | loading-state silhouettes                                                                                                                   |
+| `EmptyState`                            | module | empty/first-run zone states, no-budget configure block                                                                                      |
 
 **Dashboard-specific presentational pieces** (candidates for promotion to
 [components.md](../../../design/components.md) **if reused elsewhere** — flagged here, not defined
@@ -476,7 +541,7 @@ base-currency roll-ups **exclude** those orders and the cash zone shows a `warni
 reconciliation flow. The prototype seeds two FX-pending orders so the banner is visible by
 default; the Surugaya order also appears in the recent-activity list captioned `"FX pendiente"` and
 shown in **order currency** (`¥`) rather than a misleading base-currency figure. The banner's
-presence is what makes Caja taller, which the right column's adaptive donut absorbs (§2.2).
+presence is what makes Caja taller, which the Puntualidad card's adaptive donut absorbs (§2.2).
 
 ### 5.4 Range picker (`FR-06-12`, `AC-06-06`)
 
@@ -536,7 +601,8 @@ Key strings (es), by surface and tone:
 | Deuda sin fecha note  | reassuring             | `"Además, S/ 760,00 en pedidos sin fecha de llegada estimada — informativo, fuera de los totales por mes."`                               |
 | Budget OK chip        | encouraging            | `"65% · vas bien"` + `"Quedan S/ 710"`                                                                                                    |
 | Budget over chip      | factual, not scolding  | `"122% · pasado"` + `"S/ 430 de más"`                                                                                                     |
-| Budget cycle helper   | clarifying             | `"Consumido en el ciclo actual (reinicia el día 1). Es la misma plata desembolsada este mes."`                                            |
+| Budget cycle helper   | clarifying             | `"Consumido en el ciclo actual."` (the reset date moved to the card's foot)                                                               |
+| Budget foot           | concrete, forward      | `"Hasta S/ 30.76 por día para no pasarte"` + `"Reinicia el 1 ene, en 13 días."` → `"Ajustar presupuesto"`                                 |
 | No-budget CTA         | inviting               | `"Pon un tope mensual y te avisamos con color cuando te acerques."` → `"Configurar presupuesto"`                                          |
 | Punctuality helper    | plain                  | `"De cada 10 pedidos, unos 8 llegan dentro de la ventana estimada."`                                                                      |
 | Trends scope note     | clarifying             | `"El rango de la derecha aplica solo a estos gráficos."`                                                                                  |
@@ -563,16 +629,18 @@ Mobile-first; desktop is extra room (decálogo #10). Breakpoint behavior is the 
 [interface-patterns.md → Responsive](../../../design/interface-patterns.md). FRD-06 specifics:
 
 - **Grid → single column** below `1024px`: the 12-col grid collapses so every zone is full width,
-  stacked in reading order (KPI → cash → budget → punctuality → trends → movimiento → próximos
-  pagos → colección). The cash zone stays first because it carries the decision the collector
+  stacked in reading order (KPI → cash → punctuality → budget → tu rango → trends → movimiento →
+  próximos pagos → colección). The stack follows the DOM, which follows the desktop rows, so the
+  visual order and the keyboard / screen-reader order never disagree. The cash zone stays first because it carries the decision the collector
   opens the app to make.
 - **Mobile** (`#d6-dashboard-mobile`): the full stack, rebuilt for a ~390px column (rendered in a
   412px phone frame). Same zones and same values, restacked:
   - **KPI strip** goes **2×2** (`grid-template-columns: repeat(2, 1fr)`).
   - **Cash zone** keeps its mini bar chart, paidbar (with the dot legend stacked vertically),
     deuda-sin-fecha note, and FX warning.
-  - **Presupuesto** and **Puntualidad** become separate stacked cards; the punctuality donut is a
-    fixed `150px` centered ring (the adaptive rule is a desktop-column concern only).
+  - **Puntualidad**, **Presupuesto** and **Tu rango** become separate stacked cards; the
+    punctuality donut is a fixed `170px` centered ring (the adaptive rule is a desktop-row concern
+    only).
   - **Tendencias**: the four line charts render **full width, stacked**, as static SVG; the range
     picker degrades to a **read-only** `range-trigger` (an `img`-labelled "Últimos 6 meses" chip),
     no popover.
@@ -644,7 +712,14 @@ The dashboard shipped across [`BP-01 · WO-01…WO-06`](bp-01-dashboard-aggregat
 
 - **Puntualidad measures the delivery's dispatch date** (`WO-05`), the only arrival date on record. The zone says so in a caption, and its legend reads "En plazo / Fuera de plazo" rather than the prototype's "A tiempo / Tarde": an order that reached the store on time but shipped late is counted outside the window, and only "in window" is provable. Arrivals with no dispatch date are reported separately, never guessed into a bucket.
 
-- **A `loading.tsx` skeleton mirrors the grid** (`ADR 0013`). The page loads every order in one aggregation pass; the prototype has no loading state.
+- **The top block is two paired rows, not Caja beside a right-hand stack** (2026-12-19, §2.2). The
+  prototype's `right-stack` (Presupuesto over Puntualidad, later plus Tu rango) left a hole of up
+  to ~530px under Caja once the progression widget joined it, because a stack of three
+  data-driven cards cannot track Caja's height. Shipped: Caja + Puntualidad (adaptive donut), then
+  Presupuesto + Tu rango (Presupuesto full width while progression is off). Measured at 1280 and
+  1440px both rows end on the same line. **Update the prototype, not the code.**
+
+- **A `loading.tsx` skeleton mirrors the grid** (`ADR 0013`). The page loads every order in one aggregation pass; the prototype has no loading state. Its second top row is **one full-width placeholder**, not a budget/rank pair: whether `Tu rango` renders depends on the progression preference, which the loading boundary cannot read without a database round-trip, and a reserved slot that collapses when the preference is off would shift everything below it.
 
 - **The page-heading date reads as the locale formats it.** The prototype writes `jueves 18 jun`; `Intl.DateTimeFormat` renders `viernes, 10 jul` in `es` and `Friday, Jul 10` in `en`. The comma belongs to the locale, and removing it would mean hand-rolling a weekday table per language. The date comes from `generatedAt` in the collector's timezone, since it is a real instant rather than a domain date.
 

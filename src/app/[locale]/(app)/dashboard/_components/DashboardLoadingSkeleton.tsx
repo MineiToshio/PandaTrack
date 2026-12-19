@@ -18,7 +18,7 @@ function ZoneCardSkeleton({ contentHeight }: { contentHeight: number }) {
 
 /**
  * Route-level loading boundary for the dashboard (ADR 0013). Mirrors the real grid — KPI strip,
- * the 8/4 top row, the trends section, and the bottom pair — so the shimmer does not jump when
+ * the 8/4 top row, the budget row, the trends section, and the bottom pair — so the shimmer does not jump when
  * the server payload arrives.
  */
 export default function DashboardLoadingSkeleton({ label }: DashboardLoadingSkeletonProps) {
@@ -38,9 +38,16 @@ export default function DashboardLoadingSkeleton({ label }: DashboardLoadingSkel
         <div className="lg:col-span-8">
           <ZoneCardSkeleton contentHeight={280} />
         </div>
-        <div className="flex flex-col gap-[18px] lg:col-span-4">
+        <div className="lg:col-span-4">
+          <ZoneCardSkeleton contentHeight={280} />
+        </div>
+        {/* One placeholder for the budget row, not a budget/rank pair. Whether "Tu rango" renders
+            depends on a progression preference this boundary cannot read without a database
+            round-trip (which would also stop it from being prefetched), and a reserved slot that
+            collapses when the preference is off shifts everything below it. Budget always renders,
+            so this placeholder is never taken away. */}
+        <div className="lg:col-span-12">
           <ZoneCardSkeleton contentHeight={120} />
-          <ZoneCardSkeleton contentHeight={180} />
         </div>
 
         <div className="lg:col-span-12">

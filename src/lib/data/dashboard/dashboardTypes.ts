@@ -170,7 +170,18 @@ export type BudgetBlock = {
    */
   resetDayOfMonth: number | null;
   cycleStart: Date;
+  /** Exclusive end of the cycle: the UTC midnight of the next reset day. */
   cycleEnd: Date;
+  /** Civil days left in the cycle, today included (1 on the cycle's last day). */
+  daysLeftInCycle: number;
+  /**
+   * What the collector can still spend per day without ending the cycle over budget: the remaining
+   * budget spread evenly over `daysLeftInCycle`, floored to the smallest amount the base currency
+   * displays (a whole unit for JPY/CLP/KRW). Null when no budget is configured, nothing is left
+   * (spent exactly, or over), or the consumed figure is partial (`consumedIsPartial`), since
+   * unconverted spend makes any pace unreliable.
+   */
+  dailyAllowanceMinor: number | null;
 };
 
 export type MonthlySpend = MonthKey & {

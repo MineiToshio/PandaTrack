@@ -6,18 +6,19 @@ import SettingsAccountPane from "@/app/[locale]/(app)/settings/_components/Setti
 import SettingsPrefsPane from "@/app/[locale]/(app)/settings/_components/SettingsPrefsPane";
 import SettingsProfilePane from "@/app/[locale]/(app)/settings/_components/SettingsProfilePane";
 import SettingsShell from "@/app/[locale]/(app)/settings/_components/SettingsShell";
+import { parseSettingsTab } from "@/app/[locale]/(app)/settings/_utils/settingsTab";
 import { getSession } from "@/lib/auth/auth-server";
 import { getAccountCapabilitiesForUser } from "@/lib/auth/accountCapabilities";
 import { buildPageMetadata } from "@/lib/seo";
 import { getSettingsPageSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getNotificationPreferences } from "@/lib/data/notifications/notificationQueries";
 import { NotificationType } from "../../../../../generated/prisma/client";
-import { RETURN_TO_ORDER_CREATE, ROUTES } from "@/lib/constants";
+import { RETURN_TO_ORDER_CREATE, ROUTES, SETTINGS_TAB_PARAM } from "@/lib/constants";
 import { isLocale } from "@/types/locale";
 
 type SettingsPageProps = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ returnTo?: string | string[] }>;
+  searchParams: Promise<{ returnTo?: string | string[]; [SETTINGS_TAB_PARAM]?: string | string[] }>;
 };
 
 export async function generateMetadata({ params }: SettingsPageProps): Promise<Metadata> {
@@ -37,6 +38,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
   const returnToRaw = resolvedSearchParams.returnTo;
   const returnToValue = Array.isArray(returnToRaw) ? returnToRaw[0] : returnToRaw;
   const returnToOrderCreate = returnToValue === RETURN_TO_ORDER_CREATE;
+  const initialTab = parseSettingsTab(resolvedSearchParams[SETTINGS_TAB_PARAM]);
 
   if (!isLocale(localeParam)) {
     notFound();
@@ -71,6 +73,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
       <h1 className="sr-only">{t("title")}</h1>
 
       <SettingsShell
+        initialTab={initialTab}
         profilePane={
           <SettingsProfilePane
             initialUsername={userSnapshot.username}

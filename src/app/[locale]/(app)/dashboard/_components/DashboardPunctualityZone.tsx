@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { getTranslations } from "next-intl/server";
 import { Clock } from "lucide-react";
 import type { DashboardData } from "@/lib/data/dashboard/dashboardTypes";
@@ -11,6 +12,20 @@ export type DashboardPunctualityZoneProps = {
 };
 
 const PUNCTUALITY_TITLE_ID = "dashboard-punctuality-title";
+
+/** Ring size below `lg`, where the card stacks on its own and the donut does not flex. */
+const DONUT_FIXED_SIZE_PX = 170;
+/** Smallest ring the desktop row may shrink it to: the centered value and label still fit. */
+const DONUT_MIN_SIZE_PX = 120;
+/** Largest ring on the desktop row, so a very tall Caja does not blow the donut up to poster size. */
+const DONUT_MAX_SIZE_PX = 220;
+
+/** Exposed as card-scoped custom properties so the Tailwind classes below can read them. */
+const DONUT_SIZE_VARS = {
+  "--punctuality-donut-fixed": `${DONUT_FIXED_SIZE_PX}px`,
+  "--punctuality-donut-min": `${DONUT_MIN_SIZE_PX}px`,
+  "--punctuality-donut-max": `${DONUT_MAX_SIZE_PX}px`,
+} as CSSProperties;
 
 /** "Puntualidad de llegadas": share of judged arrivals that landed inside their window. */
 export default async function DashboardPunctualityZone({ data, locale }: DashboardPunctualityZoneProps) {
@@ -47,16 +62,29 @@ export default async function DashboardPunctualityZone({ data, locale }: Dashboa
       }
     >
       <div className="flex flex-1 flex-col items-center gap-3.5">
-        <DashboardDonut
-          className="w-full max-w-[170px]"
-          slices={[
-            { key: "onTime", color: "var(--success)", percent: onTimePercent },
-            { key: "late", color: "var(--warning)", percent: latePercent },
-          ]}
-          centerValue={`${onTimePercent}%`}
-          centerLabel={t("punctuality.centerLabel")}
-          ariaLabel={t("punctuality.aria", { onTime: onTimePercent, late: latePercent })}
-        />
+        {/*
+          Below `lg` the donut keeps a fixed size. On the desktop row this card shares its height
+          with Caja, whose height moves with the data, so the donut is the element that absorbs the
+          difference: the slot takes the leftover height (never less than the floor) and the ring,
+          positioned out of flow so it cannot push the row taller, fills it as a square up to a cap.
+        */}
+        <div
+          className="flex w-full justify-center lg:relative lg:min-h-[var(--punctuality-donut-min)] lg:flex-1"
+          style={DONUT_SIZE_VARS}
+        >
+          <div className="contents lg:absolute lg:inset-0 lg:flex lg:items-center lg:justify-center">
+            <DashboardDonut
+              className="w-full max-w-[var(--punctuality-donut-fixed)] lg:h-full lg:max-h-[var(--punctuality-donut-max)] lg:w-auto lg:max-w-full lg:min-w-0"
+              slices={[
+                { key: "onTime", color: "var(--success)", percent: onTimePercent },
+                { key: "late", color: "var(--warning)", percent: latePercent },
+              ]}
+              centerValue={`${onTimePercent}%`}
+              centerLabel={t("punctuality.centerLabel")}
+              ariaLabel={t("punctuality.aria", { onTime: onTimePercent, late: latePercent })}
+            />
+          </div>
+        </div>
 
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 [font-size:12.5px] [color:var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5">

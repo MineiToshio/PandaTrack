@@ -165,8 +165,7 @@
     "title": "Este ciclo",
     "ofGoal": "de {amount}",
     "titleUnset": "Aún sin definir",
-    "cycleHelper": "Consumido en el ciclo actual (reinicia el día {day}).",
-    "cycleHelperLastDay": "Consumido en el ciclo actual (reinicia el último día del mes).",
+    "cycleHelper": "Consumido en el ciclo actual.",
     "meterAriaOk": "{percent}% del presupuesto consumido",
     "meterAriaOver": "{percent}% del presupuesto consumido, excedido",
     "chipUnder": "{percent}% · vas bien",
@@ -178,7 +177,14 @@
     "partialNote": "Solo cuenta productos con tipo de cambio reconciliado, así que la cifra es parcial.",
     "notConfiguredBody": "Pon un tope mensual y te avisamos con color cuando te acerques. Sin presupuesto no hay porcentaje que mostrar.",
     "firstRunBody": "Aún no configuraste tu presupuesto mensual. Pon un tope y te avisamos con color cuando te acerques.",
-    "configureCta": "Configurar presupuesto"
+    "configureCta": "Configurar presupuesto",
+    "pace": "Hasta <strong>{amount}</strong> por día para no pasarte",
+    "resetsOn": "Reinicia el {date}, en {days, plural, one {# día} other {# días}}.",
+    "overResetsOn": "Reinicia el {date}, en {days, plural, one {# día} other {# días}}",
+    "overRestart": "Ahí vuelves a empezar con {amount}.",
+    "lastDay": "Hoy es el último día del ciclo",
+    "lastDayRestart": "Mañana vuelves a empezar con {amount}.",
+    "adjustLink": "Ajustar presupuesto"
   },
   "upcomingPayments": {
     "eyebrow": "Próximos pagos",

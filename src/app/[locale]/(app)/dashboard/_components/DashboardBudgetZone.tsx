@@ -2,11 +2,14 @@ import { getTranslations } from "next-intl/server";
 import { CircleAlert, CircleCheck, Gauge, SlidersHorizontal, Target, TriangleAlert } from "lucide-react";
 import Button from "@/components/core/Button/Button";
 import Chip, { type ChipVariant } from "@/components/core/Chip";
-import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import type { ReactNode } from "react";
+import { POSTHOG_EVENTS, ROUTES, SETTINGS_TAB_PARAM, type SETTINGS_TABS } from "@/lib/constants";
 import type { BudgetStatus, DashboardData } from "@/lib/data/dashboard/dashboardTypes";
+import { formatDomainShortDate } from "@/lib/domainDate";
 import { formatDashboardMoney } from "../_utils/dashboardMoney";
 import DashboardBudgetMeter from "./DashboardBudgetMeter";
 import DashboardZoneCard from "./DashboardZoneCard";
+import DashboardZoneLink from "./DashboardZoneLink";
 import DashboardZoneView from "./DashboardZoneView";
 
 export type DashboardBudgetZoneProps = {
@@ -16,6 +19,9 @@ export type DashboardBudgetZoneProps = {
 
 const BUDGET_TITLE_ID = "dashboard-budget-title";
 
+/** The budget lives in the Preferences pane, so both budget links open settings there. */
+const BUDGET_SETTINGS_TAB: (typeof SETTINGS_TABS)[number] = "preferences";
+
 /** Each band pairs its color with an icon, so the state never rests on color alone. */
 const STATUS_CHIP: Record<BudgetStatus, { variant: ChipVariant; icon: typeof CircleCheck }> = {
   under: { variant: "success", icon: CircleCheck },
@@ -23,11 +29,33 @@ const STATUS_CHIP: Record<BudgetStatus, { variant: ChipVariant; icon: typeof Cir
   over: { variant: "destructive", icon: TriangleAlert },
 };
 
+/** The pacing figure is the line's protagonist, so it carries the primary ink. */
+function renderStrong(chunks: ReactNode) {
+  return (
+    <strong className="[font-weight:var(--font-weight-title)] [color:var(--text-primary)] tabular-nums">
+      {chunks}
+    </strong>
+  );
+}
+
+/**
+ * Foot of the budget card, pinned to the bottom (`mt-auto`) so it lines up with the rank card's
+ * foot beside it instead of floating mid-card. Same divider and spacing as that foot.
+ */
+function BudgetCardFoot({ children }: { children: ReactNode }) {
+  return (
+    <div className="mt-auto pt-4">
+      <div className="flex flex-col items-start gap-2.5 pt-3.5 [border-top:1px_solid_var(--border)]">{children}</div>
+    </div>
+  );
+}
+
 /** Budget consumption for the current cycle, versus the configured monthly budget. */
 export default async function DashboardBudgetZone({ data, locale }: DashboardBudgetZoneProps) {
   const t = await getTranslations({ locale, namespace: "dashboard" });
   const { budget, baseCurrencyCode, collection } = data;
   const money = (minor: number): string => formatDashboardMoney(minor, baseCurrencyCode, locale);
+  const budgetSettingsHref = `/${locale}${ROUTES.settings}?${SETTINGS_TAB_PARAM}=${BUDGET_SETTINGS_TAB}`;
 
   const cardBase = {
     titleId: BUDGET_TITLE_ID,
@@ -43,24 +71,29 @@ export default async function DashboardBudgetZone({ data, locale }: DashboardBud
       <>
         <DashboardZoneView event={POSTHOG_EVENTS.DASHBOARD.BUDGET_ZONE_VIEWED} props={{ state: "not_configured" }} />
         <DashboardZoneCard {...cardBase} title={t("budget.titleUnset")}>
-          <div className="flex flex-1 flex-col items-start gap-2.5 py-1.5">
-            <span
-              aria-hidden
-              className="grid size-12 place-items-center rounded-[14px] [color:var(--accent-cool)] [background:color-mix(in_oklch,var(--accent-cool)_12%,transparent)]"
-            >
-              <Target className="size-6" />
-            </span>
-            <p className="[font-size:13.5px] [line-height:1.55] [color:var(--text-secondary)]">{body}</p>
-            <Button
-              as="a"
-              href={`/${locale}${ROUTES.settings}`}
-              variant="primary"
-              size="md"
-              leadingIcon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
-              data-ph-event={POSTHOG_EVENTS.DASHBOARD.CONFIGURE_BUDGET_CTA_CLICKED}
-            >
-              {t("budget.configureCta")}
-            </Button>
+          <div className="flex flex-1 flex-col">
+            <div className="flex flex-col items-start gap-2.5 pt-1.5">
+              <span
+                aria-hidden
+                className="grid size-12 place-items-center rounded-[14px] [color:var(--accent-cool)] [background:color-mix(in_oklch,var(--accent-cool)_12%,transparent)]"
+              >
+                <Target className="size-6" />
+              </span>
+              <p className="[font-size:13.5px] [line-height:1.55] [color:var(--text-secondary)]">{body}</p>
+            </div>
+            {/* The configure action sits at the foot, where a configured card keeps its own link. */}
+            <div className="mt-auto pt-4">
+              <Button
+                as="a"
+                href={budgetSettingsHref}
+                variant="primary"
+                size="md"
+                leadingIcon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
+                data-ph-event={POSTHOG_EVENTS.DASHBOARD.CONFIGURE_BUDGET_CTA_CLICKED}
+              >
+                {t("budget.configureCta")}
+              </Button>
+            </div>
           </div>
         </DashboardZoneCard>
       </>
@@ -85,12 +118,31 @@ export default async function DashboardBudgetZone({ data, locale }: DashboardBud
     ? t("budget.overAmount", { amount: money(remainderMinor) })
     : t("budget.remaining", { amount: money(remainderMinor) });
 
-  // Name the configured reset day, not the current cycle's clamped start day: a collector who set
-  // day 31 should read "day 31" even in a cycle that started on the 30th of a short month.
-  const cycleHelper =
-    budget.resetDayOfMonth === null
-      ? t("budget.cycleHelperLastDay")
-      : t("budget.cycleHelper", { day: budget.resetDayOfMonth });
+  // The foot names the real next reset date (the cycle end, a domain date, already clamped to a
+  // short month), so the helper above no longer repeats the configured reset day.
+  const daysLeft = budget.daysLeftInCycle;
+  const resetDate = formatDomainShortDate(budget.cycleEnd, locale);
+  const isLastDay = daysLeft === 1;
+  const budgetLabel = money(budgetAmountMinor);
+  let footLead: ReactNode;
+  let footDetail: string | null;
+  if (isLastDay) {
+    // One day left: a per-day pace would just repeat "Quedan", so say the cycle ends instead.
+    footLead = t("budget.lastDay");
+    footDetail = t("budget.lastDayRestart", { amount: budgetLabel });
+  } else if (budget.consumedIsPartial) {
+    // Spend still waiting on an FX rate may already have used up what looks left, so no pace is
+    // offered (the aggregation withholds it too); the partial note above says why.
+    footLead = t("budget.resetsOn", { date: resetDate, days: daysLeft });
+    footDetail = null;
+  } else if (budget.dailyAllowanceMinor !== null) {
+    footLead = t.rich("budget.pace", { amount: money(budget.dailyAllowanceMinor), strong: renderStrong });
+    footDetail = t("budget.resetsOn", { date: resetDate, days: daysLeft });
+  } else {
+    // Over budget, or spent exactly: there is no pace to give, only when the slate is wiped.
+    footLead = t("budget.overResetsOn", { date: resetDate, days: daysLeft });
+    footDetail = t("budget.overRestart", { amount: budgetLabel });
+  }
 
   return (
     <>
@@ -113,7 +165,7 @@ export default async function DashboardBudgetZone({ data, locale }: DashboardBud
               {t("budget.ofGoal", { amount: money(budgetAmountMinor) })}
             </span>
           </p>
-          <p className="mt-1.5 [font-size:var(--text-body)] [color:var(--text-secondary)]">{cycleHelper}</p>
+          <p className="mt-1.5 [font-size:var(--text-body)] [color:var(--text-secondary)]">{t("budget.cycleHelper")}</p>
 
           <div className="mt-4">
             <DashboardBudgetMeter
@@ -142,6 +194,21 @@ export default async function DashboardBudgetZone({ data, locale }: DashboardBud
               {t("budget.partialNote")}
             </p>
           )}
+
+          <BudgetCardFoot>
+            <div className="flex flex-col gap-0.5">
+              <p className="[font-size:13.5px] [line-height:1.5] [color:var(--text-secondary)]">{footLead}</p>
+              {footDetail && (
+                <p className="[font-size:12.5px] [line-height:1.5] [color:var(--text-muted)]">{footDetail}</p>
+              )}
+            </div>
+            <DashboardZoneLink
+              href={budgetSettingsHref}
+              label={t("budget.adjustLink")}
+              posthogEvent={POSTHOG_EVENTS.DASHBOARD.ADJUST_BUDGET_LINK_CLICKED}
+              posthogProps={{ state: status }}
+            />
+          </BudgetCardFoot>
         </div>
       </DashboardZoneCard>
     </>

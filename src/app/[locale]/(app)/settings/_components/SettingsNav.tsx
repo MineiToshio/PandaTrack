@@ -4,7 +4,9 @@ import { Lock, SlidersHorizontal, User, type LucideIcon } from "lucide-react";
 import { useCallback, useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/styles";
 
-export type SettingsTab = "profile" | "account" | "preferences";
+import type { SettingsTab } from "../_utils/settingsTab";
+
+export type { SettingsTab };
 
 export type SettingsNavLabels = {
   profile: string;

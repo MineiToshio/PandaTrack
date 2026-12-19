@@ -5,6 +5,7 @@ import { buildStoresNavHref } from "@/app/[locale]/(app)/_utils/storesNavHref";
 import { getSession } from "@/lib/auth/auth-server";
 import { getDashboardData } from "@/lib/data/dashboard/dashboardQueries";
 import { POSTHOG_EVENTS } from "@/lib/constants";
+import { cn } from "@/lib/styles";
 import { buildPageMetadata } from "@/lib/seo";
 import { listCountryCodesCached } from "@/lib/data/catalog/countryQueries";
 import { listActiveStoreProductTypeKeysCached } from "@/lib/data/catalog/storeProductTypeQueries";
@@ -73,6 +74,7 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
         getMedalShowcase(session.user.id, DASHBOARD_PROGRESS_MEDAL_COUNT),
       ])
     : [null, null];
+  const showProgressWidget = progressSummary !== null && progressMedals !== null;
 
   // Links into the public store listing must be preference-driven, like the shell nav.
   const storesHref = buildStoresNavHref(
@@ -121,17 +123,25 @@ export default async function DashboardPage({ params, searchParams }: DashboardP
         <div className="lg:col-span-12">
           <DashboardKpiStrip data={data} locale={locale} />
         </div>
-        <div className="lg:col-span-8">
+        {/* The top block is two rows of cards that share each row's height, never a tall stack
+            beside a short card: a stack's height is the sum of three data-driven cards, so it could
+            never line up with Caja. Punctuality pairs with Caja because its donut flexes to absorb
+            Caja's variable height; budget and rank are both "progress toward a target" and pair as
+            halves, with budget taking the whole row while the progression layer is switched off. */}
+        <div className="lg:col-span-8 lg:self-stretch">
           <DashboardCashZone data={data} locale={locale} />
         </div>
-        {/* Right column of the top row: budget over arrival punctuality. */}
-        <div className="flex flex-col gap-[18px] lg:col-span-4">
-          <DashboardBudgetZone data={data} locale={locale} />
+        <div className="lg:col-span-4 lg:self-stretch">
           <DashboardPunctualityZone data={data} locale={locale} />
-          {progressSummary && progressMedals && (
-            <DashboardProgressWidget locale={locale} summary={progressSummary} medals={progressMedals} />
-          )}
         </div>
+        <div className={cn("lg:self-stretch", showProgressWidget ? "lg:col-span-6" : "lg:col-span-12")}>
+          <DashboardBudgetZone data={data} locale={locale} />
+        </div>
+        {showProgressWidget && (
+          <div className="lg:col-span-6 lg:self-stretch">
+            <DashboardProgressWidget locale={locale} summary={progressSummary} medals={progressMedals} />
+          </div>
+        )}
         <div className="lg:col-span-12">
           <DashboardTrendsSection data={data} locale={locale} selection={rangeSelection} />
         </div>

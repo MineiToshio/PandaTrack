@@ -351,6 +351,86 @@ describe("buildDashboardData - spend and budget", () => {
     expect(justOver.status).toBe("over");
   });
 
+  it("counts the days left in the cycle with today included, and spreads what is left over them", () => {
+    // NOW is 15 July; a cycle resetting on the 1st ends (exclusive) on 1 August: 15..31 July = 17 days.
+    const budget = build(
+      [makeOrder({ id: "o", totalCost: 20000, payments: [{ amount: 4990, paymentDate: utc(2026, 6, 10) }] })],
+      { budgetAmountMinor: 10000, budgetResetDayOfMonth: 1 },
+    ).budget;
+    expect(budget.daysLeftInCycle).toBe(17);
+    // 5010 left over 17 days is 294.7: floored, not rounded (295 × 17 would end the cycle 5 over).
+    expect(budget.dailyAllowanceMinor).toBe(294);
+  });
+
+  it("floors the daily pace to a whole unit in a zero-decimal currency", () => {
+    // Money is stored ×100 even for JPY. ¥200 over 3 days (15..17 July, resetting on the 18th) is
+    // 6666 minor, which would DISPLAY as ¥67, and ¥67 × 3 = ¥201 overspends. The pace is ¥66.
+    const budget = build([], {
+      baseCurrencyCode: "JPY",
+      budgetAmountMinor: 20000,
+      budgetResetDayOfMonth: 18,
+    }).budget;
+    expect(budget.daysLeftInCycle).toBe(3);
+    expect(budget.dailyAllowanceMinor).toBe(6600);
+    expect(budget.dailyAllowanceMinor! * budget.daysLeftInCycle).toBeLessThanOrEqual(20000);
+  });
+
+  it("withholds the daily pace while part of the cycle's spend waits on an FX rate", () => {
+    const fxPending = makeDelivery({
+      id: "fx",
+      cost: 10000,
+      currencyCode: "EUR",
+      exchangeRate: 1.1,
+      exchangeRateBaseCode: null,
+      deliveryDate: utc(2026, 6, 10),
+    });
+    const converted = makeDelivery({ id: "usd", cost: 300, deliveryDate: utc(2026, 6, 10) });
+    const budgetWith = (deliveries: DashboardDeliveryInput[]) =>
+      build([], { budgetAmountMinor: 10000, budgetResetDayOfMonth: 1, deliveries }).budget;
+
+    // Control: with only converted spend, the same cycle does get a pace.
+    expect(budgetWith([converted]).dailyAllowanceMinor).toBe(570);
+    // The unconverted EUR 100 could already exceed the 97 that look left, so no pace is given.
+    const partial = budgetWith([converted, fxPending]);
+    expect(partial.consumedIsPartial).toBe(true);
+    expect(partial.dailyAllowanceMinor).toBeNull();
+    expect(partial.daysLeftInCycle).toBe(17);
+  });
+
+  it("reports one day left on the cycle's last day", () => {
+    // Resetting on the 16th, 15 July is the last day of the cycle that started on 16 June.
+    const budget = build([], { budgetAmountMinor: 10000, budgetResetDayOfMonth: 16 }).budget;
+    expect(budget.daysLeftInCycle).toBe(1);
+    expect(budget.dailyAllowanceMinor).toBe(10000);
+  });
+
+  it("counts days left on the collector's civil day, not the UTC one", () => {
+    // 1 July 02:00 UTC is still 30 June in Los Angeles. Resetting on the 2nd, that leaves 30 June
+    // and 1 July; reading the UTC day instead would report only one.
+    const budget = build([], {
+      now: new Date("2026-07-01T02:00:00Z"),
+      timezone: "America/Los_Angeles",
+      budgetAmountMinor: 10000,
+      budgetResetDayOfMonth: 2,
+    }).budget;
+    expect(budget.daysLeftInCycle).toBe(2);
+  });
+
+  it("gives no daily pace once nothing is left, or when no budget is configured", () => {
+    const budgetWith = (paidMinor: number) =>
+      build(
+        [makeOrder({ id: "o", totalCost: 100000, payments: [{ amount: paidMinor, paymentDate: utc(2026, 6, 10) }] })],
+        { budgetAmountMinor: 10000, budgetResetDayOfMonth: 1 },
+      ).budget;
+    expect(budgetWith(10000).dailyAllowanceMinor).toBeNull();
+    expect(budgetWith(12000).dailyAllowanceMinor).toBeNull();
+    // The days left are still known (the foot names the reset), only the pace is withheld.
+    expect(budgetWith(12000).daysLeftInCycle).toBe(17);
+
+    const unset = build([], { budgetAmountMinor: null, budgetResetDayOfMonth: 1 }).budget;
+    expect(unset.dailyAllowanceMinor).toBeNull();
+  });
+
   it("reports the configured reset day, not the current cycle's clamped start day", () => {
     // Reset day 31 in a cycle that started on 30 June (a 30-day month) still reads back as 31.
     const data = build([makeOrder({ id: "o", totalCost: 10000 })], {

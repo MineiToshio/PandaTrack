@@ -9,7 +9,7 @@ source_features:
   - FEAT-0016
 source_issue: 108
 implementation_status: IMPLEMENTED
-last_updated: 2026-07-10
+last_updated: 2026-12-19
 ---
 
 # WO-03 Budget Consumption Zone
@@ -65,5 +65,5 @@ Implement the dashboard's budget zone end-to-end: how much the collector has dis
 
 - **Thresholds compare exact minor units, not the display percentage.** The displayed percentage floors (`Math.floor`), so a cycle at 100.4% of budget would have rounded down into the amber band. Status is therefore resolved as `over` when `consumedMinor > budgetAmountMinor`, and `warning` when `consumedMinor * 100 >= budgetAmountMinor * 80`. A cycle can legitimately display "100%" while showing the red over-budget state.
 - **The non-color cue for over-budget** is a diagonal hatch layered over the red fill, plus a `TriangleAlert` chip with a text label and a caption explaining the hatch. Each band's chip pairs an icon with a label, so no state relies on hue alone.
-- **The zone names the configured reset day**, not the current cycle's clamped start day: a collector who set day 31 reads "day 31" even in a cycle that started on the 30th of a short month. The aggregation layer therefore exposes `budget.resetDayOfMonth` alongside `cycleStart`. A null reset day renders as "the last day of the month".
+- **The zone names the next reset date, in its foot** (revised 2026-12-19). The helper under the hero used to name the configured reset day ("reinicia el día 1"); it now reads only "Consumido en el ciclo actual.", and the card's foot names the real next reset date (`budget.cycleEnd`, exclusive, already clamped to a short month) with the days left, plus a daily pace while money is left (floored to the currency's displayed unit, withheld while `consumedIsPartial`) and an "Ajustar presupuesto" link to settings opened on the Preferences tab. The aggregation still exposes `budget.resetDayOfMonth` (the setting itself, never the clamped start day), alongside `daysLeftInCycle` and `dailyAllowanceMinor`. See `FR-06-06` and the FDD's ZONA 2 foot.
 - **The `FR-06-13` partial signal is a muted caption, not the `fx-warning` banner.** The FDD scopes that banner to the cash and collection zones; this Work Order still requires a partial note when the cycle disbursement comes from a partial rollup, so the budget zone renders a quiet caption when `budget.consumedIsPartial` is true.

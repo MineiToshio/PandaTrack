@@ -5,7 +5,7 @@ slug: user-settings
 title: User Settings — Feature Design Document
 status: ACTIVE
 parent: FRD-07
-last_updated: 2026-08-03
+last_updated: 2026-12-19
 prototype: ./prototype/user-settings.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -134,6 +134,12 @@ Cuenta · Preferencias**); the active tab carries `--accent` 12% background + `-
 Desktop and mobile share one handler contract: `[data-settings-tab]` on the trigger,
 `[data-settings-pane]` on the target (so the segmented control and the rail drive the same
 panes). Only one pane is mounted/visible at a time via `is-active`.
+
+**Deep link to a tab (added 2026-12-19).** `/settings?tab=profile|account|preferences` opens the
+page on that tab, so a surface outside settings can land the collector on the pane that owns the
+setting it points at: the dashboard's budget card ("Configurar presupuesto", "Ajustar
+presupuesto") opens Preferencias. A missing or unknown value falls back to Perfil. The param only
+sets the initial tab; switching tabs afterwards does not rewrite the URL.
 
 ### 2.2 Section cards — the Chip-Eyebrow + Top-Accent grammar
 

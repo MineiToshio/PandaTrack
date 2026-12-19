@@ -165,8 +165,7 @@
     "title": "This cycle",
     "ofGoal": "of {amount}",
     "titleUnset": "Not set yet",
-    "cycleHelper": "Spent in the current cycle (resets on day {day}).",
-    "cycleHelperLastDay": "Spent in the current cycle (resets on the last day of the month).",
+    "cycleHelper": "Spent in the current cycle.",
     "meterAriaOk": "{percent}% of budget used",
     "meterAriaOver": "{percent}% of budget used, over budget",
     "chipUnder": "{percent}% · on track",
@@ -178,7 +177,14 @@
     "partialNote": "Only products with a reconciled exchange rate count, so this figure is partial.",
     "notConfiguredBody": "Set a monthly cap and we'll warn you with color as you get close. Without a budget there's no percentage to show.",
     "firstRunBody": "You haven't set a monthly budget yet. Set a cap and we'll warn you with color as you get close.",
-    "configureCta": "Set up budget"
+    "configureCta": "Set up budget",
+    "pace": "Up to <strong>{amount}</strong> a day to stay on budget",
+    "resetsOn": "Resets on {date}, in {days, plural, one {# day} other {# days}}.",
+    "overResetsOn": "Resets on {date}, in {days, plural, one {# day} other {# days}}",
+    "overRestart": "Then you start over with {amount}.",
+    "lastDay": "Today is the last day of the cycle",
+    "lastDayRestart": "Tomorrow you start over with {amount}.",
+    "adjustLink": "Adjust budget"
   },
   "upcomingPayments": {
     "eyebrow": "Upcoming payments",
