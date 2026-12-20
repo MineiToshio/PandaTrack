@@ -161,8 +161,11 @@ A dump taken **from Neon** needs two adjustments, both found during the cutover:
    `pg_restore -L <list> --no-owner --no-acl -f restore.sql`, drop those lines, and load it with
    `psql --single-transaction -v ON_ERROR_STOP=1 -f`.
 
-After any restore, compare row counts and money totals per currency with the source, run
-`npx prisma migrate status`, and run `npx tsx scripts/censusPurchasedProducts.ts`.
+After any restore, compare row counts and money totals per currency with the source and run
+`npx prisma migrate status`. For a frozen legacy rehearsal, follow the
+[product model cutover](product-model-cutover.md) through both censuses. A local non-production
+run can omit the production flag and host confirmation. The census compares historical orders
+to the populated projection. Never replay the backfill over subsequent product writes.
 
 ## Revert to Neon
 

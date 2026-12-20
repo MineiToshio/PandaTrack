@@ -2,13 +2,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { census, sameFields } from "./productCensus";
 import {
   MigrationError,
-  prisma,
   project,
   readSource,
   readProjection,
   readTarget,
   reportFailure,
-  transactionOptions,
+  runMigration,
   type Tx,
 } from "./productMigration";
 
@@ -88,26 +87,17 @@ class DryRun extends Error {
 }
 
 async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  const apply = args.length === 1 && args[0] === "--apply";
-  if ((args.length && !apply) || process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
-    throw new MigrationError("Development only. Use no arguments for rehearsal or --apply to persist");
-  }
-  const outcome = await prisma
-    .$transaction(async (tx) => {
-      const result = await backfill(tx);
-      if (!apply) throw new DryRun(result);
-      return result;
-    }, transactionOptions)
-    .catch((error: unknown): Outcome => {
-      if (error instanceof DryRun) return error.outcome;
-      throw error;
-    });
+  const outcome = await runMigration("backfill", async (tx, apply) => {
+    const result = await backfill(tx);
+    if (!apply) throw new DryRun(result);
+    return { apply, ...result };
+  }).catch((error: unknown) => {
+    if (error instanceof DryRun) return { apply: false, ...error.outcome };
+    throw error;
+  });
   mkdirSync("scripts/local", { recursive: true });
   writeFileSync(reportPath, JSON.stringify(outcome.review, null, 2) + "\n", { mode: 0o600 });
-  console.log(JSON.stringify({ apply, reportPath, ...outcome }));
+  console.log(JSON.stringify({ reportPath, ...outcome }));
 }
 
-main()
-  .catch(reportFailure)
-  .finally(() => prisma.$disconnect());
+main().catch(reportFailure);

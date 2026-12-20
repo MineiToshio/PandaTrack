@@ -1,6 +1,14 @@
+import dotenv from "dotenv";
 import { expect, it, vi } from "vitest";
 import { census } from "../../../../../scripts/productCensus";
-import { project, readTarget, type Source, type Tx } from "../../../../../scripts/productMigration";
+import {
+  anonymous,
+  migrationOptions,
+  project,
+  readTarget,
+  type Source,
+  type Tx,
+} from "../../../../../scripts/productMigration";
 import { day, delivered, product, transaction } from "./productFixtures";
 import { reopenDelivery } from "../../deliveries/deliveryMutations";
 import { getStorePaymentRemainders } from "../storePaymentQueries";
@@ -134,4 +142,188 @@ it("projects order notes without the internal provenance markers", () => {
   expect(notes("[image-intake:0123456789abcdef]")).toEqual([null]);
   expect(notes("Sin marca")).toEqual(["Sin marca"]);
   expect(notes(null)).toEqual([null]);
+});
+
+function markedOrder(totalCost = payment.amount): Source {
+  return {
+    ...source,
+    orders: [
+      {
+        ...scope,
+        id: "batch",
+        status: "COMPLETED",
+        orderDate: day,
+        createdAt: day,
+        history: [],
+        totalCost,
+        allocatedAmountMinor: payment.amount,
+        paymentAllocations: [
+          { userId: "u", id: "a", paymentId: "cash", orderItemId: "p", orderId: "batch", amountMinor: payment.amount },
+        ],
+        items: [product({ deliveryState: "DELIVERED", paidDeclaredAt: day, unitPrice: totalCost })],
+      },
+    ],
+    deliveries: [{ ...delivered, orderItems: [{ orderItemId: "p", createdAt: day }] }],
+  } as unknown as Source;
+}
+
+it("preserves a historical manual mark without changing money or its source", () => {
+  const history = markedOrder();
+  const original = structuredClone(history);
+  const result = project(history);
+  expect(history).toEqual(original);
+  expect(result.products).toMatchObject([{ id: "p", lineTotal: payment.amount }]);
+  expect(result.review.manualMarks).toEqual([
+    { batchId: anonymous("batch"), productId: anonymous("p"), paidDeclaredAt: day.toISOString() },
+  ]);
+  expect(result.direct).toEqual([{ id: "a", purchasedProductId: "p", amountMinor: payment.amount }]);
+  expect(result.splits).toEqual([]);
+});
+
+it("refuses a manual mark even with only one minor unit outstanding", () => {
+  expect(() => project(markedOrder(payment.amount + 1))).toThrow("Manual payment mark requires zero balance");
+});
+
+it("refuses a manual mark before delivery even with zero balance", () => {
+  const history = markedOrder();
+  history.orders[0].status = "OPEN";
+  history.orders[0].items[0].deliveryState = "NONE";
+  history.deliveries = [];
+  expect(() => project(history)).toThrow("Manual payment mark");
+});
+
+it.each([
+  ["COMPLETED", "every item delivered"],
+  ["PARTIALLY_DELIVERED", "a completed order"],
+] as const)("refuses a delivered marked item with an undelivered sibling under %s", (status, reason) => {
+  const history = markedOrder();
+  const order = history.orders[0];
+  order.status = status;
+  const item = order.items[0];
+  const allocation = order.paymentAllocations[0];
+  allocation.amountMinor = order.totalCost / 2;
+  item.unitPrice = allocation.amountMinor;
+  order.items.push({ ...item, id: "q", position: 2, deliveryState: "NONE", paidDeclaredAt: null });
+  order.paymentAllocations.push({ ...allocation, id: "b", orderItemId: "q" });
+  expect(() => project(history)).toThrow("Manual payment mark requires " + reason);
+});
+
+it("requires completed status even when all items are delivered and the balance is zero", () => {
+  const history = markedOrder();
+  history.orders[0].status = "PARTIALLY_DELIVERED";
+  expect(() => project(history)).toThrow("Manual payment mark requires a completed order");
+});
+
+it.each([true, false])("refuses a cancelled order with a manual mark (paid: %s)", (paid) => {
+  const history = markedOrder();
+  const order = history.orders[0];
+  order.status = "CANCELLED";
+  order.history = [{ userId: order.userId, createdAt: day }];
+  order.items[0].deliveryState = "NONE";
+  history.deliveries = [];
+  if (!paid) {
+    order.allocatedAmountMinor = 0;
+    order.paymentAllocations = [];
+    history.payments = [];
+  }
+  expect(() => project(history)).toThrow("Manual payment mark requires a completed order");
+});
+
+it("reports a missing pending price while keeping the exact single line total", () => {
+  const history = markedOrder();
+  const order = history.orders[0];
+  order.status = "OPEN";
+  Object.assign(order.items[0], { deliveryState: "NONE", paidDeclaredAt: null, unitPrice: null });
+  history.deliveries = [];
+  const result = project(history);
+  const price = { unitPrice: null, lineTotal: order.totalCost, isEstimated: true };
+  expect(result.products).toMatchObject([price]);
+  expect(result.review.pendingMissingPrices).toEqual([
+    {
+      ...price,
+      batchId: anonymous("batch"),
+      productId: anonymous("p"),
+      currencyCode: "PEN",
+      totalMinor: order.totalCost,
+    },
+  ]);
+});
+
+const production = {
+  NODE_ENV: "production",
+  DATABASE_URL: "postgresql://db.example:5432/collector",
+  CONFIRM_PRODUCTION_DB_HOST: "db.example",
+};
+
+it.each(["backfill", "census"] as const)("requires the explicit production flag for %s", (command) => {
+  const local = { DATABASE_URL: "postgresql://localhost/collector" };
+  expect(() => migrationOptions(command, [], { ...local, NODE_ENV: "production" })).toThrow("--allow-production");
+  expect(() => migrationOptions(command, [], { ...local, VERCEL_ENV: "production" })).toThrow("--allow-production");
+});
+
+it.each(["backfill", "census"] as const)("requires exact host confirmation for %s", (command) => {
+  for (const host of [undefined, "wrong.example", "db.example:5432"]) {
+    expect(() =>
+      migrationOptions(command, ["--allow-production"], { ...production, CONFIRM_PRODUCTION_DB_HOST: host }),
+    ).toThrow("CONFIRM_PRODUCTION_DB_HOST");
+  }
+  for (const url of [undefined, "invalid", "postgresql://localhost/collector?host=wrong.example"]) {
+    for (const flags of [[], ["--allow-production"]]) {
+      expect(() => migrationOptions(command, flags, { DATABASE_URL: url })).toThrow("Invalid DATABASE_URL");
+    }
+  }
+});
+
+it("allows confirmed production rehearsal and census, applying only on explicit request", () => {
+  const flag = "--allow-production";
+  expect(migrationOptions("backfill", [flag], production)).toEqual({ apply: false });
+  expect(migrationOptions("census", [flag], production)).toEqual({ apply: false });
+  expect(migrationOptions("backfill", ["--apply", flag], production)).toEqual({ apply: true });
+  expect(migrationOptions("backfill", [flag, "--apply"], production)).toEqual({ apply: true });
+});
+
+it("refuses non-loopback databases even without a production environment", () => {
+  const remote = { DATABASE_URL: production.DATABASE_URL };
+  expect(() => migrationOptions("backfill", [], remote)).toThrow("--allow-production");
+  expect(() => migrationOptions("backfill", ["--apply"], remote)).toThrow("--allow-production");
+  expect(() => migrationOptions("census", [], remote)).toThrow("--allow-production");
+});
+
+it("compares confirmed hostnames case-insensitively", () => {
+  const env = { DATABASE_URL: "postgresql://DB.example/collector", CONFIRM_PRODUCTION_DB_HOST: "db.EXAMPLE" };
+  expect(migrationOptions("backfill", ["--allow-production"], env)).toEqual({ apply: false });
+});
+
+it("rejects confirmation supplied only by dotenv while loading its database URL", () => {
+  vi.stubEnv("DATABASE_URL", undefined);
+  vi.stubEnv("CONFIRM_PRODUCTION_DB_HOST", undefined);
+  const config = vi.spyOn(dotenv, "config").mockImplementationOnce(() => {
+    const parsed = { DATABASE_URL: production.DATABASE_URL, CONFIRM_PRODUCTION_DB_HOST: "db.example" };
+    Object.assign(process.env, parsed);
+    return { parsed };
+  });
+  try {
+    expect(() => migrationOptions("backfill", ["--allow-production", "--apply"])).toThrow("CONFIRM_PRODUCTION_DB_HOST");
+    expect(process.env.DATABASE_URL).toBe(production.DATABASE_URL);
+  } finally {
+    config.mockRestore();
+    vi.unstubAllEnvs();
+  }
+});
+
+it("keeps dry runs and explicit apply available on all three loopback hosts", () => {
+  for (const host of ["localhost", "127.0.0.1", "[::1]"]) {
+    const local = { DATABASE_URL: "postgresql://" + host + ":5542/collector" };
+    expect(migrationOptions("backfill", [], local)).toEqual({ apply: false });
+    expect(migrationOptions("backfill", ["--apply"], local)).toEqual({ apply: true });
+    expect(migrationOptions("census", [], local)).toEqual({ apply: false });
+    expect(() => migrationOptions("backfill", ["--allow-production"], local)).toThrow("CONFIRM_PRODUCTION_DB_HOST");
+  }
+});
+
+it("rejects malformed flags and census writes", () => {
+  const local = { DATABASE_URL: "postgresql://localhost/collector" };
+  expect(() => migrationOptions("backfill", ["--apply", "--apply"], local)).toThrow("option");
+  expect(() => migrationOptions("backfill", ["--force"], local)).toThrow("option");
+  expect(() => migrationOptions("census", ["--apply"], local)).toThrow("option");
 });

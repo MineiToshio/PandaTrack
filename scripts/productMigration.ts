@@ -1,10 +1,5 @@
-import "dotenv/config";
-import { readDashboardDeliveries } from "../src/lib/data/dashboard/dashboardQueries";
-import {
-  readStoreCash,
-  getStorePaymentRemainders,
-  getStoreDebtByCurrency,
-} from "../src/lib/data/orders/storePaymentQueries";
+import dotenv from "dotenv";
+import { z } from "zod";
 import { createHash } from "node:crypto";
 import type {
   Prisma,
@@ -12,21 +7,74 @@ import type {
   PaymentAllocationSplit,
   DeliveryPurchasedProduct,
 } from "../generated/prisma/client";
-import { prisma } from "../src/lib/prisma";
 import { isUtcMidnight } from "../src/lib/domainDate";
 import { allocateProducts } from "../src/lib/orders/productAllocation";
 import { isZeroDecimalCurrency, MINOR_UNITS_PER_MAJOR } from "../src/lib/currency";
 import { stripInternalNoteMarkers } from "../src/lib/strings/stripInternalNoteMarkers";
 
 export type Tx = Prisma.TransactionClient;
-export const transactionOptions = { isolationLevel: "Serializable", timeout: 120_000 } as const;
-export { prisma };
+const transactionOptions = { isolationLevel: "Serializable", timeout: 120_000 } as const;
 
 export function anonymous(id: string): string {
   return createHash("sha256").update(id).digest("hex").slice(0, 12);
 }
 
 export class MigrationError extends Error {}
+
+type MigrationCommand = "backfill" | "census";
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const migrationFlags = z.array(z.enum(["--apply", "--allow-production"]));
+
+function loadMigrationEnvironment(): NodeJS.ProcessEnv {
+  // A saved .env must never confirm its own destination.
+  const confirmation = process.env.CONFIRM_PRODUCTION_DB_HOST;
+  dotenv.config({ quiet: true });
+  if (confirmation === undefined) delete process.env.CONFIRM_PRODUCTION_DB_HOST;
+  return process.env;
+}
+
+export function migrationOptions(
+  command: MigrationCommand,
+  args: string[],
+  env: Record<string, string | undefined> = loadMigrationEnvironment(),
+): { apply: boolean } {
+  const flags = migrationFlags.safeParse(args);
+  if (!flags.success || new Set(args).size !== args.length || (command === "census" && args.includes("--apply")))
+    throw new MigrationError("Unknown or duplicate migration option");
+
+  const url = URL.parse(env.DATABASE_URL ?? "");
+  if (
+    !url?.hostname ||
+    !["postgres:", "postgresql:"].includes(url.protocol) ||
+    url.searchParams.has("host") ||
+    url.hostname.includes("%")
+  )
+    throw new MigrationError("Invalid DATABASE_URL or ambiguous database host");
+
+  const hostname = url.hostname.toLowerCase();
+  const production = env.NODE_ENV === "production" || env.VERCEL_ENV === "production";
+  if (flags.data.includes("--allow-production")) {
+    if (hostname !== env.CONFIRM_PRODUCTION_DB_HOST?.toLowerCase())
+      throw new MigrationError("Confirm the DATABASE_URL hostname with CONFIRM_PRODUCTION_DB_HOST");
+  } else if (production || !LOOPBACK_HOSTS.has(hostname)) {
+    throw new MigrationError("Production and non-loopback databases require --allow-production");
+  }
+  return { apply: flags.data.includes("--apply") };
+}
+
+export async function runMigration<T>(
+  command: MigrationCommand,
+  work: (tx: Tx, apply: boolean) => Promise<T>,
+): Promise<T> {
+  const { apply } = migrationOptions(command, process.argv.slice(2));
+  // The singleton captures DATABASE_URL on import. Load it only after validating the resolved environment.
+  const { prisma } = await import("../src/lib/prisma");
+  try {
+    return await prisma.$transaction((tx) => work(tx, apply), transactionOptions);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
 
 function requireSource(valid: boolean, reason: string, id: string): asserts valid {
   if (!valid) throw new MigrationError(reason + " " + anonymous(id));
@@ -71,6 +119,10 @@ export async function readProjection(tx: Tx) {
 export type Projection = Awaited<ReturnType<typeof readProjection>>;
 
 export async function readTarget(tx: Tx) {
+  // These readers also import the Prisma singleton.
+  const { readDashboardDeliveries } = await import("../src/lib/data/dashboard/dashboardQueries");
+  const { readStoreCash, getStorePaymentRemainders, getStoreDebtByCurrency } =
+    await import("../src/lib/data/orders/storePaymentQueries");
   const projection = await readProjection(tx);
   // Include collectors with only unattached cash or empty parcels.
   const users = await tx.user.findMany({
@@ -115,6 +167,8 @@ export function project(source: Source) {
   const payments = new Map(source.payments.map((p) => [p.id, p]));
   const available = new Map(source.payments.map((p) => [p.id, p.amount]));
   const parcels = new Map(source.deliveries.map((d) => [d.id, d]));
+  const manualMarks = [];
+  const pendingMissingPrices = [];
   const mixedPrices = [];
   const commonOutsideImport = [];
   const earlyWindows = [];
@@ -228,7 +282,36 @@ export function project(source: Source) {
       });
     }
     for (const [index, item] of items.entries()) {
-      requireSource(item.userId === userId && !item.paidDeclaredAt, "Owner mismatch or manual payment mark", item.id);
+      requireSource(item.userId === userId, "Owner mismatch", item.id);
+      if (item.paidDeclaredAt) {
+        requireSource(order.status === "COMPLETED", "Manual payment mark requires a completed order", item.id);
+        requireSource(
+          items.every((line) => line.deliveryState === "DELIVERED"),
+          "Manual payment mark requires every item delivered",
+          item.id,
+        );
+        requireSource(
+          order.allocatedAmountMinor === order.totalCost,
+          "Manual payment mark requires zero balance",
+          item.id,
+        );
+        manualMarks.push({
+          batchId: anonymous(id),
+          productId: anonymous(item.id),
+          paidDeclaredAt: item.paidDeclaredAt.toISOString(),
+        });
+      }
+      if (!cancelled && item.deliveryState !== "DELIVERED" && item.unitPrice === null) {
+        pendingMissingPrices.push({
+          batchId: anonymous(id),
+          productId: anonymous(item.id),
+          currencyCode,
+          unitPrice: null,
+          lineTotal: totals[index],
+          totalMinor: order.totalCost,
+          isEstimated: true,
+        });
+      }
       products.push({
         id: item.id,
         userId,
@@ -296,7 +379,13 @@ export function project(source: Source) {
       requireSource((live.get(item.id) ?? "NONE") === expected, "Delivery state differs", item.id);
     }
   }
-  return { products, splits, direct, links, review: { mixedPrices, commonOutsideImport, earlyWindows } };
+  return {
+    products,
+    splits,
+    direct,
+    links,
+    review: { manualMarks, pendingMissingPrices, mixedPrices, commonOutsideImport, earlyWindows },
+  };
 }
 
 export function reportFailure(error: unknown): void {
