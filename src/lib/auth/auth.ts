@@ -7,6 +7,7 @@ import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/prisma";
 import { getAppBaseUrl, getPublicSiteUrl } from "@/lib/app-url";
 import { AUTH_SESSION_EXPIRES_IN_SECONDS, AUTH_SESSION_UPDATE_AGE_SECONDS } from "@/lib/constants";
+import { getAuthCookiePrefix } from "@/lib/auth/authCookiePrefix";
 import { captureBrowsingLocaleOnSignIn } from "@/lib/auth/authLocaleCapture";
 import { handlePasswordRecoveryRequest } from "@/lib/auth/authPasswordRecovery";
 import { buildVerificationConfirmHref, getLocaleSegment } from "@/lib/auth/authRedirect";
@@ -81,6 +82,12 @@ export const auth = betterAuth({
      * stay enabled.
      */
     useSecureCookies: process.env.NODE_ENV === "production",
+    /**
+     * Undefined in production (default `better-auth` names). In dev, namespaced per database so other
+     * localhost apps and the other dev database cannot overwrite or delete this app's session cookie.
+     * `src/proxy.ts` reads the same prefix.
+     */
+    cookiePrefix: getAuthCookiePrefix(),
   },
   /**
    * Load session user from the database on each request so server actions that update `user.email`

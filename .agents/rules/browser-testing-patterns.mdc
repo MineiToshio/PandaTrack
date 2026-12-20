@@ -119,6 +119,14 @@ Dev credentials live in agent memory (`reference_dev_credentials.md`). The login
 
 If you don't have access to the dev credentials, ask the human — do not try to bypass auth or skip the test.
 
+### Dev session cookie name
+
+Outside production the session cookie is **not** `better-auth.session_token`. It is `pandatrack-<hash>.session_token`, where the hash comes from the `DATABASE_URL` host, port and database name (`src/lib/auth/authCookiePrefix.ts`). Production keeps `__Secure-better-auth.session_token`.
+
+- Never hardcode the cookie name in a spec, script or injected cookie: get it from `getAuthCookiePrefix()` (or `resolveAuthCookiePrefix`) and append `.session_token`.
+- Signing in through the UI (above) sets the right name automatically; prefer it over injecting cookies.
+- A session minted against one dev database is invisible to a dev server pointed at another (different prefix). After switching the 7100 server between databases, sign in once more; the other database's cookie stays in the jar untouched for when you switch back.
+
 ## When this rule applies
 
 - Writing or fixing unit tests under `src/**/*.test.tsx` / `*.test.ts`.

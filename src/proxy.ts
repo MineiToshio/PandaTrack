@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 import { ROUTES } from "@/lib/constants";
+import { getAuthCookiePrefix } from "@/lib/auth/authCookiePrefix";
 import { AUTH_RETURN_TO_PARAM } from "@/lib/auth/authRedirect";
 import { routing } from "./i18n/routing";
 
@@ -36,6 +37,15 @@ function getLocalizedPath(pathname: string): { locale: string; localizedPath: st
     locale: localeMatch[1],
     localizedPath: localeMatch[2] ?? "/",
   };
+}
+
+/**
+ * Presence check only (the signature and the session are verified by the server render). The prefix
+ * must match the one Better Auth writes with, or a dev session would read as signed out here, and a
+ * cookie another localhost app left behind would read as signed in.
+ */
+function hasSessionCookie(request: NextRequest): boolean {
+  return getSessionCookie(request.headers, { cookiePrefix: getAuthCookiePrefix() }) !== null;
 }
 
 function isPrivateLocalizedPath(localizedPath: string) {
@@ -74,18 +84,14 @@ export default function proxy(request: NextRequest) {
   }
 
   if (localizedPathData && localizedPathData.localizedPath === LOCALIZED_HOME_PATH) {
-    const sessionToken = getSessionCookie(request.headers);
-
-    if (sessionToken) {
+    if (hasSessionCookie(request)) {
       const dashboardUrl = new URL(`/${localizedPathData.locale}${ROUTES.dashboard}`, request.url);
       return NextResponse.redirect(dashboardUrl);
     }
   }
 
   if (localizedPathData && isPrivateLocalizedPath(localizedPathData.localizedPath)) {
-    const sessionToken = getSessionCookie(request.headers);
-
-    if (!sessionToken) {
+    if (!hasSessionCookie(request)) {
       const signInUrl = new URL(`/${localizedPathData.locale}${ROUTES.signIn}`, request.url);
       const returnTo = `${request.nextUrl.pathname}${request.nextUrl.search}`;
       signInUrl.searchParams.set(AUTH_RETURN_TO_PARAM, returnTo);

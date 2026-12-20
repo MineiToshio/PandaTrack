@@ -98,7 +98,7 @@ As a returning collector, I want Google and email/password to map to the same ac
 - `FR-01-21`: Reset-password tokens must be single-use and must revoke all of the user's existing sessions when the password is changed.
 - `FR-01-22`: Authenticated users must sync to Kit on session creation without blocking the auth flow; the sync must no-op when Kit is not configured and must never surface its failures to the user (captured to Sentry only).
 - `FR-01-23`: All recovery and verification emails must be localized, with the locale resolved in order from the reset/verification URL, then the request cookie, then `Accept-Language`, defaulting to `es`.
-- `FR-01-24`: A signed-in collector must stay signed in, on the web and in the installed PWA, for as long as they return at least once a year. The session slides forward (at most once a day) every time the app is opened or brought back to the foreground; it ends only on sign-out, password reset, or a full year without use.
+- `FR-01-24`: A signed-in collector must stay signed in, on the web and in the installed PWA, for as long as they return at least once a year. The session slides forward (at most once a day) every time the app is opened or brought back to the foreground; it ends only on sign-out, password reset, or a full year without use. Outside production the session cookie is namespaced per development database (`BR-01-10`), so a local session is not lost to another app running on `localhost` or to a dev server pointed at a different database.
 
 ## Business Rules
 
@@ -111,7 +111,7 @@ As a returning collector, I want Google and email/password to map to the same ac
 - `BR-01-07`: Password reset should avoid account enumeration. The forgot-password response is always the same neutral note regardless of whether the email exists, and the sign-in failure message is intentionally generic ("email or password incorrect") rather than disclosing which field was wrong.
 - `BR-01-08`: A user is subject to the verification gate only when they have a credential (email/password) account. Google-only accounts are `not_applicable` and never see the grace banner or the day-7 gate (they are verified through the provider trust model per `BR-01-04`).
 - `BR-01-09`: The grace window is rendered as a non-blocking banner from day 0 to day 7; only after the deadline does access become blocked by the gate. The day-6 reminder email is the single proactive nudge inside that window.
-- `BR-01-10`: Dev-only cookie and origin escape hatches exist for local/LAN testing (`useSecureCookies` is off when `NODE_ENV !== "production"`; `BETTER_AUTH_EXTRA_ORIGINS` adds trusted origins). These must be inert in production.
+- `BR-01-10`: Dev-only cookie and origin escape hatches exist for local/LAN testing (`useSecureCookies` is off when `NODE_ENV !== "production"`; `BETTER_AUTH_EXTRA_ORIGINS` adds trusted origins; the auth cookies are renamed from Better Auth's default `better-auth.*` to `pandatrack-<hash>.*`, where the hash comes from the `DATABASE_URL` host, port and database name, never its credentials). The cookie namespace exists because every app on `localhost` shares one cookie jar regardless of port: another local Better Auth app overwrote the session cookie, and a cookie minted against one dev database was deleted by a server pointed at the other. The proxy reads the cookie with the same prefix (`src/lib/auth/authCookiePrefix.ts`). These must be inert in production, where the cookie names stay `__Secure-better-auth.*`.
 
 ## Acceptance Criteria
 
@@ -188,6 +188,7 @@ As a returning collector, I want Google and email/password to map to the same ac
 ## Implementation Notes
 
 - Better Auth server: `src/lib/auth/auth.ts` (providers, account linking, username-generation hook, verification + reset-password callbacks, Kit `after` hook, dev cookie/origin escape hatches)
+- Dev cookie namespace: `src/lib/auth/authCookiePrefix.ts` (`getAuthCookiePrefix`), shared by `src/lib/auth/auth.ts` and `src/proxy.ts`
 - Server session helper: `src/lib/auth/auth-server.ts`; client: `src/lib/auth/auth-client.ts`
 - Redirect / callback sanitization helpers: `src/lib/auth/authRedirect.ts` (`resolveAuthCallbackURL`, `buildAuthAlternativeHref`, `buildVerificationStatusHref`, `buildVerificationConfirmHref`)
 - Verification logic: `src/lib/auth/authVerification.ts` (`getVerificationSnapshot`, `sendVerificationEmail`, `maybeSendDaySixVerificationReminder`)

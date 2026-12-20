@@ -116,6 +116,31 @@ describe("auth config", () => {
     );
   });
 
+  it("namespaces the auth cookies per database outside production and keeps the defaults in production", async () => {
+    const databaseUrl = "postgresql://pandatrack:pw@127.0.0.1:5542/pandatrack_dev";
+    vi.stubEnv("DATABASE_URL", databaseUrl);
+    try {
+      vi.stubEnv("NODE_ENV", "development");
+      await import("@/lib/auth/auth");
+      expect(betterAuthMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          advanced: expect.objectContaining({ useSecureCookies: false, cookiePrefix: "pandatrack-3834f53e" }),
+        }),
+      );
+
+      vi.resetModules();
+      vi.stubEnv("NODE_ENV", "production");
+      await import("@/lib/auth/auth");
+      expect(betterAuthMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          advanced: expect.objectContaining({ useSecureCookies: true, cookiePrefix: undefined }),
+        }),
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("registers a user create hook for username injection", async () => {
     const { generateUniqueUsernameForNewUserMock } = await import("@/lib/auth/_tests/authUsernameMocks");
     generateUniqueUsernameForNewUserMock.mockResolvedValue({ username: "panda-1234" });

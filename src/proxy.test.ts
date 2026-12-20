@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import proxy, { config } from "@/proxy";
+import { getAuthCookiePrefix } from "@/lib/auth/authCookiePrefix";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -83,7 +84,7 @@ describe("proxy", () => {
 
     const response = proxy(request);
 
-    expect(getSessionCookieMock).toHaveBeenCalledWith(request.headers);
+    expect(getSessionCookieMock).toHaveBeenCalledWith(request.headers, { cookiePrefix: getAuthCookiePrefix() });
     expect(handleI18nRoutingMock).toHaveBeenCalledWith(request);
     expect(response.status).toBe(200);
   });
@@ -94,7 +95,7 @@ describe("proxy", () => {
 
     const response = proxy(request);
 
-    expect(getSessionCookieMock).toHaveBeenCalledWith(request.headers);
+    expect(getSessionCookieMock).toHaveBeenCalledWith(request.headers, { cookiePrefix: getAuthCookiePrefix() });
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe("https://pandatrack.app/es/dashboard");
     expect(handleI18nRoutingMock).not.toHaveBeenCalled();
@@ -106,7 +107,7 @@ describe("proxy", () => {
 
     const response = proxy(request);
 
-    expect(getSessionCookieMock).toHaveBeenCalledWith(request.headers);
+    expect(getSessionCookieMock).toHaveBeenCalledWith(request.headers, { cookiePrefix: getAuthCookiePrefix() });
     expect(handleI18nRoutingMock).toHaveBeenCalledWith(request);
     expect(response.status).toBe(200);
   });

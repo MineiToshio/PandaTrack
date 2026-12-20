@@ -34,7 +34,7 @@ It combines:
 - `Sentry.captureRequestError` wired via `onRequestError` export in `instrumentation.ts` (captures all server/edge request errors)
 - `Sentry.captureRouterTransitionStart` wired via `onRouterTransitionStart` export in `instrumentation-client.ts` (client navigation traces)
 - `global-error.tsx` captures root-layout render failures with `Sentry.captureException`; `(app)/error.tsx` captures app-shell subtree failures with `area: "app_shell"` tag
-- `POSTHOG_EVENTS` constants in `src/lib/constants.ts` cover 198 events across 13 categories; `FEATURE_FLAGS` in the same file holds runtime PostHog feature flags
+- `POSTHOG_EVENTS` constants in `src/lib/constants.ts` cover 199 events across 13 categories; `FEATURE_FLAGS` in the same file holds runtime PostHog feature flags
 - Server-side capture via `getPostHogClient()` is used by Server Actions in stores, orders, deliveries, and auth (password recovery, verification) — see "PostHog Capture Pattern" below
 - `src/lib/analytics/posthogDataAttributes.ts` provides `getPosthogDataAttributes()` and `serializePosthogProps()` helpers for declarative `data-ph-event`/`data-ph-props` attributes on React elements
 
@@ -108,7 +108,7 @@ The capture-point inventory of record lives in `docs/development/sentry.md`.
 
 ## PostHog Event Taxonomy (snapshot 2026-12-11)
 
-`src/lib/constants.ts` `POSTHOG_EVENTS` — **198 events across 13 categories**. This is a snapshot for product traceability; the code is authoritative if it diverges. The naming enforcement rules (declarative `data-ph-event` / `data-ph-props` for simple clicks, two-level `module_action` naming, snake_case non-PII properties) are defined in `.agents/rules/posthog-events.mdc`.
+`src/lib/constants.ts` `POSTHOG_EVENTS` — **199 events across 13 categories**. This is a snapshot for product traceability; the code is authoritative if it diverges. The naming enforcement rules (declarative `data-ph-event` / `data-ph-props` for simple clicks, two-level `module_action` naming, snake_case non-PII properties) are defined in `.agents/rules/posthog-events.mdc`.
 
 | Category | Count | Events |
 | -------- | ----- | ------ |
@@ -122,7 +122,7 @@ The capture-point inventory of record lives in `docs/development/sentry.md`.
 | `STORE` | 34 | `store_created`, `store_duplicate_suggestions_shown`, `store_duplicate_submit_modal_shown`, `store_searched`, `store_governance_summary_opened`, `store_governance_summary_continue_change_request_clicked`, `store_report_opened`, `store_report_submitted`, `store_product_type_request_opened`, `store_product_type_request_submitted`, `store_change_request_edit_entered`, `store_change_request_submitted`, `store_change_request_noop_discarded`, `store_logo_zoom_opened`, `store_logo_upload_started`, `store_logo_upload_succeeded`, `store_logo_upload_failed`, `store_logo_removed`, `store_review_saved`, `store_review_edit_clicked`, `store_review_deleted`, `store_note_saved`, `store_approved`, `store_removed`, `store_report_resolved`, `store_report_dismissed`, `store_change_request_applied`, `store_change_request_rejected`, `store_product_type_request_approved`, `store_product_type_request_rejected`, `store_payment_registered`, `store_payment_deleted`, `store_payment_breakdown_opened`, `store_payments_all_loaded` |
 | `NAVIGATION` | 1 | `view_transition_navigated` |
 | `NOTIFICATIONS` | 8 | `pwa_install_prompt_shown`, `pwa_installed`, `notifications_enabled`, `notifications_disabled`, `notification_type_toggled`, `notification_test_sent`, `notification_dispatch_run`, `notification_store_rejected_sent` |
-| `DASHBOARD` | 15 | `dashboard_cash_zone_viewed`, `dashboard_reconcile_cta_clicked`, `dashboard_obligation_orders_cta_clicked`, `dashboard_budget_zone_viewed`, `dashboard_configure_budget_cta_clicked`, `dashboard_spend_zone_viewed`, `dashboard_range_preset_selected`, `dashboard_range_custom_applied`, `dashboard_activity_zone_viewed`, `dashboard_activity_tab_changed`, `dashboard_activity_item_cta_clicked`, `dashboard_collection_zone_viewed`, `dashboard_top_store_cta_clicked`, `dashboard_product_type_segment_clicked`, `dashboard_unrecorded_payments_link_clicked` |
+| `DASHBOARD` | 16 | `dashboard_cash_zone_viewed`, `dashboard_reconcile_cta_clicked`, `dashboard_obligation_orders_cta_clicked`, `dashboard_budget_zone_viewed`, `dashboard_configure_budget_cta_clicked`, `dashboard_spend_zone_viewed`, `dashboard_range_preset_selected`, `dashboard_range_custom_applied`, `dashboard_activity_zone_viewed`, `dashboard_activity_tab_changed`, `dashboard_activity_item_cta_clicked`, `dashboard_collection_zone_viewed`, `dashboard_top_store_cta_clicked`, `dashboard_product_type_segment_clicked`, `dashboard_unrecorded_payments_link_clicked`, `dashboard_adjust_budget_link_clicked` |
 | `ADMIN` | 5 | `admin_space_entered`, `admin_audit_viewed`, `admin_inbox_item_opened`, `admin_progression_ledger_viewed`, `admin_progression_points_voided` |
 | `PROGRESSION` | 16 | `medal_album_viewed`, `medal_detail_viewed`, `progress_viewed`, `progress_tab_changed`, `progress_rank_ladder_viewed`, `progress_how_it_works_viewed`, `progress_widget_clicked`, `medal_toast_shown`, `medal_burst_toast_shown`, `order_points_toast_shown`, `rank_up_celebrated`, `medal_celebrated`, `celebration_dismissed`, `progression_hidden`, `progression_shown`, `progression_ledger_purged` |
 

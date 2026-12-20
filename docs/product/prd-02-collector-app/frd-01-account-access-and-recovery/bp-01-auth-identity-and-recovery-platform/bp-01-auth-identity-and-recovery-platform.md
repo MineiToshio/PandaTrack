@@ -41,7 +41,7 @@ Describe the system that authenticates users, protects private routes, enforces 
 - callback `returnTo` is sanitized to same-origin, non-auth paths before use
 - password recovery is tokenized (60-min, single-use, sessions revoked on reset) over transactional Resend email, behind an escalating 2/5/15/60-min throttle enforced both server- and client-side, and kept neutral to avoid account enumeration
 - Kit sync is fire-and-forget in an `after` hook and never blocks or surfaces failures
-- dev-only escape hatches (`useSecureCookies` off outside production, `BETTER_AUTH_EXTRA_ORIGINS`) support local/LAN testing and are inert in production
+- dev-only escape hatches (`useSecureCookies` off outside production, `BETTER_AUTH_EXTRA_ORIGINS`, and auth cookies namespaced per dev database as `pandatrack-<hash>.*` so other `localhost` apps and the other dev database cannot overwrite or delete the session) support local/LAN testing and are inert in production; the proxy and the Better Auth config share one prefix helper (`src/lib/auth/authCookiePrefix.ts`)
 
 ## Risks
 

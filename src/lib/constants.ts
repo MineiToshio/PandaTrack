@@ -32,6 +32,14 @@ export const AUTH_SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
 /** Client throttle for the shell's session keep-alive request (tab focus, PWA resume). */
 export const AUTH_SESSION_KEEPALIVE_MIN_INTERVAL_MS = 60 * 60 * 1000;
 
+/**
+ * Outside production, the auth cookies are named `pandatrack-<db>.session_token` instead of Better
+ * Auth's default `better-auth.session_token`. Every app on `localhost` shares one cookie jar (ports do
+ * not isolate cookies), so other local Better Auth apps were overwriting this one, and a cookie minted
+ * against one dev database was deleted by a server pointed at the other. Production keeps the default.
+ */
+export const AUTH_DEV_COOKIE_PREFIX_BASE = "pandatrack";
+
 /** Height of the verification email banner (px) for layout offset. Used so the fixed sidebar starts below it. */
 export const VERIFICATION_BANNER_HEIGHT_PX = 56;
 
