@@ -37,10 +37,10 @@ function allocationLine(overrides: Partial<StorePaymentAllocationLine> = {}): St
     orderHumanReadableId: "ORD-20260805-07",
     orderCancelled: false,
     orderActive: true,
-    orderItemId: null,
-    orderItemName: null,
+    orderItemId: "item-1",
+    orderItemName: "Product",
     amountMinor: 21660,
-    settlesTarget: false,
+
     ...overrides,
   };
   // A cancelled order is never active, so `orderCancelled: true` alone must not leave a fixture

@@ -1,4 +1,5 @@
-import { OrderStatus, DeliveryStatus } from "../../../../generated/prisma/client";
+import { OrderStatus } from "@/types/productStatus";
+import { DeliveryStatus } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { batchCoverage } from "./moneyPredicateAdapter";

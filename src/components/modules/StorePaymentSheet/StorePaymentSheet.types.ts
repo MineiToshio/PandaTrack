@@ -10,11 +10,6 @@ export type StorePaymentSheetSubmitInput = {
   note: string | null;
   allocations: BuiltAllocationInput[];
   /**
-   * Products this payment declares covered, with no amount attached. A second axis, not a split of
-   * `amount`: it enters no ceiling here and moves no figure on the server.
-   */
-  declarePaidItemIds: string[];
-  /**
    * The deliberate "no sé todavía" amount: money this
    * payment leaves unattributed on purpose, chosen through the allocation panel's own action. 0 when
    * nothing was parked. The sheet only ever submits a draft where `allocations` plus this figure

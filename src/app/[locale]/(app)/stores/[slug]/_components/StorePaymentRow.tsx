@@ -187,13 +187,11 @@ export default function StorePaymentRow({ payment, locale, onConfirmDelete }: St
                     humanReadableId={allocation.orderHumanReadableId}
                   />
                   <span aria-hidden> · </span>
-                  {allocation.orderItemName ?? tStores("redesign.detail.payments.coverageWholeOrder")}
+                  {allocation.orderItemName}
                   {allocation.orderCancelled && <CancelledMarker />}
                 </span>
                 <span className="tabular-nums">
-                  {allocation.settlesTarget && allocation.amountMinor === 0
-                    ? tStores("redesign.detail.payments.coverageSettled")
-                    : formatAmountSymbolOnly(allocation.amountMinor, payment.currencyCode, locale)}
+                  {formatAmountSymbolOnly(allocation.amountMinor, payment.currencyCode, locale)}
                 </span>
               </div>
             ))}
@@ -331,16 +329,7 @@ function CoverageCell({ coverage, locale, unassignedMinor, currencyCode }: Cover
     );
   }
 
-  const target =
-    coverage.kind === "item"
-      ? coverage.itemName
-      : coverage.kind === "manyItems"
-        ? tStores("redesign.detail.payments.coverageManyProducts", { count: coverage.count })
-        : tStores("redesign.detail.payments.coverageWholeOrder");
-  const settledSuffix =
-    (coverage.kind === "item" || coverage.kind === "order") && coverage.settled
-      ? ` · ${tStores("redesign.detail.payments.coverageSettled")}`
-      : "";
+  const target = coverage.itemName;
 
   // Only the naming text truncates. The chips sit outside it and never shrink: they carry the two
   // facts the row cannot afford to lose (this money is sunk / this money is undeclared), and inside
@@ -349,7 +338,7 @@ function CoverageCell({ coverage, locale, unassignedMinor, currencyCode }: Cover
   return (
     <span
       className="flex min-w-0 items-baseline text-[12px] [color:var(--text-secondary)] md:text-[13px]"
-      title={`${coverage.orderHumanReadableId} · ${target}${settledSuffix}`}
+      title={`${coverage.orderHumanReadableId} · ${target}`}
     >
       <span className="truncate">
         <OrderReferenceLink
@@ -359,7 +348,6 @@ function CoverageCell({ coverage, locale, unassignedMinor, currencyCode }: Cover
         />
         <span aria-hidden> · </span>
         {target}
-        {settledSuffix}
       </span>
       {coverage.orderCancelled && <CancelledMarker />}
       {unassignedChip}

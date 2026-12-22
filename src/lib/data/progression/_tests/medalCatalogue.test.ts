@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DeliveryStatus, OrderItemDeliveryState, StoreStatus } from "../../../../../generated/prisma/client";
+import { OrderItemDeliveryState } from "@/types/productStatus";
+import { DeliveryStatus, StoreStatus } from "../../../../../generated/prisma/client";
 import {
   MEDAL_CATALOGUE,
   MEDAL_CONDITIONS,
@@ -520,13 +521,13 @@ describe("first-photo-order", () => {
     orders: [{ id: "order-1", storeId: "store-1", orderDate: ORDER_DAY }],
   };
 
-  it("unlocks when the call site hands over the note it just wrote", async () => {
+  it("unlocks when the creation context confirms a photo", async () => {
     const { db } = makeFakeDb(world);
 
     const candidates = await evaluateUnlocks({
       userId: USER_ID,
       alreadyUnlockedKeys: [],
-      context: { createdOrderNote: "[image-intake:0123456789abcdef]" },
+      context: { fromPhoto: true },
       db: db as never,
     });
 
@@ -539,10 +540,17 @@ describe("first-photo-order", () => {
     const candidates = await evaluateUnlocks({
       userId: USER_ID,
       alreadyUnlockedKeys: [],
-      context: { createdOrderNote: "Compré esto en la feria" },
+      context: { fromPhoto: false },
       db: db as never,
     });
 
+    expect(candidates.map((candidate) => candidate.medalKey)).not.toContain("first-photo-order");
+  });
+
+  it("ignores marker-like user text when photo provenance is absent", async () => {
+    const { db } = makeFakeDb(world);
+    const context = { fromPhoto: undefined, createdOrderNote: "[image-intake:arbitrary] personal note" };
+    const candidates = await evaluateUnlocks({ userId: USER_ID, alreadyUnlockedKeys: [], context, db: db as never });
     expect(candidates.map((candidate) => candidate.medalKey)).not.toContain("first-photo-order");
   });
 

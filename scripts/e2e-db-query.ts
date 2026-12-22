@@ -10,9 +10,7 @@
  * to stdout.
  */
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-import { PrismaClient } from "../generated/prisma/client";
+import { prisma } from "../src/lib/prisma";
 
 interface QueryRequest {
   /** Namespaced fixture prefix (e.g. `E2E Reconciliation Store 17…`), same convention as cleanup. */
@@ -24,9 +22,6 @@ interface QueryRequest {
    */
   userEmail?: string;
 }
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, allowExitOnIdle: true });
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 function parseRequest(): QueryRequest {
   const raw = process.argv[2];
@@ -58,23 +53,9 @@ async function main(): Promise<void> {
           amount: true,
           currencyCode: true,
           settledByDeliveryId: true,
-          migratedFromOrderId: true,
           allocations: {
-            select: { id: true, orderId: true, amountMinor: true, consumedByDeliveryId: true },
+            select: { id: true, purchasedProductId: true, amountMinor: true, consumedByDeliveryId: true },
           },
-        },
-      })
-    : [];
-
-  const adjustments = storeIds.length
-    ? await prisma.storeAccountAdjustment.findMany({
-        where: { storeId: { in: storeIds } },
-        select: {
-          id: true,
-          storeId: true,
-          currencyCode: true,
-          reason: true,
-          lines: { select: { orderId: true, amountMinor: true } },
         },
       })
     : [];
@@ -86,7 +67,7 @@ async function main(): Promise<void> {
       })
     : [];
 
-  console.log(JSON.stringify({ stores, storePayments, adjustments, deliveries, userRole: user?.role ?? null }));
+  console.log(JSON.stringify({ stores, storePayments, deliveries, userRole: user?.role ?? null }));
 }
 
 main()

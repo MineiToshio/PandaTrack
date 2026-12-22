@@ -8,7 +8,7 @@ parent: PRD-02
 children:
   - BP-01
   - BP-02
-last_updated: 2026-12-16
+last_updated: 2026-12-22
 source_features:
   - FEAT-0014
 implementation_status: PARTIALLY_IMPLEMENTED
@@ -26,7 +26,7 @@ Paying a product balance applies eligible dated credit first and records only th
 - Add opens the shared photo/manual selector. Manual entry uses one form with inline store creation, separately priced lines, a calculated total and an optional initial payment (none, deposit or 100%; a deposit over two or more products shows its per-product breakdown, automatic by default and editable by hand, `FR-05-73`), laid out with the same section cards, field labels, product grid (product sheet on phones), summary aside and action bar as the rest of the Orders forms. Invalid fields are explained beside the field that holds them. The purchase and payment commit together. Photo confirmation is atomic and returns the same IDs on retry. Saving a new purchase, manual or from a photo, lands on the default Orders list with products from every store and a confirmation toast naming how many products were added (`FR-05-75`); it never narrows the list to the purchase's store.
 - Record payment at the store or record a product's full balance. The restored store payment sheet assigns amounts to individual products. The collector can explicitly park the rest as store credit. The summary distinguishes active open balance, unrecorded payments on received products, lifetime debt, losses and unassigned credit per currency. Progress uses active paid and active committed amounts.
 - The status chip toggles readiness. Select one or more products within a store to log a shared receipt. A stale settlement preview keeps the dialog open and must be reviewed again. Cancel or reopen a product from its detail modal, and manage an existing receipt from the delivery detail. Cancel, reopen and pay the balance confirm inside the same modal and close it at once: the list updates optimistically and is restored with an explanatory toast if the server refuses. Cancellation with applied funds requires a loss or credit choice. For estimated allocations, confirm the current paid amount. A concurrent change requires a fresh confirmation. A delivery already in progress blocks cancellation. Reopening a receipt affects its entire delivery and reverses only money created by that receipt.
-- Payment amounts follow allocations. The manual paid mark and store account adjustment controls are retired. Cash history stays available on the store page.
+- An assignment always funds one product with positive minor units. An intake can distribute money over several products. Unassigned cash stays at the store, and received balances stay separate from pending obligations. Manual paid marks, header remainders and account write-offs are retired. Cash history stays available on the store page. Reject obsolete declaration fields, including zero-value lines, without writing.
 
 > The earlier per-order requirements below record historical delivery scope. The current requirements above govern the workspace.
 

@@ -13,11 +13,13 @@ children:
   - WO-05
   - WO-06
   - WO-07
-last_updated: 2026-08-26
+last_updated: 2026-12-22
 implementation_status: IN_PROGRESS
 ---
 
 # BP-01 Collector Progression
+
+> ADR 0044 takes precedence over earlier source rules. Use the immutable intake batch for purchase credits and direct allocations for coverage. Optional historical points use the payment provenance flag `isHistoricalMirror`. This operation never recreates products. Record unlock source without stamping a seen time. Only explicit photo confirmation qualifies for the photo medal.
 
 ## Purpose
 

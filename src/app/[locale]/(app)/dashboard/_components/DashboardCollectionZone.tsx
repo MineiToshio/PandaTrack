@@ -12,7 +12,7 @@ import {
   resolveStoreProductTypeName,
 } from "@/lib/catalog/resolveStoreProductTypeName";
 import type { DashboardData } from "@/lib/data/dashboard/dashboardTypes";
-import type { OrderItemDeliveryState, OrderStatus } from "../../../../../../generated/prisma/client";
+import type { OrderItemDeliveryState, OrderStatus } from "@/types/productStatus";
 import { formatDashboardMoney, formatDashboardMoneyCompact } from "../_utils/dashboardMoney";
 import DashboardDonut, { type DashboardDonutSlice } from "./DashboardDonut";
 import DashboardFxPartialNotice from "./DashboardFxPartialNotice";
@@ -48,9 +48,7 @@ const DELIVERY_STATE_ORDER: Array<{ state: OrderItemDeliveryState; color: string
 /** Segment colour per order status. Cancelled orders never reach the bar. */
 const STATUS_COLORS: Record<OrderStatus, string> = {
   OPEN: "var(--accent)",
-  PARTIALLY_IN_TRANSIT: "var(--info)",
   IN_TRANSIT: "var(--info)",
-  PARTIALLY_DELIVERED: "var(--accent-cool)",
   COMPLETED: "var(--success)",
   CANCELLED: OTHER_COLOR,
 };

@@ -48,10 +48,10 @@ function allocationLine(overrides: Partial<StorePaymentAllocationLine> = {}): St
     orderHumanReadableId: "ORD-20260805-07",
     orderCancelled: false,
     orderActive: true,
-    orderItemId: null,
-    orderItemName: null,
+    orderItemId: "item-1",
+    orderItemName: "Product",
     amountMinor: 1000,
-    settlesTarget: false,
+
     ...overrides,
   };
   // A cancelled order is never active, so `orderCancelled: true` alone must not leave a fixture
@@ -344,94 +344,14 @@ describe("resolvePaymentCoverage", () => {
       orderHumanReadableId: "ORD-20260805-07",
       orderCancelled: false,
       itemName: "Chainsaw Man Vol. 3",
-      settled: false,
-      hasUndetailedPart: false,
-    });
-  });
-
-  it("names the whole order for the 288 order-level ones", () => {
-    expect(resolvePaymentCoverage(paymentRow([allocationLine()]))).toMatchObject({
-      kind: "order",
-      orderHumanReadableId: "ORD-20260805-07",
     });
   });
 
   it("carries the cancelled flag through, so the row can mark sunk money", () => {
     expect(resolvePaymentCoverage(paymentRow([allocationLine({ orderCancelled: true })]))).toMatchObject({
-      kind: "order",
+      kind: "item",
       orderCancelled: true,
     });
-  });
-
-  it("counts products when several lines share one order", () => {
-    expect(
-      resolvePaymentCoverage(
-        paymentRow([
-          allocationLine({ orderItemId: "item-1", orderItemName: "A", amountMinor: 600 }),
-          allocationLine({ orderItemId: "item-2", orderItemName: "B", amountMinor: 400 }),
-        ]),
-      ),
-    ).toEqual({
-      kind: "manyItems",
-      orderId: "order-1",
-      orderHumanReadableId: "ORD-20260805-07",
-      orderCancelled: false,
-      count: 2,
-      hasUndetailedPart: false,
-    });
-  });
-
-  /**
-   * D4 — `count` counts PRODUCTS, not allocation rows.
-   *
-   * A payment broken down across an order's products carries an extra order-level line for the part
-   * it did not itemize. Counting rows would report this payment as covering three products when it
-   * names two, and the third "product" is the residual, which is not a product at all.
-   */
-  it("does not count the residual line as one more product", () => {
-    expect(
-      resolvePaymentCoverage(
-        paymentRow(
-          [
-            allocationLine({ orderItemId: "item-1", orderItemName: "A", amountMinor: 600 }),
-            allocationLine({ orderItemId: "item-2", orderItemName: "B", amountMinor: 400 }),
-            allocationLine({ amountMinor: 250 }),
-          ],
-          1250,
-        ),
-      ),
-    ).toEqual({
-      kind: "manyItems",
-      orderId: "order-1",
-      orderHumanReadableId: "ORD-20260805-07",
-      orderCancelled: false,
-      count: 2,
-      hasUndetailedPart: true,
-    });
-  });
-
-  it("reads one product plus a residual as ONE product, and says the residual is there", () => {
-    expect(
-      resolvePaymentCoverage(
-        paymentRow(
-          [
-            allocationLine({ orderItemId: "item-1", orderItemName: "A", amountMinor: 600 }),
-            allocationLine({ amountMinor: 400 }),
-          ],
-          1000,
-        ),
-      ),
-    ).toMatchObject({ kind: "item", itemName: "A", hasUndetailedPart: true });
-  });
-
-  it("still reads a payment with no product line at all as covering the order", () => {
-    // Two order-level lines on one order: no product is named, so nothing about this is "many
-    // items". Under the old row count it read as `manyItems` with a count of 2.
-    expect(
-      resolvePaymentCoverage(
-        paymentRow([allocationLine({ amountMinor: 600 }), allocationLine({ amountMinor: 400 })], 1000),
-      ),
-    ).toMatchObject({ kind: "order", orderHumanReadableId: "ORD-20260805-07" });
   });
 
   it("counts orders when the lines span several, and says whether any is cancelled", () => {
@@ -448,15 +368,6 @@ describe("resolvePaymentCoverage", () => {
         ]),
       ),
     ).toEqual({ kind: "manyOrders", count: 2, anyCancelled: true });
-  });
-
-  it("marks a zero-amount `settlesTarget` line as settled rather than as 0.00", () => {
-    expect(resolvePaymentCoverage(paymentRow([allocationLine({ amountMinor: 0, settlesTarget: true })]))).toMatchObject(
-      {
-        kind: "order",
-        settled: true,
-      },
-    );
   });
 
   it("falls back to `unassigned` for a payment nothing was declared against", () => {

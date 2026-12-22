@@ -11,6 +11,8 @@ extends: ADR 0025 (declared allocations), ADR 0026 (declared product coverage), 
 
 # ADR 0028 - Order-scoped payment breakdown: declared proportional split, ceilings as permission
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes header payment breakdowns. The original decision below is historical for that scope.
+
 ## Context
 
 The order detail's inline payment form records money against one order. On a multi-product order the

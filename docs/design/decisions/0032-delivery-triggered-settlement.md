@@ -11,6 +11,8 @@ extends: ADR 0025 (store-level payments with declared allocations), ADR 0026 (de
 
 # ADR 0032 - The delivery is the proof of payment, so marking one settles the order
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes order-level settlement. The original decision below is historical for that scope.
+
 **Implemented 2026-08-20 (uncommitted, staging), via `FRD-08 · WO-08`.** It records a decision the
 collector approved on 2026-08-20; the requirements it governs live in `FRD-08` (`FR-08-39` …
 `FR-08-45`, `BR-08-14` … `BR-08-18`) and `FRD-05`, and the build is tracked by their work orders.

@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-01
 source_features:
   - FEAT-0014
-last_updated: 2026-04-24
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-01 Currency Catalog, Order Identifiers, and Persistence Contracts
+
+> ADR 0044 takes precedence over conflicting requirements below. Each purchased product owns its dates, currency, FX, cost and status. The immutable batch identifies the intake. The transfer owns cash and each direct allocation has a required product and positive amount.
 
 ## Summary
 

@@ -46,7 +46,7 @@ function paidOrder(amountMinor: number): DashboardOrderInput {
     store: { id: "store-1", name: "Store One", slug: "store-one", logoUrl: null },
     items: [],
     payments: [{ amount: amountMinor, paymentDate: utc(2026, 6, 10) }],
-    adjustmentLines: [],
+
     openBalanceMinor: 100000 - amountMinor,
   };
 }

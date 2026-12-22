@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { needsFxReconciliation } from "@/lib/fx/reconciliation";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
-import { OrderItemDeliveryState, type DeliveryStatus, type OrderStatus } from "../../../../generated/prisma/client";
+import { OrderItemDeliveryState, type OrderStatus } from "@/types/productStatus";
+import { type DeliveryStatus } from "../../../../generated/prisma/client";
 import { DEFAULT_DELIVERY_LIST_SORT, type DeliveryListSort } from "@/lib/deliveries/deliveryListSort";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/constants";
 

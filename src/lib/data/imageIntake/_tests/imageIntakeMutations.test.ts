@@ -233,7 +233,7 @@ describe("reserveImageIntakeUsage", () => {
     expect(lockOrder).toBeLessThan(tx.imageIntakeUsage.create.mock.invocationCallOrder[0]);
   });
 
-  it("writes a PENDING row holding the estimated cost, with a null orderId", async () => {
+  it("writes a PENDING row holding the estimated cost", async () => {
     const { tx } = makeTx();
 
     const result = await reserveImageIntakeUsage(reserveInput);
@@ -255,7 +255,6 @@ describe("reserveImageIntakeUsage", () => {
         inputTokens: 3_360,
         outputTokens: 500,
         costMicroUsd: 1_590,
-        orderId: null,
       },
       select: { id: true },
     });
@@ -637,6 +636,7 @@ describe("settleImageIntakeUsage", () => {
       periodTotalMicroUsdAfter: 1_001_310,
     });
     expect(tx.imageIntakeUsage.update).toHaveBeenCalledWith({
+      select: { id: true },
       where: { id: "row-2" },
       data: {
         status: ImageIntakeUsageStatus.SUCCEEDED,

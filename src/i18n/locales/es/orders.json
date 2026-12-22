@@ -72,20 +72,6 @@
     }
   },
   "picker": {
-    "search": "Buscar…",
-    "empty": "Sin opciones",
-    "close": "Cerrar",
-    "cancel": "Cancelar",
-    "storeTitle": "Elegir tienda",
-    "storeSearch": "Buscar tienda…",
-    "storeEmpty": "Sin tiendas",
-    "storeCreate": "Crear nueva tienda",
-    "currencyTitle": "Elegir moneda",
-    "currencySearch": "Buscar moneda…",
-    "currencyEmpty": "Sin monedas",
-    "currencyBaseHint": "La moneda base de tu cuenta es <strong>{code}</strong>.",
-    "currencyBaseRow": "Moneda base · Sin tipo de cambio",
-    "currencyOtherRow": "Requiere tipo de cambio {from}→{to}",
     "productTypeTitle": "Tipo de producto",
     "productTypeSearch": "Buscar tipo…",
     "productTypeEmpty": "Sin tipos"
@@ -96,8 +82,6 @@
     "deliveryRangeClearLabel": "Quitar rango",
     "currencyLabel": "Moneda",
     "itemsSectionTitle": "Productos",
-    "itemsSplitDeliveryHint": "Si crees que algunos productos pueden llegar en entregas separadas, mejor agrégalos como productos individuales con cantidad 1. Cada producto se entrega completo o no se entrega; no se puede partir su cantidad entre varias entregas.",
-    "itemsSplitDeliveryHintAriaLabel": "Sobre productos con cantidad mayor a uno",
     "itemNameLabel": "Nombre",
     "itemNamePlaceholder": "Nombre del producto",
     "itemQuantityLabel": "Cant.",
@@ -106,8 +90,7 @@
     "itemProductTypeLabel": "Tipo",
     "itemProductTypePlaceholder": "Tipo de producto",
     "itemDeleteLabel": "Eliminar producto",
-    "itemDragLabel": "Mover producto",
-    "itemInsertBetweenLabel": "Insertar producto aquí"
+    "itemDragLabel": "Mover producto"
   },
   "fx": {
     "attribution": "Tipo de cambio de <link>exchangerate-api.com</link>, se actualiza una vez al día."
@@ -165,7 +148,6 @@
     "CURRENCY_CHANGE_BLOCKED": "No puedes cambiar la moneda de un producto que ya tiene pagos asignados.",
     "ITEM_HAS_ALLOCATION": "Ese producto tiene dinero asignado. Elimina primero el pago que lo nombra.",
     "ITEM_PRICE_BELOW_ALLOCATED": "El precio nuevo es menor que lo ya asignado a ese producto.",
-    "ITEM_HAS_PAID_MARK": "Ese producto está marcado como pagado. Quita la marca antes de eliminarlo.",
     "ITEM_NOT_FOUND": "Ese producto ya no está. Recarga la página."
   },
   "payments": {
@@ -204,7 +186,6 @@
       "amountAria": "Monto para {name}",
       "pinned": "fijado",
       "pinnedCount": "{count} fijadas a mano",
-      "marked": "marcado",
       "lineNeedsPrice": "Sin precio: escribe el monto",
       "lineNoRoom": "Sin espacio en este pago",
       "lineOverBase": "Supera el precio pendiente de este producto.",
@@ -277,8 +258,6 @@
         "parkRemainder": "No sé todavía",
         "parkRemainderAria": "Marcar {amount} como dinero aparcado, sin asignarlo a ningún pedido",
         "orderBalance": "Falta {amount}",
-        "restAmountAria": "Monto para el resto del pedido {order}",
-        "restLine": "Resto del pedido",
         "retry": "Reintentar",
         "review": "Revisar",
         "searchClear": "Limpiar la búsqueda",
@@ -299,11 +278,7 @@
         "totalsUnassigned": "Sin asignar: {amount}",
         "unpark": "Quitar",
         "unparkAria": "Quitar el dinero aparcado, para poder asignarlo",
-        "viewLine": "Ver la línea",
-        "markPaid": "Marcar pagado",
-        "markPaidAria": "Marcar {name} como pagado, sin asignarle monto",
-        "declaredMarker": "marcado",
-        "summaryMarked": "{count, plural, one {# producto marcado} other {# productos marcados}}"
+        "viewLine": "Ver la línea"
       },
       "error": {
         "AMOUNT_INVALID": "El monto no es válido.",
@@ -324,8 +299,7 @@
         "DATE_BEFORE_ORDER": "La fecha no puede ser anterior a la del producto.",
         "unauthorized": "Necesitas iniciar sesión.",
         "validation": "Revisa los datos del pago.",
-        "server_error": "Ocurrió un error. Intenta de nuevo.",
-        "SETTLES_TARGET_UNSUPPORTED": "Esa forma de declaración ya no está soportada."
+        "server_error": "Ocurrió un error. Intenta de nuevo."
       },
       "draftWaitingOnOrders": "Estamos cargando los pedidos de esta tienda. Espera un momento antes de registrar el pago.",
       "droppedDraftLines": "Quitamos {amount} que habías asignado a líneas que ya no están disponibles. Revisa la asignación antes de continuar.",

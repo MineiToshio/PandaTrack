@@ -1,8 +1,8 @@
-import { DeliveryStatus, OrderItemDeliveryState } from "../../../../generated/prisma/client";
+import { OrderItemDeliveryState } from "@/types/productStatus";
+import { DeliveryStatus } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveTimeZone } from "@/lib/data/dashboard/dashboardPeriods";
-import { hasImageIntakeMarker } from "@/lib/imageIntake/imageIntakeMarker";
 import { batchCoverage, batchFacts, resolveSettledOrderIds } from "./moneyPredicateAdapter";
 import { CREDITABLE_STORE_FILTER } from "./storeCreditEligibility";
 import {
@@ -143,15 +143,9 @@ const MIDNIGHT_WINDOW_END_HOUR = 4;
 
 /**
  * Call-time facts a condition cannot re-derive from stored state later.
- *
- * `createdOrderNote` is the note of the order the CURRENT request just wrote, and it is the only
- * honest source for `first-photo-order`: the image-intake marker lives in a note the collector can
- * edit afterwards, so scanning notes at an arbitrary later recompute could lose a win that was
- * genuinely earned. Reading it here, in the same request that wrote it, cannot (`ADR 0040`).
  */
 export type MedalEvaluationContext = {
   fromPhoto?: boolean;
-  createdOrderNote?: string | null;
 };
 
 /** Runs `load` at most once, however many conditions end up asking for the same fact. */
@@ -388,10 +382,7 @@ export async function resolveMedalConditions(
       (await db.paymentAllocation.findFirst({
         where: {
           userId,
-          OR: [
-            { purchasedProduct: creditableOrderFilter(userId) },
-            { splits: { some: { purchasedProduct: creditableOrderFilter(userId) } } },
-          ],
+          purchasedProduct: creditableOrderFilter(userId),
         },
         select: { id: true },
       })) !== null,
@@ -413,15 +404,14 @@ export async function resolveMedalConditions(
         select: { id: true },
       })) !== null,
 
-    [ORDER_FULLY_CLOSED]: async () =>
-      (await coverage()).some((batch) => batch.status === "COMPLETED" && batch.settled),
+    [ORDER_FULLY_CLOSED]: async () => (await coverage()).some((batch) => batch.status === "COMPLETED" && batch.settled),
 
     [REVIEW_AFTER_ARRIVAL]: async () => (await creditableReviewCount()) >= 1,
 
     // `StoreReview` is unique per store and collector, so five reviews are five different stores.
     [REVIEWS_5]: async () => (await creditableReviewCount()) >= REVIEW_COUNT_THRESHOLD,
 
-    [ORDER_FROM_IMAGE]: async () => context.fromPhoto ?? hasImageIntakeMarker(context.createdOrderNote),
+    [ORDER_FROM_IMAGE]: async () => context.fromPhoto === true,
 
     [WAIT_60_DAYS]: async () => (await arrivalShape()).longestFullWaitDays >= WAIT_DAY_THRESHOLDS[WAIT_60_DAYS],
     [WAIT_120_DAYS]: async () => (await arrivalShape()).longestFullWaitDays >= WAIT_DAY_THRESHOLDS[WAIT_120_DAYS],

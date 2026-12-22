@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  DeliveryStatus,
-  OrderItemDeliveryState,
-  OrderStatus,
-  StoreStatus,
-  StoreVisibility,
-} from "../../../../../generated/prisma/client";
+import { OrderItemDeliveryState, OrderStatus } from "@/types/productStatus";
+import { DeliveryStatus, StoreStatus, StoreVisibility } from "../../../../../generated/prisma/client";
 import { POINT_RULE_KEYS, PROGRESSION_ENTITY_TYPES, orderRegisteredPoints } from "../pointRules";
 import { applyCaps, recomputeUserProgress, type RecomputeLedgerEntry } from "../recompute";
 import {
@@ -216,7 +211,7 @@ describe("eligibility against current state", () => {
   it("credits only order-created for an order with no assigned payment (AC-12-08, BR-12-13)", async () => {
     const world: FakeWorld = {
       stores: [store],
-      orders: [{ id: "order-1", storeId: "store-1", status: OrderStatus.PARTIALLY_DELIVERED }],
+      orders: [{ id: "order-1", storeId: "store-1", status: OrderStatus.OPEN }],
       paidOrderIds: [],
       deliveries: [{ id: "delivery-1", storeId: "store-1", status: DeliveryStatus.DELIVERED, orderIds: ["order-1"] }],
       ledger: [
@@ -239,7 +234,7 @@ describe("eligibility against current state", () => {
   it("credits the same order once its first payment lands", async () => {
     const world: FakeWorld = {
       stores: [store],
-      orders: [{ id: "order-1", storeId: "store-1", status: OrderStatus.PARTIALLY_DELIVERED }],
+      orders: [{ id: "order-1", storeId: "store-1", status: OrderStatus.OPEN }],
       paidOrderIds: ["order-1"],
       deliveries: [{ id: "delivery-1", storeId: "store-1", status: DeliveryStatus.DELIVERED, orderIds: ["order-1"] }],
       ledger: [
@@ -454,7 +449,7 @@ describe("eligibility against current state", () => {
     expect(
       await derivedTotalFor({
         ...world,
-        orders: [{ id: "order-1", storeId: "store-1", status: OrderStatus.PARTIALLY_DELIVERED }],
+        orders: [{ id: "order-1", storeId: "store-1", status: OrderStatus.OPEN }],
       }),
     ).toBe(0);
   });

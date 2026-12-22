@@ -15,10 +15,11 @@ import StatusChip from "@/components/core/StatusChip";
 import Textarea from "@/components/core/Textarea";
 import Modal from "@/components/modules/Modal/Modal";
 import type { ModalProps } from "@/components/modules/Modal/Modal.types";
-import { ROUTES } from "@/lib/constants";
+import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { formatAmountSymbolOnly } from "@/lib/currency";
 import { formatDomainDate, toDomainDate, utcDomainDateToLocal } from "@/lib/domainDate";
 import { eligibleCredit } from "@/lib/deliveries/settlementOrder";
+import posthog from "posthog-js";
 import { calculatePaymentSummary } from "@/lib/orders/paymentSummary";
 import { MAX_CANCELLATION_REASON_LENGTH } from "@/lib/orders/orderValidation";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
@@ -167,6 +168,14 @@ function ProductDetailModalContent({
     onPayBalance(product, { paymentDate: effectiveDate, cashMinor, creditMinor });
   }
 
+  function handleOpenPayment() {
+    posthog.capture(POSTHOG_EVENTS.ORDER.PRODUCT_PAYMENT_OPENED);
+    setMode("pay");
+  }
+  function handleOpenCancellation() {
+    posthog.capture(POSTHOG_EVENTS.ORDER.PRODUCT_CANCEL_OPENED);
+    setMode("cancel");
+  }
   const shared: Pick<ModalProps, "isOpen" | "onClose" | "size"> = { isOpen, onClose, size: "lg" };
 
   if (mode === "cancel") {
@@ -291,7 +300,7 @@ function ProductDetailModalContent({
   const primaryAction = isCancelled
     ? { label: t("reopen"), onClick: () => setMode("reopen") }
     : canPay
-      ? { label: t("payBalance"), onClick: () => setMode("pay") }
+      ? { label: t("payBalance"), onClick: handleOpenPayment }
       : canEdit
         ? { label: t("detail.edit"), onClick: () => onEdit(product) }
         : undefined;
@@ -315,13 +324,13 @@ function ProductDetailModalContent({
       // Three footer actions do not fit a phone-width sheet: there the quiet cancel moves to the
       // end of the body, under everything it would throw away.
       tertiaryAction={
-        canCancel && !isMobile ? { label: t("cancelProduct"), onClick: () => setMode("cancel") } : undefined
+        canCancel && !isMobile ? { label: t("cancelProduct"), onClick: handleOpenCancellation } : undefined
       }
     >
       <ProductDetailBody product={product} locale={locale} today={today} note={note} />
       {canCancel && isMobile && (
         <div className="pt-1 pb-2">
-          <Button variant="ghost" size="sm" onClick={() => setMode("cancel")}>
+          <Button variant="ghost" size="sm" onClick={handleOpenCancellation}>
             {t("cancelProduct")}
           </Button>
         </div>

@@ -15,7 +15,7 @@ function makeProduct(overrides: Partial<PendingProductRow> = {}): PendingProduct
     deliveryState: "open",
     unitPrice: 1000,
     allocatedMinor: 0,
-    paidDeclared: false,
+
     orderId: "order-1",
     orderHumanReadableId: "PED-001",
     orderDate: new Date("2026-01-01T00:00:00.000Z"),

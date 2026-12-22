@@ -38,22 +38,14 @@ function fillReasonId(lineKey: string): string {
 
 export type StorePaymentAllocationRowProps = {
   line: AllocationLine;
-  /** The product's name, or the localized "Resto del pedido" label. */
+  /** The name of the product receiving the allocation. */
   label: string;
   currencyCode: string;
   locale: string;
   /** Raw text of this line's amount field. */
   value: string;
   /**
-   * The order's own remaining balance, on the FIRST rendered row of its block and `null` on every
-   * other row of it. The one money figure a row prints, and it is deliberately not derived from the
-   * payment: the M balances printed by an M-order list add up to exactly what those M orders can
-   * still take, instead of replicating one order's room once per product (ADR 0027).
-   *
-   * They do NOT add up to the store's debt, and the sheet must not be written as if they did: this
-   * figure is declared money (`totalCost - Order.allocatedAmountMinor`) while the debt is paid money
-   * (`totalCost - payments`), and this very sheet is what lets the two diverge, by accepting a
-   * payment with part of it left unassigned.
+   * Show the outstanding product balance once, independently of unassigned store credit.
    */
   orderBalanceMinor: number | null;
   /** The largest amount the fill button may write right now. 0 makes it inert. */
@@ -70,9 +62,6 @@ export type StorePaymentAllocationRowProps = {
   /** Server refusals are announced; client-side rules are already reachable through the field. */
   isServerRejection: boolean;
   isInvalid: boolean;
-  /** Whether THIS payment's draft declares the product covered. Adds to `line.paidDeclared`. */
-  declaredInDraft: boolean;
-  onToggleDeclared: (line: AllocationLine) => void;
   /** Current filter text, highlighted inside the name and the order reference. */
   query: string;
   onChange: (line: AllocationLine, raw: string) => void;
@@ -116,8 +105,6 @@ function Highlighted({ text, query }: { text: string; query: string }) {
  * was the line's own static base and the button wrote the live ceiling, so ORD-20260305-01 offered
  * "Falta S/ 59,90" and "Falta S/ 185,00" on an order that owed S/ 45,00. Showing the live ceiling
  * instead fixes each line and breaks the list, because with an empty draft every line of an order
- * shows that order's whole room, so N lines advertise N times the space that exists. A settled or
- * unpriced line renders a chip or the paid-mark toggle instead of the fill button.
  *
  * The one money figure a row prints is `orderBalanceMinor`, on a line of its OWN above the first row
  * of each order block: a per-order fact, stated once, so the M figures an M-order list prints add up
@@ -144,25 +131,15 @@ export default function StorePaymentAllocationRow({
   groupMessageId,
   isServerRejection,
   isInvalid,
-  declaredInDraft,
   query,
   onChange,
   onFill,
-  onToggleDeclared,
 }: StorePaymentAllocationRowProps) {
   const t = useTranslations("orders.detail.storePayment");
   const messageId = lineMessageId(line.key);
   const describedById = message ? messageId : groupMessageId;
   const isFillDisabled = fillableMinor === 0;
-  // Unchanged on purpose: `declared` must NEVER reach this comparison. It is what makes the amount
-  // field read-only, and a marked product that cannot receive money pushes that money into "Resto
-  // del pedido", which names no product at all. The mark would then manufacture exactly the
-  // undetailed money it exists to reduce (B2).
   const isSettled = line.state === "settled";
-  const isDeclared = line.paidDeclared || declaredInDraft;
-  // No price on record, so the line has no ceiling of its own. Read from the line rather than from
-  // a figure the panel computes: a display figure passed down here is what ADR 0027 removed.
-  const isUnpriced = line.lineCeilingMinor === null;
   /** This row opens its order's block, so it carries the block's own header line. */
   const hasBlockHeader = orderBalanceMinor !== null;
 
@@ -170,29 +147,6 @@ export default function StorePaymentAllocationRow({
     <span className="inline-flex items-center rounded-full px-2 py-0.5 [font-size:var(--text-caption)] [color:var(--success-chip-text)] [background:color-mix(in_oklch,var(--success)_10%,transparent)] [border:1px_solid_color-mix(in_oklch,var(--success)_22%,transparent)]">
       {t("allocations.settledLabel")}
     </span>
-  ) : isUnpriced ? (
-    // No price on record, so there is no number to offer. Declaring it covered is the best answer
-    // available here, and it is the ONLY line where the sheet offers the mark: wherever the amount
-    // IS known, using the number is strictly more informative than a claim.
-    <button
-      type="button"
-      aria-pressed={isDeclared}
-      aria-label={t("allocations.markPaidAria", { name: label })}
-      onClick={() => onToggleDeclared(line)}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 [font-size:var(--text-caption)]",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
-        // A 44px tap target under `md`, where the amount input sits right beside it: the BOX is
-        // resized rather than expanded with a pseudo-element, which would overlap that input
-        // (PLAYBOOK §4).
-        "min-h-11 md:min-h-8",
-        isDeclared
-          ? "[color:var(--success-chip-text)] [background:color-mix(in_oklch,var(--success)_10%,transparent)] [border:1px_solid_color-mix(in_oklch,var(--success)_22%,transparent)]"
-          : "[color:var(--text-secondary)] [border:1px_solid_var(--border)] hover:[color:var(--accent)] hover:[background:color-mix(in_oklch,var(--accent)_10%,transparent)]",
-      )}
-    >
-      {isDeclared ? t("allocations.declaredMarker") : t("allocations.markPaid")}
-    </button>
   ) : (
     // `aria-disabled`, never `disabled`. The reason this control cannot write is the only thing the
     // collector needs here, and `disabled` is what made every one of those reasons unreachable: it
@@ -273,13 +227,6 @@ export default function StorePaymentAllocationRow({
           >
             <Highlighted text={label} query={query} />
           </p>
-          {/* The mark as a consultable STATE, on the line the collector is reading while they pay.
-              Real text, not a colour, so it survives into the row's accessible name. */}
-          {isDeclared && !isUnpriced && (
-            <p className="[font-size:11px] [line-height:16px] [color:var(--success-chip-text)]">
-              {t("allocations.declaredMarker")}
-            </p>
-          )}
         </div>
 
         <div className="flex justify-end">{shortcut}</div>
@@ -305,11 +252,7 @@ export default function StorePaymentAllocationRow({
           // stated here, where it belongs: this row's message node is the reason the line is
           // BLOCKED, and pointing a healthy field at it would read the block out on every visit.
           describedById={isInvalid ? describedById : undefined}
-          ariaLabel={
-            line.isRest
-              ? t("allocations.restAmountAria", { order: line.humanReadableId })
-              : t("allocations.amountAria", { name: label })
-          }
+          ariaLabel={t("allocations.amountAria", { name: label })}
         />
       </div>
 

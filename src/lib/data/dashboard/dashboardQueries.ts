@@ -40,7 +40,6 @@ async function fetchDashboardOrders(userId: string): Promise<DashboardOrderInput
     ],
     payments: p.allocations.map((a) => ({ amount: a.amountMinor, paymentDate: a.payment.paymentDate })),
     openBalanceMinor: p.balance,
-    adjustmentLines: [],
   }));
 }
 

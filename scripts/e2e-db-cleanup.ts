@@ -7,13 +7,10 @@
  */
 import "dotenv/config";
 import fs from "node:fs";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-import { PrismaClient } from "../generated/prisma/client";
+import { prisma } from "../src/lib/prisma";
 import { BASELINE_PATH, type Baseline } from "./e2e-db-baseline";
 
 interface CleanupRequest {
-  orderIds?: string[];
   storeSlugs?: string[];
   /** Namespaced fixture prefix (e.g. `E2E Payments Store 17…`), for specs whose slug may be unknown. */
   storeNamePrefix?: string;
@@ -32,16 +29,13 @@ interface CleanupRequest {
   resetProgressionAccountEmail?: string;
 }
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, allowExitOnIdle: true });
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
-
 /**
  * Ids frozen by `scripts/e2e-db-baseline.ts` before the suite started: every row that already
  * existed. Empty when no baseline file is present (a direct manual invocation), which leaves the
  * pre-guard behavior untouched — `globalTeardown` still catches anything this pass lets through.
  */
-function loadProtectedIds(model: "store" | "order" | "delivery"): ReadonlySet<string> {
-  if (!fs.existsSync(BASELINE_PATH)) return new Set();
+function loadProtectedIds(model: "store" | "purchasedProduct" | "storePayment" | "delivery"): ReadonlySet<string> {
+  if (!fs.existsSync(BASELINE_PATH)) throw new Error("Missing E2E baseline");
   const baseline = JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")) as Baseline;
   return new Set(Object.keys(baseline[model] ?? {}));
 }
@@ -51,7 +45,10 @@ function loadProtectedIds(model: "store" | "order" | "delivery"): ReadonlySet<st
  * the fact; this one refuses to do it in the first place, so the offending spec fails at the exact
  * call that would have destroyed real data instead of the whole run failing later with no culprit.
  */
-function assertNotProtected(model: "store" | "order" | "delivery", ids: readonly string[]): void {
+function assertNotProtected(
+  model: "store" | "purchasedProduct" | "storePayment" | "delivery",
+  ids: readonly string[],
+): void {
   const protectedIds = loadProtectedIds(model);
   const offending = ids.filter((id) => protectedIds.has(id));
   if (offending.length === 0) return;
@@ -75,15 +72,18 @@ function parseRequest(): CleanupRequest {
 async function main(): Promise<void> {
   const request = parseRequest();
 
-  // Deliveries first: a `Delivery` has no direct FK to `Order` (it links via `DeliveryOrderItem`),
-  // so deleting the order first would not cascade to it.
   if (request.deliveryIds?.length) {
     assertNotProtected("delivery", request.deliveryIds);
-    await prisma.delivery.deleteMany({ where: { id: { in: request.deliveryIds } } });
-  }
-  if (request.orderIds?.length) {
-    assertNotProtected("order", request.orderIds);
-    await prisma.order.deleteMany({ where: { id: { in: request.orderIds } } });
+    const where = { settledByDeliveryId: { in: request.deliveryIds } };
+    const payments = await prisma.storePayment.findMany({ where, select: { id: true } });
+    assertNotProtected(
+      "storePayment",
+      payments.map((p) => p.id),
+    );
+    await prisma.$transaction([
+      prisma.storePayment.deleteMany({ where: { id: { in: payments.map((p) => p.id) } } }),
+      prisma.delivery.deleteMany({ where: { id: { in: request.deliveryIds } } }),
+    ]);
   }
   if (request.storeSlugs?.length || request.storeNamePrefix) {
     const targets = await prisma.store.findMany({
@@ -97,6 +97,19 @@ async function main(): Promise<void> {
     });
     const storeIds = targets.map((store) => store.id);
     assertNotProtected("store", storeIds);
+    const where = { storeId: { in: storeIds } };
+    assertNotProtected(
+      "purchasedProduct",
+      (await prisma.purchasedProduct.findMany({ where, select: { id: true } })).map((p) => p.id),
+    );
+    assertNotProtected(
+      "storePayment",
+      (await prisma.storePayment.findMany({ where, select: { id: true } })).map((p) => p.id),
+    );
+    assertNotProtected(
+      "delivery",
+      (await prisma.delivery.findMany({ where, select: { id: true } })).map((p) => p.id),
+    );
 
     // Settlement payments restrict deletion of their delivery, even when both belong to the fixture.
     await prisma.$transaction([
@@ -146,10 +159,7 @@ async function main(): Promise<void> {
  *
  * Delete order matters, and follows the schema's own FK constraints (`prisma/schema.prisma`):
  * `StorePayment.settledByDelivery` is `onDelete: Restrict`, so a payment that settled a delivery
- * must be deleted before that delivery. `Order` cascades its items, its own payments, any remaining
- * payment allocations, adjustment lines and history, so it is deleted only after the two rows that
- * would otherwise race it. The progression tables carry no such constraint between each other and
- * are dropped last, in no particular order.
+ * must be deleted before that delivery and its products.
  */
 async function resetProgressionAccount(email: string): Promise<void> {
   const realAccountEmails = [process.env.E2E_USER_EMAIL, process.env.E2E_ADMIN_EMAIL].filter(Boolean);
@@ -170,8 +180,6 @@ async function resetProgressionAccount(email: string): Promise<void> {
   await prisma.storePayment.deleteMany({ where: { userId } });
   await prisma.delivery.deleteMany({ where: { userId } });
   await prisma.purchasedProduct.deleteMany({ where: { userId } });
-  await prisma.order.deleteMany({ where: { userId } });
-  await prisma.storeAccountAdjustment.deleteMany({ where: { userId } });
   await prisma.pointLedgerEntry.deleteMany({ where: { userId } });
   await prisma.medalUnlock.deleteMany({ where: { userId } });
   await prisma.userProgress.deleteMany({ where: { userId } });

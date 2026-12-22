@@ -9,7 +9,7 @@ source_features:
   - FEAT-0021
 source_issue: 140
 implementation_status: IN_PROGRESS
-last_updated: 2026-08-23
+last_updated: 2026-12-22
 ---
 
 # WO-01 Progression Engine Foundation
@@ -109,7 +109,7 @@ Rebuildable cache, never a source of truth.
 | `userId`       | `String`                      | FK to `User`, cascade delete                                              |
 | `medalKey`     | `String`                      | one of the `medalCatalogue.ts` keys (catalogue content ships in `WO-05`)  |
 | `unlockedAt`   | `DateTime`                    | backfilled entries carry the backfill date, not a fabricated original one |
-| `seenAt`       | `DateTime?`                   | Deprecated and retained. LIVE rows leave it null. The backfill still stamps new rows for compatibility. |
+| `seenAt` | `DateTime?` | Unused compatibility column pending removal. |
 | `series`       | `String`                      | denormalized from the catalogue for query-time grouping                   |
 | `rarity`       | `String`                      | denormalized, one of the five `ADR 0036` grades                           |
 | `numbered`     | `Boolean @default(false)`     | phase-3 event-medal support (`FR-12-28`)                                  |

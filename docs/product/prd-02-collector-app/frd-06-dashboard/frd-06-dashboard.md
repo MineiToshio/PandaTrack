@@ -7,13 +7,15 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-12-19
+last_updated: 2026-12-22
 source_features:
   - FEAT-0016
 implementation_status: IMPLEMENTED
 ---
 
 # FRD-06 Dashboard
+
+> For monthly debt, subtract each direct allocation on its transfer day. Count parcel cost once. Keep received balances, cancelled losses and unassigned credit distinct. No adjustment reduces the trend. This replaces the adjustment provisions below.
 
 ## Product model links and totals (2026-12-12)
 

@@ -18,9 +18,7 @@ vi.mock("next-intl", () => ({
 describe("StatusChip — orderStatus", () => {
   it.each([
     ["OPEN", "components.statusChip.orderStatus.OPEN"],
-    ["PARTIALLY_IN_TRANSIT", "components.statusChip.orderStatus.PARTIALLY_IN_TRANSIT"],
     ["IN_TRANSIT", "components.statusChip.orderStatus.IN_TRANSIT"],
-    ["PARTIALLY_DELIVERED", "components.statusChip.orderStatus.PARTIALLY_DELIVERED"],
     ["COMPLETED", "components.statusChip.orderStatus.COMPLETED"],
     ["CANCELLED", "components.statusChip.orderStatus.CANCELLED"],
   ] as const)("renders label for %s", (value, expected) => {

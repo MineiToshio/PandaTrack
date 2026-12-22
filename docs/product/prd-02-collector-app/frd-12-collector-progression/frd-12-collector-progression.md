@@ -7,7 +7,7 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-12-12
+last_updated: 2026-12-22
 source_features:
   - FEAT-0021
 implementation_status: IN_PROGRESS
@@ -15,7 +15,9 @@ implementation_status: IN_PROGRESS
 
 # FRD-12 Collector Progression
 
-## Product model in development
+## Product ledger
+
+Use the immutable intake batch for purchase credits and direct allocations for coverage. Optional historical points use the payment provenance flag `isHistoricalMirror`. This operation never recreates products. Record unlock source without stamping a seen time. Only explicit photo confirmation qualifies for the photo medal.
 
 [ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Use the immutable intake batch for creation points and completion eligibility. Retain creation credit after cancellation and apply existing caps. A split arrival requires products from the same batch in different received deliveries.
 
@@ -388,7 +390,7 @@ As a collector, I want to be certain that no amount of money I enter, anywhere, 
 
 - The domain lives in a new data-layer module, `src/lib/data/progression/`, split into `*Queries.ts` and `*Mutations.ts` per [ADR 0015](../../../design/decisions/0015-data-access-layer-shape.md) and the project-structure rule. The rule catalogue itself is a separate, dependency-light module so the static guard of `BR-12-01` has a small, stable surface to scan.
 - Four models are expected: the append-only ledger entry, a rebuildable per-user progress cache (never a source of truth), a medal unlock record carrying `unlockedAt` and `source`, and a per-user progression settings row. `userId` is duplicated onto every child row per `data-layer-user-id-duplication.mdc`. The ledger's `entityId` is a plain string with no foreign key (`BR-12-18`).
-- The `MedalUnlock.seenAt` column is deprecated and retained without a migration. LIVE unlocks leave it unset, and the backfill still stamps newly backfilled rows for compatibility. The album shows earned and locked states and has no unread-medal badge. Live celebrations consume the unlocks returned by the triggering action. For telemetry, `medal_toast_shown` measures individual toasts and `medal_burst_toast_shown` measures aggregate toasts.
+- The compatibility timestamp stays unused pending storage retirement. Existing medals remain permanent.
 - The credit call must be placed after the last refusal of the host mutation and inside its transaction (`FR-12-12`). This adds a new case to the existing static transaction-refusal scan (`src/test/transaction-refusal-guard.test.ts`) rather than a new guard file.
 - The recompute reads the user's own entries and resolves eligibility in **batch** per `entityType`. This is correct and cheap up to roughly twenty thousand entries per user; the ceiling is re-measured at that point rather than pre-optimised now.
 - Rank thresholds live in a constant, not in a migration, precisely because the curve is calibrated against three simulated profiles and one real user and will be recalibrated after six months of real data.

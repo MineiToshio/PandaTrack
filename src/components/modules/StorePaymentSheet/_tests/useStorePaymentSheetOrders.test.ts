@@ -20,7 +20,7 @@ function makeOrder(orderId: string): AssignableOrder {
     totalCost: 10000,
     allocatedAmountMinor: 0,
     assignableMinor: 10000,
-    restCeilingMinor: 0,
+
     items: [],
   };
 }

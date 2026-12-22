@@ -89,7 +89,6 @@ describe("settings budget reaches the dashboard at the right magnitude", () => {
       items: [],
       payments: [{ amount: amountMinor, paymentDate: new Date(Date.UTC(2026, 6, 5)) }],
       openBalanceMinor: 0,
-      adjustmentLines: [],
     };
   }
 

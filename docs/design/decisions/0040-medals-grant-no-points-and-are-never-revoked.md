@@ -11,6 +11,8 @@ extends: ADR 0035 (collector progression point ledger), ADR 0036 (medal rarity v
 
 # ADR 0040 - Medals grant no points, are never revoked, and the one condition that cannot be re-derived is evaluated at its call site
 
+> [ADR 0044](0044-direct-product-allocations.md) replaces note-based photo detection with the explicit creation context. Medal permanence is unchanged.
+
 ## Context
 
 `FRD-12` puts two reward systems in the same feature and wires them into the same mutations. Points are a derived balance: every ledger entry is re-examined against the current state of the row it names, and an entry that stops passing simply stops counting (`ADR 0035`). Medals are the opposite kind of object: a record that a collector once reached something.

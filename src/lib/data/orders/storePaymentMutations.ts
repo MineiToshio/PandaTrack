@@ -25,7 +25,6 @@ export type StorePaymentAllocationInput = {
   orderId: string;
   orderItemId?: string | null;
   amountMinor: number;
-  settlesTarget?: boolean;
 };
 
 export type CreateStorePaymentInput = {
@@ -41,8 +40,6 @@ export type CreateStorePaymentInput = {
   exchangeRate?: number | null;
   exchangeRateBaseCode?: string | null;
   allocations?: StorePaymentAllocationInput[];
-
-  declarePaidItemIds?: string[];
 
   requireFullAllocation?: boolean;
 
@@ -64,7 +61,6 @@ export type CreateStorePaymentError =
   | "ORDER_CANCELLED"
   | "CURRENCY_MISMATCH"
   | "ALLOCATION_AMOUNT_INVALID"
-  | "SETTLES_TARGET_UNSUPPORTED"
   | "EXCEEDS_BALANCE"
   | "ITEM_ORDER_MISMATCH"
   | "EXCEEDS_ITEM_BASE"
@@ -188,8 +184,6 @@ export async function createStorePaymentInTx(
   if (!currencyCode) return { ok: false, error: "CURRENCY_REQUIRED" };
   const step = resolveSplitStep(currencyCode);
   if (amount % step || parkedAmountMinor % step) return { ok: false, error: "AMOUNT_FRACTIONAL_SUBUNITS" };
-  if (input.declarePaidItemIds?.length || allocations.some((a) => a.settlesTarget))
-    return { ok: false, error: "SETTLES_TARGET_UNSUPPORTED" };
   if (productIds.length && allocations.length) return { ok: false, error: "ALLOCATION_AMOUNT_INVALID" };
   const ids = new Set([...productIds, ...allocations.map((a) => a.orderId)]);
   if (ids.size !== productIds.length + allocations.length) return { ok: false, error: "ALLOCATION_AMOUNT_INVALID" };
@@ -323,18 +317,14 @@ export async function createStorePayment(input: CreateStorePaymentInput): Promis
   return { ...success, progression: await settleProgression(input.userId, credited) };
 }
 
-/** Release only this destination. A shared historical parent must still equal its surviving splits. */
-export async function releaseAllocations(tx: Prisma.TransactionClient, p: Product, paymentId?: string): Promise<void> {
+/** Release only this destination. */
+export async function releaseAllocations(tx: Prisma.TransactionClient, p: Product): Promise<void> {
   for (const a of p.allocations) {
-    if (paymentId && a.payment.id !== paymentId) continue;
     if (a.payment.settledByDeliveryId) throw new Error("Settlement is locked");
-    const where = { id: a.id, userId: p.userId };
-    if (a.split && a.amountMinor !== a.sourceAmount) {
-      await tx.paymentAllocationSplit.delete({
-        where: { allocationId_purchasedProductId: { allocationId: a.id, purchasedProductId: p.id } },
-      });
-      await tx.paymentAllocation.update({ where, data: { amountMinor: { decrement: a.amountMinor } } });
-    } else await tx.paymentAllocation.delete({ where });
+    await tx.paymentAllocation.delete({
+      where: { id: a.id, userId: p.userId, purchasedProductId: p.id },
+      select: { id: true },
+    });
   }
 }
 export async function deleteStorePayment(paymentId: string, userId: string): Promise<DeleteStorePaymentResult> {
@@ -348,7 +338,7 @@ export async function deleteStorePayment(paymentId: string, userId: string): Pro
     const affectedOrderIds = products
       .filter((p) => p.allocations.some((a) => a.payment.id === paymentId))
       .map((p) => p.id);
-    await tx.storePayment.delete({ where: { id: paymentId, userId } });
+    await tx.storePayment.delete({ where: { id: paymentId, userId }, select: { id: true } });
     return { ok: true, affectedOrderIds };
   });
 }

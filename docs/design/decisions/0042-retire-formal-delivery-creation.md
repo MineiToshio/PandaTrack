@@ -6,6 +6,8 @@ status: accepted
 
 # 0042: Record deliveries on receipt
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes order-level delivery membership. The original decision below is historical for that scope.
+
 ## Context
 
 The owner approved retiring formal creation. The decision uses the report’s post-capture cohort. All 14 production deliveries with an arrival event used an arrival flow, 13 from By store and one from an individual order. The wizard had zero recorded production use. Seven earlier rows were consistent with the development-to-production transfer. This evidence comes from one active collector.

@@ -12,11 +12,13 @@ children:
   - WO-09
   - WO-10
   - WO-11
-last_updated: 2026-12-12
+last_updated: 2026-12-22
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
 # BP-01 Order Domain Foundation
+
+> Current contract under ADR 0044. An assignment always funds one product with positive minor units. An intake can distribute money over several products. Unassigned cash stays at the store, and received balances stay separate from pending obligations. Manual paid marks, header remainders and account write-offs are retired. This takes precedence over the original order workflow below.
 
 > ADR 0043 replaces the earlier order workspace and payment controls. Use the current requirements in the owning FRD for implementation. This blueprint records the prior delivery scope.
 

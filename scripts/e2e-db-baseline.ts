@@ -4,7 +4,7 @@
  * WHY: the dev database is not a fixture database. It holds the collector's real imported history
  * (Notion + WhatsApp), and several cleanup channels in `scripts/e2e-db-cleanup.ts` delete by slug
  * or by name prefix rather than by an id the run captured — and deleting a `Store` cascades to
- * every order, item, payment and delivery under it. A single mismatched fixture name would take
+ * products, payments and deliveries under it. A single mismatched fixture name would take
  * real records with it, silently, and the suite would still report green. This guard turns that
  * class of accident from invisible into a hard failure.
  *
@@ -24,38 +24,51 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-import { PrismaClient } from "../generated/prisma/client";
+import { prisma } from "../src/lib/prisma";
 
 /** Repo-root file, gitignored. Written by `capture`, read by `verify` and by the cleanup script. */
 export const BASELINE_PATH = path.join(__dirname, "..", ".e2e-data-baseline.json");
 
 /**
  * The collector's data graph. Every model here is one a spec could reach through the UI or through
- * a cleanup channel. `updatedAt: false` marks a model that has no such column, so it is checked for
- * deletion only.
+ * a cleanup channel. Allocations and composite memberships have their own signatures.
  */
 const PROTECTED_MODELS = [
   { model: "store", updatedAt: true },
-  { model: "order", updatedAt: true },
-  { model: "orderItem", updatedAt: true },
   { model: "purchasedProduct", updatedAt: true },
-  { model: "orderPayment", updatedAt: true },
   { model: "storePayment", updatedAt: true },
   { model: "paymentAllocation", updatedAt: false },
+  { model: "deliveryPurchasedProduct", updatedAt: false },
   { model: "delivery", updatedAt: true },
 ] as const;
 
 type ModelName = (typeof PROTECTED_MODELS)[number]["model"];
 
-/** `{ [model]: { [id]: updatedAt ISO string | "" } }` — `""` for models with no `updatedAt`. */
+/** `{ [model]: { [id]: timestamp or content signature } }`. */
 export type Baseline = Record<string, Record<string, string>>;
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, allowExitOnIdle: true });
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
-
 async function readModel(model: ModelName, hasUpdatedAt: boolean): Promise<Record<string, string>> {
+  if (model === "deliveryPurchasedProduct") {
+    const links = await prisma.deliveryPurchasedProduct.findMany({
+      select: { deliveryId: true, purchasedProductId: true, createdAt: true },
+    });
+    return Object.fromEntries(
+      links.map((l) => [JSON.stringify([l.deliveryId, l.purchasedProductId]), l.createdAt.toISOString()]),
+    );
+  }
+  if (model === "paymentAllocation") {
+    const lines = await prisma.paymentAllocation.findMany({
+      select: {
+        id: true,
+        userId: true,
+        paymentId: true,
+        purchasedProductId: true,
+        amountMinor: true,
+        consumedByDeliveryId: true,
+      },
+    });
+    return Object.fromEntries(lines.map(({ id, ...line }) => [id, JSON.stringify(line)]));
+  }
   const select = hasUpdatedAt ? { id: true, updatedAt: true } : { id: true };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rows: Array<{ id: string; updatedAt?: Date }> = await (prisma as any)[model].findMany({ select });

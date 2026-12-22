@@ -7,7 +7,7 @@ status: ACTIVE
 parent: BP-01
 source_features: []
 implementation_status: IMPLEMENTED
-last_updated: 2026-10-29
+last_updated: 2026-12-22
 ---
 
 # WO-02 Image Upload and "Revisa y confirma"
@@ -37,7 +37,7 @@ This is the spine of FRD-11. Everything after it is either an enrichment of this
   - "Completar a mano", which opens the manual order form prefilled with what was read,
   - the primary CTA reusing the existing `orders.create.submit` string ("Crear pedido").
   - **Addition, delivered after the slice**: each product row uses the shared category picker with its catalog icon; one section hint remains while any untouched model suggestion exists and disappears after explicit collector choices (including re-selection). Ownership survives deletion, split and responsive layout switches (`FR-11-93`, `FR-11-94`). A product identified by a link shows the link as an openable anchor labelled with its host (`FR-11-96`). The page reads the live active catalog and passes the keys down to the group cards; the reviewed category rides to the order write on `orderCreateSchema.items[].productTypeKey`, while the link is not persisted at all. Two analytics events were added: `image_intake_category_set` and `image_intake_reference_link_opened`.
-- Save: map the confirmed draft and call `createOrder` and `addOrderPayment`, writing the idempotency marker into the order note. `createDelivery` is deliberately not called (`OQ-11-08`, `FR-11-52a`): the draft's delivery block is an expected arrival window, which rides on the order's own expected-delivery fields, plus a shipping cost, which the review screen shows and states is stored when the delivery is registered. Optimistic confirmation per `optimistic-client-updates.mdc`.
+- Save the confirmed draft through `createOrder` with its payments. Leave delivery creation to the collector.
 - Error surfaces for the intake taxonomy: too many images, file too large, unsupported format, unreadable file, provider failure or timeout, and the 200-product ceiling stop.
 - i18n: a new image-intake namespace in `src/i18n/locales/{es,en}/`, nothing hardcoded.
 - Analytics: `image_intake_submitted`, `image_intake_succeeded`, `image_intake_result_confirmed`.
@@ -53,7 +53,7 @@ This is the spine of FRD-11. Everything after it is either an enrichment of this
 ## Requirements
 
 - `FR-11-12`, `FR-11-19`: attaching photos and batching.
-- `FR-11-27`: idempotency marker.
+- `FR-11-27` uses an immutable receipt.
 - `FR-11-30`: the base-currency gate.
 - `FR-11-50` through `FR-11-58`: the review screen.
 - `FR-11-41`: the 200-product ceiling stop as a user-visible outcome.
@@ -87,7 +87,7 @@ The review screen keeps every value visibly editable while compact source disclo
 ## Implementation Notes
 
 - **Three Server Action files, not one.** `src/app/[locale]/(app)/orders/_actions/` holds `imageIntakeExtractAction.ts`, `imageIntakeSaveAction.ts`, and `imageIntakeStoreActions.ts` (WO-04) instead of a single `imageIntakeActions.ts`. Each action needs a different combination of guards, an auth check plus the spend guard and quota reservation for extraction, auth plus draft re-validation only for saving, auth plus the duplicate-store check for inline creation, so one file per action keeps each Server Action's permission surface legible on its own rather than folding three different guard combinations into one module. Their shared wire types (request fields, error codes) live in the separate `imageIntakeContract.ts`, because a `"use server"` file may only export async functions.
-- **Idempotency marker.** `saveOrderFromDraftAction` (`imageIntakeSaveAction.ts`) builds a `[image-intake:<sha256-prefix>]` marker, writes it into the order's `note`, and checks for an existing order with that marker before creating a new one, following the precedent already used by `chat-load.ts`. The digest is taken over the signing collector plus the review screen's own save token (`newImageIntakeSaveToken`, `imageIntakeContract.ts`), which `ImageIntakeScreen` mints on the first save attempt and holds for as long as that draft is on screen (`FR-11-27a`). Freezing it there is what makes a retry a retry: the marker used to be derived from the draft's own contents, so once the review screen could correct a name or a price, a save that reported failure after the write went through and was then retried with one value adjusted produced a second order for the same purchase. The content-derived signature (store, order date, currency, total, product/price signature) remains as the fallback for a call that sends no token, and a token that fails `IMAGE_INTAKE_SAVE_TOKEN_PATTERN` falls back to it rather than being trusted.
+- Lock the successful attempt owned by the collector. Commit products, payments, direct allocations and the immutable productConfirmation receipt in one transaction. A retry returns the saved batch, product and payment IDs without duplicating purchases or points.
 - **Payments are written best-effort, not all-or-nothing.** `recordDraftPayments` writes each of the draft's payments independently after the order itself is created; a payment the order domain refuses (a date before the order, an amount over the balance) is counted and skipped rather than aborting the save, because the order is already correct and exists, and losing it over a secondary row the user can add in two taps would be the worse outcome. The result carries `paymentsRecorded` / `paymentsSkipped` so the caller can surface a partial-success state if it chooses to.
 - **The draft is re-validated server-side on save**, not trusted from the client round trip: `saveOrderFromDraftAction` re-parses the incoming payload with `parseImageIntakeDraft` and then runs the mapped input back through `orderCreateSchema` / `orderPaymentCreateSchema`, the same schemas the manual form uses, before writing anything.
-- **No delivery is created.** Confirming `OQ-11-08`: the save path calls `createOrder` and `addOrderPayment` only. The draft's expected arrival window is mapped onto the order's own `expectedDeliveryFrom` / `expectedDeliveryTo`; an extracted shipping cost has no field on an order and is shown on the review screen as read but not persisted, per `FR-11-52a`.
+- **No delivery is created.** Confirming `OQ-11-08`: the save path calls `createOrder` with the confirmed payments. The draft's expected arrival window is mapped onto the order's own `expectedDeliveryFrom` / `expectedDeliveryTo`; an extracted shipping cost has no field on an order and is shown on the review screen as read but not persisted, per `FR-11-52a`.

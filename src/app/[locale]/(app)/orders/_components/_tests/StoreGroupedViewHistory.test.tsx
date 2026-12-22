@@ -56,7 +56,7 @@ function pending(overrides: Partial<PendingProductRow> = {}): PendingProductRow 
     deliveryState: "open",
     unitPrice: 4500,
     allocatedMinor: 0,
-    paidDeclared: false,
+
     orderId: "o1",
     orderHumanReadableId: "",
     orderDate: new Date("2026-11-02T00:00:00.000Z"),

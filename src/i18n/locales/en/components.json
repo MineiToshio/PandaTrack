@@ -64,9 +64,7 @@
   "statusChip": {
     "orderStatus": {
       "OPEN": "Open",
-      "PARTIALLY_IN_TRANSIT": "Partially in transit",
       "IN_TRANSIT": "In transit",
-      "PARTIALLY_DELIVERED": "Partially delivered",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled"
     },

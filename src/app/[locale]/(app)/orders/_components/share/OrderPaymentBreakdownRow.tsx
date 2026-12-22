@@ -124,7 +124,6 @@ export default function OrderPaymentBreakdownRow({
 
   const facts = [priceLabel];
   if (pinned) facts.push(t("pinned"));
-  if (line.paidDeclared) facts.push(t("marked"));
 
   return (
     <li

@@ -3,15 +3,17 @@ id: WO-11
 type: WORK_ORDER
 slug: store-account-reconciliation-action
 title: Store Account Reconciliation Action
-status: ACTIVE
+status: SUPERSEDED
 parent: BP-01
 source_features:
   - FEAT-0014
-last_updated: 2026-08-20
-implementation_status: IMPLEMENTED
+last_updated: 2026-12-22
+implementation_status: SUPERSEDED
 ---
 
 # WO-11 Store Account Reconciliation Action
+
+> ADR 0044 takes precedence over conflicting requirements below. The reconciliation write-off action and sheet are retired. Correct a product or transfer instead. Currency reconciliation remains available. Earlier acceptance cases below are historical only.
 
 ## Summary
 

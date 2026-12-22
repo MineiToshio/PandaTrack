@@ -46,7 +46,7 @@ export function toProductDetail(product: Product, credits: StorePaymentRemainder
         paymentDate: allocation.payment.paymentDate,
         amountMinor: allocation.amountMinor,
         sourceAmountMinor: allocation.payment.amount,
-        shared: allocation.split || allocation.payment.amount !== allocation.amountMinor,
+        shared: allocation.payment.amount !== allocation.amountMinor,
         settledOnArrival: Boolean(allocation.payment.settledByDeliveryId),
       }))
       .sort((a, b) => b.paymentDate.getTime() - a.paymentDate.getTime()),

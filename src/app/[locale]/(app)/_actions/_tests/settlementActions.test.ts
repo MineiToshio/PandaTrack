@@ -223,7 +223,7 @@ describe("retrySettlementAction", () => {
       status: "DELIVERED",
       sourceOrders: [{ orderId: ORDER_ID, items: [{ id: ITEM_ID }] }],
     });
-    getOrderDetailMock.mockResolvedValue({ ...orderDetailFixture(), status: "PARTIALLY_DELIVERED" });
+    getOrderDetailMock.mockResolvedValue({ ...orderDetailFixture(), status: "OPEN" });
 
     const result = await retrySettlementAction({
       deliveryId: DELIVERY_ID,
@@ -235,10 +235,7 @@ describe("retrySettlementAction", () => {
     expect(runOrderCloseMoneyTransactionMock).not.toHaveBeenCalled();
   });
 
-  // BLOCKER F3 wiring, 2026-08-20 review: an order that reopened out of COMPLETED (still
-  // PARTIALLY_DELIVERED) used to be silently dropped here — the partial branch was unreachable
-  // through Retry at all. Before the fix this test fails: `runOrderCloseMoneyTransactionMock` is
-  // never called because the order is filtered out entirely.
+  // Include open products when the collector opts to settle the remaining balance.
   it("re-derives the partial (still-open) branch too, with closed:false, in the SAME money-transaction call", async () => {
     getDeliveryDetailMock.mockResolvedValue({
       status: "DELIVERED",
@@ -249,7 +246,7 @@ describe("retrySettlementAction", () => {
     });
     getOrderDetailMock.mockImplementation(async (orderId: string) => {
       if (orderId === ORDER_ID) return { ...orderDetailFixture(), status: "COMPLETED" };
-      return { ...orderDetailFixture(), id: orderId, status: "PARTIALLY_DELIVERED" };
+      return { ...orderDetailFixture(), id: orderId, status: "OPEN" };
     });
     runOrderCloseMoneyTransactionMock.mockResolvedValue([
       { orderId: ORDER_ID, status: "settled", consumedMinor: 0, settledAmountMinor: 5000 },
@@ -291,7 +288,18 @@ describe("undoReopenAction", () => {
       exchangeRate: null,
       exchangeRateBaseCode: null,
       settledByDeliveryId: DELIVERY_ID,
-      allocations: [{ orderId: ORDER_ID, orderItemId: null, amountMinor: 5000 }],
+      id: "cash",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      allocations: [
+        {
+          id: "line",
+          createdAt: new Date(),
+          consumedByDeliveryId: null,
+          purchasedProductId: ORDER_ID,
+          amountMinor: 5000,
+        },
+      ],
     },
   ];
 

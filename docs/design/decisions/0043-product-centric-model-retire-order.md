@@ -11,6 +11,8 @@ extends: "0024, 0025, 0032, 0033, 0042"
 
 # 0043: Product-centric model, retire Order
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes the transitional split representation and rollout. The original decision below is historical for that scope.
+
 ## Context
 
 A single transfer may cover products entered at different times. A delivery can mix batches, and

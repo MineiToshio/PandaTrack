@@ -192,7 +192,6 @@ it("undoes a historical two-product payment with its original note and FX", asyn
   tx.purchasedProduct.findMany.mockResolvedValue([product(), product({ id: "q" })]);
   const original = {
     ...allocation("mig_cash", 2000, "d").payment,
-    migratedFromOrderId: "batch",
     createdAt: day,
     updatedAt: day,
     note: "  paid  ",
@@ -202,16 +201,14 @@ it("undoes a historical two-product payment with its original note and FX", asyn
   tx.storePayment.findMany.mockResolvedValueOnce([
     {
       ...original,
-      allocations: [
-        {
-          ...allocation("mig_alloc_common", 2000),
-          orderId: "batch",
-          orderItemId: null,
-          createdAt: day,
-          purchasedProductId: null,
-          splits: parcel.purchasedProducts.map((p) => ({ ...p, amountMinor: 1000 })),
-        },
-      ],
+      allocations: parcel.purchasedProducts.map((p, i) => ({
+        ...p,
+        id: "line" + i,
+        userId: "u",
+        createdAt: day,
+        consumedByDeliveryId: null,
+        amountMinor: 1000,
+      })),
     },
   ]);
   const reopened = await reopenDelivery("d", "u");
@@ -229,22 +226,29 @@ it("undoes a historical two-product payment with its original note and FX", asyn
   });
   expect(tx.storePayment.create.mock.calls[0][0].data).toMatchObject({
     id: original.id,
-    migratedFromOrderId: original.migratedFromOrderId,
     createdAt: day,
     updatedAt: day,
     allocations: {
-      create: [
-        {
-          id: "mig_alloc_common",
-          orderId: "batch",
-          orderItemId: null,
-          createdAt: day,
-          purchasedProductId: null,
-          amountMinor: 2000,
-          splits: { createMany: { data: parcel.purchasedProducts.map((p) => ({ ...p, amountMinor: 1000 })) } },
-        },
-      ],
+      create: parcel.purchasedProducts.map((p, i) => ({
+        ...p,
+        id: "line" + i,
+        userId: "u",
+        createdAt: day,
+        consumedByDeliveryId: null,
+        amountMinor: 1000,
+      })),
     },
   });
   expect(tx.paymentAllocation.createMany).not.toHaveBeenCalled();
+});
+
+it("deletes a reopened parcel without deleting the cash it consumed", async () => {
+  tx.delivery.findFirst.mockResolvedValue({ ...delivered, status: "IN_TRANSIT", cost: 1200 });
+  tx.purchasedProduct.findMany.mockResolvedValue([
+    product({ paymentAllocations: [{ ...allocation("advance", 150), consumedByDeliveryId: "d" }] }),
+  ]);
+  expect(await deleteDelivery("d", "u")).toMatchObject({ ok: true });
+  expect(tx.delivery.delete).toHaveBeenCalledWith({ where: { id: "d", userId: "u" } });
+  expect(tx.storePayment.deleteMany).not.toHaveBeenCalled();
+  expect(tx.paymentAllocation.delete).not.toHaveBeenCalled();
 });

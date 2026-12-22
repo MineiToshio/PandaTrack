@@ -43,7 +43,6 @@ import { describe, expect, it } from "vitest";
  */
 
 const ORDERS_PAGE = "src/app/[locale]/(app)/orders/page.tsx";
-const ORDER_QUERIES = "src/lib/data/orders/orderQueries.ts";
 const STORE_GROUP = "src/app/[locale]/(app)/orders/_components/StoreGroupedView.tsx";
 const STORE_LIST_QUERY = "src/lib/data/orders/pendingProductsByStoreQueries.ts";
 const DELIVERIES_PAGE = "src/app/[locale]/(app)/deliveries/page.tsx";
@@ -70,7 +69,6 @@ const WALL_CLOCK_NOW = /const\s+now\s*=\s*new Date\(\s*\)/;
  */
 const RESOLVERS: Array<{ path: string; calls: number; anchors: string[]; needle?: string }> = [
   { path: ORDERS_PAGE, calls: 1, anchors: ["getPendingProductsByStore(", "today,"] },
-  { path: ORDER_QUERIES, calls: 1, anchors: ["deliveryLateOnly", "expectedDeliveryTo"] },
   { path: DELIVERIES_PAGE, calls: 1, anchors: ["getDeliveriesList("] },
   { path: DELIVERY_QUERIES, calls: 1, anchors: ["overdueOnly", "expectedArrivalTo"] },
   // Resolves it for the hero three levels down, because the hero is a Client Component.
@@ -123,9 +121,8 @@ describe("civil-day guard", () => {
   it.each(RECEIVERS)("takes the civil day as a prop instead of building one in $path", ({ path }) => {
     const source = readSource(path);
 
-    const withoutRecoveryTimestamp = path === STORE_GROUP
-      ? source.replace("createdAt: new Date().toISOString()", "")
-      : source;
+    const withoutRecoveryTimestamp =
+      path === STORE_GROUP ? source.replace("createdAt: new Date().toISOString()", "") : source;
     expect(withoutRecoveryTimestamp).not.toMatch(/new Date\(\s*\)/);
     expect(source).not.toContain("getTodayStart(");
   });
@@ -139,6 +136,8 @@ describe("civil-day guard", () => {
     expect(readSource(ORDERS_PAGE)).toContain("today={today}");
     expect(readSource(ORDERS_PAGE)).toMatch(/getPendingProductsByStore\(userId, \{[\s\S]*?today,/);
     expect(readSource(STORE_LIST_QUERY)).toContain("}, today)");
-    expect(readSource(STORE_GROUP)).toContain("countOverdueProducts(group.pendingProducts.filter((product) => !product.isCancelled), today)");
+    expect(readSource(STORE_GROUP)).toContain(
+      "countOverdueProducts(group.pendingProducts.filter((product) => !product.isCancelled), today)",
+    );
   });
 });

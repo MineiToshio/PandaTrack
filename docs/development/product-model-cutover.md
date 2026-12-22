@@ -1,90 +1,21 @@
-# Product model cutover
+# Product storage and release procedure
 
-Run from the approved checkout with dependencies installed, including `tsx`. Rehearse on a
-restored copy first. Test manual and photo intake, retries, payments, receipt, reopening,
-cancellation, dashboard, reminders and progression in isolation. Reopening must reverse only
-the delivery’s settlement payments and preserve previously consumed credit. [ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md)
-defines the transitional schema. **Hold automatic promotion.** The deploy build applies migrations
-without running the backfill. Orders would show an empty projection.
+The product import is complete. Never rebuild live products from the frozen order tables. Edits, including the two owner-confirmed prices, payment dates, private notes and current parcel links are authoritative. Existing production backups are the historical archive. The optional collector points operation is separate and must never run as part of deployment.
 
-## Connection checks
+## Release A
 
-Both the backfill and census validate `DATABASE_URL` before opening a connection, including
-dry runs. Without `--allow-production` they accept only `localhost`, `127.0.0.1` or IPv6
-loopback (`[::1]` in a URL). If either `NODE_ENV` or `VERCEL_ENV` is `production`, even a local
-rehearsal needs the flag. Every other host requires the flag regardless of environment.
+The deployment runs migrations before building the application. Schedule an exclusive maintenance window for each target. The old binary can read the converted schema until promotion. It must not write, including through background tasks, lazy recomputation or old browser sessions.
 
-With the flag, supply `CONFIRM_PRODUCTION_DB_HOST` in the invoking process, even on loopback.
-The hostname must match exactly, ignoring case. Omit the port, scheme and path. A missing or
-invalid PostgreSQL URL or a `host` query override stops the command. The scripts can load
-`DATABASE_URL` from `.env`, but discard confirmation supplied by that file. Never save the
-confirmation in an environment file or preload one into the shell. Use a dedicated shell
-for the cutover and close it afterwards.
+1. Inventory preview deployments, scheduled tasks, dispatchers, callbacks and other branches. Disable writers and competing deployments. Drain in-flight requests, retries and undo windows. Keep the freeze through verification and promotion.
+2. Verify the target name, previous successful migration names and checksums, rollback history, Prisma status and catalog diff. Review constraints, indexes, triggers, policies, dependent views, external consumers and permissions. Stop on unexplained differences. Rehearse the empty chain and a populated isolated restore, then stage before production.
+3. Under the freeze, take and verify a restricted backup by restoring it to a new isolated database. Sign off a target-specific manifest of sorted UTC row digests and exceptions independently of the migration. Include frozen records and marks, mirror dates, notes, prices, cancellations, memberships, receipts, credit, FX and progression. Save the original parent-to-line mapping privately. Pin the live totals by payment, product, batch and store/currency, pending balances, losses and unassigned cash. Block deployment if any value changes after review.
+4. Deploy only through `flatten_product_allocations`. Prisma submits the whole file as one PostgreSQL query. Preserve that transaction boundary for both releases. Never execute either file statement by statement. A checks the catalog, refuses an entirely missing product projection for a populated source and verifies allocations against live products and payments under lock. Historical headers and prior dumps cannot establish current balances or membership. Cancelled parcels retain their owner check after a product changes stores or dates. Zero shared lines is valid. The source tables remain. A failed assertion aborts the transaction. Investigate any rejected baseline on an isolated copy. Never alter applied migrations.
+5. Check migration status, schema diff, the positive amount check, historical payment identities, all frozen vectors and read-only results with the old client. Promote A and compare the same reader results. Test payment, receipt, credit, retry and undo writes on a disposable copy. Invalidate old clients, observe errors, then resume writers only on A.
 
-## Freeze and expand
+## Recovery and later release
 
-Pause traffic, writers and scheduled jobs including notification dispatch. Drain in-flight requests.
-Inject the direct production `DATABASE_URL` and matching libpq settings privately. Set
-`CONFIRM_PRODUCTION_DB_HOST` independently from the approved endpoint, without scheme or port.
-Verify the database name and host. Keep backups and reports private.
+If migrate fails, keep the freeze. PostgreSQL can roll back the entire application change while Prisma retains a failed migration record (P3018). That record blocks later deploys (P3009). Verify both schema and data against the pre-deploy state before resolving the failed migration as rolled back and retrying. If the build fails after commit, leave the previous version read-only and fix forward. Before any new writes, a verified pre-window restore with its matching binary is an alternative. After writes resume, freeze again and reconcile every intervening change on a clone before switching. A historical dump must never replace newer collector activity.
 
-```bash
-set -eu
-umask 077
-export NODE_ENV=production
-export CONFIRM_PRODUCTION_DB_HOST='<verified-direct-hostname>'
-: "${DATABASE_URL:?missing direct database URL}" "${PGHOST:?}" "${PGDATABASE:?}" "${PRIVATE_DIR:?}"
-node -e '
-  const u = new URL(process.env.DATABASE_URL)
-  const host = u.hostname.toLowerCase()
-  if (host !== process.env.PGHOST.toLowerCase() ||
-      host !== process.env.CONFIRM_PRODUCTION_DB_HOST.toLowerCase() ||
-      u.searchParams.has("host") ||
-      decodeURIComponent(u.pathname.slice(1)) !== process.env.PGDATABASE) process.exit(1)
-'
-psql -X -w -v ON_ERROR_STOP=1 -c 'SELECT current_database(), inet_server_addr(), inet_server_port()'
-pg_dump -w -Fc --no-owner --no-privileges -f "$PRIVATE_DIR/frozen.dump"
-npx prisma generate
-npx prisma migrate status || { migration_status=$?; test "$migration_status" = 1; }
-```
+Release B requires separate authorization, a fresh restore and a new migration. First prove that A's generated client operates with the retired objects absent, including captured SQL. Check for new dependencies, old jobs, queued order notifications, nonempty compatibility fields, marks and adjustments. Preserve the archive and recompare all live vectors before promotion. Drain connections when replacing the notification enum. From B onward, A is the oldest compatible rollback. See [ADR 0044](../design/decisions/0044-direct-product-allocations.md).
 
-Stop and inspect status. Exit 1 is expected only for reviewed pending migrations
-`20261212055002_add_purchased_products` and `20261212061000_allow_product_only_allocations`.
-Verify a full restore in isolation and save baseline counts, per-order balances, cash, allocations,
-marks and delivery links. Continue only with a matching frozen source. Skip deploy if already current.
-
-```bash
-npx prisma migrate deploy
-npx prisma migrate status
-npx tsx scripts/backfillPurchasedProducts.ts --allow-production
-cp scripts/local/product-review.json "$PRIVATE_DIR/dry-run.json"
-```
-
-## Review and switch
-
-The default dry run writes inside a serializable transaction and rolls back. Stop on any failure
-or difference. Review identifiers are 12-character SHA-256 prefixes. Match every `manualMarks`
-timestamp to its untouched legacy item.
-Only fully delivered, completed orders with zero balance qualify. Marks create no cash or allocation.
-Review `pendingMissingPrices` for null unit prices and estimated lines. A single line must carry the
-exact order total. Reconcile every pending price, payment and remainder. Inspect mixed or zero prices,
-shared allocations outside the inferred July 19 to 21, 2026 UTC import, and early arrival windows.
-
-```bash
-npx tsx scripts/backfillPurchasedProducts.ts --allow-production --apply
-cp scripts/local/product-review.json "$PRIVATE_DIR/apply.json"
-npx tsx scripts/censusPurchasedProducts.ts --allow-production
-npx tsx scripts/backfillPurchasedProducts.ts --allow-production --apply
-cp scripts/local/product-review.json "$PRIVATE_DIR/replay.json"
-npx tsx scripts/censusPurchasedProducts.ts --allow-production
-```
-
-Require zero replay changes and zero census differences by collector, store and currency. Verify
-the frozen baseline against products, direct and split destinations, receipts and the Orders reader.
-Deploy the same revision with promotion held. Check counts and balances before switching all readers
-and writers together. Resume jobs after smoke checks. Keep the archive and legacy tables intact.
-
-On failure keep writes frozen. Report output can fail after commit, so inspect database state first.
-Before any product write, verify legacy parity before resuming the old app. Repeat reconciliation
-after any legacy writes. After product writes begin, preserve and reconcile them before recovery.
-Never replay or run the legacy parity census against a live product ledger.
+Before generating the B client, replace the `NotificationSubjectType.ORDER` fixtures in `src/lib/notifications/_tests/reminderPayload.test.ts`, `src/lib/notifications/_tests/reminderDispatch.test.ts` and `src/lib/data/notifications/_tests/notificationMutations.test.ts` with supported subjects. Retain assertions about delivery identity and deduplication. Run these suites with the regenerated client.

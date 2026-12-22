@@ -14,11 +14,9 @@ import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import type { AssignableOrder } from "@/lib/data/orders/storePaymentAssignableOrdersQueries";
 import {
   buildAllocationInputs,
-  buildDeclaredPaidItemIds,
   computeUnallocatedMinor,
   findOverAllocationCulprit,
   itemLineKey,
-  restLineKey,
   validateStorePaymentSheetDraft,
   type SheetOrderDraft,
   type StorePaymentSheetDraft,
@@ -129,13 +127,6 @@ export default function StorePaymentSheet({
   const [activePanel, setActivePanel] = useState<"payment" | "allocation">("payment");
   const [lineAmounts, setLineAmounts] = useState<Record<string, string>>({});
   /**
-   * Line keys this payment declares covered. Held beside the amounts rather than inside them
-   * because it is a different axis: it enters no ceiling, moves no total, and never gates the CTA.
-   * Reconciliation is shared: `renderableKeys` filters both, so a mark whose row vanished is
-   * dropped exactly like an amount typed into that row.
-   */
-  const [declaredLineKeys, setDeclaredLineKeys] = useState<ReadonlySet<string>>(() => new Set());
-  /**
    * The deliberate "no sé todavía" amount. Held beside
    * the draft's other money state rather than derived, because it is not arithmetic: it is a
    * one-shot CHOICE the collector makes ("park exactly what's left right now"), not a live
@@ -175,7 +166,6 @@ export default function StorePaymentSheet({
    */
   const resetDraftState = useCallback(() => {
     setLineAmounts({});
-    setDeclaredLineKeys(new Set());
     setLastEditedLineKey(null);
     setServerRejectedLineKey(null);
     // A reveal outlives the draft it was about otherwise: the panel unmounts on "Volver al pago"
@@ -276,11 +266,6 @@ export default function StorePaymentSheet({
 
   const draft: StorePaymentSheetDraft = useMemo(() => {
     const amountMinor = parseDecimalToMinorUnits(amount, currencyCode) ?? 0;
-    // Only a line the collector can SEE counts. `lineAmounts` is keyed and outlives its row: an
-    // order's "Resto del pedido" row only exists while `restCeilingMinor > 0`, and a concurrent
-    // allocation elsewhere (another tab, the order detail's inline form) can take that row away
-    // between two refetches. Reading the key regardless would keep the money in the totals, in the
-    // CTA's arithmetic and in the submitted payload with no row on screen accounting for it.
     const parseLine = (key: string) =>
       renderableKeys.has(key) ? Math.max(0, parseDecimalToMinorUnits(lineAmounts[key] ?? "", currencyCode) ?? 0) : 0;
 
@@ -288,17 +273,10 @@ export default function StorePaymentSheet({
       orderId: order.orderId,
       orderDate: order.orderDate,
       assignableMinor: order.assignableMinor,
-      restCeilingMinor: order.restCeilingMinor,
-      amountMinor: parseLine(restLineKey(order.orderId)),
       items: order.items.map((item) => ({
         itemId: item.itemId,
-        remainingBaseMinor: item.basePagableMinor != null ? item.basePagableMinor - item.allocatedMinor : null,
+        remainingBaseMinor: item.basePagableMinor - item.allocatedMinor,
         amountMinor: parseLine(itemLineKey(order.orderId, item.itemId)),
-        // Already-marked products are NOT re-declared: this is what THIS payment adds.
-        declared:
-          !item.paidDeclared &&
-          renderableKeys.has(itemLineKey(order.orderId, item.itemId)) &&
-          declaredLineKeys.has(itemLineKey(order.orderId, item.itemId)),
       })),
     }));
 
@@ -314,7 +292,6 @@ export default function StorePaymentSheet({
     currencyCode,
     ordersForCurrency,
     lineAmounts,
-    declaredLineKeys,
     renderableKeys,
     debtForCurrency,
     paymentDate,
@@ -323,7 +300,6 @@ export default function StorePaymentSheet({
 
   const validation = useMemo(() => validateStorePaymentSheetDraft(draft), [draft]);
   const allocations = useMemo(() => buildAllocationInputs(draft.orders), [draft.orders]);
-  const declarePaidItemIds = useMemo(() => buildDeclaredPaidItemIds(draft.orders), [draft.orders]);
   const amountTouched = amount.trim() !== "";
   // `dateErrors` belongs here too: a payment dated before one of the orders it declares is an
   // ALLOCATION problem with a named culprit line, not only a date-field problem.
@@ -365,20 +341,6 @@ export default function StorePaymentSheet({
   );
 
   /**
-   * Flips this payment's coverage claim on one line. Deliberately touches nothing else: no
-   * `lastEditedLineKey` (there is no amount to point a culprit at), no submit-error clearing (a
-   * refusal about money cannot be answered by a mark), and no ceiling anywhere.
-   */
-  const handleToggleDeclared = useCallback((line: AllocationLine) => {
-    setDeclaredLineKeys((previous) => {
-      const next = new Set(previous);
-      if (next.has(line.key)) next.delete(line.key);
-      else next.add(line.key);
-      return next;
-    });
-  }, []);
-
-  /**
    * The explicit "no sé todavía" action: parks exactly
    * the draft's own current remainder, never a default and never a partial figure the collector
    * could under- or over-shoot by hand. Reading `computeUnallocatedMinor(draft)` rather than the
@@ -406,11 +368,8 @@ export default function StorePaymentSheet({
   }, [lines.length, storeId]);
 
   /**
-   * Points at a line that is actually ON SCREEN. `blockingLines` is keyed by every line a rule
-   * implicates, including an order's "Resto del pedido" key — which the panel only renders when
-   * `restCeilingMinor > 0`, so taking the map's first key blindly aims at a row that frequently
-   * does not exist. Preference goes to the line the collector last touched when that one is itself
-   * blocked, because it is the one they expect to be told about.
+   * Prefer the last edited product when it is blocked. A refresh may have removed other
+   * draft keys, so only target rows still on screen.
    */
   const resolveCulpritKey = useCallback((): string | null => {
     const blockingKeys = [...validation.blockingLines.keys()].filter((key) => renderableKeys.has(key));
@@ -494,7 +453,6 @@ export default function StorePaymentSheet({
       currencyCode,
       note: note.trim() || null,
       allocations,
-      declarePaidItemIds,
       parkedAmountMinor: draft.parkedAmountMinor ?? 0,
     };
 
@@ -547,9 +505,7 @@ export default function StorePaymentSheet({
     const rejectedKey = outcome.orderItemId
       ? itemLineKey(outcome.orderId ?? "", outcome.orderItemId)
       : outcome.orderId
-        ? (lines.find((line) => line.orderId === outcome.orderId && line.isRest)?.key ??
-          lines.find((line) => line.orderId === outcome.orderId)?.key ??
-          null)
+        ? (lines.find((line) => line.orderId === outcome.orderId)?.key ?? null)
         : null;
     if (!rejectedKey) {
       // Refusals that name no line (STORE_DEBT_EXCEEDED, ALLOCATION_SUM_EXCEEDS_PAYMENT,
@@ -569,7 +525,6 @@ export default function StorePaymentSheet({
   }, [
     allocations,
     currencyCode,
-    declarePaidItemIds,
     draft.paymentAmountMinor,
     draft.parkedAmountMinor,
     droppedDraftLines.typedMinor,
@@ -702,7 +657,6 @@ export default function StorePaymentSheet({
           note={note}
           onNoteChange={setNote}
           allocationCount={allocations.length}
-          declaredCount={declarePaidItemIds.length}
           allocatedMinor={validation.sumAllocatedMinor}
           hasAllocationError={hasAllocationError}
           openButtonId={ALLOCATIONS_OPEN_BUTTON_ID}
@@ -717,7 +671,6 @@ export default function StorePaymentSheet({
             draft={draft}
             validation={validation}
             values={lineAmounts}
-            declaredLineKeys={declaredLineKeys}
             currencyCode={currencyCode}
             locale={locale}
             paymentAmountMinor={draft.paymentAmountMinor}
@@ -728,7 +681,6 @@ export default function StorePaymentSheet({
             lastEditedLineKey={lastEditedLineKey}
             onChange={handleLineChange}
             onFill={handleLineFill}
-            onToggleDeclared={handleToggleDeclared}
             onClear={resetDraftState}
             onParkRemainder={handleParkRemainder}
             onUnpark={handleUnpark}

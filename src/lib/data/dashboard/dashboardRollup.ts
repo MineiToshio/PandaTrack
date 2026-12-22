@@ -1,6 +1,7 @@
 import { needsFxReconciliation, type FxContext } from "@/lib/fx/reconciliation";
 import { calculatePaymentSummary } from "@/lib/orders/paymentSummary";
-import { OrderItemDeliveryState, type DeliveryStatus, type OrderStatus } from "../../../../generated/prisma/client";
+import { OrderItemDeliveryState, type OrderStatus } from "@/types/productStatus";
+import { type DeliveryStatus } from "../../../../generated/prisma/client";
 import type { BaseCurrencyTotal } from "./dashboardTypes";
 
 /**

@@ -95,7 +95,7 @@ function txWithMonthOrders(monthOrderIds: string[], settled = false): FakeTx {
       batchId,
       lineTotal: settled ? 0 : 1000,
       paymentAllocations: [],
-      allocationSplits: [],
+
       deliveryItems: [],
     })),
   );

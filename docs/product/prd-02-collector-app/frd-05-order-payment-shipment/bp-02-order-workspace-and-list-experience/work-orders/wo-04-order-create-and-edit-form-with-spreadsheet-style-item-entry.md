@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-02
 source_features:
   - FEAT-0014
-last_updated: 2026-12-16
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-04 Order Create and Edit Form With Spreadsheet-Style Item Entry
+
+> ADR 0044 takes precedence over conflicting requirements below. Save products and any advances atomically. Explicit amounts reserve capacity before distributing the rest. Never infer a payment from a paid flag.
 
 > Current behavior, 2026-12-16. Manual intake is a single page with inline store creation, priced lines, calculated total and optional initial payment, built from the shared Orders form anatomy (section cards, field labels, product grid or mobile product sheet, `AsideSummary`, sticky mobile action bar). A deposit over two or more priced products shows its per-product breakdown (`FR-05-73`): automatic by default (the create transaction's own `allocateProducts` split, previewed through `orders/_utils/initialPaymentSplit.ts`), or typed by hand behind **Repartir manualmente**; a manual split travels as `initialPaymentLines` (`[{ position, amountMinor }]`), is validated by `orderCreateSchema` (`initialPayment.lines`: known position once each, at most the product's price, sum equal to the deposit) and is stored as explicit allocations by `createOrder`, which already refuses before its first write. One product is edited at `/orders/{id}/edit`, reached from the product detail modal. FRD-05’s current requirements and FDD-05 replace the wizard and batch edit below.
 

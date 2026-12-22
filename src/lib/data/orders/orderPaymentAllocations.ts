@@ -15,11 +15,7 @@ export function paymentRecords(product: Product): OrderPaymentRecord[] {
   const records = new Map<string, OrderPaymentRecord>();
   for (const { payment, amountMinor } of product.allocations) {
     const amount = (records.get(payment.id)?.amount ?? 0) + amountMinor;
-    const isShared = payment.allocations.some((a) =>
-      a.purchasedProductId
-        ? a.purchasedProductId !== product.id
-        : a.splits.some((s) => s.purchasedProductId !== product.id),
-    );
+    const isShared = payment.allocations.some((a) => a.purchasedProductId !== product.id);
     records.set(payment.id, {
       id: payment.id,
       paymentId: payment.id,

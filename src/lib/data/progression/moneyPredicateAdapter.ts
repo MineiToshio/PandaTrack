@@ -1,4 +1,5 @@
-import type { Prisma, OrderStatus } from "../../../../generated/prisma/client";
+import type { OrderStatus } from "@/types/productStatus";
+import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readProducts, byBatch } from "../orders/productQueries";
 import { STORE_CREDIT_ELIGIBILITY_SELECT } from "./storeCreditEligibility";
@@ -17,7 +18,6 @@ const coverageSelect = {
   productTypeKey: true,
   store: { select: { id: true, ...STORE_CREDIT_ELIGIBILITY_SELECT } },
   paymentAllocations: { select: { amountMinor: true } },
-  allocationSplits: { select: { amountMinor: true } },
   deliveryItems: { where: { delivery: { status: "DELIVERED" } }, select: { deliveryId: true } },
 } satisfies Prisma.PurchasedProductSelect;
 
@@ -25,7 +25,7 @@ const coverageSelect = {
  * The batch-level booleans of `batchFacts` (`status`, `settled`, `complete`, whether any money is
  * assigned) read through `coverageSelect`, with exactly the same definitions: a batch is
  * `COMPLETED` when every standing product is delivered, `settled` when every standing product's
- * declared money equals its cost (direct allocations plus split shares, as `projectProduct` sums
+ * declared money equals its cost (direct allocations, as `projectProduct` sums
  * them), `complete` when every standing product has a unit price and a type.
  */
 export async function batchCoverage(
@@ -38,9 +38,7 @@ export async function batchCoverage(
   for (const row of rows) groups.set(row.batchId, [...(groups.get(row.batchId) ?? []), row]);
   return [...groups].map(([id, products]) => {
     const standing = products.filter((p) => !p.cancelledAt);
-    const paid = (p: (typeof rows)[number]) =>
-      p.paymentAllocations.reduce((sum, a) => sum + a.amountMinor, 0) +
-      p.allocationSplits.reduce((sum, a) => sum + a.amountMinor, 0);
+    const paid = (p: (typeof rows)[number]) => p.paymentAllocations.reduce((sum, a) => sum + a.amountMinor, 0);
     const status: OrderStatus = !standing.length
       ? "CANCELLED"
       : standing.every((p) => p.deliveryItems.length > 0)
@@ -52,7 +50,7 @@ export async function batchCoverage(
       store: (standing[0] ?? products[0]).store,
       settled: standing.length > 0 && standing.every((p) => p.lineTotal - paid(p) === 0),
       complete: standing.length > 0 && standing.every((p) => p.unitPrice !== null && p.productTypeKey !== null),
-      hasAssignedPayment: standing.some((p) => p.paymentAllocations.length + p.allocationSplits.length > 0),
+      hasAssignedPayment: standing.some((p) => p.paymentAllocations.length > 0),
     };
   });
 }
@@ -81,7 +79,7 @@ export async function batchFacts(
       orderDate: first.purchaseDate,
       settled: standing.length > 0 && standing.every((p) => p.balance === 0),
       complete: standing.length > 0 && standing.every((p) => p.unitPrice !== null && p.productTypeKey !== null),
-      migrated: allocations.some((a) => !!a.payment.migratedFromOrderId),
+      migrated: allocations.some((a) => a.payment.isHistoricalMirror),
       paymentDays: allocations.map((a) => a.payment.paymentDate),
       items: standing.map((p) => ({
         deliveryState: p.deliveryState,

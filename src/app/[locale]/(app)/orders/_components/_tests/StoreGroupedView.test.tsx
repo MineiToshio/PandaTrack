@@ -172,7 +172,7 @@ function makeProduct(overrides: Partial<PendingProductRow> = {}): PendingProduct
     deliveryState: "open",
     unitPrice: 5000,
     allocatedMinor: 0,
-    paidDeclared: false,
+
     orderId: "order-1",
     orderHumanReadableId: "PED-001",
     orderDate: new Date("2026-01-05T00:00:00.000Z"),
@@ -205,7 +205,7 @@ function makeGroup(overrides: Partial<PendingProductsByStoreGroup> = {}): Pendin
         itemId: "item-2",
         name: "One Piece Vol. 2",
         unitPrice: null,
-        paidDeclared: true,
+
         orderId: "order-2",
         orderHumanReadableId: "PED-002",
         orderDate: new Date("2026-01-10T00:00:00.000Z"),
@@ -387,7 +387,7 @@ describe("StoreGroupedView", () => {
         currencyCode: "PEN",
         note: null,
         allocations: [{ orderId: "order-1", amountMinor: 400 }],
-        declarePaidItemIds: [],
+
         parkedAmountMinor: 600,
       });
     });
@@ -453,7 +453,7 @@ describe("StoreGroupedView", () => {
           isActive: true,
           allocatedAmountMinor: 0,
           assignableMinor: 5000,
-          restCeilingMinor: 5000,
+
           items: [],
         },
       ],

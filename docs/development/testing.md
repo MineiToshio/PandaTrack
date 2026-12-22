@@ -1,5 +1,9 @@
 # Testing Strategy
 
+## Product ledger fixtures
+
+Use a newly created disposable local database with an explicit, verified `DATABASE_URL` for the server, fixture seed and Playwright. The baseline protects product and cash identities, allocation amounts and destinations, composite parcel membership and timestamps. Cleanup checks protected IDs, then removes fixture payments before parcels and products. Never point these operations at a collector database. Test the generated client on a copy without the compatibility objects before retiring storage.
+
 This document defines how PandaTrack should use automated tests in a risk-based way.
 
 The goal is not full coverage. The goal is to protect the product areas where regressions would be expensive: business rules, money-related calculations, state transitions, and the main user workflows.

@@ -19,7 +19,7 @@ function product(itemId: string, deliveryState: PendingProductRow["deliveryState
     deliveryState,
     unitPrice: 1000,
     allocatedMinor: 0,
-    paidDeclared: false,
+
     orderId: "order-1",
     orderHumanReadableId: "PED-001",
     orderDate: new Date("2026-01-05T00:00:00.000Z"),

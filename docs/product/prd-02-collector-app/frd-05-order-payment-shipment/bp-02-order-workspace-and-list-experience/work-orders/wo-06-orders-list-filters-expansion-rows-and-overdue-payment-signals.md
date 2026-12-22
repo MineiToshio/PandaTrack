@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-02
 source_features:
   - FEAT-0014
-last_updated: 2026-06-16
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-06 Orders List, Filters, Expansion Rows, and Overdue Payment Signals
+
+> ADR 0044 takes precedence over conflicting requirements below. Filter pending, received and cancelled products. Derive status from each product and its parcel. Old batch links still open the matching product scope.
 
 > Current behavior, 2026-12-15. Pedidos / Orders uses the former Por tienda layout as its only view. Store groups start collapsed, with the former toolbar, search chip, rows and selection actions. The per-order layout, view switch, status selector, pagination and filter drawer described below are historical. See the [current FRD](../../frd-05-order-payment-shipment.md#current-requirements).
 

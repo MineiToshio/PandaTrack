@@ -34,12 +34,6 @@ export type BreakdownItem = {
   basePagableMinor: number | null;
   /** Money already declared against THIS product by earlier payments. */
   allocatedMinor: number;
-  /**
-   * Whether the product already carries the collector's "paid" mark (ADR 0026). Read-only here: the
-   * coverage axis is not edited from the payment form, it is stated on the product's own row. The
-   * panel prints it as one more static fact so a row that is already marked does not look untouched.
-   */
-  paidDeclared?: boolean;
 };
 
 export type BreakdownLine = BreakdownItem & {

@@ -9,10 +9,12 @@ source_features:
   - FEAT-0021
 source_issue: 141
 implementation_status: IN_PROGRESS
-last_updated: 2026-08-23
+last_updated: 2026-12-22
 ---
 
 # WO-02 Accrual in Existing Flows
+
+> Current accrual contract under ADR 0044. Use the immutable intake batch for purchase credits and direct allocations for coverage. Optional historical points use the payment provenance flag `isHistoricalMirror`. This operation never recreates products. Record unlock source without stamping a seen time. Only explicit photo confirmation qualifies for the photo medal.
 
 ## Summary
 

@@ -574,7 +574,7 @@ model PurchasedProduct {
   @@map("purchased_product")
 }
 
-/// Temporary destinations for shared money. Its source remains the only legacy cash declaration.
+/// Empty after conversion. Retained for readers deployed before storage retirement.
 model PaymentAllocationSplit {
   allocationId       String
   purchasedProductId String
@@ -701,12 +701,8 @@ model OrderPayment {
   @@map("order_payment")
 }
 
-/// A payment the collector made to a store. Money is tracked at the store level because that is
-/// how it actually leaves the collector's hands: one transfer often covers several orders, and
-/// which orders it covers is a separate, optional declaration (`PaymentAllocation`). The FX shape
-/// mirrors `Order` so a payment can be reconciled against the user's base currency on its own.
-/// `userId` is duplicated here (see data-layer-user-id-duplication.mdc) so payments can be listed
-/// and authorized per user without joining back through `Store`.
+/// One cash transfer to a store. It may fund several products or remain partly unassigned.
+/// The transfer owns its payment day and FX context. Ownership is checked directly by userId.
 model StorePayment {
   id                   String              @id @default(cuid())
   storeId              String
@@ -719,9 +715,10 @@ model StorePayment {
   /// The base currency `exchangeRate` converts INTO. Mirrors `Order.exchangeRateBaseCode`; see ADR 0024.
   exchangeRateBaseCode String?
   note                 String?
-  /// Provenance of the one-to-one backfill from `order_payment` only, never read by business
-  /// logic. Null on every payment recorded through the app.
+  /// Frozen mapping retained until storage retirement.
   migratedFromOrderId  String?
+  /// Provenance for the optional historical points operation. Never supplied by a collector.
+  isHistoricalMirror   Boolean             @default(false)
   /// The delivery whose arrival settled this payment (ADR 0032). Null for a payment recorded
   /// outside that flow. Restrict on delete: a delivery that settled a payment cannot be removed
   /// without first reassigning or deleting the payment it produced.
@@ -741,38 +738,22 @@ model StorePayment {
   @@map("store_payment")
 }
 
-/// The collector's declaration of what a store payment was for. Always names an order, and
-/// optionally narrows to a single item of that order. Declaring is opt-in: a payment can sit
-/// unallocated, and an order can be declared settled without a known price, which is why
-/// `settlesTarget` exists alongside `amountMinor`.
-/// `userId` is duplicated here (see data-layer-user-id-duplication.mdc) so an allocation can be
-/// authorized and queried directly, without joining back to `StorePayment` or `Order`.
+/// Positive minor units assigned to one product. Multiple lines may share a transfer.
+/// Legacy targets and the empty split relation remain during the read-only cutover.
 model PaymentAllocation {
-  purchasedProductId   String?
-  purchasedProduct     PurchasedProduct?        @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
+  purchasedProductId   String
+  purchasedProduct     PurchasedProduct         @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
   splits               PaymentAllocationSplit[]
   id                   String                   @id @default(cuid())
   paymentId            String
   orderId              String?
   orderItemId          String?
   userId               String
-  /// Minor units of the parent payment's currency, always >= 0. Zero is only meaningful together
-  /// with `settlesTarget`, which declares the target covered without naming an amount.
-  amountMinor          Int                      @default(0)
-  /// DEPRECATED, read-tolerant / write-strict. "Settled in full" declaration, without an amount.
-  /// No writer has existed since the `20260808215744` migration backfilled every legacy row to
-  /// `false`, and `createStorePayment` now refuses `true` outright: an amount-less declaration is
-  /// `OrderItem.paidDeclaredAt`, which is editable and does not leave a phantom 0.00 row in an
-  /// order's payment history. Reads still honor a `true` row so one arriving out of band renders as
-  /// "Saldado" rather than as that phantom.
-  settlesTarget        Boolean                  @default(false)
-  /// Provenance for a `consumeUnassignedStoreMoneyOnOrderClose` (`WO-09`, `ADR 0033 §4`) write: the
-  /// delivery whose arrival closed the order and triggered this consumption. Null for every other
-  /// allocation (a collector's own declared payment, or a settlement StorePayment's own allocation,
-  /// which already carries its provenance on `StorePayment.settledByDeliveryId` instead). `SetNull`
-  /// on delete: this row represents money paid to the store BEFORE the delivery ever existed, so
-  /// deleting the delivery must neither cascade into it nor be blocked by it (`WO-08` UX Notes,
-  /// "known gap" closure) — only the provenance link is cleared, the allocation itself survives.
+  amountMinor          Int
+  /// Frozen compatibility field. New allocations always carry a positive amount.
+  /// Database default only. A client-side literal would add this column to every INSERT.
+  settlesTarget        Boolean                  @default(false) @ignore
+  /// Receipt that consumed earlier credit. Deleting the receipt clears this link only.
   consumedByDeliveryId String?
   createdAt            DateTime                 @default(now())
   payment              StorePayment             @relation(fields: [paymentId], references: [id], onDelete: Cascade)
@@ -972,8 +953,7 @@ model ImageIntakeUsage {
   costMicroUsd Int
   /// Immutable result survives edits and deletions, so confirmation retries return the original IDs.
   productConfirmation Json?
-  /// Weak reference set when confirmation creates an order. Unconfirmed attempts remain null,
-  /// and the reference survives order deletion for historical conversion measurement.
+  /// Frozen empty compatibility column. Confirmation uses the receipt above.
   orderId      String?
   createdAt    DateTime               @default(now())
   user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1088,7 +1068,7 @@ model MedalUnlock {
   medalKey     String
   /// A backfilled unlock carries the backfill date, never a fabricated original one.
   unlockedAt   DateTime
-  /// Deprecated. The backfill stamps this field for compatibility. Live unlocks leave it unset.
+  /// Unused compatibility field. Both live and backfilled unlocks leave it unset.
   seenAt       DateTime?
   /// Denormalized from the catalogue for query-time grouping into album pages.
   series       String

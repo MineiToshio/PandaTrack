@@ -225,12 +225,9 @@ Reference for what each table and attribute is for, where it is used, and why it
 
 ## Orders and deliveries
 
-### Product migration and cutover
+### Product ledger
 
-[ADR 0043](../design/decisions/0043-product-centric-model-retire-order.md) describes the allocation and cutover rules.
-Follow the [cutover runbook](product-model-cutover.md) before enabling product readers and writers. The legacy tables below retain the original records, including manual payment declarations. Keep legacy and product writes isolated.
-
-Migration `20261212061000_allow_product_only_allocations` makes `payment_allocation.orderId` nullable for new direct declarations and adds the nullable JSON receipt `image_intake_usage.productConfirmation`. The receipt holds the original batch, product and payment IDs plus a display label. A row lock on the owned attempt serializes confirmation.
+[ADR 0044](../design/decisions/0044-direct-product-allocations.md) defines the active contract. Release A keeps the frozen order, item, history, payment, adjustment and delivery join tables for deployment compatibility. Application queries use the product ledger exclusively. Follow the [deployment runbook](product-model-cutover.md).
 
 #### `purchased_product`
 
@@ -241,38 +238,23 @@ Migration `20261212061000_allow_product_only_allocations` makes `payment_allocat
 - **currencyCode / exchangeRate / exchangeRateBaseCode** preserve the source currency and conversion context.
 - **lineTotal / unitPrice / isEstimated** distinguish the allocated cost in minor units from the optional original price and indicate inferred amounts.
 - **readyAtStore** records store arrival independently of delivery. **cancelledAt / cancellationReason / cancellationDisposition** record cancellation evidence and the fate of assigned money.
-- **createdAt / updatedAt** retain the item's timestamps during replay.
+- **createdAt / updatedAt** track the live product, including later edits.
 
-#### `payment_allocation` and `payment_allocation_split`
+#### `store_payment`
 
-The new **purchasedProductId** on a declaration links an explicit item allocation to its product. During coexistence, shared declarations use temporary **allocationId / purchasedProductId / amountMinor** rows instead. Sum the destinations once. The parent preserves the original transfer, date and settlement or credit provenance. Credit remains the unallocated portion of `store_payment`.
+One positive cash transfer per collector, store and currency. Keep the civil payment day, optional note, exchange rate and rate base on the transfer. Free credit is cash less all direct allocations. A settlement has a restrictive `settledByDeliveryId`. The optional historical points operation uses `isHistoricalMirror`, initialized once from the frozen origin. Ordinary payments default to false.
+
+#### `payment_allocation`
+
+Each row has one required `purchasedProductId`, payment, collector, creation timestamp and positive `amountMinor` enforced by a database check. Multiple lines may share a payment. Currency, store, ownership, purchase day and capacity must agree. A credit allocation survives reopening. Deleting its parcel clears only `consumedByDeliveryId`. The empty split table and old target columns remain unused until the later storage release.
 
 #### `delivery_purchased_product`
 
-**deliveryId / purchasedProductId / createdAt** mirror parcel membership and its original timestamp. Transit and receipt come from the linked delivery. Preserve cancelled links, enforce one live delivery per product during replay, and account for freight once per delivery.
-
-### `order`
-
-**Purpose:** A user’s order from one store. Groups items; used for tracking and for linking items to deliveries. Each order belongs to one store and one user.
-
-- **id** – Unique order identifier.
-- **storeId** – Store that sold the items.
-- **userId** – Buyer.
-- **totalCost / currencyCode / exchangeRate** – Order total in minor units, the order's own currency, and the optional rate used to convert it into the user base currency.
-- **exchangeRateBaseCode** – The base currency `exchangeRate` converts INTO, written whenever a rate is persisted and null when there is no usable rate. "Needs FX reconciliation" is **derived** from it (currency differs from the current base and the stored rate is missing or was recorded against a different base), never stored as a flag; the single definition lives in `src/lib/fx/reconciliation.ts` and is shared by the dashboard rollup, the orders `?fxPending=true` filter, its count and the reconciliation modal. See [ADR 0024](../design/decisions/0024-fx-reconciliation-derived-from-rate-base.md).
-
-### `order_item`
-
-**Purpose:** Single line item in an order. Can be linked to deliveries via `delivery_order_item` and carries the product-level delivery milestone used for order-status derivation.
-
-- **orderId** – Order this item belongs to.
-- **userId** – Duplicated owner id for direct authorization checks on item-level mutations.
-- **name / quantity / unitPrice / productTypeKey / position** – Product details and ordering within the source order.
-- **deliveryState** – Product delivery milestone: NONE, ARRIVED_AT_STORE, IN_TRANSIT, or DELIVERED. Delivery mutations maintain this value and order status is re-derived from it.
+The composite key pairs a delivery and a product. A collector may mix batches from one store. Only one non-cancelled parcel can contain a given product. Undo validates ownership and restores the original transfer and allocation IDs, timestamps, amounts, targets, note, FX and provenance exactly once. Freight belongs to the parcel.
 
 ### `delivery`
 
-**Purpose:** A store-scoped delivery. One delivery can contain items from multiple orders of that same store. Used for delivery create, lifecycle actions, cost, and "what is in this parcel" context.
+**Purpose:** A store-scoped delivery. One delivery can contain products from multiple batches of that same store. Used for delivery create, lifecycle actions, cost, and "what is in this parcel" context.
 
 - **storeId** – Store that ships this delivery.
 - **userId** – Owner id for direct authorization checks.
@@ -281,14 +263,8 @@ The new **purchasedProductId** on a declaration links an explicit item allocatio
 - **deliveryDate** – Required shipping date; create flow defaults to today and allows past or current dates.
 - **expectedArrivalFrom / expectedArrivalTo** – Optional expected arrival window.
 - **cost / currencyCode / exchangeRate** – Required delivery cost and currency, with optional FX context when it differs from the user base currency.
-- **exchangeRateBaseCode** – The base currency `exchangeRate` converts INTO, mirroring `order.exchangeRateBaseCode`; the delivery's FX-pending state is derived from it the same way, and per-delivery edit is the reconciliation path that re-stamps it.
+- **exchangeRateBaseCode** – The base currency `exchangeRate` converts INTO, mirroring `purchased_product.exchangeRateBaseCode`; the delivery's FX-pending state is derived from it the same way, and per-delivery edit is the reconciliation path that re-stamps it.
 - **note** – Optional private note, edited by later delivery-detail actions.
-
-### `delivery_order_item`
-
-**Purpose:** Which order items are in which delivery. A delivery can have items from several orders of the same store. A product may be attached to only one active delivery at a time; delivery mutations enforce that eligibility rule.
-
-- **deliveryId / orderItemId** – Composite PK; this order item is included in this delivery.
 
 ---
 
@@ -307,7 +283,7 @@ The new **purchasedProductId** on a declaration links an explicit item allocatio
 - **model** – Model id used for the extraction (e.g. `gemini-3.1-flash-lite`).
 - **inputTokens / outputTokens** – Token usage reported by the provider.
 - **costMicroUsd** – Integer cost in micro-USD, matching the repository's minor-unit convention for money.
-- **orderId** – Optional weak reference. Reservations start with `orderId: null`. Confirming a successful photo attempt sets it in the same transaction that creates the order, after locking the owned attempt row. Manual creation can use the same link when the attempt is eligible. The attempt ID is the retry key, and the reference remains in the ledger if the order is deleted.
+- **productConfirmation** holds the immutable batch ID, product and payment IDs and display label. Confirmation locks the owned successful attempt and commits the receipt with the entire purchase. Retries return the original IDs. The old order reference stays empty.
 - **createdAt** – Audit and ordering; also used for the 1-request/10-second rate limit.
 
 **Indexes:** `[userId, periodKey]`, `[userId, dayKey]` (the daily anti-burst cap), `[periodKey]`.
@@ -360,7 +336,7 @@ The new **purchasedProductId** on a declaration links an explicit item allocatio
 
 - **userId / medalKey** – Owner and catalogue key; unique together, which is the unlock idempotency guarantee.
 - **unlockedAt** – A backfilled unlock carries the backfill date, never a fabricated original one.
-- **seenAt** – Deprecated and retained for compatibility. LIVE unlocks leave it null. The backfill stamps newly backfilled rows. Celebration and album behavior do not depend on it.
+- **seenAt** remains unused until the later storage release. Both live and historical unlocks rely on source and the rank celebration watermark.
 - **series / rarity** – Denormalized from the catalogue so the album can group and style without loading it.
 - **numbered / serialNumber** – Support for limited event pieces; the ordinal is stamped at unlock time.
 - **source** – `LIVE` or `BACKFILL`, reusing the ledger's enum.

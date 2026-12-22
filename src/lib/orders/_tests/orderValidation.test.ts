@@ -4,7 +4,6 @@ import {
   orderCreateSchema,
   orderCancelSchema,
   orderPaymentCreateSchema,
-  orderPaymentDeleteSchema,
   exchangeRateSchema,
   storePaymentCreateSchema,
 } from "../orderValidation";
@@ -228,11 +227,11 @@ describe("orderCancelSchema", () => {
     }
   });
 
-  it("normalizes the per-order vocabulary the current cancel dialog still sends", () => {
+  it("rejects stale cancellation aliases", () => {
     const kept = orderCancelSchema.safeParse({ orderId: VALID_CUID, paymentsChoice: "keep" });
     const removed = orderCancelSchema.safeParse({ orderId: VALID_CUID, paymentsChoice: "remove" });
-    expect(kept.success && kept.data.paymentsChoice).toBe("lost");
-    expect(removed.success && removed.data.paymentsChoice).toBe("credit");
+    expect(kept.success).toBe(false);
+    expect(removed.success).toBe(false);
   });
 
   it("rejects an unknown paymentsChoice value", () => {
@@ -249,50 +248,6 @@ describe("orderCancelSchema", () => {
   });
 });
 
-describe("orderPaymentDeleteSchema", () => {
-  const VALID_CUID = "clxxxxxxxxxxxxxxxxxxxxxx0";
-
-  it("accepts valid paymentId and orderId", () => {
-    expect(orderPaymentDeleteSchema.safeParse({ paymentId: VALID_CUID, orderId: VALID_CUID }).success).toBe(true);
-  });
-
-  /**
-   * The field was renamed from `allocationId` to `paymentId` when an order's ledger became one row
-   * per transfer. What must NOT ride along with that rename is a tightening to `cuid()`: 606 of the
-   * collector's 626 payments were carried over from the per-order ledger and keep a prefixed
-   * `mig_*` id of 29 characters. Tightening the shape would leave 96.8% of the payments impossible
-   * to delete, and deleting is the only way to correct a payment there is.
-   */
-  it("accepts the derived id a payment carried over from the per-order ledger has", () => {
-    const result = orderPaymentDeleteSchema.safeParse({
-      paymentId: `mig_pay_${VALID_CUID}`,
-      orderId: VALID_CUID,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("accepts a 29-character `mig_*` id, the real shape 606 of 626 payments carry", () => {
-    // Measured, not assumed. A `cuid()` rule accepts 25 characters starting with `c`, so this exact
-    // length and prefix is what a tightening would break.
-    const legacyId = `mig_${VALID_CUID}`;
-    expect(legacyId).toHaveLength(29);
-    expect(orderPaymentDeleteSchema.safeParse({ paymentId: legacyId, orderId: VALID_CUID }).success).toBe(true);
-  });
-
-  it("rejects an empty paymentId", () => {
-    const result = orderPaymentDeleteSchema.safeParse({
-      paymentId: "",
-      orderId: VALID_CUID,
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues.map((e) => e.message)).toContain("INVALID_PAYMENT_ID");
-    }
-  });
-});
-
-// The exported canonical schema is reused by the FX-reconciliation action; these cases lock the
-// bounds so a lax inline schema can never silently accept a wildly out-of-range or sub-cent rate.
 describe("exchangeRateSchema (shared canonical rate schema)", () => {
   it("accepts a typical rate", () => {
     expect(exchangeRateSchema.safeParse(1.5).success).toBe(true);
@@ -484,5 +439,20 @@ describe("orderCreateSchema initial payment lines", () => {
         ),
       ),
     ).toContain("AMOUNT_FRACTIONAL_SUBUNITS");
+  });
+});
+
+describe("direct store payment contract", () => {
+  const line = { orderId: VALID_CUID, orderItemId: VALID_CUID, amountMinor: 100 };
+  const input = { storeId: VALID_CUID, paymentDate: utcMidnightToday(), amount: 100, allocations: [line] };
+  it("refuses stale declarations instead of silently booking the cash", () => {
+    expect(storePaymentCreateSchema.safeParse(input).success).toBe(true);
+    for (const extra of [
+      { declarePaidItemIds: [VALID_CUID] },
+      { allocations: [{ ...line, settlesTarget: true }] },
+      { allocations: [{ ...line, amountMinor: 0 }] },
+    ]) {
+      expect(storePaymentCreateSchema.safeParse({ ...input, ...extra }).success).toBe(false);
+    }
   });
 });

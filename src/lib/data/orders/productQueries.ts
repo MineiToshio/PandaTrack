@@ -1,5 +1,6 @@
 import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
-import type { Prisma, OrderStatus, OrderItemDeliveryState } from "../../../../generated/prisma/client";
+import type { OrderStatus, OrderItemDeliveryState } from "@/types/productStatus";
+import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { STORE_CREDIT_ELIGIBILITY_SELECT } from "../progression/storeCreditEligibility";
 
@@ -9,7 +10,6 @@ const allocationSelect = {
   purchasedProductId: true,
   amountMinor: true,
   consumedByDeliveryId: true,
-  splits: { select: { amountMinor: true, purchasedProductId: true } },
   payment: {
     select: {
       id: true,
@@ -19,9 +19,9 @@ const allocationSelect = {
       amount: true,
       paymentDate: true,
       settledByDeliveryId: true,
-      migratedFromOrderId: true,
+      isHistoricalMirror: true,
       allocations: {
-        select: { purchasedProductId: true, splits: { select: { purchasedProductId: true } }, amountMinor: true },
+        select: { purchasedProductId: true, amountMinor: true },
       },
     },
   },
@@ -40,7 +40,6 @@ export const productInclude = {
     },
   },
   paymentAllocations: { select: allocationSelect },
-  allocationSplits: { select: { amountMinor: true, allocation: { select: allocationSelect } } },
   deliveryItems: {
     where: { delivery: { status: { not: "CANCELLED" } } },
     select: {
@@ -67,9 +66,8 @@ type DeliveryLink = { userId: string; storeId: string; status: string };
 type PaymentIdentity = { userId: string; storeId: string; currencyCode: string; amount: number };
 type AllocationShape = {
   userId: string;
-  purchasedProductId: string | null;
+  purchasedProductId: string;
   amountMinor: number;
-  splits: { amountMinor: number; purchasedProductId: string }[];
 };
 
 function assertProductCost(row: ProductIdentity, step: number): void {
@@ -87,10 +85,6 @@ function resolveDeliveryLink<D extends DeliveryLink>(row: ProductIdentity, links
   return delivery;
 }
 
-/**
- * One declaration line, either a direct allocation or one split of a shared one. `paymentAllocatedMinor`
- * is everything the parent transfer has assigned, across every product.
- */
 function assertAllocationLine(
   row: ProductIdentity,
   step: number,
@@ -107,10 +101,7 @@ function assertAllocationLine(
     payment.amount % step ||
     amountMinor % step ||
     !Number.isSafeInteger(amountMinor) ||
-    (a.purchasedProductId
-      ? a.splits.length > 0 || a.purchasedProductId !== row.id
-      : !a.splits.some((s) => s.purchasedProductId === row.id && s.amountMinor === amountMinor) ||
-        a.splits.reduce((sum, s) => sum + s.amountMinor, 0) !== a.amountMinor) ||
+    a.purchasedProductId !== row.id ||
     paymentAllocatedMinor > payment.amount ||
     amountMinor <= 0
   )
@@ -131,16 +122,13 @@ function resolveProductStatus(row: ProductIdentity, delivery: DeliveryLink | und
         : "OPEN";
 }
 
-/** Exactly one representation per declaration. A split is part of its parent, never extra cash. */
 export function projectProduct(row: ProductRow) {
-  const { paymentAllocations, allocationSplits, deliveryItems, ...product } = row;
+  const { paymentAllocations, deliveryItems, ...product } = row;
   const step = resolveSplitStep(row.currencyCode);
   assertProductCost(row, step);
   const delivery = resolveDeliveryLink(row, deliveryItems);
-  const allocations = [
-    ...paymentAllocations.map((a) => ({ allocation: a, amountMinor: a.amountMinor })),
-    ...allocationSplits,
-  ].map(({ allocation: a, amountMinor }) => {
+  const allocations = paymentAllocations.map((a) => {
+    const { amountMinor } = a;
     const payment = a.payment;
     assertAllocationLine(
       row,
@@ -154,8 +142,6 @@ export function projectProduct(row: ProductRow) {
       id: a.id,
       amountMinor,
       payment,
-      split: !a.purchasedProductId,
-      sourceAmount: a.amountMinor,
       consumedByDeliveryId: a.consumedByDeliveryId,
     };
   });
@@ -189,11 +175,10 @@ export async function readProducts(
 }
 
 const debtPaymentSelect = { id: true, userId: true, storeId: true, currencyCode: true, amount: true } as const;
-const debtSplitSelect = { amountMinor: true, purchasedProductId: true } as const;
 
 /**
  * Only what the debt figures and their integrity checks read. The full `productInclude` drags every
- * sibling allocation of every transfer, twice; the per-transfer total that check needs comes from one
+ * sibling allocation of every transfer; the per-transfer total that check needs comes from one
  * aggregate instead (`readDebtProducts`).
  */
 export const debtProductSelect = {
@@ -212,22 +197,7 @@ export const debtProductSelect = {
       userId: true,
       purchasedProductId: true,
       amountMinor: true,
-      splits: { select: debtSplitSelect },
       payment: { select: debtPaymentSelect },
-    },
-  },
-  allocationSplits: {
-    select: {
-      amountMinor: true,
-      allocation: {
-        select: {
-          userId: true,
-          purchasedProductId: true,
-          amountMinor: true,
-          splits: { select: debtSplitSelect },
-          payment: { select: debtPaymentSelect },
-        },
-      },
     },
   },
 } satisfies Prisma.PurchasedProductSelect;
@@ -243,10 +213,8 @@ export function projectDebtProduct(row: DebtProductRow, allocatedByPaymentId: Re
   assertProductCost(row, step);
   const delivery = resolveDeliveryLink(row, row.deliveryItems);
   let paid = 0;
-  for (const { allocation: a, amountMinor } of [
-    ...row.paymentAllocations.map((a) => ({ allocation: a, amountMinor: a.amountMinor })),
-    ...row.allocationSplits,
-  ]) {
+  for (const a of row.paymentAllocations) {
+    const { amountMinor } = a;
     assertAllocationLine(row, step, a, a.payment, amountMinor, allocatedByPaymentId.get(a.payment.id) ?? 0);
     paid += amountMinor;
   }
@@ -278,7 +246,7 @@ export async function readDebtProducts(
     }),
     tx.paymentAllocation.groupBy({
       by: ["paymentId"],
-      where: { payment: { userId, storeId } },
+      where: { userId, payment: { userId, storeId } },
       _sum: { amountMinor: true },
     }),
   ]);

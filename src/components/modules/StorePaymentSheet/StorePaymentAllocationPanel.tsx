@@ -38,8 +38,6 @@ export type StorePaymentAllocationPanelProps = {
   draft: StorePaymentSheetDraft;
   validation: StorePaymentSheetValidation;
   values: Record<string, string>;
-  /** Line keys this draft declares covered, with no amount attached. Enters no ceiling. */
-  declaredLineKeys: ReadonlySet<string>;
   currencyCode: string;
   locale: string;
   paymentAmountMinor: number;
@@ -52,7 +50,6 @@ export type StorePaymentAllocationPanelProps = {
   lastEditedLineKey: string | null;
   onChange: (line: AllocationLine, raw: string) => void;
   onFill: (line: AllocationLine, fillableMinor: number) => void;
-  onToggleDeclared: (line: AllocationLine) => void;
   onClear: () => void;
   /** The explicit "no sé todavía" action: parks the draft's current remainder on purpose. */
   onParkRemainder: () => void;
@@ -70,27 +67,8 @@ export type StorePaymentAllocationPanelProps = {
 };
 
 /**
- * Panel B of the store payment sheet: the flat list of payable lines, taking the whole modal body.
- *
- * The list has no per-order container. Its unit is the payable line (one per product with a
- * balance, plus a "Resto del pedido" line when an order's products cannot absorb its whole
- * balance), each carrying its own order reference, ordered newest order first and contiguous within
- * an order. The filter therefore selects ORDERS, not lines: a matched order renders in full, so the
- * arithmetic the collector is doing (an order's lines compete for one balance) is never shown half.
- *
- * Money inside the list obeys one rule (ADR 0027): a figure printed in the list PARTITIONS what it
- * describes, it never replicates it. The order's balance appears once per block, so the balances
- * this list prints add up to exactly what the orders it lists can still take; the amount fields sum
- * to at most the payment; and no row prints a ceiling of its own, because with an empty draft every
- * line of an order carries the same ceiling and N lines would advertise N times the room that
- * exists. The live ceiling still reaches the collector, through the fill button's accessible name,
- * which promises exactly the amount the button writes.
- *
- * The balances are NOT a partition of the store's debt, and nothing here may be written as if they
- * were: an order's balance is declared money (`totalCost - allocatedAmountMinor`) while the debt is
- * paid money (`totalCost - payments`), and this sheet is precisely what lets them diverge, by
- * accepting a payment with part of it left unassigned ("Sin asignar"). The two coincide only while
- * every payment on the store's books is fully assigned.
+ * Show each product balance once. Unassigned cash reduces store debt but does not reduce any
+ * product balance until allocated. The fill button announces the exact amount it will write.
  */
 export default function StorePaymentAllocationPanel({
   lines,
@@ -98,7 +76,6 @@ export default function StorePaymentAllocationPanel({
   draft,
   validation,
   values,
-  declaredLineKeys,
   currencyCode,
   locale,
   paymentAmountMinor,
@@ -109,7 +86,6 @@ export default function StorePaymentAllocationPanel({
   lastEditedLineKey,
   onChange,
   onFill,
-  onToggleDeclared,
   onClear,
   onParkRemainder,
   onUnpark,
@@ -127,13 +103,11 @@ export default function StorePaymentAllocationPanel({
   // believing it had honored it, and the very first "Revisar" / "Ver" would do nothing at all.
   const revealTokenRef = useRef(0);
 
-  const restLabel = t("allocations.restLine");
-
   const labelByKey = useMemo(() => {
     const map = new Map<string, string>();
-    for (const line of lines) map.set(line.key, line.name ?? restLabel);
+    for (const line of lines) map.set(line.key, line.name);
     return map;
-  }, [lines, restLabel]);
+  }, [lines]);
 
   /**
    * Brings one line onto the screen. Clearing the filter FIRST is what makes this safe: a culprit
@@ -210,7 +184,7 @@ export default function StorePaymentAllocationPanel({
       }
 
       const itemDraft = line.itemId ? orderDraft.items.find((item) => item.itemId === line.itemId) : null;
-      const ownMinor = line.isRest ? orderDraft.amountMinor : (itemDraft?.amountMinor ?? 0);
+      const ownMinor = itemDraft?.amountMinor ?? 0;
       const sumOfOrder = sumOrderDraft(orderDraft);
       const sumOtherLinesOfOrderMinor = sumOfOrder - ownMinor;
 
@@ -433,7 +407,7 @@ export default function StorePaymentAllocationPanel({
             const figures = lineFigures.get(line.key);
             const blockingReason = validation.blockingLines.get(line.key) ?? null;
             const isServerRejection = serverRejectedLineKey === line.key;
-            const label = labelByKey.get(line.key) ?? restLabel;
+            const label = line.name;
 
             const isOrderMessageAnchor = lastLineKeyByOrderId.get(line.orderId) === line.key;
 
@@ -483,11 +457,9 @@ export default function StorePaymentAllocationPanel({
                 groupMessageId={groupMessageId}
                 isServerRejection={isServerRejection}
                 isInvalid={blockingReason !== null || isServerRejection}
-                declaredInDraft={declaredLineKeys.has(line.key)}
                 query={query}
                 onChange={onChange}
                 onFill={(target) => onFill(target, lineFigures.get(target.key)?.fillableMinor ?? 0)}
-                onToggleDeclared={onToggleDeclared}
               />
             );
           })}
@@ -554,9 +526,7 @@ export default function StorePaymentAllocationPanel({
                   amount: formatAmountWithSymbol(overMinor, currencyCode || "USD", locale),
                 })}
               </span>
-              {culpritKey && (
-                <span>{t("allocations.overCulprit", { name: labelByKey.get(culpritKey) ?? restLabel })}</span>
-              )}
+              {culpritKey && <span>{t("allocations.overCulprit", { name: labelByKey.get(culpritKey) ?? "" })}</span>}
             </p>
           ) : dateBlockedOrder ? (
             <p className="min-w-[11rem] flex-1 [font-size:12.5px] [color:var(--destructive-chip-text)]">

@@ -6,7 +6,7 @@ const { prismaMock } = vi.hoisted(() => ({
 
 vi.mock("@/lib/data/orders/productQueries", () => ({ readProducts: prismaMock.readProducts }));
 
-import { OrderStatus } from "../../../../../generated/prisma/client";
+import { OrderStatus } from "@/types/productStatus";
 import { ACTIVE_ORDER_STATUSES } from "@/lib/data/orders/storePaymentQueries";
 import { getViewerStoreActivity } from "../storeQueries";
 
@@ -36,8 +36,8 @@ describe("getViewerStoreActivity", () => {
     expect(activity.ordersActive).toBe(ACTIVE_ORDER_STATUSES.length);
     // Spelled out rather than derived, so this fails if the shared set itself is widened without
     // the aside's copy and the bar's caption being revisited together.
-    expect(activity.ordersActive).toBe(4);
-    expect(allStatuses).toHaveLength(6);
+    expect(activity.ordersActive).toBe(2);
+    expect(allStatuses).toHaveLength(4);
   });
 
   it("counts spend by currency excluding cancellation losses", async () => {

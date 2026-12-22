@@ -93,11 +93,8 @@ function scopeWhere(userId: string, scope: ProductHistoryScope): Prisma.Purchase
  * payment's own allocations, which is what the integrity checks of `projectProduct` need and what
  * makes reading the whole catalogue cost seconds; a history row needs none of it.
  *
- * What a received row does need is how much of it is paid, because a received product with a
- * balance is still payable from its modal. That comes from two `groupBy` sums, applying ADR 0043's
- * rule for reading a declaration: a direct allocation (its `purchasedProductId` is the product)
- * counts its own amount, and a split allocation counts only its child rows for this product, never
- * the parent amount as well. Cancelled rows skip it: the list shows no payment for them.
+ * A received product with a balance is still payable. Sum its direct lines in one query.
+ * Cancelled rows do not display a payment.
  */
 export async function readProductHistory(userId: string, scope: ProductHistoryScope): Promise<ProductHistoryEntry[]> {
   if (!scope.kinds.length) return [];
@@ -110,7 +107,7 @@ export async function readProductHistory(userId: string, scope: ProductHistorySc
     ? { ...base, ...kindWhere("received") }
     : null;
 
-  const [rows, direct, splits] = await Promise.all([
+  const [rows, direct] = await Promise.all([
     prisma.purchasedProduct.findMany({
       where,
       select: historySelect,
@@ -123,18 +120,10 @@ export async function readProductHistory(userId: string, scope: ProductHistorySc
           _sum: { amountMinor: true },
         })
       : [],
-    receivedWhere
-      ? prisma.paymentAllocationSplit.groupBy({
-          by: ["purchasedProductId"],
-          where: { purchasedProduct: receivedWhere },
-          _sum: { amountMinor: true },
-        })
-      : [],
   ]);
 
   const paidById = new Map<string, number>();
-  for (const line of [...direct, ...splits]) {
-    if (!line.purchasedProductId) continue;
+  for (const line of direct) {
     paidById.set(line.purchasedProductId, (paidById.get(line.purchasedProductId) ?? 0) + (line._sum.amountMinor ?? 0));
   }
 

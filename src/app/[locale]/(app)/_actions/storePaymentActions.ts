@@ -62,9 +62,7 @@ export type CreateStorePaymentActionInput = {
   currencyCode?: string;
   note?: string | null;
   productIds?: string[];
-  allocations?: { orderId: string; orderItemId?: string; amountMinor: number; settlesTarget?: boolean }[];
-  /** Products this payment declares covered, with no amount attached. */
-  declarePaidItemIds?: string[];
+  allocations?: { orderId: string; orderItemId?: string; amountMinor: number }[];
   /** The deliberate "no sé todavía" amount (WO-09, `FR-05-58`/`FR-05-60`). Defaults to 0. */
   parkedAmountMinor?: number;
 };
@@ -110,11 +108,8 @@ export async function createStorePaymentAction(
   if (!parsed.success) return { ok: false, error: "validation" };
 
   try {
-    // Store-level equality hardening (WO-09, `FR-05-58`, `ADR 0033`): this is the ONLY caller that
-    // sets `requireFullAllocation`. It is never accepted from the client — `storePaymentCreateSchema`
-    // has no such field — so a crafted payload cannot ask for, or opt out of, the hardened rule.
-    // `addOrderPayment` and `createOrder`'s initial payment reach `createStorePayment` through their
-    // own doors and never set it, so they keep seeing the plain `<=` ceiling (`BR-05-31`).
+    // The sheet must account for all cash through product assignments or explicit store credit.
+    // Enforce this on the server regardless of the submitted draft.
     const result = await createStorePayment({ userId, ...parsed.data, requireFullAllocation: true });
     if (!result.ok) {
       return { ok: false, error: result.error, orderId: result.orderId, orderItemId: result.orderItemId };
@@ -134,7 +129,6 @@ export async function createStorePaymentAction(
         has_item_allocations: hasItemAllocations,
         // "On account": money handed over with nothing declared against a specific order yet.
         is_on_account: allocationsCount === 0,
-        declared_paid_items_count: parsed.data.declarePaidItemIds?.length ?? 0,
       },
     });
     await posthog.shutdown();
@@ -182,12 +176,7 @@ export type DeleteStorePaymentActionResult =
   | { ok: true; affectedOrderIds: string[] }
   | { ok: false; error: "NOT_FOUND" | "unauthorized" | "validation" | "server_error" };
 
-/**
- * Deletes a payment from the store detail "Pagos a esta tienda" list — the only screen that can
- * reach a payment independent of any single order's allocations. Takes the money back entirely,
- * including every allocation declared against it, unlike an order-scoped delete which may only
- * remove that order's slice of a shared payment (see `deleteOrderPayment`).
- */
+/** Deleting a transfer removes every product assignment funded by that transfer. */
 export async function deleteStorePaymentAction(paymentId: string): Promise<DeleteStorePaymentActionResult> {
   const session = await getSession();
   if (!session?.user?.id) return { ok: false, error: "unauthorized" };

@@ -196,49 +196,19 @@ export function sortDebtsByActionability(debts: readonly StoreDebtRow[]): StoreD
   });
 }
 
-/**
- * What a collapsed payment row says the payment covers.
- *
- * `orderItemName` is never null while `orderItemId` is set (deleting a product that carries an
- * allocation is refused), so there is no defensive "product with no name" shape here.
- */
 export type StorePaymentCoverage =
   /** No declaration at all: money handed over "on account". */
   | { kind: "unassigned" }
-  /** Exactly one PRODUCT line, possibly beside an order-level remainder of the same payment. */
   | {
       kind: "item";
       orderId: string;
       orderHumanReadableId: string;
       orderCancelled: boolean;
       itemName: string;
-      settled: boolean;
-      /** The same payment also put money on the order without naming a product. */
-      hasUndetailedPart: boolean;
-    }
-  /** No product line: the whole declaration names the order. */
-  | { kind: "order"; orderId: string; orderHumanReadableId: string; orderCancelled: boolean; settled: boolean }
-  /** Several PRODUCT lines, all against the same order. */
-  | {
-      kind: "manyItems";
-      orderId: string;
-      orderHumanReadableId: string;
-      orderCancelled: boolean;
-      count: number;
-      /** The same payment also put money on the order without naming a product. */
-      hasUndetailedPart: boolean;
     }
   /** Several lines spanning several orders. */
   | { kind: "manyOrders"; count: number; anyCancelled: boolean };
 
-/**
- * `count` counts PRODUCT lines, not allocations.
- *
- * A payment broken down across an order's products carries an extra order-level line for whatever
- * it did not itemize (the residual), so counting allocations would report a payment split across
- * two products as covering three. That line is a real part of the declaration, so it is not
- * dropped: it is surfaced as `hasUndetailedPart` instead of inflating a product count.
- */
 export function resolvePaymentCoverage(payment: Pick<StorePaymentListRow, "allocations">): StorePaymentCoverage {
   const { allocations } = payment;
   if (allocations.length === 0) return { kind: "unassigned" };
@@ -252,42 +222,12 @@ export function resolvePaymentCoverage(payment: Pick<StorePaymentListRow, "alloc
     };
   }
 
-  const itemLines = allocations.filter((allocation) => allocation.orderItemId !== null);
-  const hasUndetailedPart = allocations.some((allocation) => allocation.orderItemId === null);
   const [first] = allocations;
-
-  if (itemLines.length > 1) {
-    return {
-      kind: "manyItems",
-      orderId: first.orderId,
-      orderHumanReadableId: first.orderHumanReadableId,
-      orderCancelled: first.orderCancelled,
-      count: itemLines.length,
-      hasUndetailedPart,
-    };
-  }
-
-  // A line that declares its target covered without naming an amount (`settlesTarget` with no
-  // money on it) has nothing to show but the fact that it settles.
-  const [onlyItemLine] = itemLines;
-  if (onlyItemLine && onlyItemLine.orderItemName !== null) {
-    return {
-      kind: "item",
-      orderId: onlyItemLine.orderId,
-      orderHumanReadableId: onlyItemLine.orderHumanReadableId,
-      orderCancelled: onlyItemLine.orderCancelled,
-      itemName: onlyItemLine.orderItemName,
-      settled: onlyItemLine.settlesTarget && onlyItemLine.amountMinor === 0,
-      hasUndetailedPart,
-    };
-  }
-
-  const settled = first.settlesTarget && first.amountMinor === 0;
   return {
-    kind: "order",
+    kind: "item",
     orderId: first.orderId,
     orderHumanReadableId: first.orderHumanReadableId,
     orderCancelled: first.orderCancelled,
-    settled,
+    itemName: first.orderItemName,
   };
 }

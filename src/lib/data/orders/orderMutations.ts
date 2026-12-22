@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import type { Prisma, OrderItemDeliveryState } from "../../../../generated/prisma/client";
+import type { OrderItemDeliveryState } from "@/types/productStatus";
+import type { Prisma } from "../../../../generated/prisma/client";
 import { resolveExchangeRateBaseCode, resolveFxPair } from "@/lib/fx/reconciliation";
 import { allocateProducts } from "@/lib/orders/productAllocation";
 import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
@@ -46,18 +47,10 @@ type EditOrderResult =
         | "CURRENCY_CHANGE_BLOCKED"
         | "ITEM_HAS_ALLOCATION"
         | "ITEM_PRICE_BELOW_ALLOCATED"
-        | "ITEM_HAS_PAID_MARK"
         | "TOTAL_BELOW_PAID";
     };
 
 type CancelOrderResult =
-  | { ok: true }
-  | {
-      ok: false;
-      error: "ORDER_NOT_FOUND" | "HAS_LIVE_DELIVERY_LINKS" | "PAYMENT_CONFIRMATION_REQUIRED" | "ITEM_HAS_ALLOCATION";
-    };
-
-type DeleteOrderResult =
   | { ok: true }
   | {
       ok: false;
@@ -95,11 +88,11 @@ export async function createOrder(
 ): Promise<IntakeFailure | IntakeSuccess> {
   const outcome = await runSerializableTransaction<IntakeTx>(async (tx) => {
     if (imageIntakeUsageId) {
-      const [usage] = await tx.$queryRaw<{ status: string; productConfirmation: unknown; orderId: string | null }[]>`
-    SELECT "status","productConfirmation","orderId" FROM "image_intake_usage" WHERE "userId"=${userId} AND id=${imageIntakeUsageId} FOR UPDATE`;
+      const [usage] = await tx.$queryRaw<{ status: string; hasReceipt: boolean; productConfirmation: unknown }[]>`
+    SELECT "status", "productConfirmation", "productConfirmation" IS NOT NULL AS "hasReceipt" FROM "image_intake_usage" WHERE "userId"=${userId} AND id=${imageIntakeUsageId} FOR UPDATE`;
       if (!usage) return { ok: false, error: "IMAGE_INTAKE_FOREIGN_ATTEMPT" };
-      if (usage.status !== "SUCCEEDED" || usage.orderId) return { ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE" };
-      if (usage.productConfirmation)
+      if (usage.status !== "SUCCEEDED") return { ok: false, error: "IMAGE_INTAKE_NOT_LINKABLE" };
+      if (usage.hasReceipt || usage.productConfirmation != null)
         return {
           ok: true,
           ...receiptSchema.parse(usage.productConfirmation),
@@ -203,6 +196,7 @@ export async function createOrder(
       await tx.imageIntakeUsage.update({
         where: { id: imageIntakeUsageId, userId },
         data: { productConfirmation: receipt },
+        select: { id: true },
       });
     return { ok: true, ...receipt, credited: created + paid, deferredOrderPoints, replayed: false };
   });
@@ -371,17 +365,6 @@ export async function setOrderItemArrivedAtStore(
     if (p.delivery) return { ok: false, error: "ITEM_HAS_LIVE_DELIVERY" };
     await tx.purchasedProduct.update({ where: { id: itemId, userId }, data: { readyAtStore: arrived } });
     return { ok: true, deliveryState: arrived ? "ARRIVED_AT_STORE" : "NONE" };
-  });
-}
-export async function deleteOrder(orderId: string, userId: string): Promise<DeleteOrderResult> {
-  return runSerializableTransaction<DeleteOrderResult>(async (tx) => {
-    const [p] = await readProducts(userId, { id: orderId }, tx);
-    if (!p) return { ok: false, error: "ORDER_NOT_FOUND" };
-    if (p.allocations.length) return { ok: false, error: "ITEM_HAS_ALLOCATION" };
-    if (p.delivery || (await tx.deliveryPurchasedProduct.count({ where: { purchasedProductId: p.id } })))
-      return { ok: false, error: "HAS_LIVE_DELIVERY_LINKS" };
-    await tx.purchasedProduct.delete({ where: { id: p.id, userId } });
-    return { ok: true };
   });
 }
 type SaveOrderNoteResult =

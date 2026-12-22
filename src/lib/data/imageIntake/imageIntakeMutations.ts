@@ -202,7 +202,6 @@ export async function reserveImageIntakeUsage(
         inputTokens: input.estimatedInputTokens,
         outputTokens: input.estimatedOutputTokens,
         costMicroUsd: input.estimatedCostMicroUsd,
-        orderId: null,
       },
       select: { id: true },
     });
@@ -284,6 +283,7 @@ export async function settleImageIntakeUsage(
 
     await tx.imageIntakeUsage.update({
       where: { id: input.reservationId },
+      select: { id: true },
       data: {
         status: input.status,
         model: input.model,

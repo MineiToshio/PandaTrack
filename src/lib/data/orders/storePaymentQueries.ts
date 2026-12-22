@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { planSettlement } from "@/lib/deliveries/settlementOrder";
-import { OrderStatus, type Prisma } from "../../../../generated/prisma/client";
+import { OrderStatus } from "@/types/productStatus";
+import { type Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { readDebtProducts, readProducts, type DebtProduct, type Product } from "./productQueries";
 
@@ -24,12 +25,7 @@ export type StoreDebtRow = {
   unassignedMinor: number;
 };
 
-export const ACTIVE_ORDER_STATUSES = [
-  OrderStatus.OPEN,
-  OrderStatus.PARTIALLY_IN_TRANSIT,
-  OrderStatus.IN_TRANSIT,
-  OrderStatus.PARTIALLY_DELIVERED,
-] as const;
+export const ACTIVE_ORDER_STATUSES = [OrderStatus.OPEN, OrderStatus.IN_TRANSIT] as const;
 
 const ACTIVE_ORDER_STATUS_SET: ReadonlySet<OrderStatus> = new Set(ACTIVE_ORDER_STATUSES);
 
@@ -86,7 +82,9 @@ export function summarizeDebt(
     if (row.unassignedMinor < 0) throw new Error("Assigned money exceeds cash");
     row.debtMinor = row.committedMinor - row.paidMinor;
   }
-  return [...rows.values()];
+  return [...rows.values()].sort(
+    (a, b) => a.storeId.localeCompare(b.storeId) || a.currencyCode.localeCompare(b.currencyCode),
+  );
 }
 
 export function readStoreCash(tx: Prisma.TransactionClient, userId: string, storeId?: string, currencyCode?: string) {
@@ -116,15 +114,6 @@ export async function getStoreDebtByCurrency(
   return summarizeDebt(products, payments);
 }
 
-export async function getStoreDebtMinor(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  storeId: string,
-  currencyCode: string,
-): Promise<number> {
-  const rows = await getStoreDebtByCurrency(userId, storeId, tx);
-  return rows.find((row) => row.currencyCode === currencyCode)?.debtMinor ?? 0;
-}
 export type StorePaymentRemainder = {
   storeId: string;
   currencyCode: string;
@@ -209,16 +198,6 @@ export async function previewSettlement(userId: string, ids: string[], receivedD
   return readSettlementPlan(userId, products, receivedDate);
 }
 
-export async function getUnassignedStoreMoneyMinor(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  storeId: string,
-  currencyCode: string,
-): Promise<number> {
-  const remainders = await getStorePaymentRemainders(tx, userId, storeId, currencyCode);
-  return remainders.reduce((sum, remainder) => sum + remainder.remainderMinor, 0);
-}
-
 export const STORE_PAYMENTS_LIST_LIMIT = 20;
 
 export type StorePaymentAllocationLine = {
@@ -230,11 +209,10 @@ export type StorePaymentAllocationLine = {
 
   orderActive: boolean;
 
-  orderItemId: string | null;
+  orderItemId: string;
 
-  orderItemName: string | null;
+  orderItemName: string;
   amountMinor: number;
-  settlesTarget: boolean;
 };
 
 export type StorePaymentListRow = {
@@ -266,7 +244,6 @@ export function paymentLine(p: Product, amountMinor: number): StorePaymentAlloca
     orderCancelled: !!p.cancelledAt,
     orderActive: isActiveOrderStatus(p.status),
     amountMinor,
-    settlesTarget: false,
   };
 }
 export async function getStorePaymentsForStore(
@@ -314,10 +291,4 @@ export async function resolveInheritedStoreCurrency(
     distinct: ["currencyCode"],
   });
   return rows.length === 1 ? rows[0].currencyCode : null;
-}
-
-export async function getOpenBalanceMinorByOrderIds(userId: string, orderIds: string[]): Promise<Map<string, number>> {
-  return new Map(
-    (await readProducts(userId, { id: { in: orderIds }, cancelledAt: null })).map((p) => [p.id, p.balance]),
-  );
 }

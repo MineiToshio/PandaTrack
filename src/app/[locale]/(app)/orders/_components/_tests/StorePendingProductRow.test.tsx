@@ -29,7 +29,6 @@ const arrivedActionMock = vi.fn(async (..._args: unknown[]): Promise<{ ok: boole
 // stubbed at all. Nothing caught it because no test had ever pressed the toggle.
 vi.mock("../../_actions/orderItemActions", () => ({
   setOrderItemArrivedAction: (...args: unknown[]) => arrivedActionMock(...args),
-  setOrderItemPaidDeclaredAction: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -46,7 +45,7 @@ function buildProduct(overrides: Partial<PendingProductRow> = {}): PendingProduc
     deliveryState: "open",
     unitPrice: 5990,
     allocatedMinor: 489,
-    paidDeclared: false,
+
     orderId: "order-1",
     orderHumanReadableId: "ORD-20260305-01",
     orderDate: new Date("2026-03-05T00:00:00.000Z"),
@@ -164,10 +163,7 @@ describe("StorePendingProductRow arrival window (T7)", () => {
   it("moves the order link onto the product name, which is now the row's only route in", () => {
     renderRow(wholePastMonth());
 
-    expect(screen.getByRole("link", { name: /Kingdom 23/ })).toHaveAttribute(
-      "href",
-      "/es/orders?product=item-1",
-    );
+    expect(screen.getByRole("link", { name: /Kingdom 23/ })).toHaveAttribute("href", "/es/orders?product=item-1");
   });
 });
 

@@ -4,7 +4,7 @@ import type { projectProduct } from "../productQueries";
 export const day = new Date("2026-06-01T00:00:00Z");
 export const store = { id: "s", name: "Collector", status: "PENDING", visibility: "PUBLIC", isPrivate: false };
 export function allocation(id: string, amountMinor: number, settledByDeliveryId: string | null = null) {
-  const line = { id, userId: "u", amountMinor, purchasedProductId: "p", splits: [] };
+  const line = { id, userId: "u", amountMinor, purchasedProductId: "p" };
   return {
     ...line,
     consumedByDeliveryId: null,
@@ -36,7 +36,6 @@ export function product(overrides: Record<string, unknown> = {}) {
     purchaseDate: day,
     deliveryItems: [],
     paymentAllocations: [],
-    allocationSplits: [],
     ...overrides,
   } as unknown as Parameters<typeof projectProduct>[0];
 }
@@ -78,7 +77,6 @@ export function transaction(rows = [product()]) {
       update: vi.fn(),
       groupBy: vi.fn().mockResolvedValue([]),
     },
-    paymentAllocationSplit: { delete: vi.fn() },
     delivery: {
       create: vi.fn().mockResolvedValue({ id: "d" }),
       findFirst: vi.fn().mockResolvedValue(delivered),

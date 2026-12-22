@@ -20,17 +20,12 @@ function makeOrder(overrides: Partial<DashboardOrderInput> & { id: string }): Da
     store: { id: "store-1", name: "Store One", slug: "store-one", logoUrl: null },
     items: [],
     payments: [],
-    adjustmentLines: [],
-    // Placeholder; recomputed below from the merged totalCost/payments/adjustmentLines unless the
-    // caller explicitly overrides it, so every pre-existing fixture keeps reading the same gross
-    // value it always has (no adjustment lines -> openBalanceMinor === totalCost - Σ payments).
     openBalanceMinor: 0,
   };
   const merged = { ...base, ...overrides };
   if (overrides.openBalanceMinor === undefined) {
     const paidMinor = merged.payments.reduce((sum, payment) => sum + payment.amount, 0);
-    const writtenOffMinor = merged.adjustmentLines.reduce((sum, line) => sum + line.amountMinor, 0);
-    merged.openBalanceMinor = merged.totalCost - paidMinor - writtenOffMinor;
+    merged.openBalanceMinor = merged.totalCost - paidMinor;
   }
   return merged;
 }
@@ -1337,21 +1332,6 @@ describe("buildDashboardData - open order debt and unrecorded payments (WO-07, A
     expect(data.paidVsOutstanding).toMatchObject({ committedMinor: 9000, paidMinor: 1000, outstandingMinor: 8000 });
   });
 
-  it("keeps pagado vs pendiente gross even when the order carries an adjustment line (regression guard, BR-06-08)", () => {
-    const data = build([
-      makeOrder({
-        id: "written-off",
-        totalCost: 9000,
-        payments: [{ amount: 1000, paymentDate: utc(2026, 5, 1) }],
-        adjustmentLines: [{ amountMinor: 8000, createdAt: utc(2026, 5, 15) }],
-        openBalanceMinor: 0,
-      }),
-    ]);
-    // openBalanceMinor is 0 (netted of the adjustment line), but FR-06-19's "pendiente" leg must stay
-    // the older gross totalCost - paid = 8000, or the paid+pendiente=committed identity breaks.
-    expect(data.paidVsOutstanding).toMatchObject({ committedMinor: 9000, paidMinor: 1000, outstandingMinor: 8000 });
-  });
-
   it("respects the FX-reconciliation exclusion on pagos que no registraste (FR-06-13)", () => {
     const data = build([
       makeOrder({
@@ -1369,72 +1349,22 @@ describe("buildDashboardData - open order debt and unrecorded payments (WO-07, A
     expect(data.unrecordedPayments.excludedOrderCount).toBe(1);
   });
 
-  it("contributes only openBalanceMinor (80), not the gross balance (180), of an open order partially written off, to a pagar este mes / deuda viva total / the deuda viva trend", () => {
-    // Before WO-07 read `openBalanceMinor`, this order would have contributed its gross 180.
-    const range = { start: utc(2026, 6, 1), end: utc(2026, 7, 1) };
+  it("reduces outstanding only in the month each product allocation was paid", () => {
     const data = build(
       [
         makeOrder({
-          id: "partiallyWrittenOff",
-          expectedDeliveryFrom: utc(2026, 6, 10),
-          totalCost: 180,
-          adjustmentLines: [{ amountMinor: 100, createdAt: utc(2026, 6, 5) }],
-          openBalanceMinor: 80,
+          id: "product",
+          orderDate: utc(2026, 5, 1),
+          totalCost: 5000,
+          payments: [
+            { amount: 1000, paymentDate: utc(2026, 5, 15) },
+            { amount: 2000, paymentDate: utc(2026, 6, 1) },
+          ],
         }),
       ],
-      { range },
+      { range: { start: utc(2026, 5, 1), end: utc(2026, 7, 1) } },
     );
-
-    expect(data.cashObligations.currentMonth.totalMinor).toBe(80);
-    expect(data.cashObligations.currentMonth.totalMinor).not.toBe(180);
-    expect(data.cashObligations.totalOutstanding.totalMinor).toBe(80);
-    expect(data.outstandingTrend.series).toEqual([{ year: 2026, month: 7, totalMinor: 80 }]);
-  });
-
-  it("contributes 0 to pagos que no registraste for a COMPLETED order entirely written off before delivery (AC-06-11/12)", () => {
-    const data = build([
-      makeOrder({
-        id: "writtenOffBeforeDelivery",
-        status: "COMPLETED",
-        totalCost: 5000,
-        adjustmentLines: [{ amountMinor: 5000, createdAt: utc(2026, 5, 1) }],
-        openBalanceMinor: 0,
-      }),
-    ]);
-    expect(data.unrecordedPayments.totalMinor).toBe(0);
-  });
-
-  it("contributes only the post-write-off remainder to pagos que no registraste for a partial write-off", () => {
-    const data = build([
-      makeOrder({
-        id: "partiallyWrittenOffDelivered",
-        status: "COMPLETED",
-        totalCost: 5000,
-        adjustmentLines: [{ amountMinor: 3000, createdAt: utc(2026, 5, 1) }],
-        openBalanceMinor: 2000,
-      }),
-    ]);
-    expect(data.unrecordedPayments.totalMinor).toBe(2000);
-  });
-
-  it("drops a COMPLETED order from pagos que no registraste once it is reconciled directly (round-4 arbitration, AC-06-13)", () => {
-    const beforeReconciliation = build([
-      makeOrder({ id: "delivered", status: "COMPLETED", totalCost: 180, openBalanceMinor: 180 }),
-    ]);
-    expect(beforeReconciliation.unrecordedPayments.totalMinor).toBe(180);
-
-    const afterReconciliation = build([
-      makeOrder({
-        id: "delivered",
-        status: "COMPLETED",
-        totalCost: 180,
-        adjustmentLines: [{ amountMinor: 180, createdAt: utc(2026, 6, 20) }],
-        openBalanceMinor: 0,
-      }),
-    ]);
-    expect(afterReconciliation.unrecordedPayments.totalMinor).toBe(0);
-    // No open-orders figure changes: a COMPLETED order was never counted in any of them.
-    expect(afterReconciliation.cashObligations.totalOutstanding.totalMinor).toBe(0);
+    expect(data.outstandingTrend.series.slice(-2).map((m) => m.totalMinor)).toEqual([4000, 2000]);
   });
 });
 

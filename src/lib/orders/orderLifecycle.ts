@@ -25,11 +25,3 @@ export function computeOrderEligibility(items: Array<{ deliveryState: ItemDelive
     blockReason: hasNonCancelledDeliveryLinks ? "ITEMS_LINKED_TO_DELIVERY" : undefined,
   };
 }
-
-export function canDeleteOrder(items: Array<{ deliveryState: ItemDeliveryState }>): boolean {
-  return computeOrderEligibility(items).canDelete;
-}
-
-export function canCancelOrder(items: Array<{ deliveryState: ItemDeliveryState }>): boolean {
-  return computeOrderEligibility(items).canCancel;
-}

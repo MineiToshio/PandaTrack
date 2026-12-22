@@ -41,16 +41,15 @@ type Payment = {
   amount: number;
   paymentDate: Date;
   settledByDeliveryId: string | null;
-  migratedFromOrderId: string | null;
+  isHistoricalMirror: boolean;
 };
 type Allocation = {
   id: string;
   userId: string;
   paymentId: string;
-  purchasedProductId: string | null;
+  purchasedProductId: string;
   amountMinor: number;
   consumedByDeliveryId: string | null;
-  splits: { purchasedProductId: string; amountMinor: number }[];
 };
 type Delivery = { id: string; userId: string; storeId: string; status: string };
 
@@ -99,23 +98,7 @@ class Ledger {
         purchasedProductId: p.id,
         amountMinor,
         consumedByDeliveryId: null,
-        splits: [],
       });
-    return payment;
-  }
-
-  /** A transfer whose one allocation is shared across products through splits. */
-  paySplit(amount: number, splits: [Product, number][], overrides: Partial<Payment> = {}): Payment {
-    const payment = this.payment(amount, splits[0][0], overrides);
-    this.allocations.push({
-      id: this.next("a"),
-      userId: USER,
-      paymentId: payment.id,
-      purchasedProductId: null,
-      amountMinor: splits.reduce((sum, [, amountMinor]) => sum + amountMinor, 0),
-      consumedByDeliveryId: null,
-      splits: splits.map(([p, amountMinor]) => ({ purchasedProductId: p.id, amountMinor })),
-    });
     return payment;
   }
 
@@ -134,7 +117,7 @@ class Ledger {
       amount,
       paymentDate: day,
       settledByDeliveryId: null,
-      migratedFromOrderId: null,
+      isHistoricalMirror: false,
       ...overrides,
     };
     this.payments.push(payment);
@@ -154,7 +137,6 @@ class Ledger {
             .map((line) => ({
               purchasedProductId: line.purchasedProductId,
               amountMinor: line.amountMinor,
-              splits: line.splits.map((s) => ({ purchasedProductId: s.purchasedProductId })),
             })),
         },
       };
@@ -163,11 +145,6 @@ class Ledger {
       ...p,
       store: { id: p.storeId, slug: p.storeId, name: p.storeId },
       paymentAllocations: this.allocations.filter((a) => a.purchasedProductId === p.id).map(allocationNode),
-      allocationSplits: this.allocations.flatMap((a) =>
-        a.splits
-          .filter((s) => s.purchasedProductId === p.id)
-          .map((s) => ({ amountMinor: s.amountMinor, allocation: allocationNode(a) })),
-      ),
       deliveryItems: this.links
         .filter((link) => link.purchasedProductId === p.id)
         .map((link) => ({ delivery: this.deliveries.find((d) => d.id === link.deliveryId)! }))
@@ -271,7 +248,7 @@ function scenarios(): [string, (l: Ledger) => void][] {
     [
       "shared store payment split across products",
       (l) =>
-        void l.paySplit(700, [
+        void l.pay(700, [
           [l.product({ batchId: "b", position: 1, lineTotal: 400 }), 280],
           [l.product({ batchId: "b", position: 2, lineTotal: 600 }), 420],
         ]),
@@ -306,7 +283,7 @@ function scenarios(): [string, (l: Ledger) => void][] {
       "zero-decimal currencies (CLP and JPY)",
       (l) => {
         l.pay(500_000, [[l.product({ currencyCode: "CLP", lineTotal: 1_200_000, unitPrice: 1_200_000 }), 500_000]]);
-        l.paySplit(300_000, [[l.product({ currencyCode: "JPY", storeId: "s2", lineTotal: 900_000 }), 300_000]]);
+        l.pay(300_000, [[l.product({ currencyCode: "JPY", storeId: "s2", lineTotal: 900_000 }), 300_000]]);
       },
     ],
     [
@@ -328,7 +305,7 @@ function scenarios(): [string, (l: Ledger) => void][] {
     ],
     [
       "estimated products",
-      (l) => void l.paySplit(200, [[l.product({ unitPrice: null, isEstimated: true, lineTotal: 500 }), 200]]),
+      (l) => void l.pay(200, [[l.product({ unitPrice: null, isEstimated: true, lineTotal: 500 }), 200]]),
     ],
     [
       "several stores and currencies, payment rows first in row order",
@@ -353,21 +330,6 @@ function corruptions(): [string, (l: Ledger) => void][] {
         ]),
     ],
     ["a line paid from another store's transfer", (l) => void l.pay(100, [[l.product(), 100]], { storeId: "s9" })],
-    [
-      "a split whose parts do not add up to the allocation",
-      (l) => {
-        l.paySplit(300, [[l.product(), 300]]);
-        l.allocations[0].amountMinor = 200;
-      },
-    ],
-    [
-      "a split hanging from an allocation that also names a product",
-      (l) => {
-        const p = l.product();
-        l.paySplit(300, [[p, 300]]);
-        l.allocations[0].purchasedProductId = p.id;
-      },
-    ],
     ["a product paid above its price", (l) => void l.pay(1500, [[l.product(), 1500]])],
     [
       "a product in two live deliveries",
@@ -449,7 +411,7 @@ describe("store debt slim read", () => {
       estimated: fc.boolean(),
     });
     const paymentArb = fc.record({
-      kind: fc.constantFrom("lines", "split", "loose"),
+      kind: fc.constantFrom("lines", "loose"),
       targets: fc.array(fc.nat(), { maxLength: 3 }),
       shares: fc.array(fc.integer({ min: 1, max: 10 }), { minLength: 3, maxLength: 3 }),
       extraUnits: fc.integer({ min: 0, max: 5 }),
@@ -492,8 +454,7 @@ describe("store debt slim read", () => {
             const assigned = lines.reduce((sum, [, amount]) => sum + amount, 0);
             const extra = pay.extraUnits * anchor.step;
             const overrides = { storeId: anchor.p.storeId, currencyCode: anchor.p.currencyCode };
-            if (pay.kind === "split" && lines.length) ledger.paySplit(assigned + extra, lines, overrides);
-            else if (pay.kind === "lines") ledger.pay(assigned + extra || anchor.step, lines, overrides);
+            if (pay.kind === "lines") ledger.pay(assigned + extra || anchor.step, lines, overrides);
             else ledger.pay(extra || anchor.step, [], overrides);
           }
           const result = await expectSameDebt(ledger);

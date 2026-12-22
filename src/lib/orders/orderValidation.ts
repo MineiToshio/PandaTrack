@@ -263,30 +263,16 @@ export const orderEditSchema = z
  * declaration: `lost` leaves the declarations attached to the cancelled order (the money is gone,
  * and the dashboard reads it as such), `credit` removes them so the money returns to the store's
  * undeclared pool, available to cover another order.
- *
- * The legacy `keep` / `remove` spellings are still accepted and normalized, because they are what
- * the current cancel dialog sends.
  */
 export const CANCEL_PAYMENTS_CHOICES = ["lost", "credit"] as const;
 export type CancelPaymentsChoice = (typeof CANCEL_PAYMENTS_CHOICES)[number];
 
-export const cancelPaymentsChoiceSchema = z
-  .enum(["lost", "credit", "keep", "remove"])
-  .default("lost")
-  .transform((value): CancelPaymentsChoice => {
-    if (value === "keep") return "lost";
-    if (value === "remove") return "credit";
-    return value;
-  });
+export const cancelPaymentsChoiceSchema = z.enum(CANCEL_PAYMENTS_CHOICES).default("lost");
 
 export const orderCancelSchema = z.object({
   orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
   paymentsChoice: cancelPaymentsChoiceSchema,
   confirmedPaidMinor: z.number().int().nonnegative().optional(),
-});
-
-export const orderDeleteSchema = z.object({
-  orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
 });
 
 export const orderReactivateSchema = z.object({
@@ -298,22 +284,6 @@ export const productNoteSaveSchema = z.object({
   orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
   note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable(),
 });
-
-/** Upper bound on products one payment may declare covered. Guards against a tampered payload. */
-const MAX_DECLARED_PAID_ITEMS = 200;
-
-/**
- * Products a payment declares covered, with no amount attached. Optional everywhere: the coverage
- * axis never gates the money one.
- *
- * Reached only by {@link storePaymentCreateSchema}, the store payment sheet's own payload. The
- * order detail's inline form no longer declares coverage at all: marking a product paid is a claim
- * about a product and it is made on the product's own row, not inside a form about money.
- */
-const declarePaidItemIdsSchema = z
-  .array(z.string().cuid({ message: "INVALID_ITEM_ID" }))
-  .max(MAX_DECLARED_PAID_ITEMS)
-  .optional();
 
 /** Upper bound on declaration lines per payment. Guards against a tampered client payload. */
 const MAX_PAYMENT_ALLOCATIONS = 200;
@@ -339,30 +309,10 @@ export const orderPaymentCreateSchema = z.object({
   allocations: z.array(orderPaymentAllocationSchema).max(MAX_PAYMENT_ALLOCATIONS).optional(),
 });
 
-/**
- * Deleting a payment from an order removes that order's whole declaration on the transfer, which is
- * the payment id an order's payment records carry. Whether the payment itself also goes is decided
- * by the mutation, not by the caller.
- *
- * `min(1).max(64)` and NOT `cuid()`, and this is load-bearing rather than lax: 606 of the
- * collector's 626 payments were carried over from the per-order ledger and keep a derived,
- * prefixed `mig_*` id of 29 characters so they stay traceable to the payment they came from.
- * Tightening this field to `cuid()` would make 96.8% of the payments impossible to delete, and
- * deleting is the only correction path there is (see `deleteOrderPayment`).
- */
-export const orderPaymentDeleteSchema = z.object({
-  paymentId: z.string().min(1, { message: "INVALID_PAYMENT_ID" }).max(64),
-  orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
-});
-
-const storePaymentAllocationSchema = z.object({
+const storePaymentAllocationSchema = z.strictObject({
   orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
   orderItemId: z.string().cuid({ message: "INVALID_ITEM_ID" }).optional(),
-  // Zero used to be legal alongside `settlesTarget`. That declaration is deprecated and refused on
-  // write, so a zero line now says nothing at all and is invalid unconditionally. No production
-  // emitter ever sent one: `buildAllocationInputs` skips every zero-amount line.
   amountMinor: z.number().int().min(1).max(MAX_PAYMENT_AMOUNT),
-  settlesTarget: z.boolean().optional(),
 });
 
 /**
@@ -388,7 +338,7 @@ const parkedAmountMinorSchema = z
  * does: only `createStorePaymentAction` sets that flag, itself, after this schema has already
  * parsed the request, so a client can never request the hardened equality rule (or opt out of it).
  */
-export const storePaymentCreateSchema = z.object({
+export const storePaymentCreateSchema = z.strictObject({
   applyCreditMinor: parkedAmountMinorSchema.optional(),
   storeId: z.string().cuid({ message: "INVALID_STORE_ID" }),
   amount: paymentAmountSchema,
@@ -397,20 +347,12 @@ export const storePaymentCreateSchema = z.object({
   note: z.string().max(2000).nullable().optional(),
   allocations: z.array(storePaymentAllocationSchema).max(MAX_PAYMENT_ALLOCATIONS).optional(),
   productIds: z.array(z.string().cuid()).max(MAX_PAYMENT_ALLOCATIONS).optional(),
-  declarePaidItemIds: declarePaidItemIdsSchema,
   parkedAmountMinor: parkedAmountMinorSchema.optional(),
 });
 
 export const productCreditSchema = storePaymentCreateSchema
   .pick({ storeId: true, amount: true, paymentDate: true })
   .extend({ productId: z.string().cuid(), currencyCode: currencyCodeSchema });
-
-/** The "Marcar pagado" control's payload: one product, and which way the mark is going. */
-export const orderItemPaidDeclarationSchema = z.object({
-  itemId: z.string().cuid({ message: "INVALID_ITEM_ID" }),
-  orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
-  declared: z.boolean(),
-});
 
 /** Deletes a whole store payment (and every allocation hanging off it) from the store detail
     "Pagos a esta tienda" list — the collector is taking the money itself back, not just a declaration. */
@@ -425,13 +367,3 @@ export const orderItemDeleteSchema = z.object({
 
 export type OrderCreateInput = z.infer<typeof orderCreateSchema>;
 export type OrderEditInput = z.infer<typeof orderEditSchema>;
-export type OrderItemEditRowInput = z.infer<typeof orderItemEditRowSchema>;
-export type OrderCancelInput = z.infer<typeof orderCancelSchema>;
-export type OrderDeleteInput = z.infer<typeof orderDeleteSchema>;
-export type OrderReactivateInput = z.infer<typeof orderReactivateSchema>;
-export type OrderPaymentCreateInput = z.infer<typeof orderPaymentCreateSchema>;
-export type OrderPaymentDeleteInput = z.infer<typeof orderPaymentDeleteSchema>;
-export type OrderItemRowInput = z.infer<typeof orderItemRowSchema>;
-export type OrderItemDeleteInput = z.infer<typeof orderItemDeleteSchema>;
-export type StorePaymentCreateInput = z.infer<typeof storePaymentCreateSchema>;
-export type StorePaymentDeleteInput = z.infer<typeof storePaymentDeleteSchema>;

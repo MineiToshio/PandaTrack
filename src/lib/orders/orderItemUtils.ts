@@ -9,17 +9,6 @@ export function deriveItemizedTotal(items: Array<{ quantity: number; unitPrice: 
   return priced.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
 }
 
-export function shouldShowDiscrepancyModal(
-  items: Array<{ quantity: number; unitPrice: number | null }>,
-  totalCost: number,
-): boolean {
-  if (items.length === 0) return false;
-  const allPriced = items.every((i) => i.unitPrice != null);
-  if (!allPriced) return false;
-  const itemizedTotal = deriveItemizedTotal(items);
-  return itemizedTotal !== null && itemizedTotal !== totalCost;
-}
-
 /**
  * Walks backwards from `insertIndex - 1` through `rows` and returns the first
  * non-empty `productTypeKey`. Returns "" when none is found.

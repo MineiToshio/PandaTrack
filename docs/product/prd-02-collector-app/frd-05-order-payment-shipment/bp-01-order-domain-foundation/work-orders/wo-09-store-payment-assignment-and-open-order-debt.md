@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-01
 source_features:
   - FEAT-0014
-last_updated: 2026-08-20
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-09 Store Payment Assignment and Open-Order Debt
+
+> ADR 0044 takes precedence over conflicting requirements below. An assignment always funds one product with positive minor units. An intake can distribute money over several products. Unassigned cash stays at the store, and received balances stay separate from pending obligations. Manual paid marks, header remainders and account write-offs are retired.
 
 ## Summary
 

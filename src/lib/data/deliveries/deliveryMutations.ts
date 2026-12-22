@@ -64,7 +64,6 @@ type CreateDeliveryTxOutcome =
 
 type MoneyOutcome = OrderCloseMoneyOutcome & { currencyCode: string };
 type RestoreSettlementPaymentSnapshot = UndoReopenInput["snapshot"][number];
-type RestoreAllocation = RestoreSettlementPaymentSnapshot["allocations"][number];
 type ReceiptOptions = {
   settleRemainder?: boolean;
   settlementDate?: Date;
@@ -75,25 +74,6 @@ type ReceiptOptions = {
 // A refusal discovered while applying credit must roll back the receipt as well.
 class ReceiptConflict extends Error {}
 class StalePreview extends ReceiptConflict {}
-
-function settlementDestinations(allocation: RestoreAllocation) {
-  if (!("purchasedProductId" in allocation))
-    return [{ purchasedProductId: allocation.orderId, amountMinor: allocation.amountMinor }];
-  if (allocation.purchasedProductId)
-    return [{ purchasedProductId: allocation.purchasedProductId, amountMinor: allocation.amountMinor }];
-  return allocation.splits;
-}
-
-function hasValidSettlementDestinations(allocation: RestoreAllocation) {
-  if (!("purchasedProductId" in allocation)) return allocation.orderItemId === allocation.orderId;
-  if (allocation.purchasedProductId) return allocation.splits.length === 0;
-  const ids = new Set(allocation.splits.map((part) => part.purchasedProductId));
-  return (
-    ids.size > 0 &&
-    ids.size === allocation.splits.length &&
-    allocation.splits.reduce((sum, part) => sum + part.amountMinor, 0) === allocation.amountMinor
-  );
-}
 
 async function settleProducts(
   tx: Prisma.TransactionClient,
@@ -120,8 +100,12 @@ async function settleProducts(
     // Undo restores the original transfers and never consumes newly available credit.
     const byId = new Map(products.map((p) => [p.id, p]));
     const restored = new Map<string, number>();
+    const paymentIds = new Set<string>();
+    const allocationIds = new Set<string>();
     for (const snapshot of options.restore) {
       const { settledByDeliveryId, storeId, currencyCode, paymentDate, allocations, amount } = snapshot;
+      if (paymentIds.has(snapshot.id)) throw new ReceiptConflict();
+      paymentIds.add(snapshot.id);
       if (
         settledByDeliveryId !== deliveryId ||
         !allocations.length ||
@@ -132,45 +116,53 @@ async function settleProducts(
         throw new ReceiptConflict();
       reserveCash(currencyCode, amount);
       for (const allocation of allocations) {
-        if (!hasValidSettlementDestinations(allocation)) throw new ReceiptConflict();
-        for (const { purchasedProductId, amountMinor } of settlementDestinations(allocation)) {
-          const p = byId.get(purchasedProductId);
-          const total = (restored.get(purchasedProductId) ?? 0) + amountMinor;
-          if (
-            !p ||
-            ("purchasedProductId" in allocation &&
-              ((allocation.orderId && allocation.orderId !== p.batchId) ||
-                (allocation.orderItemId && allocation.orderItemId !== p.id))) ||
-            p.storeId !== storeId ||
-            p.currencyCode !== currencyCode ||
-            paymentDate < p.purchaseDate ||
-            amountMinor <= 0 ||
-            amountMinor % resolveSplitStep(currencyCode) ||
-            total > p.balance
-          )
-            throw new ReceiptConflict();
-          restored.set(p.id, total);
-          paidBatches.add(p.batchId);
-        }
+        const { purchasedProductId, amountMinor, consumedByDeliveryId } = allocation;
+        if (allocationIds.has(allocation.id) || (consumedByDeliveryId && consumedByDeliveryId !== deliveryId))
+          throw new ReceiptConflict();
+        allocationIds.add(allocation.id);
+        const p = byId.get(purchasedProductId);
+        const total = (restored.get(purchasedProductId) ?? 0) + amountMinor;
+        if (
+          !p ||
+          p.storeId !== storeId ||
+          p.currencyCode !== currencyCode ||
+          paymentDate < p.purchaseDate ||
+          amountMinor <= 0 ||
+          amountMinor % resolveSplitStep(currencyCode) ||
+          total > p.balance
+        )
+          throw new ReceiptConflict();
+        restored.set(p.id, total);
+        paidBatches.add(p.batchId);
       }
     }
-    for (const { allocations, ...snapshot } of options.restore) {
+    for (const payment of options.restore) {
       await tx.storePayment.create({
+        select: { id: true },
         data: {
-          ...snapshot,
+          id: payment.id,
+          storeId: payment.storeId,
+          amount: payment.amount,
+          currencyCode: payment.currencyCode,
+          createdAt: payment.createdAt,
+          updatedAt: payment.updatedAt,
+          paymentDate: payment.paymentDate,
+          exchangeRate: payment.exchangeRate,
+          exchangeRateBaseCode: payment.exchangeRateBaseCode,
+          note: payment.note,
           userId,
           settledByDeliveryId: deliveryId,
           allocations: {
-            create: allocations.map((allocation) => {
-              if (!("purchasedProductId" in allocation))
-                return { userId, purchasedProductId: allocation.orderId, amountMinor: allocation.amountMinor };
-              const { splits, ...parent } = allocation;
-              return {
-                ...parent,
+            create: payment.allocations.map(
+              ({ id, purchasedProductId, amountMinor, createdAt, consumedByDeliveryId }) => ({
+                id,
+                purchasedProductId,
+                amountMinor,
+                createdAt,
+                consumedByDeliveryId,
                 userId,
-                splits: splits.length ? { createMany: { data: splits } } : undefined,
-              };
-            }),
+              }),
+            ),
           },
         },
       });
@@ -198,7 +190,10 @@ async function settleProducts(
       if (settle && (paymentDate < p.purchaseDate || paymentDate > new Date())) throw new ReceiptConflict();
       if (settle && remaining) reserveCash(p.currencyCode, remaining);
       for (const claim of claims)
-        await tx.paymentAllocation.create({ data: { ...claim, userId, consumedByDeliveryId: deliveryId } });
+        await tx.paymentAllocation.create({
+          select: { id: true },
+          data: { ...claim, userId, consumedByDeliveryId: deliveryId },
+        });
       if (settle && remaining)
         await recordPayment(
           tx,
@@ -451,32 +446,60 @@ export async function reopenDelivery(deliveryId: string, userId: string): Promis
       return { ok: false, error: "PRODUCTS_IN_OTHER_DELIVERY" };
     const generated = await tx.storePayment.findMany({
       where: { userId, settledByDeliveryId: deliveryId },
-      include: { allocations: { include: { splits: true } } },
+      select: {
+        id: true,
+        storeId: true,
+        amount: true,
+        currencyCode: true,
+        paymentDate: true,
+        exchangeRate: true,
+        exchangeRateBaseCode: true,
+        createdAt: true,
+        updatedAt: true,
+        note: true,
+        isHistoricalMirror: true,
+        allocations: {
+          select: {
+            id: true,
+            userId: true,
+            purchasedProductId: true,
+            amountMinor: true,
+            createdAt: true,
+            consumedByDeliveryId: true,
+          },
+        },
+      },
     });
-    const payments: RevertedStorePaymentSnapshot[] = generated.map(({ userId: _owner, ...payment }) => ({
+    const payments: RevertedStorePaymentSnapshot[] = generated.map(({ isHistoricalMirror: _mirror, ...payment }) => ({
+      settledByDeliveryId: deliveryId,
       ...payment,
       exchangeRate: payment.exchangeRate?.toString() ?? null,
       allocations: payment.allocations.map((a) => ({
         id: a.id,
-        orderId: a.orderId,
-        orderItemId: a.orderItemId,
         purchasedProductId: a.purchasedProductId,
         amountMinor: a.amountMinor,
         createdAt: a.createdAt,
-        splits: a.splits.map(({ purchasedProductId, amountMinor }) => ({ purchasedProductId, amountMinor })),
+        consumedByDeliveryId: a.consumedByDeliveryId,
       })),
     }));
     const ids = new Set(d.products.map((p) => p.id));
     if (
-      generated.some((p) => p.allocations.some((a) => a.userId !== userId)) ||
+      generated.some((p) => p.isHistoricalMirror || p.allocations.some((a) => a.userId !== userId)) ||
       payments.some(
         (p) =>
           p.storeId !== d.storeId ||
-          p.allocations.some(
-            (a) =>
-              !hasValidSettlementDestinations(a) ||
-              settlementDestinations(a).some((part) => !ids.has(part.purchasedProductId)),
-          ) ||
+          p.amount <= 0 ||
+          p.allocations.some((a) => {
+            const target = d.products.find((product) => product.id === a.purchasedProductId);
+            return (
+              !target ||
+              target.currencyCode !== p.currencyCode ||
+              p.paymentDate < target.purchaseDate ||
+              a.amountMinor <= 0 ||
+              a.amountMinor % resolveSplitStep(p.currencyCode) !== 0 ||
+              (a.consumedByDeliveryId && a.consumedByDeliveryId !== deliveryId)
+            );
+          }) ||
           p.allocations.reduce((sum, a) => sum + a.amountMinor, 0) !== p.amount,
       )
     )

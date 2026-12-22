@@ -6,14 +6,10 @@ import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { setOrderItemArrivedAtStore } from "@/lib/data/orders/orderMutations";
 
-import { orderItemDeleteSchema, orderItemPaidDeclarationSchema } from "@/lib/orders/orderValidation";
+import { orderItemDeleteSchema } from "@/lib/orders/orderValidation";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 
 export type SetOrderItemArrivedResult = { ok: true; arrived: boolean } | { ok: false; error: string };
-
-export type SetOrderItemPaidDeclaredResult =
-  | { ok: true; declared: boolean }
-  | { ok: false; error: "unauthorized" | "validation" | "ITEM_NOT_FOUND" | "server_error" };
 
 export async function setOrderItemArrivedAction(
   orderId: string,
@@ -51,15 +47,4 @@ export async function setOrderItemArrivedAction(
     Sentry.captureException(err);
     return { ok: false, error: "server_error" };
   }
-}
-
-export async function setOrderItemPaidDeclaredAction(
-  orderId: string,
-  itemId: string,
-  declared: boolean,
-): Promise<SetOrderItemPaidDeclaredResult> {
-  const session = await getSession();
-  if (!session?.user?.id) return { ok: false, error: "unauthorized" };
-  orderItemPaidDeclarationSchema.safeParse({ orderId, itemId, declared });
-  return { ok: false, error: "validation" };
 }

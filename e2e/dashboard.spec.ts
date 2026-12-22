@@ -150,7 +150,7 @@ test.describe("dashboard cash & obligations zone", () => {
       await expect(configureCta).toHaveCount(0);
     } else {
       await expect(configureCta).toBeVisible();
-      await expect(configureCta).toHaveAttribute("href", /\/settings$/);
+      await expect(configureCta).toHaveAttribute("href", "/en/settings?tab=preferences");
     }
   });
 });

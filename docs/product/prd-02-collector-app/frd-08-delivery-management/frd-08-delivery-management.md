@@ -7,13 +7,15 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-12-12
+last_updated: 2026-12-22
 source_features:
   - FEAT-0015
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
 # FRD-08 Delivery Management
+
+> Current receipt contract under ADR 0044. Reopen only the selected parcel and reverse its settlement transfers. Keep prior credit applied. Deleting a reopened parcel clears the credit link while preserving the money. Undo restores original payments, direct targets, dates, timestamps, FX and notes once. Refuse stale, duplicate or incompatible snapshots atomically.
 
 ## Product receipts (2026-12-12)
 

@@ -32,7 +32,9 @@ test.describe("Order image intake", () => {
 
     const isGated = await currencyGateCta.isVisible();
     if (isGated) {
-      await expect(page.getByRole("link", { name: /by hand|a mano|add it by hand/i })).toBeVisible();
+      const manualEntry = page.getByRole("link", { name: "Add it by hand", exact: true });
+      await expect(manualEntry).toBeVisible();
+      await expect(manualEntry).toHaveAttribute("href", "/en/orders/new");
       return;
     }
 

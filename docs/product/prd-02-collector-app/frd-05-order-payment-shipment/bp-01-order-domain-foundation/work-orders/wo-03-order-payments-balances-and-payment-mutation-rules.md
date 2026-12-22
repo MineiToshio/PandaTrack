@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-01
 source_features:
   - FEAT-0014
-last_updated: 2026-04-24
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-03 Order Payments, Balances, and Payment Mutation Rules
+
+> ADR 0044 takes precedence over conflicting requirements below. Apply eligible credit before charging the remaining balance. Deleting a transfer removes its own assignments. Releasing a product to credit leaves sibling assignments unchanged.
 
 ## Summary
 

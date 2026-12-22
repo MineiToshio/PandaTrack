@@ -28,6 +28,7 @@ it.skipIf(!localDatabase)(
         },
       });
       const attempt = await prisma.imageIntakeUsage.create({
+        select: { id: true },
         data: {
           userId: user.id,
           periodKey: "2026-07",

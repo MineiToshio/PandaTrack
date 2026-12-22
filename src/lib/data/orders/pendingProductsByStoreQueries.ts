@@ -16,7 +16,6 @@ export type PendingProductRow = {
 
   allocatedMinor: number;
 
-  paidDeclared: boolean;
   orderId: string;
 
   orderHumanReadableId: string;
@@ -163,7 +162,6 @@ export async function getPendingProductsByStore(
           : mapToItemDeliveryState(product.deliveryState),
       unitPrice: product.unitPrice,
       allocatedMinor: product.paid,
-      paidDeclared: false,
       orderId: product.batchId,
       orderHumanReadableId: "",
       orderDate: product.purchaseDate,

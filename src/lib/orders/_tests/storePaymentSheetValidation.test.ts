@@ -3,7 +3,6 @@ import {
   buildAllocationInputs,
   buildBlockingLines,
   computeFillableMinor,
-  buildDeclaredPaidItemIds,
   computeUnallocatedMinor,
   doesAllocationSumExceedPayment,
   doesPaymentExceedDebt,
@@ -14,7 +13,6 @@ import {
   isOrderOverAssignable,
   itemLineKey,
   resolveLineState,
-  restLineKey,
   sumAllOrders,
   sumOrderDraft,
   validateStorePaymentSheetDraft,
@@ -24,21 +22,24 @@ import {
 } from "../storePaymentSheetValidation";
 
 const ORDER_DATE = new Date("2024-01-15T00:00:00.000Z");
-const PAYMENT_DATE = new Date("2024-02-01T00:00:00.000Z");
 
 function makeItem(overrides: Partial<SheetItemDraft> = {}): SheetItemDraft {
-  return { itemId: "item-1", remainingBaseMinor: 1000, amountMinor: 0, declared: false, ...overrides };
+  return { itemId: "item-1", remainingBaseMinor: 1000, amountMinor: 0, ...overrides };
 }
 
-function makeOrder(overrides: Partial<SheetOrderDraft> = {}): SheetOrderDraft {
+function makeOrder({
+  amountMinor,
+  ...overrides
+}: Partial<SheetOrderDraft> & { amountMinor?: number } = {}): SheetOrderDraft {
   return {
     orderId: "order-1",
     orderDate: ORDER_DATE,
     assignableMinor: 2000,
-    restCeilingMinor: 0,
-    amountMinor: 0,
-    items: [],
     ...overrides,
+    items: [
+      ...(overrides.items ?? []),
+      ...(amountMinor ? [makeItem({ itemId: "extra", amountMinor, remainingBaseMinor: 9000 })] : []),
+    ],
   };
 }
 
@@ -122,10 +123,6 @@ describe("the sheet never emits a zero-amount line", () => {
     const item = makeItem({ amountMinor: 0, remainingBaseMinor: 500 });
     expect(isItemOverRemainingBase(item)).toBe(false);
     expect(buildAllocationInputs([makeOrder({ items: [item] })])).toEqual([]);
-  });
-
-  it("drops an order whose rest line is empty", () => {
-    expect(buildAllocationInputs([makeOrder({ amountMinor: 0 })])).toEqual([]);
   });
 });
 
@@ -259,8 +256,8 @@ describe("buildAllocationInputs", () => {
       }),
     ];
     expect(buildAllocationInputs(orders)).toEqual([
-      { orderId: "order-1", amountMinor: 200 },
       { orderId: "order-1", orderItemId: "item-1", amountMinor: 300 },
+      { orderId: "order-1", orderItemId: "extra", amountMinor: 200 },
     ]);
   });
 });
@@ -308,79 +305,7 @@ describe("resolveLineState", () => {
     expect(resolveLineState({ remainingBaseMinor: 0 })).toBe("settled");
     expect(resolveLineState({ remainingBaseMinor: -100 })).toBe("settled");
   });
-
-  it("renders a legacy settlesTarget declaration exactly like an arithmetically paid product", () => {
-    const byDeclaration = resolveLineState({ remainingBaseMinor: 500, settledByDeclaration: true });
-    const byArithmetic = resolveLineState({ remainingBaseMinor: 0, settledByDeclaration: false });
-    expect(byDeclaration).toBe(byArithmetic);
-  });
-
-  it("is unpriced when no base is known", () => {
-    expect(resolveLineState({ remainingBaseMinor: null })).toBe("unpriced");
-  });
-
-  /**
-   * The mark is its own state and must NEVER resolve to `settled`. `settled` is what makes the
-   * row's amount field read-only, and a marked product that could no longer receive money would
-   * push that money into "Resto del pedido", which names no product. The mark would then
-   * MANUFACTURE the undetailed money the whole feature exists to reduce.
-   */
-  it("keeps a declared line out of `settled`, whatever its base", () => {
-    expect(resolveLineState({ remainingBaseMinor: null, paidDeclared: true })).toBe("declared");
-    expect(resolveLineState({ remainingBaseMinor: 500, paidDeclared: true })).toBe("declared");
-    expect(resolveLineState({ remainingBaseMinor: 500, paidDeclared: true })).not.toBe("settled");
-  });
-
-  it("still lets the arithmetic outrank the mark when the base is already covered", () => {
-    expect(resolveLineState({ remainingBaseMinor: 0, paidDeclared: true })).toBe("settled");
-  });
-
-  it("keeps a declared line's own ceiling exposed, so it can still receive money", () => {
-    const declared = makeItem({ remainingBaseMinor: 500, amountMinor: 500, declared: true });
-    // Right at its ceiling: legal. One over: refused, exactly as an unmarked line would be.
-    expect(isItemOverRemainingBase(declared)).toBe(false);
-    expect(isItemOverRemainingBase({ ...declared, amountMinor: 501 })).toBe(true);
-  });
 });
-
-describe("buildDeclaredPaidItemIds", () => {
-  it("collects only the products this payment declares, and no amounts", () => {
-    const orders = [
-      makeOrder({
-        orderId: "order-1",
-        items: [
-          makeItem({ itemId: "item-1", declared: true }),
-          makeItem({ itemId: "item-2", declared: false, amountMinor: 400 }),
-        ],
-      }),
-      makeOrder({ orderId: "order-2", items: [makeItem({ itemId: "item-3", declared: true })] }),
-    ];
-
-    expect(buildDeclaredPaidItemIds(orders)).toEqual(["item-1", "item-3"]);
-  });
-
-  it("does not move a single money figure", () => {
-    // The coverage axis enters no ceiling: the declared draft below allocates nothing, so
-    // "Sin asignar" is the whole payment before anything is parked.
-    const draft: StorePaymentSheetDraft = {
-      paymentAmountMinor: 5000,
-      debtMinor: 20000,
-      paymentDate: PAYMENT_DATE,
-      orders: [makeOrder({ items: [makeItem({ declared: true })] })],
-    };
-
-    expect(sumAllOrders(draft.orders)).toBe(0);
-    expect(computeUnallocatedMinor(draft)).toBe(5000);
-    expect(buildAllocationInputs(draft.orders)).toEqual([]);
-    // WO-09 (`FR-05-58`): on this surface a sum of 0 is not by itself submittable any more — the
-    // mark moves no money, so the whole 5000 still has to be either declared or parked. Parking it
-    // in full is what makes the draft submittable, and marking the product alongside it still moves
-    // nothing: the two axes stay independent.
-    expect(validateStorePaymentSheetDraft({ ...draft, parkedAmountMinor: 5000 }).canSubmit).toBe(true);
-    expect(validateStorePaymentSheetDraft(draft).canSubmit).toBe(false);
-  });
-});
-
 describe("buildBlockingLines", () => {
   it("implicates only the offending product when it overruns its own base", () => {
     const draft: StorePaymentSheetDraft = {
@@ -416,7 +341,6 @@ describe("buildBlockingLines", () => {
       ],
     };
     const lines = buildBlockingLines(draft);
-    expect(lines.get(restLineKey("order-1"))).toBe("overOrderBalance");
     expect(lines.get(itemLineKey("order-1", "item-1"))).toBe("overOrderBalance");
   });
 
@@ -428,7 +352,6 @@ describe("buildBlockingLines", () => {
       orders: [makeOrder({ assignableMinor: 5000, amountMinor: 300, items: [makeItem({ itemId: "item-1" })] })],
     };
     const lines = buildBlockingLines(draft);
-    expect(lines.get(restLineKey("order-1"))).toBe("dateBeforeOrder");
     expect(lines.get(itemLineKey("order-1", "item-1"))).toBe("dateBeforeOrder");
   });
 

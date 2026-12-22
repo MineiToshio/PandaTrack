@@ -53,6 +53,7 @@ const FILE_TO_NS = {
   "storeProductTypes.json": "storeProductTypes",
   "settings.json": "settings",
   "notifications.json": "notifications",
+  "progress.json": "progress",
   "orders.json": "orders",
   "orderListing.json": "orderListing",
   "imageIntake.json": "imageIntake",

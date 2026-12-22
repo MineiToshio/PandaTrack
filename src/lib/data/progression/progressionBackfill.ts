@@ -1,4 +1,5 @@
-import { DeliveryStatus, OrderStatus } from "../../../../generated/prisma/client";
+import { OrderStatus } from "@/types/productStatus";
+import { DeliveryStatus } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { batchFacts, resolveSettledOrderIds } from "./moneyPredicateAdapter";
 import {
@@ -170,7 +171,7 @@ function latest(current: Date | undefined, candidate: Date): Date {
  *
  * The "required fields" are exactly the ones the synthetic entry mapping needs to proceed: a
  * `paymentDate` (there is no other honest day to file the payment under), a `storeId`, and at least
- * one `PaymentAllocation` naming the order the payment belongs to. This runs before any write for
+ * one direct allocation linking the payment to a product and its batch. This runs before any write for
  * every collector in scope at once, so the refusal is all-or-nothing rather than per collector.
  */
 async function assertMigratedSourceComplete(
@@ -179,7 +180,7 @@ async function assertMigratedSourceComplete(
 ): Promise<void> {
   const payments = await db.storePayment.findMany({
     where: {
-      migratedFromOrderId: { not: null },
+      isHistoricalMirror: true,
       ...(userIds ? { userId: { in: [...userIds] } } : {}),
     },
     select: {
@@ -491,15 +492,12 @@ async function backfillUser(db: Prisma.TransactionClient, userId: string): Promi
   // cache and, worse, leaves every medal the replayed history satisfies unevaluated.
   const after = await recomputeUserProgress(userId, db);
 
-  // The recompute writes its unlocks the way a live unlock is written: unseen, and `LIVE`. A
-  // backfilled unlock must be silent instead (`FR-12-43`), so the ones this run created are marked
-  // as already seen and relabelled. Only the NEW ones: a medal the collector genuinely unlocked
-  // before the backfill keeps its own source and its own unseen state.
+  // Historical unlocks stay silent by source. Preserve the provenance of existing medals.
   const medalsUnlocked = after.unlockedThisRun.filter((medalKey) => !heldMedalKeys.has(medalKey));
   if (medalsUnlocked.length > 0) {
     await db.medalUnlock.updateMany({
       where: { userId, medalKey: { in: medalsUnlocked } },
-      data: { seenAt: new Date(), source: "BACKFILL" },
+      data: { source: "BACKFILL" },
     });
   }
 

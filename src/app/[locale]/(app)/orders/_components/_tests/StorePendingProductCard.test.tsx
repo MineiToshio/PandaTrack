@@ -25,7 +25,6 @@ const arrivedActionMock = vi.fn(async (..._args: unknown[]): Promise<{ ok: boole
 // `../../_actions`: see the desktop row's test. The old path resolved to nothing.
 vi.mock("../../_actions/orderItemActions", () => ({
   setOrderItemArrivedAction: (...args: unknown[]) => arrivedActionMock(...args),
-  setOrderItemPaidDeclaredAction: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -38,7 +37,7 @@ function buildProduct(overrides: Partial<PendingProductRow> = {}): PendingProduc
     deliveryState: "open",
     unitPrice: 27990,
     allocatedMinor: 0,
-    paidDeclared: false,
+
     orderId: "order-1",
     orderHumanReadableId: "PED-1",
     orderDate: new Date("2026-02-11T00:00:00.000Z"),
@@ -171,10 +170,7 @@ describe("StorePendingProductCard arrival window (T8)", () => {
   it("moves the order link onto the product name, which is now the card's only route in", () => {
     renderCard(wholePastMonth());
 
-    expect(screen.getByRole("link", { name: /Brook \(Wanted\)/ })).toHaveAttribute(
-      "href",
-      "/es/orders?product=item-1",
-    );
+    expect(screen.getByRole("link", { name: /Brook \(Wanted\)/ })).toHaveAttribute("href", "/es/orders?product=item-1");
   });
 });
 

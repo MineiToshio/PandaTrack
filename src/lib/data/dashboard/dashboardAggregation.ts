@@ -64,10 +64,7 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 type DerivedOrder = {
   input: DashboardOrderInput;
   /**
-   * Older, gross balance: `totalCost - Σ payments`, never net of a `StoreAccountAdjustmentLine`.
-   * Read only by "pagado vs pendiente" (`FR-06-19`, `BR-06-08`'s one deliberate exception) and the
-   * per-order `OrderSummary` rows, so their paid-plus-pendiente identity keeps holding. Every
-   * open-orders figure and the diagnostic figure read `openBalanceMinor` below instead.
+   * Product cost less the recorded payments, in the source currency.
    */
   outstandingMinor: number;
   paidMinor: number;
@@ -140,8 +137,7 @@ function buildOrderSummary(
  * `orders` must already be scoped to **open** orders (`status != COMPLETED`) by the caller: the
  * exclusion is applied once, in `buildDashboardData`, mirroring how the FX-reconciliation exclusion
  * is centralized (`FR-06-13`) rather than re-derived per zone. Every sum below reads the canonical
- * `openBalanceMinor` (`BR-06-08`), never the older `outstandingMinor`, so a partially written-off
- * order contributes only its post-write-off remainder.
+ * `openBalanceMinor` (`BR-06-08`), derived from the product total and its direct allocations.
  */
 function buildCashObligations(
   orders: DerivedOrder[],
@@ -420,10 +416,7 @@ function buildSpend(
  * it stood at the close of each month in the range. `orders` must already be scoped to open orders
  * by the caller, the same exclusion every other figure in `buildCashObligations` shares.
  *
- * An order contributes only once it has been placed, and only the payments AND any
- * `StoreAccountAdjustmentLine` settled/written by that month-end reduce it (both bucketed by their
- * own date, mirroring each other), so the series reconstructs `openBalanceMinor` at each point in
- * time rather than only its current value.
+ * Each product enters on its purchase day. Subtract direct allocations on the payment day.
  */
 function buildOutstandingTrend(
   orders: DerivedOrder[],
@@ -441,11 +434,7 @@ function buildOutstandingTrend(
           (sum, payment) => (payment.paymentDate.getTime() < monthEnd ? sum + payment.amount : sum),
           0,
         );
-        const writtenOffByThen = order.input.adjustmentLines.reduce(
-          (sum, line) => (line.createdAt.getTime() < monthEnd ? sum + line.amountMinor : sum),
-          0,
-        );
-        return toRollupItem(order.input, Math.max(0, order.input.totalCost - paidByThen - writtenOffByThen));
+        return toRollupItem(order.input, Math.max(0, order.input.totalCost - paidByThen));
       });
     const monthTotal = rollUpToBaseCurrency(items, baseCurrencyCode);
     isPartial = isPartial || monthTotal.isPartial;
@@ -846,9 +835,7 @@ function buildLostOnCancelled(orders: DashboardOrderInput[], baseCurrencyCode: s
  * Σ `openBalanceMinor` over `COMPLETED` orders that still carry a balance, in base currency,
  * `FR-06-13`-compliant. Not debt: since a store in this market never hands the product over before
  * it is paid in full (`ADR 0032`'s axiom), a delivered order with a lingering balance is, by
- * definition, a payment the collector forgot to record. Net of any `StoreAccountAdjustmentLine`
- * regardless of when it was written (`BR-06-13`, round-4 arbitration), so an order a reconciliation
- * already resolved contributes 0, whether the write-off happened before or after delivery. Follows
+ * definition, a payment the collector forgot to record. Follows
  * the same placement pattern as `buildLostOnCancelled` (`BR-06-12`): a quiet line, rendered only
  * when greater than 0, that never enters the disbursed-spend series or changes a historical rollup
  * retroactively.

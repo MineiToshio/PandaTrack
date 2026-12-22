@@ -3,15 +3,17 @@ id: WO-10
 type: WORK_ORDER
 slug: order-open-balance-and-store-account-adjustment-model
 title: Order Open Balance and Store Account Adjustment Model
-status: ACTIVE
+status: SUPERSEDED
 parent: BP-01
 source_features:
   - FEAT-0014
-last_updated: 2026-08-20
-implementation_status: IMPLEMENTED
+last_updated: 2026-12-22
+implementation_status: SUPERSEDED
 ---
 
 # WO-10 Order Open Balance and Store Account Adjustment Model
+
+> ADR 0044 takes precedence over conflicting requirements below. The adjustment model is retired. Outstanding equals product cost less direct allocations. Earlier specifications and acceptance cases below are historical only.
 
 ## Summary
 

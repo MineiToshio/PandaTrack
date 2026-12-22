@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-02
 source_features:
   - FEAT-0014
-last_updated: 2026-12-16
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-05 Order Detail View, Private Note, Payments Panel, and Action Menu
+
+> ADR 0044 takes precedence over conflicting requirements below. Show product transfers, lost amounts and unassigned cash. Offer amounts on products with a positive balance and explicit parking of cash. Do not offer manual paid marks, header remainders or write-offs.
 
 > Current behavior, 2026-12-16. The product detail is a modal over the Orders list (`?product={id}`), with no standalone route: figures, dates, payments, delivery and note, plus pay the balance, edit (full-page form at `/orders/{id}/edit`), cancel and reopen confirmed inside the same modal with Optimistic Confirmation. Store-group rows own payment, arrival and readiness. Legacy detail URLs redirect to the list with the modal open; legacy history, identifiers and manual payment marks are retired.
 

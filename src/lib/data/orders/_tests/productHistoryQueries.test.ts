@@ -5,49 +5,17 @@ import { projectProduct } from "../productQueries";
 const db = vi.hoisted(() => ({
   purchasedProduct: { findMany: vi.fn() },
   paymentAllocation: { groupBy: vi.fn() },
-  paymentAllocationSplit: { groupBy: vi.fn() },
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 import { readProductHistory } from "../productHistoryQueries";
 
-/** A split declaration: one payment line for two products, of which 400 belongs to `p`. */
-function splitAllocation() {
-  const line = {
-    id: "split",
-    userId: "u",
-    amountMinor: 600,
-    purchasedProductId: null,
-    splits: [
-      { amountMinor: 400, purchasedProductId: "p" },
-      { amountMinor: 200, purchasedProductId: "q" },
-    ],
-  };
-  return {
-    ...line,
-    consumedByDeliveryId: null,
-    payment: {
-      id: "split-cash",
-      userId: "u",
-      storeId: "s",
-      amount: 600,
-      currencyCode: "PEN",
-      paymentDate: day,
-      allocations: [line],
-      settledByDeliveryId: null,
-      migratedFromOrderId: null,
-    },
-  };
-}
-
-/** The received product, as the full include would read it: one direct line and one split. */
 const fullRow = product({
   isEstimated: true,
   readyAtStore: false,
   cancelledAt: null,
   deliveryItems: [{ delivery: delivered }],
-  paymentAllocations: [allocation("direct", 300)],
-  allocationSplits: [{ amountMinor: 400, allocation: splitAllocation() }],
+  paymentAllocations: [allocation("first", 300), allocation("second", 400)],
 });
 
 /** The same product as the lean select reads it. */
@@ -70,15 +38,11 @@ const selectedRow = {
 beforeEach(() => {
   vi.clearAllMocks();
   db.purchasedProduct.findMany.mockResolvedValue([selectedRow]);
-  // What the database answers for the two sums: the direct line by its own product id, and the
-  // split only through its child row. The split's parent line has no product id, so it never
-  // reaches the first sum.
-  db.paymentAllocation.groupBy.mockResolvedValue([{ purchasedProductId: "p", _sum: { amountMinor: 300 } }]);
-  db.paymentAllocationSplit.groupBy.mockResolvedValue([{ purchasedProductId: "p", _sum: { amountMinor: 400 } }]);
+  db.paymentAllocation.groupBy.mockResolvedValue([{ purchasedProductId: "p", _sum: { amountMinor: 700 } }]);
 });
 
 describe("readProductHistory", () => {
-  it("counts a direct line and a split's own share, exactly as the full projection does", async () => {
+  it("counts both direct payments, exactly as the full projection does", async () => {
     const [entry] = await readProductHistory("u", { kinds: ["received"] });
     expect(entry.row.paidMinor).toBe(projectProduct(fullRow).paid);
     expect(entry.row).toMatchObject({ kind: "received", totalMinor: 1000, quantity: 2, isEstimated: true });
@@ -116,7 +80,6 @@ describe("readProductHistory", () => {
     db.purchasedProduct.findMany.mockResolvedValue([]);
     await readProductHistory("u", { kinds: ["cancelled"] });
     expect(db.paymentAllocation.groupBy).not.toHaveBeenCalled();
-    expect(db.paymentAllocationSplit.groupBy).not.toHaveBeenCalled();
   });
 
   it("tells an unknown price from a zero one", async () => {

@@ -8,7 +8,7 @@ const QUERY_SCRIPT = path.join(REPO_ROOT, "scripts/e2e-db-query.ts");
 
 export interface StorePaymentAllocationSnapshot {
   id: string;
-  orderId: string;
+  purchasedProductId: string;
   amountMinor: number;
   consumedByDeliveryId: string | null;
 }
@@ -19,21 +19,7 @@ export interface StorePaymentSnapshot {
   amount: number;
   currencyCode: string;
   settledByDeliveryId: string | null;
-  migratedFromOrderId: string | null;
   allocations: StorePaymentAllocationSnapshot[];
-}
-
-export interface StoreAccountAdjustmentLineSnapshot {
-  orderId: string;
-  amountMinor: number;
-}
-
-export interface StoreAccountAdjustmentSnapshot {
-  id: string;
-  storeId: string;
-  currencyCode: string;
-  reason: string;
-  lines: StoreAccountAdjustmentLineSnapshot[];
 }
 
 export interface DeliverySnapshot {
@@ -45,7 +31,6 @@ export interface DeliverySnapshot {
 export interface StoreQuerySnapshot {
   stores: { id: string; name: string; slug: string }[];
   storePayments: StorePaymentSnapshot[];
-  adjustments: StoreAccountAdjustmentSnapshot[];
   deliveries: DeliverySnapshot[];
 }
 

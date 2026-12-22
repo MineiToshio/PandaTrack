@@ -18,10 +18,12 @@ children:
   - FRD-10
   - FRD-11
   - FRD-12
-last_updated: 2026-12-12
+last_updated: 2026-12-22
 ---
 
 # PRD-02 PandaTrack Collector App
+
+> The product ledger governs payment, delivery and progress. Each assigned amount funds one product. Credit can remain at the store. Receipt corrections preserve advances, and a retry of the same photo confirmation returns the original purchase. ADR 0044 supersedes any conflicting header-based requirements below.
 
 ## Purpose
 

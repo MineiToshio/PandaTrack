@@ -303,33 +303,14 @@ export const retrySettlementSchema = z.object({
   settlementIntents: z.array(settlementOrderIntentSchema).max(MAX_SETTLEMENT_ORDERS).optional(),
 });
 
-// Keep accepting direct allocations from a receipt reopened before snapshots carried their original structure.
-const legacyRestoreAllocationSchema = z.strictObject({
-  orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
-  orderItemId: z.string().cuid({ message: "INVALID_PRODUCT_ID" }).nullable(),
-  amountMinor: z.number().int().min(0).max(MAX_PAYMENT_AMOUNT),
-});
-
 const settlementSnapshotIdSchema = z.string().min(1).max(128);
-const restoreSettlementAllocationSchema = z.union([
-  z.object({
-    id: settlementSnapshotIdSchema,
-    orderId: z.string().cuid().nullable(),
-    orderItemId: z.string().cuid().nullable(),
-    purchasedProductId: z.string().cuid().nullable(),
-    amountMinor: z.number().int().positive().max(MAX_PAYMENT_AMOUNT),
-    createdAt: z.date(),
-    splits: z
-      .array(
-        z.object({
-          purchasedProductId: z.string().cuid(),
-          amountMinor: z.number().int().positive().max(MAX_PAYMENT_AMOUNT),
-        }),
-      )
-      .max(MAX_DELIVERY_PRODUCTS),
-  }),
-  legacyRestoreAllocationSchema,
-]);
+const restoreSettlementAllocationSchema = z.strictObject({
+  id: settlementSnapshotIdSchema,
+  purchasedProductId: z.string().cuid(),
+  amountMinor: z.number().int().positive().max(MAX_PAYMENT_AMOUNT),
+  createdAt: z.date(),
+  consumedByDeliveryId: z.string().cuid().nullable(),
+});
 
 /**
  * Serialize the original decimal without losing precision or applying current limits to a historical rate.
@@ -338,20 +319,19 @@ const decimalStringSchema = z
   .string()
   .refine((value) => value.trim() !== "" && Number.isFinite(Number(value)), { message: "EXCHANGE_RATE_INVALID" });
 
-export const restoreSettlementPaymentSchema = z.object({
-  id: settlementSnapshotIdSchema.optional(),
-  migratedFromOrderId: z.string().cuid().nullable().optional(),
-  createdAt: z.date().optional(),
-  updatedAt: z.date().optional(),
+export const restoreSettlementPaymentSchema = z.strictObject({
+  id: settlementSnapshotIdSchema,
+  createdAt: z.date(),
+  updatedAt: z.date(),
   storeId: z.string().cuid({ message: "INVALID_STORE_ID" }),
-  amount: z.number().int().min(0).max(MAX_PAYMENT_AMOUNT),
+  amount: z.number().int().positive().max(MAX_PAYMENT_AMOUNT),
   paymentDate: domainDateSchema,
   currencyCode: currencyCodeSchema,
   note: z.string().max(MAX_NOTE_LENGTH).nullable(),
   exchangeRate: decimalStringSchema.nullable(),
   exchangeRateBaseCode: z.string().length(3).nullable(),
-  settledByDeliveryId: z.string().cuid().nullable(),
-  allocations: z.array(restoreSettlementAllocationSchema),
+  settledByDeliveryId: z.string().cuid(),
+  allocations: z.array(restoreSettlementAllocationSchema).nonempty(),
 });
 
 /**

@@ -11,6 +11,8 @@ extends: ADR 0025 (store-level payments with declared allocations), ADR 0027 (al
 
 # ADR 0033 - Store debt counts only open orders, and no payment may leave money unattached
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes order-level balance calculations. The original decision below is historical for that scope.
+
 **Implemented 2026-08-20 (uncommitted, staging), via `FRD-05 · WO-09` and `FRD-06 · WO-07`.** It
 records a decision the collector approved on 2026-08-20. The two halves are deliberately one
 record: the second exists to close a money leak the first one opens, and shipping either alone is

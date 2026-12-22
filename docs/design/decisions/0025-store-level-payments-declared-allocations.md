@@ -11,6 +11,8 @@ supersedes: none (extends the payment model frd-05-order-payment-shipment.md def
 
 # ADR 0025 - Store-level payments with declared allocations
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes header assignments. The original decision below is historical for that scope.
+
 ## Context
 
 The MVP payment model recorded every `OrderPayment` against exactly one `Order`: a transfer was

@@ -18,28 +18,14 @@ export type SheetItemDraft = {
   remainingBaseMinor: number | null;
   /** Amount typed against this item specifically. 0 when the collector has not touched it. */
   amountMinor: number;
-  /**
-   * Whether this payment declares the product covered, with no amount. It lives in the nested draft
-   * rather than in a flat set at the root so the sheet's existing reconciliation covers it for
-   * free: a mark whose line disappeared is dropped by the same `renderableKeys` filter an amount is.
-   *
-   * It enters NO ceiling. It does not move "Sin asignar", `sumAllOrders` or `canSubmit`, because it
-   * is not money.
-   */
-  declared: boolean;
 };
 
-/** One order's declaration line ("Resto del pedido"), plus its own per-product breakdown. */
 export type SheetOrderDraft = {
   orderId: string;
   /** This order's own date — a payment declared against it can never predate it. */
   orderDate: Date;
   /** This order's own remaining assignable balance (`totalCost - allocatedAmountMinor`), before this draft. */
   assignableMinor: number;
-  /** What this order's products cannot absorb between them — the "Resto del pedido" line's own ceiling. */
-  restCeilingMinor: number;
-  /** Amount typed against the order with no product named ("Resto del pedido"). 0 when untouched. */
-  amountMinor: number;
   items: SheetItemDraft[];
 };
 
@@ -65,19 +51,14 @@ export type StorePaymentSheetDraft = {
   parkedAmountMinor?: number;
 };
 
-/** Stable identity of the "Resto del pedido" line of an order. */
-export function restLineKey(orderId: string): string {
-  return orderId;
-}
-
 /** Stable identity of one product line. Namespaced by its order so two orders never collide. */
 export function itemLineKey(orderId: string, itemId: string): string {
   return `${orderId}:${itemId}`;
 }
 
-/** Everything declared against one order: its rest line plus every product line under it. */
+/** Everything declared against one order: all its product lines. */
 export function sumOrderDraft(order: SheetOrderDraft): number {
-  return order.amountMinor + order.items.reduce((sum, item) => sum + item.amountMinor, 0);
+  return order.items.reduce((sum, item) => sum + item.amountMinor, 0);
 }
 
 /** Everything declared across every order in the draft — the number the payment amount caps. */
@@ -95,7 +76,7 @@ export function computeUnallocatedMinor(draft: StorePaymentSheetDraft): number {
   return Math.max(0, draft.paymentAmountMinor - sumAllOrders(draft.orders) - (draft.parkedAmountMinor ?? 0));
 }
 
-/** True once this order's own declarations (its rest line + its products' lines) outrun its balance. */
+/** True once this order's own declarations outrun its balance. */
 export function isOrderOverAssignable(order: SheetOrderDraft): boolean {
   return sumOrderDraft(order) > order.assignableMinor;
 }
@@ -119,7 +100,7 @@ export function doesPaymentExceedDebt(paymentAmountMinor: number, debtMinor: num
 }
 
 /**
- * True once an order carries a declaration (its rest line or any of its products' lines) dated
+ * True once an order carries a declaration dated
  * before the order itself. An order with nothing declared against it never fails this check —
  * there is nothing to date-check yet, so it stays silent until the collector actually assigns it.
  */
@@ -138,8 +119,7 @@ export function doesAllocationSumExceedPayment(draft: StorePaymentSheetDraft): b
 export type BlockingLineReason = "overOrderBalance" | "overItemBase" | "dateBeforeOrder";
 
 /**
- * Which rendered lines are implicated by a blocking rule, keyed by {@link restLineKey} /
- * {@link itemLineKey}.
+ * Rendered products affected by a blocking rule, keyed by {@link itemLineKey}.
  *
  * An over-base product implicates only itself. An over-balance order and a payment dated before its
  * order are constraints of the ORDER, so every line of that order carries the rail: the collector
@@ -150,10 +130,7 @@ export function buildBlockingLines(draft: StorePaymentSheetDraft): ReadonlyMap<s
   const lines = new Map<string, BlockingLineReason>();
 
   for (const order of draft.orders) {
-    const orderLineKeys = [
-      restLineKey(order.orderId),
-      ...order.items.map((item) => itemLineKey(order.orderId, item.itemId)),
-    ];
+    const orderLineKeys = order.items.map((item) => itemLineKey(order.orderId, item.itemId));
 
     if (isOrderDateBeforeOrder(order, draft.paymentDate)) {
       for (const key of orderLineKeys) lines.set(key, "dateBeforeOrder");
@@ -185,7 +162,6 @@ export function findOverAllocationCulprit(
 
   for (const order of draft.orders) {
     const candidates: { key: string; amountMinor: number }[] = [
-      { key: restLineKey(order.orderId), amountMinor: order.amountMinor },
       ...order.items.map((item) => ({ key: itemLineKey(order.orderId, item.itemId), amountMinor: item.amountMinor })),
     ];
     for (const candidate of candidates) {
@@ -202,40 +178,9 @@ export function findOverAllocationCulprit(
 }
 
 /** What a rendered line's "Falta" cell says, and whether it is a control at all. */
-export type AllocationLineState =
-  /** Nothing left to pay on this line: no control, just a "Saldado" chip. */
-  | "settled"
-  /** The collector marked this product as covered. Says nothing about what the line may receive. */
-  | "declared"
-  /** No price on record, so no ceiling of its own: a typed amount is still legal. */
-  | "unpriced"
-  /** Has a known amount still outstanding: the "Falta" cell is the fill button. */
-  | "assignable";
-
-/**
- * Whether a product line is settled, declared, unpriced or assignable.
- *
- * Three of the four are pure arithmetic. `declared` is the exception and it is deliberately its own
- * state rather than a second door into `settled`: `settled` is what makes the row's amount field
- * read-only, and a marked product that could no longer receive money would push that money into
- * "Resto del pedido", which writes an allocation naming no product. The mark would then MANUFACTURE
- * the undetailed money this feature exists to reduce. So the rule is: editability follows the
- * arithmetic and nothing else.
- *
- * `settledByDeclaration` honors legacy `settlesTarget` rows only. Nothing writes them any more
- * (`createStorePayment` refuses the field outright), but a row arriving out of band still renders as
- * "Saldado" rather than as a phantom 0.00.
- */
-export function resolveLineState(line: {
-  remainingBaseMinor: number | null;
-  settledByDeclaration?: boolean;
-  paidDeclared?: boolean;
-}): AllocationLineState {
-  if (line.settledByDeclaration) return "settled";
-  if (line.remainingBaseMinor !== null && line.remainingBaseMinor <= 0) return "settled";
-  if (line.paidDeclared) return "declared";
-  if (line.remainingBaseMinor === null) return "unpriced";
-  return "assignable";
+export type AllocationLineState = "settled" | "assignable";
+export function resolveLineState(line: { remainingBaseMinor: number }): AllocationLineState {
+  return line.remainingBaseMinor <= 0 ? "settled" : "assignable";
 }
 
 export type ComputeFillableInput = {
@@ -351,36 +296,13 @@ export function validateStorePaymentSheetDraft(draft: StorePaymentSheetDraft): S
 /** One line of the mutation's `allocations` input, built from a draft's non-empty entries. */
 export type BuiltAllocationInput = {
   orderId: string;
-  orderItemId?: string;
+  orderItemId: string;
   amountMinor: number;
 };
-
-/**
- * Turns a draft into the `allocations` array `createStorePayment` expects: one line per order with
- * a non-zero rest amount, plus one line per product with a non-zero amount.
- *
- * Never emits `settlesTarget` and never emits a zero-amount line. "Settled" is derived from a
- * line's own arithmetic in the panel, so there is nothing left for a zero-amount declaration to
- * say, and writing one only ever produced a phantom S/ 0.00 row in the order's payment history
- * that the collector could not undo without leaving the sheet.
- */
-/**
- * The `declarePaidItemIds` half of the submission: every product this payment declares covered.
- *
- * Kept separate from {@link buildAllocationInputs} because it is a different axis, not a different
- * shape of the same one. A payment that carries only marks and no amounts is still a perfectly
- * valid payment on account.
- */
-export function buildDeclaredPaidItemIds(orders: SheetOrderDraft[]): string[] {
-  return orders.flatMap((order) => order.items.filter((item) => item.declared).map((item) => item.itemId));
-}
 
 export function buildAllocationInputs(orders: SheetOrderDraft[]): BuiltAllocationInput[] {
   const inputs: BuiltAllocationInput[] = [];
   for (const order of orders) {
-    if (order.amountMinor > 0) {
-      inputs.push({ orderId: order.orderId, amountMinor: order.amountMinor });
-    }
     for (const item of order.items) {
       if (item.amountMinor > 0) {
         inputs.push({ orderId: order.orderId, orderItemId: item.itemId, amountMinor: item.amountMinor });

@@ -7,12 +7,14 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-12-12
+last_updated: 2026-12-22
 source_features: []
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
 # FRD-09 Reminders and Notifications
+
+> Payment reminders use pending product balances and active delivery links. Preserve store and delivery subjects and existing localized links. Never enqueue an order subject. The obsolete enum value remains until the separate storage cleanup.
 
 ## Product model in development
 

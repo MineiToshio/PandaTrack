@@ -6,8 +6,7 @@ import StorePaymentAllocationPanel from "../StorePaymentAllocationPanel";
 import StorePaymentSheet from "../StorePaymentSheet";
 import { buildAllocationLines } from "../buildAllocationLines";
 import { getCurrencyDecimals } from "@/lib/currency";
-import { computeRestCeilingMinor, type AssignableOrder } from "@/lib/data/orders/storePaymentAssignableOrdersQueries";
-import { resolveBasePagableMinor } from "@/lib/orders/productPaymentState";
+import { type AssignableOrder } from "@/lib/data/orders/storePaymentAssignableOrdersQueries";
 import { validateStorePaymentSheetDraft, type StorePaymentSheetDraft } from "@/lib/orders/storePaymentSheetValidation";
 import type { StorePaymentSheetSubmitInput, StorePaymentSubmitOutcome } from "../StorePaymentSheet.types";
 
@@ -117,23 +116,19 @@ function makeOrder(overrides: Partial<AssignableOrder> = {}): AssignableOrder {
     totalCost: 10000,
     allocatedAmountMinor: 0,
     assignableMinor: 10000,
-    restCeilingMinor: 0,
+
     items: [
       {
         itemId: "item-1",
         name: "Nendoroid Miku",
         basePagableMinor: 6000,
         allocatedMinor: 0,
-        settledByDeclaration: false,
-        paidDeclared: false,
       },
       {
         itemId: "item-2",
         name: "Figma Rem",
         basePagableMinor: 4000,
         allocatedMinor: 0,
-        settledByDeclaration: false,
-        paidDeclared: false,
       },
     ],
     ...overrides,
@@ -373,8 +368,6 @@ describe("StorePaymentSheet — botón de relleno", () => {
               name: "Tercero sin sitio",
               basePagableMinor: 5000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -387,8 +380,6 @@ describe("StorePaymentSheet — botón de relleno", () => {
               name: "Otro pedido",
               basePagableMinor: 4000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -411,7 +402,7 @@ describe("StorePaymentSheet — botón de relleno", () => {
     expect(fillButtonsFor("Otro pedido")[0]).not.toHaveAttribute("aria-disabled");
   });
 
-  it("keeps a 44px touch box on both shortcut controls", async () => {
+  it("keeps a 44px touch box on the fill control", async () => {
     // `src/test/tap-target-guard.test.ts` cannot see this one: a `min-h-*` floor is not a box, and
     // proving the rendered height needs font metrics the scanner does not have (its own KNOWN LIMITS
     // says so, and interface-patterns.md §12 repeats it). Deleting both floors left all 61 tests and
@@ -425,16 +416,12 @@ describe("StorePaymentSheet — botón de relleno", () => {
               name: "Nendoroid Miku",
               basePagableMinor: 6000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
             {
               itemId: "item-2",
               name: "Sin precio",
-              basePagableMinor: null,
+              basePagableMinor: 4000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -444,11 +431,10 @@ describe("StorePaymentSheet — botón de relleno", () => {
     await openAllocationPanel();
 
     const fill = fillButtons("Nendoroid Miku")[0];
-    const markPaid = screen.getAllByRole("button", { name: /allocations\.markPaidAria.*Sin precio/ })[0];
 
     // Base-is-mobile, relaxed to a 32px pointer box from `md` up: the spelling the guard reads, and
     // the recipe ADR 0027 chose over a `::before` because the amount input sits less than 2N away.
-    for (const control of [fill, markPaid]) {
+    for (const control of [fill]) {
       expect(control.className).toContain("min-h-11");
       expect(control.className).toContain("md:min-h-8");
     }
@@ -459,88 +445,6 @@ describe("StorePaymentSheet — botón de relleno", () => {
     await typeAmount("100");
     await openAllocationPanel();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-  });
-});
-
-describe('StorePaymentSheet — fila "Resto del pedido" (C1)', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("renders it for a SINGLE-product order whose price plus shipping leaves a gap", async () => {
-    renderSheet({
-      debts: [{ currencyCode: "PEN", debtMinor: 11800 }],
-      orders: [
-        makeOrder({
-          totalCost: 11800,
-          assignableMinor: 11800,
-          restCeilingMinor: 1800,
-          items: [
-            {
-              itemId: "item-1",
-              name: "Nendoroid Miku",
-              basePagableMinor: 10000,
-              allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
-            },
-          ],
-        }),
-      ],
-    });
-    await typeAmount("118");
-    await openAllocationPanel();
-
-    expect(screen.getByLabelText(/allocations\.restAmountAria/)).toBeInTheDocument();
-  });
-
-  it("does not render it when the products absorb the whole balance", async () => {
-    renderSheet();
-    await typeAmount("100");
-    await openAllocationPanel();
-
-    expect(screen.queryByLabelText(/allocations\.restAmountAria/)).not.toBeInTheDocument();
-  });
-});
-
-describe('StorePaymentSheet — "Saldada" derivada (C2)', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("renders an arithmetically paid product and a legacy declared one identically", async () => {
-    renderSheet({
-      orders: [
-        makeOrder({
-          items: [
-            {
-              itemId: "item-1",
-              name: "Pagado a mano",
-              basePagableMinor: 6000,
-              allocatedMinor: 6000,
-              settledByDeclaration: false,
-              paidDeclared: false,
-            },
-            {
-              itemId: "item-2",
-              name: "Declarado saldado",
-              basePagableMinor: 4000,
-              allocatedMinor: 0,
-              settledByDeclaration: true,
-              paidDeclared: false,
-            },
-          ],
-        }),
-      ],
-    });
-    await typeAmount("100");
-    await openAllocationPanel();
-
-    // Paid in full is not something left to pay: neither line is listed until it is searched for.
-    expect(screen.queryByText("allocations.settledLabel")).not.toBeInTheDocument();
-    expect(screen.getByText("allocations.allSettled")).toBeInTheDocument();
-    await userEvent.type(screen.getByRole("searchbox"), "ORD-20260105-01");
-
-    expect(screen.getAllByText("allocations.settledLabel")).toHaveLength(2); // one chip per settled line
-    // Locked, and locked the same way: `readOnly`, never `disabled` (see the focus test below).
-    expect(screen.getByLabelText(/allocations\.amountAria.*Pagado a mano/)).toHaveAttribute("readonly");
-    expect(screen.getByLabelText(/allocations\.amountAria.*Declarado saldado/)).toHaveAttribute("readonly");
   });
 });
 
@@ -557,16 +461,12 @@ describe("StorePaymentSheet — líneas saldadas", () => {
               name: "Ya pagado",
               basePagableMinor: 6000,
               allocatedMinor: 6000,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
             {
               itemId: "item-2",
               name: "Por pagar",
               basePagableMinor: 4000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -855,10 +755,7 @@ describe("StorePaymentSheet — revelar la línea culpable (GRAVE 3)", () => {
     await waitFor(() => expect(screen.getByLabelText(/allocations\.amountAria.*Figma Rem/)).toHaveFocus());
   });
 
-  it("names a line that is actually rendered when the order-level block also implicates its unrendered rest line", async () => {
-    // `buildBlockingLines` inserts the order's rest key FIRST, and this order renders no rest row
-    // (`restCeilingMinor` 0) — which is the shape of every assignable order in real data. Taking
-    // the map's first key would aim the reveal at a row that does not exist.
+  it("reveals a rendered product when the combined amounts exceed the balance", async () => {
     renderSheet();
     await typeAmount("100");
     await openAllocationPanel();
@@ -872,13 +769,7 @@ describe("StorePaymentSheet — revelar la línea culpable (GRAVE 3)", () => {
   });
 
   it("names a rendered line when the block belongs to an order OTHER than the one last typed into", async () => {
-    // The discriminating shape for the renderable-key filter, which the test above does not reach:
-    // order 2 is over its own balance (60.00 against 50.00 left) while its product stays inside its
-    // own base, so the block is ORDER-level and `buildBlockingLines` keys it by that order's "Resto
-    // del pedido" FIRST — a row nothing renders (`restCeilingMinor` 0, the shape of every assignable
-    // order in real data). The line last typed into belongs to order 1 and is not blocked, so the
-    // preference for it does not apply and the choice falls to the map's own order, which is exactly
-    // where an unrendered key wins and the reveal lands on nothing.
+    // The last edited product is valid. Reveal the other product that exceeds its balance.
     renderSheet({
       debts: [{ currencyCode: "PEN", debtMinor: 30000 }],
       orders: [
@@ -891,8 +782,6 @@ describe("StorePaymentSheet — revelar la línea culpable (GRAVE 3)", () => {
               name: "Nendoroid Miku",
               basePagableMinor: 6000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -906,8 +795,6 @@ describe("StorePaymentSheet — revelar la línea culpable (GRAVE 3)", () => {
               name: "Figma Rem",
               basePagableMinor: 6000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -957,16 +844,12 @@ describe("StorePaymentSheet — revelar la línea culpable (GRAVE 3)", () => {
             name: `Producto A${index}`,
             basePagableMinor: 60000,
             allocatedMinor: 0,
-            settledByDeclaration: false,
-            paidDeclared: false,
           },
           {
             itemId: `item-${index}-b`,
             name: `Producto B${index}`,
             basePagableMinor: 40000,
             allocatedMinor: 0,
-            settledByDeclaration: false,
-            paidDeclared: false,
           },
         ],
         totalCost: 100000,
@@ -1025,98 +908,6 @@ describe("StorePaymentSheet — el pago sin monto (GRAVE 6)", () => {
   });
 });
 
-describe("StorePaymentSheet — la fila Resto dice el número que escribe (GRAVE 4)", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  function renderSingleProductOrderWithGap() {
-    return renderSheet({
-      debts: [{ currencyCode: "PEN", debtMinor: 11800 }],
-      orders: [
-        makeOrder({
-          totalCost: 11800,
-          assignableMinor: 11800,
-          restCeilingMinor: 1800,
-          items: [
-            {
-              itemId: "item-1",
-              name: "Nendoroid Miku",
-              basePagableMinor: 10000,
-              allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
-            },
-          ],
-        }),
-      ],
-    });
-  }
-
-  it("promises the 18.00 gap between the product's base and the order's total, and writes it", async () => {
-    renderSingleProductOrderWithGap();
-    await typeAmount("118");
-    await openAllocationPanel();
-
-    // The row prints no figure of its own (ADR 0027); the promise lives in the accessible name and
-    // is the amount actually written — never the order's whole 118.00 balance.
-    const restFill = screen.getAllByRole("button", { name: /allocations\.fillAria.*restLine/ })[0];
-    expect(restFill).toHaveAccessibleName(expect.stringContaining("18.00"));
-    expect(moneyMinorIn(restFill.textContent ?? "")).toEqual([]);
-
-    await userEvent.click(restFill);
-    expect(screen.getByLabelText(/allocations\.restAmountAria/)).toHaveValue("18.00");
-  });
-
-  it("keeps the promise when the PAYMENT, not the ceiling, is the binding cap (ADR 0027)", async () => {
-    renderSingleProductOrderWithGap();
-    await typeAmount("5"); // 500 minor units, below the rest line's own 1800 ceiling
-    await openAllocationPanel();
-
-    // The GRAVE 4 fix gave the printed figure the order's term but never the payment's, so this row
-    // went on reading "Falta S/ 18.00" while the button wrote 5.00. Printing nothing removes the
-    // whole class: there is one figure, it is the one written.
-    const restFill = screen.getAllByRole("button", { name: /allocations\.fillAria.*restLine/ })[0];
-    expect(restFill).toHaveAccessibleName(expect.stringContaining("5.00"));
-    expect(moneyMinorIn(restFill.textContent ?? "")).toEqual([]);
-
-    await userEvent.click(restFill);
-    expect(screen.getByLabelText(/allocations\.restAmountAria/)).toHaveValue("5.00");
-  });
-
-  it("stops counting money typed into it once the row itself is gone (GRAVE 4)", async () => {
-    const { onSubmit, props, rerender } = renderSingleProductOrderWithGap();
-    await typeAmount("118");
-    await openAllocationPanel();
-    await userEvent.type(screen.getByLabelText(/allocations\.restAmountAria/), "18");
-    expect(screen.getByText(/allocations\.totalsAssigned.*18\.00/)).toBeInTheDocument();
-
-    // An allocation made elsewhere (another tab, the order detail's inline form) takes the order's
-    // leftover down to nothing, so the row stops rendering. The 18.00 typed into it must stop
-    // counting with it: otherwise the totals bar claims money no visible row accounts for, and the
-    // submission carries a line the collector can no longer see, let alone correct.
-    const [order] = props.orders;
-    rerender({ ...props, orders: [{ ...order, restCeilingMinor: 0 }] });
-
-    expect(screen.queryByLabelText(/allocations\.restAmountAria/)).not.toBeInTheDocument();
-    expect(screen.getByText(/allocations\.totalsAssigned.*0\.00/)).toBeInTheDocument();
-
-    // And it is not sent either. Dropping it from the payload was only half the fix: with an empty
-    // `allocations` the submit would take the optimistic-close path and register the payment on the
-    // store's account, with the 18.00 the collector typed discarded and nothing said (GRAVE 2).
-    await userEvent.click(screen.getByRole("button", { name: "submit" }));
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-});
-
-/**
- * ORD-20260305-01 of "Pop Dealer Store", the case that exposed the defect, with the values the dev
- * database really holds (read 2026-08-14) mapped through the query's OWN helpers rather than
- * restated by hand: change what `resolveBasePagableMinor` or `computeRestCeilingMinor` mean and this
- * fixture changes with them instead of quietly preserving a shape the query no longer emits.
- *
- * S/ 244.90 of order, S/ 199.90 already declared against it at order level with no product named,
- * so S/ 45.00 left to take. Its two products' own bases are S/ 59.90 and S/ 185.00, which add up to
- * the order's whole cost: 5.4x the money the order can still receive.
- */
 function realPopDealerOrder(): AssignableOrder {
   const totalCost = 24490;
   const allocatedAmountMinor = 19990;
@@ -1133,10 +924,8 @@ function realPopDealerOrder(): AssignableOrder {
   const items = rows.map((row) => ({
     itemId: row.id,
     name: row.name,
-    basePagableMinor: resolveBasePagableMinor(row.unitPrice, row.quantity, totalCost, rows.length),
+    basePagableMinor: row.unitPrice,
     allocatedMinor: 0,
-    settledByDeclaration: false,
-    paidDeclared: false,
   }));
 
   return {
@@ -1148,7 +937,7 @@ function realPopDealerOrder(): AssignableOrder {
     totalCost,
     allocatedAmountMinor,
     assignableMinor,
-    restCeilingMinor: computeRestCeilingMinor({ assignableMinor, items }),
+
     items,
   };
 }
@@ -1262,8 +1051,6 @@ describe("StorePaymentSheet — la lista dice lo que escribe (ADR 0027)", () => 
               name: "Con resto sin asignar",
               basePagableMinor: 2000,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -1278,8 +1065,6 @@ describe("StorePaymentSheet — la lista dice lo que escribe (ADR 0027)", () => 
               name: "El segundo pedido",
               basePagableMinor: 1400,
               allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
             },
           ],
         }),
@@ -1332,7 +1117,6 @@ describe("StorePaymentSheet — el pedido que todavía no volvió", () => {
         draft={draft}
         validation={validateStorePaymentSheetDraft(draft)}
         values={{}}
-        declaredLineKeys={new Set()}
         currencyCode="PEN"
         locale="es"
         paymentAmountMinor={10000}
@@ -1343,7 +1127,6 @@ describe("StorePaymentSheet — el pedido que todavía no volvió", () => {
         lastEditedLineKey={null}
         onChange={vi.fn()}
         onFill={vi.fn()}
-        onToggleDeclared={vi.fn()}
         onClear={vi.fn()}
         onParkRemainder={vi.fn()}
         onUnpark={vi.fn()}
@@ -1529,60 +1312,6 @@ describe("StorePaymentSheet — la lista se encoge bajo un borrador vivo (GRAVE 
     expect(view.onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("catches the everyday shape too: the rest row leaving because its own ceiling reached zero", async () => {
-    // `shrinkToSecondItemOnly` is the RARE way here — it needs the product itself deleted from the
-    // order in another tab. This is the one the collector actually lives: a payment made elsewhere
-    // lands against the order, `assignableMinor` drops to what its products can absorb, and
-    // `computeRestCeilingMinor` returns 0, so the "Resto del pedido" row stops rendering with
-    // money typed into it. The rerender carries the WHOLE shape the query would produce (the
-    // order's own `allocatedAmountMinor` / `assignableMinor` move with the ceiling), not just the
-    // one field under test.
-    const view = renderSheet({
-      debts: [{ currencyCode: "PEN", debtMinor: 11800 }],
-      orders: [
-        makeOrder({
-          totalCost: 11800,
-          assignableMinor: 11800,
-          restCeilingMinor: 1800,
-          items: [
-            {
-              itemId: "item-1",
-              name: "Nendoroid Miku",
-              basePagableMinor: 10000,
-              allocatedMinor: 0,
-              settledByDeclaration: false,
-              paidDeclared: false,
-            },
-          ],
-        }),
-      ],
-    });
-    await typeAmount("18");
-    await openAllocationPanel();
-    await userEvent.type(screen.getByLabelText(/allocations\.restAmountAria/), "18");
-    expect(screen.getByRole("button", { name: "submit" })).toBeEnabled();
-
-    const [order] = view.props.orders;
-    view.rerender({
-      ...view.props,
-      debts: [{ currencyCode: "PEN", debtMinor: 10000 }],
-      orders: [{ ...order, allocatedAmountMinor: 1800, assignableMinor: 10000, restCeilingMinor: 0 }],
-    });
-
-    expect(screen.queryByLabelText(/allocations\.restAmountAria/)).not.toBeInTheDocument();
-    const notice = screen.getByRole("alert");
-    expect(notice).toHaveTextContent("droppedDraftLines");
-    expect(notice).toHaveTextContent("18.00");
-    expect(screen.getByRole("button", { name: "submit" })).toBeDisabled();
-
-    await userEvent.click(screen.getByRole("button", { name: "droppedDraftLinesDismiss" }));
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    // WO-09 (`FR-05-58`): the dismissed line took its 18.00 with it, so the payment is back to
-    // "nothing declared" — park the remainder the same way an everyday on-account payment would.
-    await parkRemainder();
-    expect(screen.getByRole("button", { name: "submit" })).toBeEnabled();
-  });
-
   it("retires a reveal whose row is not in a settled list, instead of replaying it later (MENOR 5)", async () => {
     // The refusal names a line, and by the time the panel goes looking for it the list has come
     // back without it. Left standing, the request survives: the effect's deps do not change, so
@@ -1698,32 +1427,6 @@ describe("StorePaymentSheet — una fila que vuelve SALDADA con dinero dentro (G
     await userEvent.keyboard("5");
     expect(culprit).toHaveValue("");
   });
-
-  it("keeps a legacy settled-by-declaration row correctable too (NIT 6)", async () => {
-    // `settledByDeclaration` settles a row whose base is NOT exhausted, so `isItemOverRemainingBase`
-    // stays silent: an amount typed before the flag arrived would otherwise ride into the payload
-    // with no error, no message and no field to correct it in.
-    const view = renderSheet();
-    await typeAmount("100");
-    await openAllocationPanel();
-    await userEvent.type(screen.getByLabelText(/allocations\.amountAria.*Nendoroid Miku/), "10");
-
-    const [order] = view.props.orders;
-    view.rerender({
-      ...view.props,
-      orders: [{ ...order, items: [{ ...order.items[0], settledByDeclaration: true }, order.items[1]] }],
-    });
-
-    const culprit = screen.getByLabelText(/allocations\.amountAria.*Nendoroid Miku/);
-    expect(culprit).toBeEnabled();
-    await userEvent.clear(culprit);
-    expect(culprit).toHaveAttribute("readonly");
-
-    // WO-09 (`FR-05-58`): clearing the line left the whole 100.00 unaccounted for again.
-    await parkRemainder();
-    await userEvent.click(screen.getByRole("button", { name: "submit" }));
-    expect(view.onSubmit.mock.calls[0][0].allocations).toEqual([]);
-  });
 });
 
 describe("StorePaymentSheet — multimoneda", () => {
@@ -1767,16 +1470,12 @@ describe("StorePaymentSheet — filtro (C11)", () => {
             name: `Producto A${index}`,
             basePagableMinor: 6000,
             allocatedMinor: 0,
-            settledByDeclaration: false,
-            paidDeclared: false,
           },
           {
             itemId: `item-${index}-b`,
             name: `Producto B${index}`,
             basePagableMinor: 4000,
             allocatedMinor: 0,
-            settledByDeclaration: false,
-            paidDeclared: false,
           },
         ],
       }),
@@ -1845,151 +1544,6 @@ describe("StorePaymentSheet — filtro (C11)", () => {
   });
 });
 
-describe("StorePaymentSheet — cobertura declarada", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  /**
-   * B2, the defect that would have made this feature counter-productive. If a marked product's
-   * amount field went read-only, the money would go into "Resto del pedido" instead, which writes
-   * an allocation naming NO product: the mark would manufacture exactly the undetailed money it
-   * exists to reduce. Editability follows the arithmetic and nothing else.
-   */
-  it("keeps a marked product's amount field editable, and its money in the payload", async () => {
-    const order = makeOrder({
-      items: [
-        {
-          itemId: "item-1",
-          name: "Nendoroid Miku",
-          basePagableMinor: 6000,
-          allocatedMinor: 0,
-          settledByDeclaration: false,
-          paidDeclared: true,
-        },
-      ],
-      restCeilingMinor: 0,
-    });
-    const { onSubmit } = renderSheet({ orders: [order] });
-
-    // WO-09 (`FR-05-58`): matches the line's own typed amount so the equality gate is already
-    // satisfied, with no park needed for a test that is about the field staying editable.
-    await typeAmount("20.00");
-    await openAllocationPanel();
-
-    const [amountField] = screen.getAllByLabelText(/allocations\.amountAria/);
-    expect(amountField).not.toHaveAttribute("readonly");
-
-    await userEvent.type(amountField, "20.00");
-    await userEvent.click(screen.getByRole("button", { name: /submit/ }));
-
-    expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(onSubmit.mock.calls[0][0].allocations).toEqual([
-      { orderId: "order-1", orderItemId: "item-1", amountMinor: 2000 },
-    ]);
-  });
-
-  it("leaves Sin asignar exactly where it was when a product is marked", async () => {
-    const order = makeOrder({
-      items: [
-        {
-          itemId: "item-1",
-          name: "Sin precio",
-          basePagableMinor: null,
-          allocatedMinor: 0,
-          settledByDeclaration: false,
-          paidDeclared: false,
-        },
-      ],
-      restCeilingMinor: 0,
-    });
-    const { onSubmit } = renderSheet({ orders: [order] });
-
-    await typeAmount("50.00");
-    await openAllocationPanel();
-
-    const before = screen.getAllByText(/allocations\.totalsUnassigned/).length;
-    await userEvent.click(screen.getAllByRole("button", { name: /allocations\.markPaidAria/ })[0]);
-    // The mark moves no money: the totals line is unaffected by it, before parking touches it too.
-    expect(screen.getAllByText(/allocations\.totalsUnassigned/).length).toBe(before);
-
-    // WO-09 (`FR-05-58`): the mark alone never satisfies the equality gate (it is a different axis,
-    // see the two axes' own doc comment) — the unpriced product has nowhere to receive money, so
-    // the only way to submit is to park the whole amount on purpose.
-    await parkRemainder();
-    await userEvent.click(screen.getByRole("button", { name: /submit/ }));
-
-    // Marks travel on their own axis: no allocation line, and the money is untouched.
-    expect(onSubmit.mock.calls[0][0].allocations).toEqual([]);
-    expect(onSubmit.mock.calls[0][0].declarePaidItemIds).toEqual(["item-1"]);
-    expect(onSubmit.mock.calls[0][0].parkedAmountMinor).toBe(5000);
-  });
-
-  it("offers the mark only where no price is on record", async () => {
-    // Where the number IS known, using the number is strictly more informative than a claim, so
-    // that line keeps its "Falta S/ X" fill button and no mark control at all.
-    const order = makeOrder({
-      items: [
-        {
-          itemId: "priced",
-          name: "Con precio",
-          basePagableMinor: 6000,
-          allocatedMinor: 0,
-          settledByDeclaration: false,
-          paidDeclared: false,
-        },
-        {
-          itemId: "unpriced",
-          name: "Sin precio",
-          basePagableMinor: null,
-          allocatedMinor: 0,
-          settledByDeclaration: false,
-          paidDeclared: false,
-        },
-      ],
-      restCeilingMinor: 0,
-    });
-    renderSheet({ orders: [order] });
-
-    await typeAmount("50.00");
-    await openAllocationPanel();
-
-    expect(fillButtons("Con precio").length).toBeGreaterThan(0);
-    expect(screen.queryAllByRole("button", { name: /allocations\.markPaidAria.*Con precio/ })).toHaveLength(0);
-    expect(screen.getAllByRole("button", { name: /allocations\.markPaidAria/ }).length).toBeGreaterThan(0);
-  });
-
-  it("does not re-declare a product that already carries the mark", async () => {
-    const order = makeOrder({
-      items: [
-        {
-          itemId: "item-1",
-          name: "Sin precio",
-          basePagableMinor: null,
-          allocatedMinor: 0,
-          settledByDeclaration: false,
-          paidDeclared: true,
-        },
-      ],
-      restCeilingMinor: 0,
-    });
-    const { onSubmit } = renderSheet({ orders: [order] });
-
-    await typeAmount("50.00");
-    // WO-09 (`FR-05-58`): nothing to declare here (the product is already marked server-side, so it
-    // is not re-declared, and it has no price to receive money against) — park the whole amount, the
-    // same "on account" path an everyday payment with nothing to name now goes through explicitly.
-    await openAllocationPanel();
-    await parkRemainder();
-    await userEvent.click(screen.getByRole("button", { name: /submit/ }));
-
-    expect(onSubmit.mock.calls[0][0].declarePaidItemIds).toEqual([]);
-  });
-});
-
-/**
- * The explicit "no sé todavía" affordance itself (WO-09, `FR-05-58`/`FR-05-60`, `ADR 0033`): the
- * client mirror of the store-level equality rule, and the one control that lets a draft with money
- * left over become submittable without naming a product.
- */
 describe("StorePaymentSheet — no sé todavía (WO-09)", () => {
   beforeEach(() => vi.clearAllMocks());
 

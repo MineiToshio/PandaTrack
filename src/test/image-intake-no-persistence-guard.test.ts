@@ -111,7 +111,7 @@ function importsModuleUnder(filePath: string, content: string, targetDir: string
 
 /**
  * True when `content` (from `filePath`) imports any `*Mutations` module directly inside
- * `src/lib/data/orders/` or `src/lib/data/deliveries/`: `orderMutations`, `orderPaymentMutations`,
+ * `src/lib/data/orders/` or `src/lib/data/deliveries/`: `orderMutations`,
  * `deliveryMutations`, or any future sibling. Matched by the resolved module's own directory and
  * basename suffix rather than by name, so a new mutation file needs no update here to stay covered.
  */
@@ -133,7 +133,8 @@ const rawSqlMethodPattern = /\$(executeRawUnsafe|queryRawUnsafe|executeRaw|query
 // Order/delivery model access, matched on the model-name segment itself rather than requiring the
 // literal `prisma.` prefix: `const db = prisma; db.order.create(...)` and `tx.order.create(...)`
 // (inside a `$transaction` callback) both reach the same table and must both be caught.
-const orderModelAccessPattern = /\b\w+\.(order|orderItem|orderPayment|delivery|deliveryOrderItem)\./;
+const orderModelAccessPattern =
+  /\b\w+\.(purchasedProduct|paymentAllocation|storePayment|delivery|deliveryPurchasedProduct)\./;
 
 // The one raw SQL statement this domain is allowed to run: the advisory lock `recordImageIntakeUsage`
 // takes before reading the spend ledger's aggregate (see imageIntakeMutations.ts for why). Anything
@@ -283,7 +284,7 @@ describe("image intake no-persistence guard", () => {
     expect(
       offenders,
       "No file under src/lib/imageIntake/ or src/lib/data/imageIntake/ may reference an " +
-        "<identifier>.order./.orderItem./.orderPayment./.delivery./.deliveryOrderItem. model " +
+        "<identifier>.purchasedProduct./.paymentAllocation./.storePayment./.delivery./.deliveryPurchasedProduct. model " +
         "access, under any identifier (prisma, tx, a renamed alias, ...): the spend ledger these " +
         "directories write is a separate model (imageIntakeUsage).\n" +
         offenders.join("\n"),

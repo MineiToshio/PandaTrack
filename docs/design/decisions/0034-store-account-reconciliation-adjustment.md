@@ -11,6 +11,8 @@ extends: ADR 0033 (store debt scoped to open orders), ADR 0025 (store-level paym
 
 # ADR 0034 - Squaring up with a store is an explicit adjustment dated today, never a rewrite of the past
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes the adjustment workflow. The original decision below is historical for that scope.
+
 **Implemented 2026-08-20 (uncommitted, staging), via `FRD-05 · WO-10` and `WO-11`.** It records a
 decision the collector approved on 2026-08-20. The requirements live in `FRD-05` (`FR-05-64` …
 `FR-05-66`, `FR-05-68`, `FR-05-69`, `BR-05-29`, `BR-05-30`, `BR-05-32`).

@@ -11,6 +11,8 @@ supersedes: partially supersedes ADR 0025 Decision point 2 (the `settlesTarget` 
 
 # ADR 0026 - Declared payment coverage per product, on a second axis from money
 
+> [ADR 0044](0044-direct-product-allocations.md) supersedes manual paid marks. The original decision below is historical for that scope.
+
 ## Context
 
 ADR 0025 made a payment belong to the store and what it covers an optional

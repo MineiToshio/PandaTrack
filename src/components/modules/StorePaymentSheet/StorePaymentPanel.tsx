@@ -35,8 +35,6 @@ export type StorePaymentPanelProps = {
   /** How many lines the draft currently declares, and what they add up to. */
   allocationCount: number;
   allocatedMinor: number;
-  /** Products this payment declares covered. Not money, so it is a suffix and never a total. */
-  declaredCount: number;
   /** True when the draft's allocations are what is blocking the CTA. */
   hasAllocationError: boolean;
   /** Id of the entry button, so leaving the allocation panel can return focus to it. */
@@ -73,7 +71,6 @@ export default function StorePaymentPanel({
   onNoteChange,
   allocationCount,
   allocatedMinor,
-  declaredCount,
   hasAllocationError,
   openButtonId,
   onOpenAllocations,
@@ -81,7 +78,7 @@ export default function StorePaymentPanel({
 }: StorePaymentPanelProps) {
   const t = useTranslations("orders.detail.storePayment");
   const isMultiCurrency = debts.length > 1;
-  const hasAllocations = allocationCount > 0 || declaredCount > 0;
+  const hasAllocations = allocationCount > 0;
 
   return (
     <div className="space-y-4">
@@ -177,9 +174,14 @@ export default function StorePaymentPanel({
       )}
 
       <div className="space-y-1.5">
-        <label htmlFor="store-payment-note" className="[font-size:13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+        <label
+          htmlFor="store-payment-note"
+          className="[font-size:13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+        >
           {t("noteLabel")}{" "}
-          <span className="[font-size:11px] [font-weight:var(--font-weight-regular)] [color:var(--text-muted)]">{t("optional")}</span>
+          <span className="[font-size:11px] [font-weight:var(--font-weight-regular)] [color:var(--text-muted)]">
+            {t("optional")}
+          </span>
         </label>
         <Textarea
           id="store-payment-note"
@@ -197,7 +199,9 @@ export default function StorePaymentPanel({
         <div className="min-w-0">
           <p className="[font-size:12.5px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
             {t("allocations.heading")}{" "}
-            <span className="[font-size:11px] [font-weight:var(--font-weight-regular)] [color:var(--text-muted)]">{t("optional")}</span>
+            <span className="[font-size:11px] [font-weight:var(--font-weight-regular)] [color:var(--text-muted)]">
+              {t("optional")}
+            </span>
           </p>
           <p className="[font-size:11.5px] [color:var(--text-muted)] tabular-nums">
             {hasAllocations
@@ -206,7 +210,6 @@ export default function StorePaymentPanel({
                   amount: formatAmountWithSymbol(allocatedMinor, currencyCode || "USD", locale),
                 })
               : t("allocations.summaryNone")}
-            {declaredCount > 0 && ` · ${t("allocations.summaryMarked", { count: declaredCount })}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">

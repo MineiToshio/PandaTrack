@@ -8,11 +8,13 @@ parent: BP-02
 source_features:
   - FEAT-0014
 source_issue: 104
-last_updated: 2026-08-03
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-07 Currency Reconciliation Filter and Bulk FX Reconciliation
+
+> ADR 0044 takes precedence over conflicting requirements below. Preserve the rate and base for each product, transfer and parcel. Reconcile missing or stale FX independently of credit and payment assignment.
 
 ## Summary
 

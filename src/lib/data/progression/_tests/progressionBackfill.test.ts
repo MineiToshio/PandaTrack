@@ -8,7 +8,8 @@ const { prismaMock, recomputeMock } = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }));
 vi.mock("../recompute", () => ({ recomputeUserProgress: recomputeMock }));
 
-import { DeliveryStatus, OrderStatus, StoreStatus, StoreVisibility } from "../../../../../generated/prisma/client";
+import { OrderStatus } from "@/types/productStatus";
+import { DeliveryStatus, StoreStatus, StoreVisibility } from "../../../../../generated/prisma/client";
 import { POINT_RULE_KEYS, PROGRESSION_ENTITY_TYPES } from "../pointRules";
 import { ProgressionBackfillSourceIncompleteError, runProgressionBackfill } from "../progressionBackfill";
 
@@ -72,7 +73,6 @@ type WorldPayment = {
 
 type WorldUnlock = {
   medalKey: string;
-  seenAt: Date | null;
   source: string;
 };
 
@@ -129,7 +129,7 @@ function makeWorld(world: World) {
           id: payment.id,
           paymentDate: payment.paymentDate ?? null,
           storeId: payment.storeId ?? null,
-          allocations: (payment.orderIds ?? []).slice(0, 1).map((orderId) => ({ orderId })),
+          allocations: (payment.orderIds ?? []).slice(0, 1).map((id) => ({ id })),
         })),
       ),
     },
@@ -143,7 +143,7 @@ function makeWorld(world: World) {
             const amountMinor = o.settled ? 1000 : 250;
             const payment = {
               storeId: o.storeId,
-              migratedFromOrderId: o.migrated ? o.id : null,
+              isHistoricalMirror: !!o.migrated,
               paymentDate: o.paymentDay,
               amount: amountMinor,
               allocations: [{ amountMinor }],
@@ -158,8 +158,8 @@ function makeWorld(world: World) {
                 o.storeId === "store-unapproved" ? { ...ELIGIBLE_STORE, status: StoreStatus.PENDING } : ELIGIBLE_STORE,
               deliveryItems:
                 o.status === "COMPLETED" ? [{ delivery: { storeId: o.storeId, status: "DELIVERED" } }] : [],
-              allocationSplits: [],
-              paymentAllocations: o.paymentDay ? [{ purchasedProductId: o.id, amountMinor, payment, splits: [] }] : [],
+
+              paymentAllocations: o.paymentDay ? [{ purchasedProductId: o.id, amountMinor, payment }] : [],
             };
           });
       }),
@@ -210,11 +210,10 @@ function makeWorld(world: World) {
       updateMany: vi.fn(async (args: AnyArgs) => {
         const where = (args.where ?? {}) as { medalKey?: { in?: string[] } };
         const wanted = where.medalKey?.in ?? [];
-        const data = args.data as { seenAt: Date; source: string };
+        const data = args.data as { source: string };
         let count = 0;
         for (const unlock of unlocks) {
           if (wanted.includes(unlock.medalKey)) {
-            unlock.seenAt = data.seenAt;
             unlock.source = data.source;
             count += 1;
           }
@@ -245,7 +244,7 @@ function makeWorld(world: World) {
     const already = new Set(unlocks.map((unlock) => unlock.medalKey));
     const fresh = (world.unlocksThisRun ?? []).filter((medalKey) => !already.has(medalKey));
     for (const medalKey of fresh) {
-      unlocks.push({ medalKey, seenAt: null, source: "LIVE" });
+      unlocks.push({ medalKey, source: "LIVE" });
     }
     return { derivedTotal: 140, currentRankIndex: 3, highestRankIndex: 3, unlockedThisRun: fresh };
   });
@@ -341,6 +340,12 @@ describe("runProgressionBackfill: migrated orders (FR-12-42)", () => {
 
     await runProgressionBackfill(db as never);
 
+    expect(db.storePayment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ isHistoricalMirror: true }),
+        select: expect.objectContaining({ allocations: { select: { id: true }, take: 1 } }),
+      }),
+    );
     const registered = ledger
       .filter((row) => row.ruleKey === POINT_RULE_KEYS.ORDER_REGISTERED)
       .map((row) => row.points);
@@ -448,11 +453,11 @@ describe("runProgressionBackfill: silent unlocks (FR-12-43)", () => {
     orders: [
       { id: "order-1", storeId: "store-1", orderDate: civilDay(2024, 5, 10), paymentDay: civilDay(2024, 5, 12) },
     ],
-    unlocks: [{ medalKey: "first-order", seenAt: null, source: "LIVE" }],
+    unlocks: [{ medalKey: "first-order", source: "LIVE" }],
     unlocksThisRun: ["patience-200", "midnight-order"],
   };
 
-  it("marks the unlocks it caused as already seen and relabels them BACKFILL", async () => {
+  it("labels only the unlocks it caused as BACKFILL", async () => {
     const { db, unlocks } = makeWorld(unlockWorld);
 
     const result = await runProgressionBackfill(db as never);
@@ -461,7 +466,6 @@ describe("runProgressionBackfill: silent unlocks (FR-12-43)", () => {
     expect(backfilled).toHaveLength(2);
     for (const unlock of backfilled) {
       expect(unlock.source).toBe("BACKFILL");
-      expect(unlock.seenAt).toBeInstanceOf(Date);
     }
     expect(result.users[0]?.medalsUnlocked).toEqual(["patience-200", "midnight-order"]);
     expect(result.totalMedalsUnlocked).toBe(2);
@@ -474,7 +478,7 @@ describe("runProgressionBackfill: silent unlocks (FR-12-43)", () => {
 
     const preexisting = unlocks.find((unlock) => unlock.medalKey === "first-order");
     // It was unlocked live and never celebrated; the backfill must leave both facts alone.
-    expect(preexisting).toEqual({ medalKey: "first-order", seenAt: null, source: "LIVE" });
+    expect(preexisting).toEqual({ medalKey: "first-order", source: "LIVE" });
   });
 
   it("recomputes with the caller's own client, so the whole pass stays in one transaction", async () => {

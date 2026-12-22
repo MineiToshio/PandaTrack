@@ -1,0 +1,28 @@
+---
+title: "ADR 0044 - Direct product allocations"
+date: 2026-12-22
+status: accepted
+session: "Retiring the transitional purchase model"
+owner: "PandaTrack product owner"
+trigger: "Product records are authoritative and payment destinations have already been reviewed."
+updates: "prisma/schema.prisma, src/lib/data, docs/development/product-model-cutover.md"
+extends: "0043"
+---
+
+# 0044: Direct product allocations
+
+## Context
+
+The store ledger contains cash assigned to multiple products. Recalculating those destinations could overwrite live edits. Migrations commit before the application build finishes. The owner can pause all writes during the switch.
+
+## Decision
+
+Release A expands the existing destinations once. One positive line references one product, with the original transfer, owner, timestamp and consumed-credit link. Retain the parent ID on the first product in bytewise ID order. New intake may apportion an amount before writing direct lines. Release only the cancelled product's assignments when choosing credit. Preserve unassigned cash and show received balances separately from pending debt.
+
+Reopening reverses only the parcel's settlement transfers. Undo validates current membership, scope and available balances and restores exact payment and line identities, dates, note and FX in one transaction. Confirmation retries use the owned image attempt's immutable receipt. Historical points eligibility uses only the mirror boolean and product batch. Manual marks, adjustment entries and text in notes never create money or medals.
+
+## Alternatives and consequences
+
+A bridge that accepts two kinds of undo would support uninterrupted writes. The agreed freeze makes that extra release unnecessary. Drain old undo requests first. Preserve readable storage for the serving binary and explicitly select every surviving field needed by A. The later removal of storage, the unused medal timestamp and the notification enum value must be rehearsed separately with A's generated client.
+
+This supersedes the transitional storage and rollout in [0043](0043-product-centric-model-retire-order.md), header targets in 0025 and 0028, manual coverage in 0026, the order-based portions of 0032, 0033 and 0042, and the adjustment model in 0034. The [runbook](../../development/product-model-cutover.md) defines the recovery boundary.

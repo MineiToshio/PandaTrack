@@ -51,7 +51,7 @@ function makeOrderTx() {
     },
     storePayment: { create: vi.fn().mockResolvedValue({ id: "payment-1" }) },
     paymentAllocation: { createMany: vi.fn().mockResolvedValue({ count: 0 }), groupBy: vi.fn().mockResolvedValue([]) },
-    storeAccountAdjustmentLine: { groupBy: vi.fn().mockResolvedValue([]) },
+
     user: { findUnique: vi.fn().mockResolvedValue({ baseCurrencyCode: null, timezone: null }) },
     pointLedgerEntry: {
       createMany: vi.fn().mockImplementation(async ({ data }: { data: unknown[] }) => ({

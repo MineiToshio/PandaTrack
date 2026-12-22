@@ -7,7 +7,6 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 const CLEANUP_SCRIPT = path.join(REPO_ROOT, "scripts/e2e-db-cleanup.ts");
 
 interface CleanupRequest {
-  orderIds?: readonly string[];
   storeSlugs?: readonly string[];
   storeNamePrefix?: string;
   deliveryIds?: readonly string[];
@@ -27,19 +26,7 @@ async function runCleanup(request: CleanupRequest): Promise<void> {
 }
 
 /**
- * Direct-DB backstop for specs that create orders through the UI. Call from `test.afterEach` so
- * leftovers are removed even when the test fails or is interrupted before its own UI-driven
- * cleanup step runs. Deleting an id already removed through the UI is a safe no-op.
- */
-export async function deleteOrdersById(ids: readonly string[]): Promise<void> {
-  const candidates = ids.filter(Boolean);
-  if (candidates.length === 0) return;
-  await runCleanup({ orderIds: candidates });
-}
-
-/**
- * Direct-DB backstop for specs that create stores through the UI (cascades to their orders and
- * deliveries per schema). Call from `test.afterEach`; safe no-op for slugs already deleted.
+ * Direct-DB backstop for specs that create stores through the UI (also clears fixture payments, deliveries and products). Call from `test.afterEach`; safe no-op for slugs already deleted.
  */
 export async function deleteStoresBySlug(slugs: readonly string[]): Promise<void> {
   const candidates = slugs.filter(Boolean);
@@ -59,11 +46,7 @@ export async function deleteStoresByNamePrefix(prefix: string): Promise<void> {
   await runCleanup({ storeNamePrefix: prefix });
 }
 
-/**
- * Direct-DB backstop for specs that create deliveries through the UI. A `Delivery` has no direct
- * FK to `Order` (it links via `DeliveryOrderItem`), so deleting the seed order does not cascade to
- * it — it must be deleted explicitly or it survives as an orphan. Call from `test.afterEach`.
- */
+/** Delete fixture settlements before their parcels. */
 export async function deleteDeliveriesById(ids: readonly string[]): Promise<void> {
   const candidates = ids.filter(Boolean);
   if (candidates.length === 0) return;

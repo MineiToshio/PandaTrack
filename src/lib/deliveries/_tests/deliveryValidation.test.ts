@@ -292,7 +292,7 @@ describe("undoReopenSchema", () => {
     expect(result.success).toBe(true);
   });
 
-  it("accepts a full payment snapshot with its allocations", () => {
+  it("rejects obsolete order-targeted snapshots", () => {
     const result = undoReopenSchema.safeParse({
       deliveryId: VALID_CUID,
       previousStatus: "DELIVERED",
@@ -311,13 +311,15 @@ describe("undoReopenSchema", () => {
         },
       ],
     });
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
   });
 
-  it("preserves a migrated allocation and its splits at the undo boundary", () => {
+  it("preserves a direct allocation and its provenance at the undo boundary", () => {
     const receivedDate = utcMidnightToday();
     const payment = {
-      id: `mig_${VALID_CUID}`,
+      createdAt: receivedDate,
+      updatedAt: receivedDate,
+      id: "cash",
       storeId: VALID_CUID,
       amount: 5000,
       paymentDate: receivedDate,
@@ -329,12 +331,10 @@ describe("undoReopenSchema", () => {
       allocations: [
         {
           id: `mig_alloc_${VALID_CUID}`,
-          orderId: VALID_CUID,
-          orderItemId: null,
-          purchasedProductId: null,
+          purchasedProductId: VALID_CUID,
           amountMinor: 5000,
           createdAt: receivedDate,
-          splits: [{ purchasedProductId: VALID_CUID, amountMinor: 5000 }],
+          consumedByDeliveryId: null,
         },
       ],
     };

@@ -25,7 +25,6 @@ vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({ revalidateCollectio
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 vi.mock("@/lib/analytics/posthog-server", () => ({ getPostHogClient: getPostHogClientMock }));
 vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder: createOrderMock }));
-vi.mock("@/lib/data/orders/orderPaymentMutations", () => ({ addOrderPayment: addOrderPaymentMock }));
 // Doubled only so the suite can prove it is never reached: a draft's delivery block is an expected
 // arrival window plus a shipping cost, and a delivery is a shipment that already went out.
 vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({ createDelivery: createDeliveryMock }));

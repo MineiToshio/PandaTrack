@@ -29,7 +29,7 @@ function makeOrder(overrides: Partial<DashboardOrderInput> & { id: string }): Da
     store: { id: "store-1", name: "Store One", slug: "store-one", logoUrl: null },
     items: [],
     payments: [],
-    adjustmentLines: [],
+
     openBalanceMinor: 0,
   };
   const merged = { ...base, ...overrides };

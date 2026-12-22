@@ -1,11 +1,6 @@
 import { vi } from "vitest";
-import {
-  DeliveryStatus,
-  OrderItemDeliveryState,
-  OrderStatus,
-  StoreStatus,
-  StoreVisibility,
-} from "../../../../../generated/prisma/client";
+import { OrderItemDeliveryState, OrderStatus } from "@/types/productStatus";
+import { DeliveryStatus, StoreStatus, StoreVisibility } from "../../../../../generated/prisma/client";
 import type { RecomputeLedgerEntry } from "../recompute";
 
 /**
@@ -306,8 +301,8 @@ export function makeFakeDb(world: FakeWorld) {
                   },
                 ]
               : [],
-            allocationSplits: [],
-            paymentAllocations: amountMinor ? [{ amountMinor, purchasedProductId: id, payment, splits: [] }] : [],
+
+            paymentAllocations: amountMinor ? [{ amountMinor, purchasedProductId: id, payment }] : [],
           },
         ];
       });

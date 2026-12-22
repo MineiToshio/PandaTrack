@@ -9,7 +9,7 @@ source_features:
   - FEAT-0021
 source_issue: 144
 implementation_status: IN_PROGRESS
-last_updated: 2026-08-26
+last_updated: 2026-12-22
 ---
 
 # WO-05 Medal Album
@@ -80,7 +80,7 @@ Verified line by line against `prisma/schema.prisma` and the current data layer.
 - `split-arrival`: an order whose items resolve `DELIVERED` across more than one distinct `Delivery` id via the `DeliveryOrderItem` join.
 - `midnight-order` (the phase-1 secret): the evaluator must read `Order.createdAt` (a real timestamp), never `Order.orderDate` (a civil day with no time component, `FR-08` convention shared with delivery dates), for the 00:00-04:00 civil-time window. `Order.createdAt` is stored as a UTC instant, so the check converts to the user's civil day/time the same way `FR-12-10`'s resolver does before comparing, never a raw UTC-hour comparison. The ADR this slice writes must record this explicitly, since a reviewer skimming for "order time" could otherwise reach for the wrong field.
 
-`first-photo-order` is the one condition with **no dedicated persisted signal**. `Order` carries no `source`/`origin` column (confirmed absent from `model Order`). The only trace that an order came from image intake is the idempotency marker `saveOrderFromDraftAction` writes into `Order.note` (`[image-intake:<digest>]`, `src/app/[locale]/(app)/orders/_actions/imageIntakeSaveAction.ts:154`), the same marker-in-note pattern the chat importer already uses. `Order.note` is a private, user-editable field (`FR-05-21`, inline-editable from the order detail view), so re-scanning it at an arbitrary later recompute is not a reliable source of truth: a collector who edits that specific order's note afterward could make an as-yet-unwon medal permanently unreachable (an already-won `MedalUnlock` row is immutable and can never be revoked, `BR-12-08`, but a not-yet-evaluated win could be lost). The safe evaluation point is **at creation, inside the same request that just wrote the marker**: `saveOrderFromDraftAction` calls `createOrder`, one of `WO-02`'s `evaluateUnlocks` call sites, so the evaluator's context for that specific call already has the freshly created order's own `note` value in hand, before any edit could ever touch it. This slice's `first-photo-order` predicate must check the marker prefix only against the order object the current call site just wrote, never via a standalone `note LIKE '[image-intake:%'` scan across a user's order history at recompute time. This is documented as a named limitation in the ADR this slice writes: the condition is call-time-evaluated, not state-re-derivable, which is an exception to this module's general rule that "condition predicates read current state directly." The Notion backfill (`WO-06`) needs no special handling here: image intake postdates the migrated history, so no migrated order can ever satisfy this condition, and the backfill correctly evaluates it as unmet for every migrated order.
+`first-photo-order` requires `fromPhoto: true` at creation. Never infer it from note text. Replaying the receipt cannot award it twice.
 
 ## Module Contract
 
@@ -162,7 +162,7 @@ This keeps `WO-03`'s statement ("must call a catalogue accessor, not hardcode 12
 | `split-arrival` for an order covered by two deliveries                              | Unlocked                                                           |
 | `midnight-order` for an order created at 03:59 civil time                           | Unlocked                                                           |
 | `midnight-order` for an order created at 04:01 civil time                           | Not unlocked                                                       |
-| `first-photo-order` when the call-site context carries the image-intake note marker | Unlocked                                                           |
+| `first-photo-order` when the creation context confirms a photo | Unlocked                                                           |
 | `first-photo-order` when the order's note is later edited after unlock              | Still `unlocked` (immutable `MedalUnlock` row, never re-derived)   |
 | `getMeritLockDenominator` excluding `store-mapped-1`-class and closed-window medals | Returns the shipped count minus excluded medals; since catalogue v2 nothing is excluded, so the case guards the accessor for a future event medal |
 | Store private, `PENDING` or `REJECTED`                                              | No medal in any series unlocks (`BR-12-07`)                        |

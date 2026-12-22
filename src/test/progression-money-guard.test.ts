@@ -69,7 +69,7 @@ const GUARDED_MODULES: ReadonlyArray<{ path: string; allowedImports: readonly st
         "../../../../generated/prisma/client",
         "@/lib/prisma",
         "@/lib/data/dashboard/dashboardPeriods",
-        "@/lib/imageIntake/imageIntakeMarker",
+        "@/types/productStatus",
         "./moneyPredicateAdapter",
         "./medalCatalogue",
         // The shared `BR-12-07` store gate. Money-free by construction: it names three columns of

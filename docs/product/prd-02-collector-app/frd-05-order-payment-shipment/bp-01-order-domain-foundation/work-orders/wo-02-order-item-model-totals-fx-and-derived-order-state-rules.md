@@ -7,11 +7,13 @@ status: ACTIVE
 parent: BP-01
 source_features:
   - FEAT-0014
-last_updated: 2026-04-18
+last_updated: 2026-12-22
 implementation_status: IMPLEMENTED
 ---
 
 # WO-02 Order Item Model, Totals, FX, and Derived Order-State Rules
+
+> ADR 0044 takes precedence over conflicting requirements below. Derive one product status from cancellation and the active parcel. Unit price may be unknown, but the allocated line total always defines the payment ceiling.
 
 ## Summary
 

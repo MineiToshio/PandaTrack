@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { allocation, day, delivered, intake, product, transaction } from "./productFixtures";
-import { createOrder, editOrder, cancelOrder, deleteOrder, setOrderItemArrivedAtStore } from "../orderMutations";
+import { createOrder, editOrder, cancelOrder, setOrderItemArrivedAtStore } from "../orderMutations";
 import { readProducts, projectProduct } from "../productQueries";
 import { paymentRecords } from "../orderPaymentAllocations";
 import { getStoreDebtByCurrency, summarizeDebt } from "../storePaymentQueries";
@@ -12,7 +12,6 @@ import {
 } from "../storePaymentMutations";
 import { getAssignableOrdersByStore } from "../storePaymentAssignableOrdersQueries";
 import { getPendingProductsByStore } from "../pendingProductsByStoreQueries";
-import { getOrdersList } from "../orderQueries";
 import { orderCreateSchema } from "@/lib/orders/orderValidation";
 
 const db = vi.hoisted(() => ({ $transaction: vi.fn() }));
@@ -55,6 +54,15 @@ describe("intake", () => {
     expect(await createOrder("u", intake, "photo")).toMatchObject({ ok: false });
     expect(tx.purchasedProduct.createMany).not.toHaveBeenCalled();
   });
+  it.each([false, null, {}, { productIds: [] }])(
+    "never overwrites a malformed receipt %#",
+    async (productConfirmation) => {
+      tx.$queryRaw.mockResolvedValue([{ status: "SUCCEEDED", hasReceipt: true, productConfirmation }]);
+      await expect(createOrder("u", intake, "photo")).rejects.toThrow();
+      expect(tx.purchasedProduct.createMany).not.toHaveBeenCalled();
+      expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
+    },
+  );
   it("requires at least one real product", async () => {
     expect(orderCreateSchema.safeParse({ ...intake, storeId: "clh1234567890abcdefghijkl", items: [] }).success).toBe(
       false,
@@ -255,10 +263,6 @@ describe("money and product projections", () => {
     });
     expect(await getStoreDebtByCurrency("u")).toHaveLength(1);
     expect(await getAssignableOrdersByStore("u", "s")).toMatchObject([{ orderId: "p", assignableMinor: 1000 }]);
-    expect(await getOrdersList("u", { page: 1, pageSize: 10 })).toMatchObject({
-      totalCount: 1,
-      orders: [{ id: "p", itemCount: 1 }],
-    });
     expect(await readProducts("u")).toHaveLength(1);
   });
 });
@@ -276,29 +280,25 @@ describe("product lifecycle", () => {
   });
   it("releases only the selected claim, leaving the transfer intact", async () => {
     await cancelOrder("p", "u", null, "credit", 400);
-    expect(tx.paymentAllocation.delete).toHaveBeenCalledWith({ where: { id: "a", userId: "u" } });
+    expect(tx.paymentAllocation.delete).toHaveBeenCalledWith({
+      where: { id: "a", userId: "u", purchasedProductId: "p" },
+      select: { id: true },
+    });
     expect(tx.storePayment.delete).not.toHaveBeenCalled();
   });
-  it("requires confirmation of the actual estimate and preserves siblings on a historical split", async () => {
-    const a = {
-      ...allocation("a", 1000),
-      purchasedProductId: null,
-      splits: [
-        { amountMinor: 400, purchasedProductId: "p" },
-        { amountMinor: 600, purchasedProductId: "q" },
-      ],
-    };
-    tx.purchasedProduct.findMany.mockResolvedValue([
-      product({ isEstimated: true, allocationSplits: [{ amountMinor: 400, allocation: a }] }),
-    ]);
+  it("releases only the confirmed direct line of a shared transfer", async () => {
+    const a = allocation("a", 400);
+    a.payment.amount = 1000;
+    a.payment.allocations.push({ ...a.payment.allocations[0], id: "b", purchasedProductId: "q", amountMinor: 600 });
+    tx.purchasedProduct.findMany.mockResolvedValue([product({ isEstimated: true, paymentAllocations: [a] })]);
     expect(await cancelOrder("p", "u", null, "credit", 399)).toMatchObject({ error: "PAYMENT_CONFIRMATION_REQUIRED" });
-    expect(tx.paymentAllocationSplit.delete).not.toHaveBeenCalled();
+    expect(tx.paymentAllocation.delete).not.toHaveBeenCalled();
     expect(await cancelOrder("p", "u", null, "credit", 400)).toEqual({ ok: true });
-    expect(tx.paymentAllocationSplit.delete.mock.calls[0][0].where.allocationId_purchasedProductId).toEqual({
-      allocationId: "a",
-      purchasedProductId: "p",
+    expect(tx.paymentAllocation.delete).toHaveBeenCalledExactlyOnceWith({
+      where: { id: "a", userId: "u", purchasedProductId: "p" },
+      select: { id: true },
     });
-    expect(tx.paymentAllocation.update.mock.calls[0][0].data.amountMinor).toEqual({ decrement: 400 });
+    expect(tx.storePayment.delete).not.toHaveBeenCalled();
   });
   it.each(["IN_TRANSIT", "DELIVERED"])("blocks cancellation and readiness for %s", async (status) => {
     tx.purchasedProduct.findMany.mockResolvedValue([
@@ -308,10 +308,10 @@ describe("product lifecycle", () => {
     expect(await setOrderItemArrivedAtStore("p", "u", true)).toMatchObject({ ok: false });
     expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
   });
-  it("preserves batch identity on edit and blocks deletion with money", async () => {
+  it("preserves batch identity on edit and protects allocated money", async () => {
     expect(await editOrder("p", "u", { note: "test" })).toEqual({ ok: true });
     expect(tx.purchasedProduct.update.mock.calls[0][0].data).not.toHaveProperty("batchId");
-    expect(await deleteOrder("p", "u")).toMatchObject({ error: "ITEM_HAS_ALLOCATION" });
+    expect(await editOrder("p", "u", { totalCost: 399 })).toMatchObject({ error: "TOTAL_BELOW_PAID" });
     expect(tx.purchasedProduct.delete).not.toHaveBeenCalled();
   });
   it.each([{ totalCost: 1000 }, { items: [{ id: "p", name: "Kit", quantity: 1, position: 1, unitPrice: 900 }] }])(
@@ -381,7 +381,8 @@ it("applies PEN 40 credit and charges only PEN 60 for the sole PEN 100 product",
     applyCreditMinor: 4000,
   };
   expect(await createStorePayment(input)).toMatchObject({ ok: true });
-  expect(tx.storePayment.create.mock.calls[0][0].data.amount).toBe(6000);
+  expect(tx.storePayment.create.mock.calls[0][0]).toMatchObject({ select: { id: true }, data: { amount: 6000 } });
+  expect(tx.paymentAllocation.createMany.mock.calls.flatMap(([arg]) => arg.data)).toHaveLength(2);
   expect(tx.paymentAllocation.createMany.mock.calls.flatMap(([arg]) => arg.data)).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ paymentId: "prior", purchasedProductId: "p", amountMinor: 4000 }),

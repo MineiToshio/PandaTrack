@@ -7,7 +7,7 @@ status: ACTIVE
 parent: PRD-01
 children:
   - BP-01
-last_updated: 2026-12-11
+last_updated: 2026-12-22
 source_features:
   - FEAT-0002
   - FEAT-0003
@@ -15,6 +15,8 @@ implementation_status: IMPLEMENTED
 ---
 
 # FRD-02 Growth and Observability Foundation
+
+> Product detail emits `product_cancel_opened` and `product_payment_opened` when their controls open. Store payment properties exclude manual mark counts. Measure confirmed photo attempts once by receipt presence, keeping IDs and private notes out of analytics.
 
 ## Overview
 

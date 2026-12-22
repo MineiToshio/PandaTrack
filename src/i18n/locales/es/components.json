@@ -64,9 +64,7 @@
   "statusChip": {
     "orderStatus": {
       "OPEN": "Abierto",
-      "PARTIALLY_IN_TRANSIT": "Parcialmente en camino",
       "IN_TRANSIT": "En camino",
-      "PARTIALLY_DELIVERED": "Llegó parcialmente",
       "COMPLETED": "Completo",
       "CANCELLED": "Cancelado"
     },

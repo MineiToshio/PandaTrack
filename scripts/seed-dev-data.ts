@@ -2,33 +2,27 @@
  * Development-only data seeder.
  *
  * Fills the database pointed at by `DATABASE_URL` with a realistic collector dataset (stores,
- * orders, items, payments and deliveries) so every dashboard zone renders with meaningful values:
+ * products, payments and deliveries) so every dashboard zone renders with meaningful values:
  * budget consumption, overdue and upcoming obligations, month-by-month spend and outstanding-debt
  * trends, arrival punctuality, split shipments, and an FX-pending order.
  *
- * Idempotent: every store it creates carries the `dev-` slug prefix, and each run deletes those
- * stores first, cascading to the orders and deliveries hanging off them. Rows created outside this
- * script are never touched.
+ * Each run clears the target collector's fixture stores and dependent records first.
  *
  * Usage: `npm run db-seed-dev` (never point it at a production database).
  */
 
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-import { PrismaClient } from "../generated/prisma/client";
+import { randomBytes } from "node:crypto";
+import { prisma } from "../src/lib/prisma";
+import { allocateProducts } from "../src/lib/orders/productAllocation";
 import type {
   DeliveryStatus,
-  OrderItemDeliveryState,
   StoreContactChannelType,
   StorePresenceType,
   SellerType,
 } from "../generated/prisma/client";
-import { deriveOrderStatus, type ItemDeliveryState } from "../src/lib/orders/orderState";
+import { type ItemDeliveryState } from "../src/lib/orders/orderState";
 import { normalizeStoreName } from "../src/lib/store/duplicateMatch";
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, allowExitOnIdle: true });
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 /** Slug namespace that marks a store (and its cascade) as owned by this seeder. */
 const DEV_SLUG_PREFIX = "dev-";
@@ -829,12 +823,17 @@ async function resolveTargetUserId(): Promise<string> {
   return user.id;
 }
 
-/** Removes everything a previous run created; cascades from the store down to orders and deliveries. */
-async function resetSeededData(): Promise<void> {
-  const { count } = await prisma.store.deleteMany({ where: { slug: { startsWith: DEV_SLUG_PREFIX } } });
-  if (count > 0) {
-    console.log(`Removed ${count} previously seeded store(s) and their orders/deliveries.`);
-  }
+/** Restrictive allocation references must be released before products and parcels. */
+async function resetSeededData(userId: string): Promise<void> {
+  const where = { createdByUserId: userId, slug: { in: STORES.map((store) => DEV_SLUG_PREFIX + store.key) } };
+  await prisma.$transaction(async (tx) => {
+    const ids = (await tx.store.findMany({ where, select: { id: true } })).map((store) => store.id);
+    const scope = { storeId: { in: ids }, userId };
+    await tx.storePayment.deleteMany({ where: scope });
+    await tx.delivery.deleteMany({ where: scope });
+    await tx.purchasedProduct.deleteMany({ where: scope });
+    await tx.store.deleteMany({ where });
+  });
 }
 
 async function applyCollectorPreferences(userId: string): Promise<void> {
@@ -893,22 +892,8 @@ async function createStores(userId: string): Promise<Map<string, string>> {
   return storeIdsByKey;
 }
 
-/** Maps the item's display milestone to the persisted enum. */
-function toItemDeliveryState(state: ItemDeliveryState): OrderItemDeliveryState {
-  switch (state) {
-    case "delivered":
-      return "DELIVERED";
-    case "in_transit":
-      return "IN_TRANSIT";
-    case "arrived_at_store":
-      return "ARRIVED_AT_STORE";
-    default:
-      return "NONE";
-  }
-}
-
 /**
- * Sequential per-day identifiers in the app's `ORD-yyyymmdd-nn` / `DLV-yyyymmdd-nn` shape.
+ * Sequential per-day identifiers in the app's `DLV-yyyymmdd-nn` shape.
  * Seeded rows must not collide with identifiers already in the database, so counters start above
  * whatever the target day already holds.
  */
@@ -927,13 +912,9 @@ function createIdentifierFactory(prefix: string, taken: Set<string>) {
 }
 
 async function createOrders(userId: string, storeIdsByKey: Map<string, string>): Promise<void> {
-  const existingOrderIds = new Set(
-    (await prisma.order.findMany({ select: { humanReadableId: true } })).map((row) => row.humanReadableId),
-  );
   const existingDeliveryIds = new Set(
     (await prisma.delivery.findMany({ select: { humanReadableId: true } })).map((row) => row.humanReadableId),
   );
-  const nextOrderId = createIdentifierFactory("ORD", existingOrderIds);
   const nextDeliveryId = createIdentifierFactory("DLV", existingDeliveryIds);
 
   for (const seed of ORDERS) {
@@ -942,95 +923,102 @@ async function createOrders(userId: string, storeIdsByKey: Map<string, string>):
       throw new Error(`Unknown store key: ${seed.storeKey}`);
     }
 
-    const status = seed.cancelled
-      ? "CANCELLED"
-      : deriveOrderStatus(seed.items.map((item, index) => ({ itemId: String(index), deliveryState: item.state })));
-
-    const order = await prisma.order.create({
-      data: {
-        storeId,
+    await prisma.$transaction(async (tx) => {
+      const batchId = "c" + randomBytes(12).toString("hex");
+      const items = seed.items.map((item) => ({
+        ...item,
+        unitPrice: item.unitPrice ?? null,
+        id: "c" + randomBytes(12).toString("hex"),
+      }));
+      const plan = allocateProducts(
+        seed.totalCost,
+        seed.currencyCode,
+        items,
+        seed.payments.map((p, i) => ({ id: String(i), amountMinor: p.amount, orderItemId: null })),
+      );
+      const scope = {
         userId,
-        humanReadableId: nextOrderId(seed.orderDate),
-        orderDate: day(seed.orderDate),
-        expectedDeliveryFrom: seed.expectedDeliveryFrom ? day(seed.expectedDeliveryFrom) : null,
-        expectedDeliveryTo: seed.expectedDeliveryTo ? day(seed.expectedDeliveryTo) : null,
+        storeId,
         currencyCode: seed.currencyCode,
         exchangeRate: EXCHANGE_RATES[seed.currencyCode],
         exchangeRateBaseCode: seed.fxUnreconciled ? null : BASE_CURRENCY,
-        totalCost: seed.totalCost,
-        note: seed.note,
-        status,
-        cancellationReason: seed.cancellationReason,
-        items: {
-          create: seed.items.map((item, index) => ({
-            userId,
-            name: item.name,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            productTypeKey: item.productTypeKey,
-            position: index,
-            deliveryState: toItemDeliveryState(item.state),
-          })),
-        },
-        payments: {
-          create: seed.payments.map((payment) => ({ userId, amount: payment.amount, paymentDate: day(payment.date) })),
-        },
-        history: {
-          create: [{ userId, eventType: "ORDER_CREATED", metadata: {} }],
-        },
-      },
-      select: { id: true, items: { select: { id: true, position: true } } },
-    });
-
-    if (seed.cancelled) {
-      await prisma.orderHistory.create({
-        data: {
-          orderId: order.id,
-          userId,
-          eventType: "ORDER_CANCELLED",
-          metadata: { reason: seed.cancellationReason },
-        },
+      };
+      await tx.purchasedProduct.createMany({
+        data: items.map((item, index) => ({
+          ...scope,
+          id: item.id,
+          batchId,
+          position: index + 1,
+          name: item.name,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          productTypeKey: item.productTypeKey,
+          lineTotal: plan.totals[index],
+          isEstimated:
+            item.unitPrice === null ||
+            item.unitPrice * item.quantity !== plan.totals[index] ||
+            (items.length > 1 && seed.payments.length > 0),
+          readyAtStore: item.state === "arrived_at_store",
+          note: seed.note,
+          purchaseDate: day(seed.orderDate),
+          expectedDeliveryFrom: seed.expectedDeliveryFrom ? day(seed.expectedDeliveryFrom) : null,
+          expectedDeliveryTo: seed.expectedDeliveryTo ? day(seed.expectedDeliveryTo) : null,
+          cancelledAt: seed.cancelled ? new Date() : null,
+          cancellationReason: seed.cancellationReason,
+          cancellationDisposition: seed.cancelled && plan.remaining[index] < plan.totals[index] ? "LOST" : null,
+        })),
       });
-    }
-
-    const itemIdByPosition = new Map(order.items.map((item) => [item.position, item.id]));
-
-    for (const delivery of seed.deliveries ?? []) {
-      await prisma.delivery.create({
-        data: {
-          humanReadableId: nextDeliveryId(delivery.deliveryDate),
-          storeId,
-          userId,
-          status: delivery.status,
-          deliveryDate: day(delivery.deliveryDate),
-          expectedArrivalFrom: delivery.expectedArrivalFrom ? day(delivery.expectedArrivalFrom) : null,
-          expectedArrivalTo: delivery.expectedArrivalTo ? day(delivery.expectedArrivalTo) : null,
-          receivedDate: delivery.receivedDate ? day(delivery.receivedDate) : null,
-          cost: delivery.cost,
-          currencyCode: seed.currencyCode,
-          exchangeRate: EXCHANGE_RATES[seed.currencyCode],
-          exchangeRateBaseCode: BASE_CURRENCY,
-          note: delivery.note,
-          orderItems: {
-            create: delivery.itemIndexes.map((position) => ({ orderItemId: itemIdByPosition.get(position)! })),
+      for (const [index, payment] of seed.payments.entries()) {
+        const lines = plan.destinations.filter((line) => line.allocationId === String(index));
+        await tx.storePayment.create({
+          select: { id: true },
+          data: {
+            ...scope,
+            amount: payment.amount,
+            paymentDate: day(payment.date),
+            allocations: {
+              create: lines.map(({ purchasedProductId, amountMinor }) => ({ userId, purchasedProductId, amountMinor })),
+            },
           },
-        },
-      });
-    }
+        });
+      }
+      for (const delivery of seed.deliveries ?? []) {
+        await tx.delivery.create({
+          data: {
+            humanReadableId: nextDeliveryId(delivery.deliveryDate),
+            storeId,
+            userId,
+            status: delivery.status,
+            deliveryDate: day(delivery.deliveryDate),
+            expectedArrivalFrom: delivery.expectedArrivalFrom ? day(delivery.expectedArrivalFrom) : null,
+            expectedArrivalTo: delivery.expectedArrivalTo ? day(delivery.expectedArrivalTo) : null,
+            receivedDate: delivery.receivedDate ? day(delivery.receivedDate) : null,
+            cost: delivery.cost,
+            currencyCode: seed.currencyCode,
+            exchangeRate: EXCHANGE_RATES[seed.currencyCode],
+            exchangeRateBaseCode: BASE_CURRENCY,
+            note: delivery.note,
+            purchasedProducts: {
+              create: delivery.itemIndexes.map((position) => ({ purchasedProductId: items[position].id })),
+            },
+          },
+        });
+      }
+    });
   }
 }
 
 async function main(): Promise<void> {
   const userId = await resolveTargetUserId();
-  await resetSeededData();
+  await resetSeededData(userId);
   await applyCollectorPreferences(userId);
   const storeIdsByKey = await createStores(userId);
   await createOrders(userId, storeIdsByKey);
 
   const deliveries = await prisma.delivery.count({ where: { userId } });
-  const orders = await prisma.order.count({ where: { userId } });
+  const orders = await prisma.purchasedProduct.count({ where: { userId } });
   console.log(`Seeded ${STORES.length} stores, ${ORDERS.length} orders for ${TARGET_USER_EMAIL}.`);
-  console.log(`User now owns ${orders} orders and ${deliveries} deliveries in total.`);
+  console.log(`User now owns ${orders} products and ${deliveries} deliveries in total.`);
 }
 
 main()

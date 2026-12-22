@@ -1,14 +1,4 @@
-import {
-  AlertCircle,
-  AlertTriangle,
-  Ban,
-  CheckCircle,
-  CircleDashed,
-  Clock,
-  PackageCheck,
-  PackageOpen,
-  Truck,
-} from "lucide-react";
+import { AlertCircle, AlertTriangle, Ban, CheckCircle, CircleDashed, Clock, PackageCheck, Truck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/styles";
 import type { CSSProperties, ReactNode } from "react";
@@ -27,7 +17,7 @@ type StatusChipBase = {
 export type StatusChipProps =
   | (StatusChipBase & {
       kind: "orderStatus";
-      value: "OPEN" | "PARTIALLY_IN_TRANSIT" | "IN_TRANSIT" | "PARTIALLY_DELIVERED" | "COMPLETED" | "CANCELLED";
+      value: "OPEN" | "IN_TRANSIT" | "COMPLETED" | "CANCELLED";
     })
   | (StatusChipBase & {
       kind: "deliveryStatus";
@@ -138,20 +128,10 @@ export default function StatusChip(props: StatusChipProps) {
     // payment "Pagado".
     const statusMap: Record<typeof props.value, ResolvedChip> = {
       OPEN: { variant: "neutral", icon: <Clock size={14} aria-hidden="true" />, label: t("orderStatus.OPEN") },
-      PARTIALLY_IN_TRANSIT: {
-        variant: "info",
-        icon: <Truck size={14} aria-hidden="true" />,
-        label: t("orderStatus.PARTIALLY_IN_TRANSIT"),
-      },
       IN_TRANSIT: {
         variant: "info",
         icon: <Truck size={14} aria-hidden="true" />,
         label: t("orderStatus.IN_TRANSIT"),
-      },
-      PARTIALLY_DELIVERED: {
-        variant: "success",
-        icon: <PackageOpen size={14} aria-hidden="true" />,
-        label: t("orderStatus.PARTIALLY_DELIVERED"),
       },
       COMPLETED: {
         variant: "success",
