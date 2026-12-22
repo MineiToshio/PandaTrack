@@ -49,7 +49,7 @@ function reportNonUtcMidnightDomainDate(date: Date): void {
  *    routes were never affected.
  *  - a SERVER ACTION route sends a real `Date` across the RSC boundary. Coercion passes it through
  *    untouched, so a picker's local-midnight value is persisted as that instant: 05:00Z from Lima.
- *    `store_payment`, `order_payment` and `delivery.receivedDate` all collected rows that way.
+ *    `store_payment` and `delivery.receivedDate` all collected rows that way.
  *
  * So this schema coerces, and then REFUSES anything not sitting on UTC midnight. It refuses rather
  * than truncating because truncation is not a correct repair: rebuilding a civil day from an

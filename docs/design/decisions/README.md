@@ -58,7 +58,7 @@ These decisions originated in the redesign subproject (historical context) and w
 | [0041](0041-solid-accent-foreground-contrast.md) | Solid accent foregrounds meet AA in both themes | accepted | Dark on-accent uses violet ink; light focus alpha is 70%, and the legacy eyebrow uses primary text. Shared primary text, state, boundary, and focus ratios are guarded from CSS. |
 | [0042](0042-retire-formal-delivery-creation.md) | Record deliveries on receipt | accepted | Uses the arrival flows, preserves correction, and opens the list at `status=IN_TRANSIT` with most recent receipt first as the default sort. |
 | [0043](0043-product-centric-model-retire-order.md) | Product-centric model, retire Order | accepted | Reconcile product costs, allocations and delivery links before retiring order headers. |
-| [0044](0044-direct-product-allocations.md) | Direct product allocations | accepted | Supersedes the transitional rollout in 0043. Convert once under a write freeze and defer physical removal. |
+| [0044](0044-direct-product-allocations.md) | Direct product allocations | accepted | Supersedes the transitional rollout in 0043. Convert once in A and remove retired storage in B while A remains compatible. |
 
 ## Status legend
 

@@ -30,7 +30,7 @@ const SNAPSHOT_TTL_MS = 60 * 60 * 1000;
  * The result of asking for one pair's rate.
  *
  * `rate` is oriented as "how many units of `to` equal 1 unit of `from`", which is the orientation
- * `Order.exchangeRate` is stored in and the one `convertToBaseCurrencyMinor` multiplies by. Getting
+ * `PurchasedProduct.exchangeRate` is stored in and the one `convertToBaseCurrencyMinor` multiplies by. Getting
  * this backwards would corrupt every base-currency dashboard total in silence, so it is pinned by
  * a test rather than left to the provider's documentation.
  */

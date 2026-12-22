@@ -21,8 +21,8 @@ export function resolveOrderArrivalDueDate(order: {
  * Has every product of this order already been observed reaching the store?
  *
  * The order-level counterpart of `resolveArrivalState`'s `resolved` (ADR 0030 §3), and the same
- * rule: an OBSERVED event answers the prediction, so the prediction stops being scored. `Order.
- * expectedDelivery*` is the window for the products to reach the STORE — the shipment to the
+ * rule: an OBSERVED event answers the prediction, so the prediction stops being scored.
+ * `PurchasedProduct.expectedDelivery*` is the window for the products to reach the STORE — the shipment to the
  * collector carries its own (`Delivery.expectedArrival*`) — which is why `in_transit` counts as
  * observed too: an item is only in transit because it left the store it had already reached.
  *

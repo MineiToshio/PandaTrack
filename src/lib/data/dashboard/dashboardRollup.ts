@@ -7,7 +7,7 @@ import type { BaseCurrencyTotal } from "./dashboardTypes";
 /**
  * Base-currency money helpers for the dashboard.
  *
- * The stored `Order.exchangeRate` is the rate from the order currency to the base currency:
+ * The stored `PurchasedProduct.exchangeRate` is the rate from the order currency to the base currency:
  * "how many base-currency units equal 1 order-currency unit" (order form copy). Base-currency
  * conversion is therefore `amountMinor * exchangeRate`, rounded to whole minor units.
  */

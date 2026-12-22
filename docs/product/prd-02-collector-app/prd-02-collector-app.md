@@ -154,10 +154,9 @@ A collector with lower order volume who still wants:
 - `User` (extended with a moderation role consumed from [PRD-03 · FRD-01](../prd-03-admin-and-moderation/frd-01-admin-identity-and-access/frd-01-admin-identity-and-access.md))
 - `Session`
 - `Store`
-- `Order`
-- `OrderPayment`
-- `Delivery`
-- `OrderItem`
+- `PurchasedProduct` (grouped by intake batch)
+- `StorePayment` and direct `PaymentAllocation`
+- `Delivery` and `DeliveryPurchasedProduct`
 - `Reminder`
 - `UserSettings`
 - `Budget`

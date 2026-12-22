@@ -25,13 +25,13 @@ Deliver the reminders themselves: thin due-soon / overdue candidate queries, a `
 ## In Scope
 
 - thin dedicated candidate queries under `src/lib/data/notifications/` for the three types, computing each collector's window in their timezone with a `UTC` fallback (`FR-09-15`, `FR-09-21`, `BR-09-03`, `BR-09-04`):
-  - upcoming payment: non-cancelled orders with outstanding balance greater than zero whose expected date falls in the payment window (`BR-09-05`, `BR-09-08`)
-  - upcoming arrival: not-yet-arrived non-cancelled orders or deliveries whose expected arrival falls in the arrival window (`BR-09-05`, `BR-09-06`)
-  - overdue arrival: not-yet-arrived non-cancelled orders or deliveries whose expected-arrival reference date is already past (`BR-09-05`, `BR-09-06`)
+  - upcoming payment: pending products with outstanding balance greater than zero whose expected date falls in the payment window (`BR-09-05`, `BR-09-08`)
+  - upcoming arrival: eligible products or deliveries whose expected arrival falls in the arrival window (`BR-09-05`, `BR-09-06`)
+  - overdue arrival: eligible products or deliveries whose expected-arrival reference date is already past (`BR-09-05`, `BR-09-06`)
 - dispatch route handler at `src/app/api/notifications/dispatch/route.ts` guarded by a `CRON_SECRET` bearer check returning `401` before any query or send (`FR-09-13`, `FR-09-20`)
 - `vercel.json` cron entry running the dispatcher daily
 - per-candidate dispatch logic: skip when the type preference is off or no active subscription exists (`BR-09-01`), skip when a dedup row already exists (`FR-09-16`, `BR-09-02`), otherwise send to every active subscription and write the `NotificationDelivery` row on first successful send
-- localized payloads composed with `getTranslations` against the collector's locale using the `notifications` namespace (reminder copy added here), each carrying a deep link to the owning order or delivery detail (`FR-09-17`, `FR-09-18`)
+- localized payloads composed with `getTranslations` against the collector's locale using the `notifications` namespace (reminder copy added here), each carrying a deep link to the pending store view or delivery detail (`FR-09-17`, `FR-09-18`)
 - expired-subscription pruning inline in the send path on `410`/`404` without aborting the batch (`FR-09-19`, `BR-09-07`)
 - observability: a run-summary PostHog event (attempted / sent / deduped / pruned by type) and a single Sentry capture only on unexpected failure, with no money, note, or key leakage
 - unit tests for window computation and dedup decisioning, plus an integration path exercising query → dispatch → dedup → prune
@@ -56,7 +56,7 @@ Deliver the reminders themselves: thin due-soon / overdue candidate queries, a `
 ## Cross-domain notes
 
 - The three candidate queries reuse the _definitions_ established by [`FRD-06 dashboard`](../../../frd-06-dashboard/frd-06-dashboard.md) (`buildUpcomingPayments`, `upcomingArrivals`, `overdueArrivals` in `src/lib/data/dashboard/dashboardAggregation.ts`) and the delivery overdue notion from [`FRD-08 delivery management`](../../../frd-08-delivery-management/frd-08-delivery-management.md) (`getDeliveriesList` `overdueOnly`), but must be implemented as thin queries. The dispatcher must not call `getDashboardData` (`BR-09-04`).
-- Deep-link targets are the order detail from [`FRD-05`](../../../frd-05-order-payment-shipment/frd-05-order-payment-shipment.md) and the delivery detail from [`FRD-08`](../../../frd-08-delivery-management/frd-08-delivery-management.md).
+- Store reminders open the filtered pending list in Orders. Delivery subjects open the localized delivery detail.
 
 ## Analytics
 
@@ -74,7 +74,7 @@ Deliver the reminders themselves: thin due-soon / overdue candidate queries, a `
 - **Locale resolution.** `User` carries no `locale` column today, so every dispatched payload is composed in `routing.defaultLocale` (`es`). The candidate queries expose a nullable `locale` extension point on each candidate and the dispatcher resolves it through `resolveReminderLocale`, which falls back to the default locale when the value is absent. Follow-up: once a `User.locale` (or a locale-capture prompt) ships, select it in the candidate queries and the per-collector localization becomes live with no dispatcher change. This mirrors the existing `User.timezone` `UTC`-fallback gap.
 - **Timezone resolution.** Windows and the "today" boundary are computed per collector from `User.timezone`, reusing `resolveTimeZone` and `getTodayStart` (the same civil-day helpers the dashboard and budget cycles use, `BR-09-03`). Because `User.timezone` still has no settings UI, most collectors fall back to `UTC`; a window can therefore shift by up to a day at the edges, which is the accepted MVP tradeoff already noted in the FRD open questions.
 - **Window constants.** `REMINDER_PAYMENT_LEAD_DAYS = 3` and `REMINDER_ARRIVAL_LEAD_DAYS = 3` live in `src/lib/notifications/reminderConstants.ts`. Three days is the FRD's suggested "a few days" starting point; the values are internal tuning constants and become collector-configurable in a later extension. A coarse `REMINDER_COARSE_WINDOW_PADDING_DAYS = 1` pads the SQL pre-filter so no candidate is missed at a timezone edge; the authoritative window gate then runs per collector in the pure dispatcher.
-- **Thin-query boundary.** The three candidate queries never call `getDashboardData` (`BR-09-04`). Outstanding balance is derived thinly from the transactionally-synced `paidAmountMinor` cache the orders list already trusts (`paidAmountMinor < totalCost`, `BR-09-08`), evaluated over the already window-bounded row set, never by loading the payment graph. Not-yet-arrived orders are filtered with `items: { none: { deliveryState: { not: NONE } } }`, and arrivals from `IN_TRANSIT` deliveries. Each query joins to `user.pushSubscriptions.some({})` so only reachable collectors enter the batch. Payloads select only `id`, the relevant expected dates, `store.name`, and `user.timezone`: never money, note text, or subscriber keys.
+- **Candidate queries.** Select subscribed collectors within the date windows and project balances from direct product allocations without calling `getDashboardData`. Exclude received products from payment reminders. For arrivals, use products awaiting store readiness without an active delivery and parcels in transit. Group by collector, store, currency, type and day. Only the store name enters the translated description.
 - **Cron transport.** Vercel Cron issues a `GET` with an `Authorization: Bearer ${CRON_SECRET}` header when `CRON_SECRET` is set. The route therefore accepts both `GET` (production cron) and `POST` (manual invocation) and validates the bearer identically before any query or send. `CRON_SECRET` already exists in `.env.example`; no new environment variable is introduced.
 - **Cron schedule.** `vercel.json` runs `0 9 * * *` (daily, 09:00 UTC). A single daily UTC run is correct because dispatch idempotency comes from the `NotificationDelivery` dedup key, not from the run hour, and each collector's window is resolved in their own timezone at run time. Daily cadence (not hourly) satisfies the WO; 09:00 UTC keeps the run inside daytime hours across the Americas where the collector base sits.
 
@@ -88,7 +88,7 @@ Deliver the reminders themselves: thin due-soon / overdue candidate queries, a `
   3. candidate outside the collector's timezone-resolved window (`due` types: due date in `[today, today + lead)`; `overdue`: reference date before `today`) -> skip.
   4. a `NotificationDelivery` row already exists for `(userId, type, subjectId, dueDate)` -> skip as deduped (`BR-09-02`, `AC-09-05`).
   5. otherwise send to every active subscription; on the first `SENT` write the dedup row; an `EXPIRED` (`410`/`404`) result prunes that subscription inline without aborting the batch (`FR-09-19`, `BR-09-07`, `AC-09-07`); a `TRANSIENT_FAILURE` is counted and the batch continues.
-- **Payload.** Composed with `getTranslations({ locale, namespace: "notifications" })` (framework function, never a React hook, `FR-09-17`) carrying only `title`, `body`, a deep-link `url` (`/{locale}/orders/{id}` or `/{locale}/deliveries/{id}`, `FR-09-18`), and a `tag`. Never money, note text, or subscriber keys (send contract).
+- **Payload.** Composed with `getTranslations({ locale, namespace: "notifications" })` (framework function, never a React hook, `FR-09-17`) carrying only `title`, `body`, a deep-link `url` (`/{locale}/orders?view=pending&store={storeId}` or `/{locale}/deliveries/{id}`, `FR-09-18`), and a `tag`. Never money, note text, or subscriber keys (send contract).
 - **Run summary (route JSON response and PostHog payload).** `{ byType: Record<NotificationType, { attempted, sent, deduped, pruned, transientFailures }>, totals: { attempted, sent, deduped, pruned, transientFailures } }`. `attempted` counts candidates that passed all skip gates and entered the send loop; `sent` counts candidates whose dedup row was written after at least one `SENT`; `deduped` counts candidates skipped by an existing (or concurrently-won) dedup row; `pruned` counts expired endpoints removed; `transientFailures` counts non-expired send failures. The response is a `200` JSON body; unexpected failures are captured once with Sentry and return `500`.
 - **Observability.** One server-side `POSTHOG_EVENTS.NOTIFICATIONS.NOTIFICATION_DISPATCH_RUN` event carries the run-summary counts by type. No money, note text, or subscriber keys. One Sentry capture only on unexpected failure.
 
@@ -112,7 +112,7 @@ Automated coverage is unit and integration only; there is no Playwright E2E for 
 ## E2E Acceptance Tests
 
 - An outstanding pre-order payment inside the payment window with the payment type enabled produces exactly one reminder; a second same-day dispatch sends nothing for that subject and due date.
-- A not-yet-arrived order or delivery past its expected arrival with the overdue type enabled produces one overdue reminder, and clicking it opens the correct order or delivery detail.
+- A product or parcel past its expected arrival with overdue reminders enabled produces one reminder per store, currency and due date. Its link opens pending products for the store with the late filter active.
 - A collector whose per-type toggle is off receives no reminder of that type.
 - A subscription endpoint returning `410 Gone` during a send is pruned, and the rest of the batch completes without a monitored error.
 - A dispatch request with a missing or wrong `CRON_SECRET` is rejected with `401` before any query or send runs.

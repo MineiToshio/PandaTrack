@@ -19,8 +19,8 @@ function candidate(overrides: Partial<ReminderCandidate> = {}): ReminderCandidat
   return {
     userId: "user-1",
     type: NotificationType.PAYMENT_DUE,
-    subjectType: NotificationSubjectType.ORDER,
-    subjectId: "order-1",
+    subjectType: NotificationSubjectType.STORE,
+    subjectId: "store-1|PEN",
     dueDate: new Date("2026-07-15T00:00:00Z"),
     descriptor: "Panda Store",
     locale: null,
@@ -57,8 +57,8 @@ describe("dispatchReminders", () => {
     expect(deps.recordDelivery).toHaveBeenCalledWith({
       userId: "user-1",
       type: NotificationType.PAYMENT_DUE,
-      subjectType: NotificationSubjectType.ORDER,
-      subjectId: "order-1",
+      subjectType: NotificationSubjectType.STORE,
+      subjectId: "store-1|PEN",
       dueDate: new Date("2026-07-15T00:00:00Z"),
     });
     expect(summary.byType.PAYMENT_DUE).toMatchObject({ attempted: 1, sent: 1, deduped: 0 });
@@ -107,7 +107,7 @@ describe("dispatchReminders", () => {
   });
 
   it("prunes an expired endpoint without aborting the batch (BR-09-07, AC-09-07)", async () => {
-    const second = candidate({ subjectId: "order-2", dueDate: new Date("2026-07-16T00:00:00Z") });
+    const second = candidate({ subjectId: "store-2|PEN", dueDate: new Date("2026-07-16T00:00:00Z") });
     const deps = buildDeps({
       loadCandidates: vi.fn().mockResolvedValue([candidate(), second]),
       sendPush: vi.fn().mockResolvedValue("EXPIRED"),
@@ -166,8 +166,16 @@ describe("dispatchReminders", () => {
   it("returns a per-type summary with folded totals across all three types", async () => {
     const deps = buildDeps({
       loadCandidates: vi.fn().mockResolvedValue([
-        candidate({ type: NotificationType.PAYMENT_DUE, subjectId: "o1", dueDate: new Date("2026-07-15T00:00:00Z") }),
-        candidate({ type: NotificationType.ARRIVAL_DUE, subjectId: "o2", dueDate: new Date("2026-07-16T00:00:00Z") }),
+        candidate({
+          type: NotificationType.PAYMENT_DUE,
+          subjectId: "store-1|PEN",
+          dueDate: new Date("2026-07-15T00:00:00Z"),
+        }),
+        candidate({
+          type: NotificationType.ARRIVAL_DUE,
+          subjectId: "store-2|PEN",
+          dueDate: new Date("2026-07-16T00:00:00Z"),
+        }),
         candidate({
           type: NotificationType.ARRIVAL_OVERDUE,
           subjectType: NotificationSubjectType.DELIVERY,

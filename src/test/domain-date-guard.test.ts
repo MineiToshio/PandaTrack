@@ -17,8 +17,7 @@ import { describe, expect, it } from "vitest";
  *     picker's local-midnight value is persisted as its raw instant — that day at 05:00Z from Lima.
  *
  * Nothing in the type system tells the two apart, so the second shipped three times before it was
- * found by auditing the rows: three `store_payment`, two `order_payment` and two
- * `delivery.receivedDate` rows sitting five hours off every other date in the collection.
+ * found by auditing payment and receipt dates five hours off the expected UTC midnight.
  * `domainDateSchema` (`src/lib/domainDateSchema.ts`) closes it by refusing a non-midnight `Date`,
  * and this scan makes sure every domain-date field is actually declared with it.
  *
@@ -54,9 +53,8 @@ function domainDateFieldNamesFromPrisma(): string[] {
   for (const [, field] of schema.matchAll(/^\s+(\w+)\s+DateTime\b/gm)) {
     if (/Date$/.test(field) || /^expected\w*(?:From|To)$/.test(field)) names.add(field);
   }
-  // `shippedDate` exists only at the validation layer: the quick-arrival payload carries it and the
-  // mutation stores it in `delivery.deliveryDate`, so it has no column of its own to be derived
-  // from. It is a domain date in every other sense.
+  // Wire names differ from the stored purchase and delivery dates.
+  names.add("orderDate");
   names.add("shippedDate");
   return [...names];
 }
@@ -167,6 +165,7 @@ describe("domain-date guard", () => {
     expect(names).toEqual(
       expect.arrayContaining([
         "orderDate",
+        "purchaseDate",
         "paymentDate",
         "receivedDate",
         "deliveryDate",

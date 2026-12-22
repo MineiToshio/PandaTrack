@@ -4,9 +4,9 @@ import type { ImageIntakeDraft } from "./draftSchema";
  * Drops every suggested category the live catalog does not back, silently.
  *
  * This is not defensive tidiness, it is what keeps a suggestion from being able to destroy a save.
- * `OrderItem.productTypeKey` is a real foreign key onto `StoreProductType.key`, and the write path
+ * `PurchasedProduct.productTypeKey` is a real foreign key onto `StoreProductType.key`, and the write path
  * validates membership before it inserts anything: one key the catalog does not have (a plausible
- * invention like "blu_rays", a type an admin has since deactivated) makes `createOrderItems` refuse,
+ * invention like "blu_rays", a type an admin has since deactivated) blocks the purchase,
  * and the collector loses the whole order, not the category. The exchange is entirely one-sided,
  * so an unbacked suggestion is discarded here and the collector picks the category by hand, exactly
  * as they would have if the model had suggested nothing.

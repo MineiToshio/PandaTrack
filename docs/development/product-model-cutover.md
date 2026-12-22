@@ -1,21 +1,32 @@
 # Product storage and release procedure
 
-The product import is complete. Never rebuild live products from the frozen order tables. Edits, including the two owner-confirmed prices, payment dates, private notes and current parcel links are authoritative. Existing production backups are the historical archive. The optional collector points operation is separate and must never run as part of deployment.
+Release A (`20261222153756_flatten_product_allocations`) is deployed on staging and production. Products, prices, notes, payment dates and parcel links are authoritative. Never replay the product import or reconstruct payments from old headers. Existing backups are the historical archive. The optional historical points operation is independent of deployment.
 
-## Release A
+## Release B
 
-The deployment runs migrations before building the application. Schedule an exclusive maintenance window for each target. The old binary can read the converted schema until promotion. It must not write, including through background tasks, lazy recomputation or old browser sessions.
+The build runs migrations before promoting the application. Pushing the migration can therefore remove storage while A is still serving traffic. Obtain owner approval before pushing. Rehearse and stage before production. Use [ADR 0044](../design/decisions/0044-direct-product-allocations.md) for the compatibility boundary.
 
-1. Inventory preview deployments, scheduled tasks, dispatchers, callbacks and other branches. Disable writers and competing deployments. Drain in-flight requests, retries and undo windows. Keep the freeze through verification and promotion.
-2. Verify the target name, previous successful migration names and checksums, rollback history, Prisma status and catalog diff. Review constraints, indexes, triggers, policies, dependent views, external consumers and permissions. Stop on unexplained differences. Rehearse the empty chain and a populated isolated restore, then stage before production.
-3. Under the freeze, take and verify a restricted backup by restoring it to a new isolated database. Sign off a target-specific manifest of sorted UTC row digests and exceptions independently of the migration. Include frozen records and marks, mirror dates, notes, prices, cancellations, memberships, receipts, credit, FX and progression. Save the original parent-to-line mapping privately. Pin the live totals by payment, product, batch and store/currency, pending balances, losses and unassigned cash. Block deployment if any value changes after review.
-4. Deploy only through `flatten_product_allocations`. Prisma submits the whole file as one PostgreSQL query. Preserve that transaction boundary for both releases. Never execute either file statement by statement. A checks the catalog, refuses an entirely missing product projection for a populated source and verifies allocations against live products and payments under lock. Historical headers and prior dumps cannot establish current balances or membership. Cancelled parcels retain their owner check after a product changes stores or dates. Zero shared lines is valid. The source tables remain. A failed assertion aborts the transaction. Investigate any rejected baseline on an isolated copy. Never alter applied migrations.
-5. Check migration status, schema diff, the positive amount check, historical payment identities, all frozen vectors and read-only results with the old client. Promote A and compare the same reader results. Test payment, receipt, credit, retry and undo writes on a disposable copy. Invalidate old clients, observe errors, then resume writers only on A.
+1. Verify the target, successful migration checksums through A, rollback history and schema diff. Check dependent views, triggers, indexes, policies, permissions and external consumers. Retire pre-A binaries, previews, jobs and stale undo requests. Pause writes and drain requests, scheduled dispatch and pooled connections for the enum change.
+2. Take and verify a restricted backup of the current target. Restore to a new isolated database. Record counts of every retired table and populated outgoing column. Review all exceptions before deploying. Historical rows can legitimately differ from current purchases. Never use an earlier dump as a live equality gate.
+3. Rehearse the entire migration chain from empty and B on the restore. For a pre-A backup, run through A first. Run ordinary writes with A on a separate copy. Capture sorted UTC comparisons for each payment, product, batch and store/currency, pending balances, losses, credit, FX, delivery links, receipts, ledger and medals. Compare readers and capture A client SQL before and after B. Exercise the rollback path on another copy.
+4. Apply `20261222164112_retire_legacy_storage` through Prisma migrate deploy. Prisma submits the file as one PostgreSQL query. Executing statements individually breaks atomicity and releases locks. The guards require direct positive allocations, matching historical provenance, valid active links and empty unsupported storage. A cancelled parcel can reference products subsequently moved or cancelled. Investigate any refusal on a clone. Never bypass a guard by clearing data.
+5. Check migration status, zero Prisma schema drift, the positive amount constraint, enum labels and all captured vectors. Verify A during the switch, then promote B and verify the same readers. On isolated copies test receipts, undo, payments, credit, image retries and notification deduplication. Recycle connections, invalidate stale clients and resume writes after verification.
 
-## Recovery and later release
+## Restoring Neon dumps to vanilla PostgreSQL
 
-If migrate fails, keep the freeze. PostgreSQL can roll back the entire application change while Prisma retains a failed migration record (P3018). That record blocks later deploys (P3009). Verify both schema and data against the pre-deploy state before resolving the failed migration as rolled back and retrying. If the build fails after commit, leave the previous version read-only and fix forward. Before any new writes, a verified pre-window restore with its matching binary is an alternative. After writes resume, freeze again and reconcile every intervening change on a clone before switching. A historical dump must never replace newer collector activity.
+Neon dumps can include column attribute versions that vanilla PostgreSQL rejects. Render the dump as SQL and filter only the standalone `SET (pg_attver=...)` statements. Keep the original backup unchanged. Use a clean local target with an explicitly overridden `DATABASE_URL`. Check the host, port, database name and ownership of the new database before restoring. Keep credentials out of logs.
 
-Release B requires separate authorization, a fresh restore and a new migration. First prove that A's generated client operates with the retired objects absent, including captured SQL. Check for new dependencies, old jobs, queued order notifications, nonempty compatibility fields, marks and adjustments. Preserve the archive and recompare all live vectors before promotion. Drain connections when replacing the notification enum. From B onward, A is the oldest compatible rollback. See [ADR 0044](../design/decisions/0044-direct-product-allocations.md).
+```bash
+set -euo pipefail
+pg_restore --no-owner --no-privileges --file=- "$dump" |
+  sed -E '/^ALTER TABLE ONLY public\..* ALTER COLUMN .* SET \(pg_attver=[0-9]+\);$/d' |
+  psql -X --single-transaction --set=ON_ERROR_STOP=1 --dbname="$DATABASE_URL"
+```
 
-Before generating the B client, replace the `NotificationSubjectType.ORDER` fixtures in `src/lib/notifications/_tests/reminderPayload.test.ts`, `src/lib/notifications/_tests/reminderDispatch.test.ts` and `src/lib/data/notifications/_tests/notificationMutations.test.ts` with supported subjects. Retain assertions about delivery identity and deduplication. Run these suites with the regenerated client.
+Discard a failed restore and investigate any other errors. Verify the migration history, row counts and catalog before using the copy.
+
+## Recovery
+
+If migration fails, keep the freeze. PostgreSQL can roll back every application change while Prisma records P3018 and blocks later deploys with P3009. Compare schema and data with the verified pre-window state before resolving the failed migration as rolled back and retrying. Never edit an applied migration.
+
+If the build fails after B commits, keep A serving and fix forward. A is the oldest compatible binary. Rolling back application code cannot restore retired storage. Before any intervening writes, a verified pre-window restore with its matching binary is an alternative. After writes resume, freeze again and reconcile intervening changes on a clone before switching. Never overwrite newer collector activity with a historical dump.

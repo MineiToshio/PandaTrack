@@ -10,10 +10,10 @@ import { MAX_PAYMENTS_PER_ORDER, MAX_PRODUCTS_PER_ORDER } from "./constants";
  * reserves for the collector, except for the reviewed full-payment default. This is a separate argument
  * of the save action for exactly that reason.
  *
- * The key is the product's POSITION in the flattened draft, not an id: the order items have no ids
+ * The key is the product's POSITION in the flattened draft, not an id: the products have no ids
  * until the create transaction commits, and position is the only key that means the same thing on
- * both sides of the client/server hop (`flattenGroupsToItems` emits it, `order_item.position`
- * persists it). The save action resolves position to `orderItemId` after the commit.
+ * both sides of the client/server hop (`flattenGroupsToItems` emits it, `purchased_product.position`
+ * persists it). The create transaction resolves each position to a product ID.
  */
 export const intakeBreakdownLineSchema = z.object({
   /** Ordinal of the product in the flattened draft, 1-based. The same one `orderItemRowSchema` carries. */

@@ -7,12 +7,12 @@ import { describe, expect, it } from "vitest";
  *
  * The image-intake feature separates producing an order draft from persisting one: extraction
  * modules turn a photo into a draft, the review screen renders it for a human to check, and only a
- * separate save action ever writes the order tables. This guard is the automated version of that
+ * separate save action writes products and payments. This guard is the automated version of that
  * boundary: extraction and persistence must never be reachable from one file, so the review
  * screen's human confirmation can never be skipped by accident. This is a hand-rolled,
  * zero-dependency check (same pattern as `em-dash-copy-guard.test.ts`) that fails loudly the
  * moment that boundary is crossed, either by
- * importing a real mutation, calling `prisma.order*` directly, using raw SQL to write the same
+ * importing a real mutation, calling `prisma.purchasedProduct` directly, using raw SQL to write the same
  * tables, leaking the shared Gemini API key into client-bundled code, or letting a Server Action
  * skip its own identity check.
  *
@@ -126,14 +126,14 @@ function importsOrderOrDeliveryMutationModule(filePath: string, content: string)
 }
 
 // Raw SQL escape hatches. Any of these bypasses the Prisma model layer entirely, so a call like
-// `db.$executeRawUnsafe("INSERT INTO orders ...")` writes the orders table without ever matching
-// a `prisma.order.` pattern.
+// `db.$executeRawUnsafe("INSERT INTO purchased_product ...")` bypasses
+// a `prisma.purchasedProduct.` pattern.
 const rawSqlMethodPattern = /\$(executeRawUnsafe|queryRawUnsafe|executeRaw|queryRaw)\b/;
 
-// Order/delivery model access, matched on the model-name segment itself rather than requiring the
-// literal `prisma.` prefix: `const db = prisma; db.order.create(...)` and `tx.order.create(...)`
+// Product, payment and delivery model access, matched on the model-name segment itself rather than requiring the
+// literal `prisma.` prefix: `const db = prisma; db.purchasedProduct.create(...)` and `tx.purchasedProduct.create(...)`
 // (inside a `$transaction` callback) both reach the same table and must both be caught.
-const orderModelAccessPattern =
+const purchaseModelAccessPattern =
   /\b\w+\.(purchasedProduct|paymentAllocation|storePayment|delivery|deliveryPurchasedProduct)\./;
 
 // The one raw SQL statement this domain is allowed to run: the advisory lock `recordImageIntakeUsage`
@@ -215,7 +215,7 @@ describe("image intake no-persistence guard", () => {
   it("never imports an order or delivery mutation module from src/lib/imageIntake/ or src/lib/data/imageIntake/", () => {
     // Any import from an orders/deliveries mutation module is disallowed here, not just the
     // named create/add functions: neither directory has a legitimate reason to call any mutation
-    // in those modules (createOrder, addOrderPayment, createOrderItems, createDelivery included),
+    // in those modules (createOrder, createDelivery included),
     // because saving happens in the dedicated save action.
     const offenders = readFiles([...collectSourceFiles(IMAGE_INTAKE_DIR), ...collectSourceFiles(IMAGE_INTAKE_DATA_DIR)])
       .filter(({ path, content }) => importsOrderOrDeliveryMutationModule(path, content))
@@ -224,7 +224,7 @@ describe("image intake no-persistence guard", () => {
     expect(
       offenders,
       "No file under src/lib/imageIntake/ or src/lib/data/imageIntake/ may reference an " +
-        "orders/deliveries mutation module (createOrder, addOrderPayment, createOrderItems, " +
+        "orders/deliveries mutation module (createOrder, " +
         "createDelivery, ...): neither directory ever writes an order or a delivery.\n" +
         offenders.join("\n"),
     ).toEqual([]);
@@ -252,7 +252,7 @@ describe("image intake no-persistence guard", () => {
     // the transaction-scoped advisory lock recordImageIntakeUsage takes before summing the ledger
     // (see imageIntakeMutations.ts). Any other raw statement, in particular one that writes to a
     // table by name instead of going through a Prisma model, is the exact "db.$executeRawUnsafe
-    // (INSERT INTO orders ...)" evasion this check exists to catch.
+    // (INSERT INTO purchased_product ...)" evasion this check exists to catch.
     const offenders: string[] = [];
     for (const { path, content } of readFiles(collectSourceFiles(IMAGE_INTAKE_DATA_DIR))) {
       const unguardedStatements = statementsWithRawSql(content).filter(
@@ -278,7 +278,7 @@ describe("image intake no-persistence guard", () => {
     const files = [...collectSourceFiles(IMAGE_INTAKE_DIR), ...collectSourceFiles(IMAGE_INTAKE_DATA_DIR)];
 
     const offenders = readFiles(files)
-      .filter(({ content }) => orderModelAccessPattern.test(content))
+      .filter(({ content }) => purchaseModelAccessPattern.test(content))
       .map(({ path }) => relativePath(path));
 
     expect(

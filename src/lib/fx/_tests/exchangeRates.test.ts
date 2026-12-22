@@ -56,7 +56,7 @@ describe("fetchTodayRate", () => {
   });
 
   /**
-   * Orientation lock. `Order.exchangeRate` means "how many base-currency units equal 1
+   * Orientation lock. `PurchasedProduct.exchangeRate` means "how many base-currency units equal 1
    * order-currency unit" (`convertToBaseCurrencyMinor` multiplies the order amount by it), and the
    * callers ask for `fetchTodayRate(orderCurrency, baseCurrency)`. With EUR worth more than USD,
    * a EUR to USD rate above 1 is the only correct answer; returning the inverse would silently

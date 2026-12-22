@@ -523,7 +523,7 @@ describe("StorePaymentSheet — envío", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("emits one line per typed amount, with no settlesTarget and no zero-amount line", async () => {
+  it("emits one allocation per positive typed amount and omits zero amounts", async () => {
     const { onSubmit, onClose } = renderSheet();
     await typeAmount("100");
     await openAllocationPanel();
@@ -1034,7 +1034,7 @@ describe("StorePaymentSheet — la lista dice lo que escribe (ADR 0027)", () => 
 
   it("prints those balances even when they sum ABOVE the store's debt, because they are not it", async () => {
     // The identity this surface must NOT claim. `assignableMinor` is DECLARED money
-    // (`totalCost - Order.allocatedAmountMinor`) and the store's debt is PAID money
+    // (`lineTotal - allocatedMinor`) and the store's debt is PAID money
     // (`totalCost - payments`), so the balances are ≥ the debt and equal it only while every
     // payment on the books is fully assigned. This sheet is what breaks that: it accepts a payment
     // with part of it left over ("Sin asignar"), and one ordinary payment with a remainder is

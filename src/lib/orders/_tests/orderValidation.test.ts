@@ -312,8 +312,7 @@ describe("orderCreateSchema items bound", () => {
 describe("domain dates must arrive at UTC midnight", () => {
   // The bug, reproduced at the boundary where it entered. A picker's local-midnight `Date` survives
   // the Server Action boundary as its exact instant, which from Lima (UTC-5) is that day at 05:00Z.
-  // `z.coerce.date()` waved it through, so three `store_payment` rows, two `order_payment` rows and
-  // two `delivery.receivedDate` rows landed five hours off every other domain date in the
+  // `z.coerce.date()` waved it through, so payment and receipt dates landed five hours off every other domain date in the
   // collection. The clients now call `toDomainDate`; this is the server refusing to store the skew
   // if one of them ever forgets again.
   const LOCAL_MIDNIGHT_IN_LIMA = new Date("2026-01-05T05:00:00.000Z");

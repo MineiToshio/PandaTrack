@@ -109,7 +109,6 @@ Rebuildable cache, never a source of truth.
 | `userId`       | `String`                      | FK to `User`, cascade delete                                              |
 | `medalKey`     | `String`                      | one of the `medalCatalogue.ts` keys (catalogue content ships in `WO-05`)  |
 | `unlockedAt`   | `DateTime`                    | backfilled entries carry the backfill date, not a fabricated original one |
-| `seenAt` | `DateTime?` | Unused compatibility column pending removal. |
 | `series`       | `String`                      | denormalized from the catalogue for query-time grouping                   |
 | `rarity`       | `String`                      | denormalized, one of the five `ADR 0036` grades                           |
 | `numbered`     | `Boolean @default(false)`     | phase-3 event-medal support (`FR-12-28`)                                  |

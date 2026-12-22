@@ -227,7 +227,7 @@ Reference for what each table and attribute is for, where it is used, and why it
 
 ### Product ledger
 
-[ADR 0044](../design/decisions/0044-direct-product-allocations.md) defines the active contract. Release A keeps the frozen order, item, history, payment, adjustment and delivery join tables for deployment compatibility. Application queries use the product ledger exclusively. Follow the [deployment runbook](product-model-cutover.md).
+[ADR 0044](../design/decisions/0044-direct-product-allocations.md) defines the active contract. Release B removes the transitional order and adjustment tables. The batch ID groups products without a header. Products, store transfers, direct allocations and parcel links are the only purchase records. Follow the [deployment runbook](product-model-cutover.md).
 
 #### `purchased_product`
 
@@ -246,7 +246,7 @@ One positive cash transfer per collector, store and currency. Keep the civil pay
 
 #### `payment_allocation`
 
-Each row has one required `purchasedProductId`, payment, collector, creation timestamp and positive `amountMinor` enforced by a database check. Multiple lines may share a payment. Currency, store, ownership, purchase day and capacity must agree. A credit allocation survives reopening. Deleting its parcel clears only `consumedByDeliveryId`. The empty split table and old target columns remain unused until the later storage release.
+Each row has one required `purchasedProductId`, payment, collector, creation timestamp and positive `amountMinor` enforced by a database check. Multiple lines may share a payment. Currency, store, ownership, purchase day and capacity must agree. A credit allocation survives reopening. Deleting its parcel clears only `consumedByDeliveryId`.
 
 #### `delivery_purchased_product`
 
@@ -268,6 +268,10 @@ The composite key pairs a delivery and a product. A collector may mix batches fr
 
 ---
 
+## Notification delivery
+
+`notification_delivery.subjectType` accepts only `STORE` and `DELIVERY`. Reminder groups use a store ID and currency joined by `|`. A store rejection uses its store ID. A delivery link uses the delivery ID. The unique key remains `(userId, type, subjectId, dueDate)`.
+
 ## AI image intake
 
 ### `image_intake_usage`
@@ -283,7 +287,7 @@ The composite key pairs a delivery and a product. A collector may mix batches fr
 - **model** – Model id used for the extraction (e.g. `gemini-3.1-flash-lite`).
 - **inputTokens / outputTokens** – Token usage reported by the provider.
 - **costMicroUsd** – Integer cost in micro-USD, matching the repository's minor-unit convention for money.
-- **productConfirmation** holds the immutable batch ID, product and payment IDs and display label. Confirmation locks the owned successful attempt and commits the receipt with the entire purchase. Retries return the original IDs. The old order reference stays empty.
+- **productConfirmation** holds the immutable batch ID, product and payment IDs and display label. Confirmation locks the owned successful attempt and commits the receipt with the entire purchase. Retries return the original IDs.
 - **createdAt** – Audit and ordering; also used for the 1-request/10-second rate limit.
 
 **Indexes:** `[userId, periodKey]`, `[userId, dayKey]` (the daily anti-burst cap), `[periodKey]`.
@@ -310,7 +314,7 @@ The composite key pairs a delivery and a product. A collector may mix batches fr
 
 - **userId** – Owner of the entry; every read is scoped by it.
 - **ruleKey** – Which catalogue rule credited this, e.g. `order-created`. A key no longer in the catalogue simply stops paying.
-- **entityType** – Kind of row `entityId` names (`order`, `delivery`, `store`, `productType`). Selects the batch eligibility resolver, nothing more.
+- **entityType** – Kind of entity `entityId` names (`order`, `delivery`, `store`, `productType`). The historical `order` key identifies an intake batch for the eligibility resolver.
 - **entityId** – **Deliberately not a foreign key.** A cascade would delete the evidence that points were ever earned at the exact moment the order is deleted, which is both the audit trail and the thing that closes the create-credit-delete-recreate loop.
 - **points** – Strictly positive. The ledger admits no negative entry; a reversal is never a compensating row.
 - **occurredOn** – The civil day resolved from the collector's timezone at crediting time, pinned to UTC midnight. Monthly caps are grouped by it, and a later recompute never re-buckets it.
@@ -336,7 +340,6 @@ The composite key pairs a delivery and a product. A collector may mix batches fr
 
 - **userId / medalKey** – Owner and catalogue key; unique together, which is the unlock idempotency guarantee.
 - **unlockedAt** – A backfilled unlock carries the backfill date, never a fabricated original one.
-- **seenAt** remains unused until the later storage release. Both live and historical unlocks rely on source and the rank celebration watermark.
 - **series / rarity** – Denormalized from the catalogue so the album can group and style without loading it.
 - **numbered / serialNumber** – Support for limited event pieces; the ordinal is stamped at unlock time.
 - **source** – `LIVE` or `BACKFILL`, reusing the ledger's enum.

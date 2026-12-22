@@ -17,7 +17,7 @@ const TRANSLATION_PREFIX_BY_TYPE: Record<ReminderNotificationType, string> = {
   [NotificationType.ARRIVAL_OVERDUE]: "arrivalOverdue",
 };
 
-/** Locale-prefixed deep link to the owning order or delivery detail surface. */
+/** Locale-prefixed deep link to the pending store filter or delivery detail. */
 function buildDeepLink(
   locale: string,
   subjectType: NotificationSubjectType,
@@ -25,7 +25,6 @@ function buildDeepLink(
   type: ReminderNotificationType,
 ): string {
   if (subjectType === NotificationSubjectType.DELIVERY) return `/${locale}${ROUTES.deliveries}/${subjectId}`;
-  if (subjectType !== NotificationSubjectType.STORE) return `/${locale}${ROUTES.orders}/${subjectId}`;
   const search = new URLSearchParams({ store: subjectId.split("|")[0] });
   if (type === NotificationType.PAYMENT_DUE) search.set("balance", "true");
   if (type === NotificationType.ARRIVAL_OVERDUE) search.set("delLate", "true");

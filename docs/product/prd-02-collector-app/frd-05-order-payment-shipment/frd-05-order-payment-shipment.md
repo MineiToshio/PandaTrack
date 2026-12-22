@@ -18,6 +18,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 ## Current requirements
 
+[ADR 0044](../../../design/decisions/0044-direct-product-allocations.md) defines the final storage model. Batch links resolve through products. Historical order headers, item history, manual marks and payment copies exist only in backups.
+
 Paying a product balance applies eligible dated credit first and records only the remaining cash. Full coverage uses credit alone. Automatic multi-product transfers flag their destinations as estimated. Saving a confirmed unit price or product total clears the estimate. Cancellation then shows the standard paid-amount wording and still checks the displayed paid total, including zero, before any write. A changed total requires a new confirmation and a choice for any payment. Legacy batches open a populated view, preferring pending, then received, then cancelled.
 
 - Products belong to a collector and a store. Each product has its own purchase date, expected arrival window, price, balances, readiness and cancellation state. Deliveries determine transit and receipt. The internal batch attributes progression to one intake and identifies split arrivals.

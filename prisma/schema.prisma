@@ -13,33 +13,10 @@ datasource db {
   provider = "postgresql"
 }
 
-enum OrderStatus {
-  OPEN
-  PARTIALLY_IN_TRANSIT
-  IN_TRANSIT
-  PARTIALLY_DELIVERED
-  COMPLETED
-  CANCELLED
-}
-
-enum OrderHistoryEventType {
-  ORDER_CREATED
-  ORDER_CANCELLED
-  ORDER_REACTIVATED
-  STATUS_CHANGED
-}
-
 enum DeliveryStatus {
   IN_TRANSIT
   DELIVERED
   CANCELLED
-}
-
-enum OrderItemDeliveryState {
-  NONE
-  ARRIVED_AT_STORE
-  IN_TRANSIT
-  DELIVERED
 }
 
 enum SellerType {
@@ -117,7 +94,6 @@ enum NotificationType {
 }
 
 enum NotificationSubjectType {
-  ORDER
   DELIVERY
   STORE
 }
@@ -137,19 +113,19 @@ enum ImageIntakeUsageStatus {
 }
 
 model User {
-  id                          String                       @id
+  id                          String                     @id
   name                        String
-  email                       String                       @unique
+  email                       String                     @unique
   emailVerified               Boolean
   /// When set, the 7-day credential verification grace window counts from this time (e.g. immediate email change). Otherwise `createdAt` is used.
   unverifiedGraceStartsAt     DateTime?
   image                       String?
-  username                    String                       @unique
+  username                    String                     @unique
   usernameChangedAt           DateTime?
   preferredCountryCode        String?
-  preferredCountry            Country?                     @relation(fields: [preferredCountryCode], references: [code], onDelete: SetNull, onUpdate: Cascade)
+  preferredCountry            Country?                   @relation(fields: [preferredCountryCode], references: [code], onDelete: SetNull, onUpdate: Cascade)
   baseCurrencyCode            String?
-  /// Minor units of `baseCurrencyCode`, like `Order.totalCost` and `OrderPayment.amount`.
+  /// Minor units of `baseCurrencyCode`.
   /// Always a whole number of major units (a DB check enforces `% 100 = 0`); the settings
   /// boundary converts what the collector types.
   budgetAmount                Int?
@@ -165,7 +141,7 @@ model User {
   aiMonthlyPhotoLimit         Int?
   /// Moderation role backing the better-auth admin plugin. Non-null with a `user` default so
   /// every account resolves to a concrete role; only the plugin's server-gated endpoint elevates it.
-  role                        String                       @default("user")
+  role                        String                     @default("user")
   /// better-auth admin plugin ban fields. No ban surface ships in this release; the columns exist
   /// so the plugin's forward-compatible shape is present.
   banned                      Boolean?
@@ -175,28 +151,22 @@ model User {
   updatedAt                   DateTime
   sessions                    Session[]
   accounts                    Account[]
-  createdStores               Store[]                      @relation("StoreCreator")
-  approvedStores              Store[]                      @relation("StoreApprover")
+  createdStores               Store[]                    @relation("StoreCreator")
+  approvedStores              Store[]                    @relation("StoreApprover")
   storeReviews                StoreReview[]
   storeNotes                  StoreNote[]
   storeReports                StoreReport[]
   storeProductTypeRequests    StoreProductTypeRequest[]
   storeChangeRequests         StoreChangeRequest[]
-  reviewedStoreChangeRequests StoreChangeRequest[]         @relation("StoreChangeRequestReviewer")
-  orders                      Order[]
-  orderItems                  OrderItem[]
-  orderPayments               OrderPayment[]
+  reviewedStoreChangeRequests StoreChangeRequest[]       @relation("StoreChangeRequestReviewer")
   storePayments               StorePayment[]
   paymentAllocations          PaymentAllocation[]
-  storeAccountAdjustments     StoreAccountAdjustment[]
-  storeAccountAdjustmentLines StoreAccountAdjustmentLine[]
-  orderHistory                OrderHistory[]
   preferredProductTypes       UserPreferredProductType[]
   deliveries                  Delivery[]
   pushSubscriptions           PushSubscription[]
   notificationDeliveries      NotificationDelivery[]
   notificationPreference      NotificationPreference?
-  adminAuditLogs              AdminAuditLog[]              @relation("AdminAuditLogActor")
+  adminAuditLogs              AdminAuditLog[]            @relation("AdminAuditLogActor")
   imageIntakeUsages           ImageIntakeUsage[]
   imageIntakePeriods          ImageIntakePeriod[]
   pointLedgerEntries          PointLedgerEntry[]
@@ -285,48 +255,46 @@ model Country {
 }
 
 model Store {
-  id                      String                       @id @default(cuid())
-  slug                    String                       @unique
-  name                    String
+  id                     String                       @id @default(cuid())
+  slug                   String                       @unique
+  name                   String
   // Diacritic-stripped, lowercased, punctuation-collapsed copy of `name` (JS `normalizeStoreName`).
   // Lets duplicate detection pre-filter in SQL with `contains` on normalized terms instead of
   // scanning rows and scoring every name in memory. Written on every create/name edit.
-  searchName              String                       @default("")
-  description             String?
-  logoUrl                 String?
-  sellerType              SellerType
-  status                  StoreStatus                  @default(PENDING)
-  visibility              StoreVisibility              @default(PUBLIC)
-  isActive                Boolean                      @default(true)
-  isPrivate               Boolean                      @default(false)
-  hasStock                Boolean?
-  receivesOrders          Boolean?
-  countryCode             String
-  averageRating           Float?
-  reviewCount             Int                          @default(0)
-  createdByUserId         String
-  approvedByUserId        String?
-  approvedAt              DateTime?
-  removalReason           StoreRemovalReason?
-  createdAt               DateTime                     @default(now())
-  updatedAt               DateTime                     @updatedAt
-  country                 Country                      @relation(fields: [countryCode], references: [code], onDelete: Restrict)
-  createdByUser           User                         @relation("StoreCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
-  approvedByUser          User?                        @relation("StoreApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
-  presences               StorePresence[]
-  contactChannels         StoreContactChannel[]
-  addresses               StoreAddress[]
-  importCountries         StoreImportCountry[]
-  productTypeAssignments  StoreProductTypeAssignment[]
-  reviews                 StoreReview[]
-  notes                   StoreNote[]
-  reports                 StoreReport[]
-  changeRequests          StoreChangeRequest[]
-  orders                  Order[]
-  deliveries              Delivery[]
-  storePayments           StorePayment[]
-  storeAccountAdjustments StoreAccountAdjustment[]
-  purchasedProducts       PurchasedProduct[]
+  searchName             String                       @default("")
+  description            String?
+  logoUrl                String?
+  sellerType             SellerType
+  status                 StoreStatus                  @default(PENDING)
+  visibility             StoreVisibility              @default(PUBLIC)
+  isActive               Boolean                      @default(true)
+  isPrivate              Boolean                      @default(false)
+  hasStock               Boolean?
+  receivesOrders         Boolean?
+  countryCode            String
+  averageRating          Float?
+  reviewCount            Int                          @default(0)
+  createdByUserId        String
+  approvedByUserId       String?
+  approvedAt             DateTime?
+  removalReason          StoreRemovalReason?
+  createdAt              DateTime                     @default(now())
+  updatedAt              DateTime                     @updatedAt
+  country                Country                      @relation(fields: [countryCode], references: [code], onDelete: Restrict)
+  createdByUser          User                         @relation("StoreCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  approvedByUser         User?                        @relation("StoreApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  presences              StorePresence[]
+  contactChannels        StoreContactChannel[]
+  addresses              StoreAddress[]
+  importCountries        StoreImportCountry[]
+  productTypeAssignments StoreProductTypeAssignment[]
+  reviews                StoreReview[]
+  notes                  StoreNote[]
+  reports                StoreReport[]
+  changeRequests         StoreChangeRequest[]
+  deliveries             Delivery[]
+  storePayments          StorePayment[]
+  purchasedProducts      PurchasedProduct[]
 
   @@index([countryCode])
   @@index([createdByUserId])
@@ -410,7 +378,6 @@ model StoreProductType {
   updatedAt         DateTime                     @updatedAt
   assignments       StoreProductTypeAssignment[]
   userPreferences   UserPreferredProductType[]
-  orderItems        OrderItem[]
   purchasedProducts PurchasedProduct[]
 
   @@map("store_product_type")
@@ -565,26 +532,12 @@ model PurchasedProduct {
   store                   Store                      @relation(fields: [storeId], references: [id], onDelete: Cascade)
   productType             StoreProductType?          @relation(fields: [productTypeKey], references: [key], onDelete: Restrict)
   paymentAllocations      PaymentAllocation[]
-  allocationSplits        PaymentAllocationSplit[]
   deliveryItems           DeliveryPurchasedProduct[]
 
   @@unique([userId, batchId, position])
   @@index([userId, storeId, currencyCode])
   @@index([userId, expectedDeliveryFrom])
   @@map("purchased_product")
-}
-
-/// Empty after conversion. Retained for readers deployed before storage retirement.
-model PaymentAllocationSplit {
-  allocationId       String
-  purchasedProductId String
-  amountMinor        Int
-  allocation         PaymentAllocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
-  purchasedProduct   PurchasedProduct  @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
-
-  @@id([allocationId, purchasedProductId])
-  @@index([purchasedProductId])
-  @@map("payment_allocation_split")
 }
 
 model DeliveryPurchasedProduct {
@@ -599,108 +552,6 @@ model DeliveryPurchasedProduct {
   @@map("delivery_purchased_product")
 }
 
-model Order {
-  id                          String                       @id @default(cuid())
-  storeId                     String
-  userId                      String
-  /// Per-collector display code (`ORD-YYYYMMDD-NN`). The sequence is generated per user
-  /// (`generateOrderHumanReadableId`), so uniqueness is scoped by `userId`: two collectors may
-  /// both own `ORD-20260830-01`, and a global unique here would make one of them fail to create.
-  humanReadableId             String
-  orderDate                   DateTime
-  expectedDeliveryFrom        DateTime?
-  expectedDeliveryTo          DateTime?
-  currencyCode                String
-  exchangeRate                Decimal?                     @db.Decimal(18, 8)
-  // The base currency `exchangeRate` converts INTO, captured whenever a rate is written. Makes
-  // "this order still needs FX reconciliation" fully derivable (currency differs from the user's
-  // base AND no rate, or a rate stored against a different base), so no boolean flag has to be
-  // kept in sync. See ADR 0024.
-  exchangeRateBaseCode        String?
-  totalCost                   Int
-  // Denormalized payment cache kept transactionally in sync by the payment/total mutations.
-  // Payments stay the source of truth (single-order views recompute from them); these fields
-  // exist so the orders list can filter by payment state and sort by paid ratio entirely in
-  // SQL, instead of fetching every order to derive the percentage in memory. `paymentPercent`
-  // is the same floor(paid/total*100) value the UI shows, so filter/sort/display never diverge.
-  /// DEPRECATED under store-level payments: frozen legacy cache, no longer maintained; kept for trial reversibility
-  paidAmountMinor             Int                          @default(0)
-  /// DEPRECATED under store-level payments: frozen legacy cache, no longer maintained; kept for trial reversibility
-  paymentPercent              Int                          @default(0)
-  /// Denormalized cache of the money declared against this order under store-level payments:
-  /// the sum of `payment_allocation.amountMinor` for this order. Kept transactionally in sync by
-  /// the payment mutations, exactly as the legacy `paidAmountMinor` cache was, so the orders list
-  /// can filter and sort on declared money in SQL. Allocations remain the source of truth.
-  allocatedAmountMinor        Int                          @default(0)
-  note                        String?
-  status                      OrderStatus                  @default(OPEN)
-  cancellationReason          String?
-  createdAt                   DateTime                     @default(now())
-  updatedAt                   DateTime                     @updatedAt
-  store                       Store                        @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  user                        User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items                       OrderItem[]
-  payments                    OrderPayment[]
-  paymentAllocations          PaymentAllocation[]
-  storeAccountAdjustmentLines StoreAccountAdjustmentLine[]
-  history                     OrderHistory[]
-
-  @@unique([userId, humanReadableId])
-  @@index([storeId])
-  @@index([userId])
-  @@index([status])
-  @@index([userId, orderDate])
-  @@index([userId, status])
-  @@index([userId, paymentPercent])
-  @@map("order")
-}
-
-model OrderItem {
-  id                 String                 @id @default(cuid())
-  orderId            String
-  userId             String
-  name               String
-  quantity           Int                    @default(1)
-  unitPrice          Int?
-  productTypeKey     String?
-  position           Int
-  deliveryState      OrderItemDeliveryState @default(NONE)
-  /// The collector's own claim that this product is paid, with no amount committed. NEVER written by
-  /// a derivation: only an explicit user action sets or clears it, and it moves no money figure
-  /// anywhere (no allocation, no order balance, no store debt, no reminder). `null` = unmarked.
-  /// An instant rather than a calendar day: "when did I mark this" is the question it answers.
-  paidDeclaredAt     DateTime?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
-  order              Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  productType        StoreProductType?      @relation(fields: [productTypeKey], references: [key], onDelete: Restrict)
-  deliveryItems      DeliveryOrderItem[]
-  paymentAllocations PaymentAllocation[]
-
-  @@unique([orderId, position])
-  @@index([orderId])
-  @@index([userId])
-  @@index([userId, deliveryState])
-  @@map("order_item")
-}
-
-model OrderPayment {
-  id          String   @id @default(cuid())
-  orderId     String
-  userId      String
-  amount      Int
-  paymentDate DateTime
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([orderId])
-  @@index([userId])
-  @@map("order_payment")
-}
-
 /// One cash transfer to a store. It may fund several products or remain partly unassigned.
 /// The transfer owns its payment day and FX context. Ownership is checked directly by userId.
 model StorePayment {
@@ -712,11 +563,9 @@ model StorePayment {
   paymentDate          DateTime
   currencyCode         String
   exchangeRate         Decimal?            @db.Decimal(18, 8)
-  /// The base currency `exchangeRate` converts INTO. Mirrors `Order.exchangeRateBaseCode`; see ADR 0024.
+  /// The base currency `exchangeRate` converts INTO. See ADR 0024.
   exchangeRateBaseCode String?
   note                 String?
-  /// Frozen mapping retained until storage retirement.
-  migratedFromOrderId  String?
   /// Provenance for the optional historical points operation. Never supplied by a collector.
   isHistoricalMirror   Boolean             @default(false)
   /// The delivery whose arrival settled this payment (ADR 0032). Null for a payment recorded
@@ -739,106 +588,30 @@ model StorePayment {
 }
 
 /// Positive minor units assigned to one product. Multiple lines may share a transfer.
-/// Legacy targets and the empty split relation remain during the read-only cutover.
 model PaymentAllocation {
   purchasedProductId   String
-  purchasedProduct     PurchasedProduct         @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
-  splits               PaymentAllocationSplit[]
-  id                   String                   @id @default(cuid())
+  purchasedProduct     PurchasedProduct @relation(fields: [purchasedProductId], references: [id], onDelete: Restrict)
+  id                   String           @id @default(cuid())
   paymentId            String
-  orderId              String?
-  orderItemId          String?
   userId               String
   amountMinor          Int
-  /// Frozen compatibility field. New allocations always carry a positive amount.
-  /// Database default only. A client-side literal would add this column to every INSERT.
-  settlesTarget        Boolean                  @default(false) @ignore
   /// Receipt that consumed earlier credit. Deleting the receipt clears this link only.
   consumedByDeliveryId String?
-  createdAt            DateTime                 @default(now())
-  payment              StorePayment             @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  order                Order?                   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderItem            OrderItem?               @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  user                 User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  consumedByDelivery   Delivery?                @relation(fields: [consumedByDeliveryId], references: [id], onDelete: SetNull)
+  createdAt            DateTime         @default(now())
+  payment              StorePayment     @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  user                 User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consumedByDelivery   Delivery?        @relation(fields: [consumedByDeliveryId], references: [id], onDelete: SetNull)
 
   @@index([purchasedProductId])
   @@index([paymentId])
-  @@index([orderId])
-  @@index([orderItemId])
   @@index([userId])
   @@index([consumedByDeliveryId])
   @@map("payment_allocation")
 }
 
-/// A collector's declaration that a store's account is squared beyond what the app can otherwise
-/// see (`ADR 0034`). Carries one line per order it writes off (`StoreAccountAdjustmentLine`); it
-/// is never a `StorePayment` and its lines are never `PaymentAllocation` rows, because an
-/// adjustment must stay outside every allocation-based figure (`BR-06-04`). Stores no total: the
-/// magnitude is the sum of its own lines, derived at read time so an order-deletion cascade can
-/// never leave a stale header behind it (`ADR 0034` §5).
-model StoreAccountAdjustment {
-  id             String                       @id @default(cuid())
-  storeId        String
-  userId         String
-  currencyCode   String
-  adjustmentDate DateTime
-  reason         String
-  createdAt      DateTime                     @default(now())
-  updatedAt      DateTime                     @updatedAt
-  store          Store                        @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  user           User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lines          StoreAccountAdjustmentLine[]
-
-  @@index([userId])
-  @@index([storeId])
-  @@index([userId, storeId, currencyCode])
-  @@index([userId, adjustmentDate])
-  @@map("store_account_adjustment")
-}
-
-/// What one `StoreAccountAdjustment` writes off, on one order. `amountMinor` is always > 0
-/// (enforced by a hand-written `CHECK` in the migration; Prisma cannot express one) and never
-/// greater than that order's own `openBalanceMinor` at write time, which is enforced by the
-/// mutation, not the schema. Never related to `PaymentAllocation`: a line records that a balance
-/// was written off, not that money arrived. `userId` is duplicated here (see
-/// data-layer-user-id-duplication.mdc) so the debt figures can read lines by order without
-/// joining back through the adjustment header.
-model StoreAccountAdjustmentLine {
-  id           String                 @id @default(cuid())
-  adjustmentId String
-  orderId      String
-  userId       String
-  amountMinor  Int
-  createdAt    DateTime               @default(now())
-  adjustment   StoreAccountAdjustment @relation(fields: [adjustmentId], references: [id], onDelete: Cascade)
-  order        Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([adjustmentId, orderId])
-  @@index([userId, orderId])
-  @@index([adjustmentId])
-  @@map("store_account_adjustment_line")
-}
-
-model OrderHistory {
-  id        String                @id @default(cuid())
-  orderId   String
-  userId    String
-  eventType OrderHistoryEventType
-  metadata  Json                  @default("{}")
-  createdAt DateTime              @default(now())
-  order     Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([orderId])
-  @@map("order_history")
-}
-
 model Delivery {
   id                   String                     @id @default(cuid())
-  /// Per-collector display code (`DLV-YYYYMMDD-NN`), generated per user like `Order.humanReadableId`;
-  /// uniqueness is scoped by `userId` for the same reason.
+  /// Per-collector display code (`DLV-YYYYMMDD-NN`), unique per user.
   humanReadableId      String
   storeId              String
   userId               String
@@ -850,19 +623,18 @@ model Delivery {
   cost                 Int
   currencyCode         String
   exchangeRate         Decimal?                   @db.Decimal(18, 8)
-  /// The base currency `exchangeRate` converts INTO. Mirrors `Order.exchangeRateBaseCode`; see ADR 0024.
+  /// The base currency `exchangeRate` converts INTO. See ADR 0024.
   exchangeRateBaseCode String?
   note                 String?
   createdAt            DateTime                   @default(now())
   updatedAt            DateTime                   @updatedAt
   store                Store                      @relation(fields: [storeId], references: [id], onDelete: Cascade)
   user                 User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orderItems           DeliveryOrderItem[]
   purchasedProducts    DeliveryPurchasedProduct[]
   settlementPayments   StorePayment[]
   /// Inverse of `PaymentAllocation.consumedByDeliveryId`: allocations whose close-time consumption
   /// (`FR-08-46`) this delivery triggered. Not deleted or touched when the delivery is reopened or
-  /// removed (`onDelete: SetNull` on the child field) — that money stays applied to its order.
+  /// removed (`onDelete: SetNull` on the child field) — that money stays applied to its product.
   consumedAllocations  PaymentAllocation[]
 
   @@unique([userId, humanReadableId])
@@ -871,18 +643,6 @@ model Delivery {
   @@index([status])
   @@index([userId, deliveryDate])
   @@map("delivery")
-}
-
-model DeliveryOrderItem {
-  deliveryId  String
-  orderItemId String
-  createdAt   DateTime  @default(now())
-  delivery    Delivery  @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
-  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-
-  @@id([deliveryId, orderItemId])
-  @@index([orderItemId])
-  @@map("delivery_order_item")
 }
 
 model PushSubscription {
@@ -932,31 +692,28 @@ model NotificationPreference {
 /// extraction call against the shared, paid-tier Gemini key, successful or not: a call Google
 /// answered with an unusable response still cost money and must still count. A row is inserted
 /// PENDING (as a reservation, with an estimated cost) before the call and updated when it settles.
-/// A successful attempt can later link to its order in the order creation transaction. The global monthly
-/// spend guard sums this table across all users because the key is shared, not per-user.
+/// The monthly spend guard sums all users because the key is shared.
 /// `userId` is duplicated here (see data-layer-user-id-duplication.mdc) so the ledger can be
 /// queried and rate-limited per user without joining back to `User` on every check.
 model ImageIntakeUsage {
-  id           String                 @id @default(cuid())
-  userId       String
+  id                  String                 @id @default(cuid())
+  userId              String
   /// Billing period the row belongs to, `YYYY-MM` (UTC), matching the global monthly cut-off.
-  periodKey    String
+  periodKey           String
   /// Calendar day the row belongs to, `YYYY-MM-DD` (UTC). Kept alongside `periodKey` so a future
   /// daily breakdown never needs to re-derive it from `createdAt` in application code.
-  dayKey       String
-  entrySource  ImageIntakeEntrySource
-  status       ImageIntakeUsageStatus
-  imageCount   Int
-  model        String
-  inputTokens  Int
-  outputTokens Int
-  costMicroUsd Int
+  dayKey              String
+  entrySource         ImageIntakeEntrySource
+  status              ImageIntakeUsageStatus
+  imageCount          Int
+  model               String
+  inputTokens         Int
+  outputTokens        Int
+  costMicroUsd        Int
   /// Immutable result survives edits and deletions, so confirmation retries return the original IDs.
   productConfirmation Json?
-  /// Frozen empty compatibility column. Confirmation uses the receipt above.
-  orderId      String?
-  createdAt    DateTime               @default(now())
-  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt           DateTime               @default(now())
+  user                User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, periodKey])
   @@index([userId, dayKey])
@@ -1002,7 +759,7 @@ enum PointLedgerSource {
 /// negative value: the balance the collector sees is DERIVED by recomputing which rows still refer
 /// to an entity that exists and still satisfies its rule's eligibility predicate.
 ///
-/// `entityId` deliberately carries NO foreign key. A cascade from `Order`/`Delivery` would erase
+/// `entityId` deliberately carries NO foreign key. A cascade from a product or delivery would erase
 /// the very evidence the ledger exists to keep the moment the entity is hard-deleted, and would
 /// reopen the create-credit-delete-recreate farming loop. See ADR 0035.
 model PointLedgerEntry {
@@ -1068,8 +825,6 @@ model MedalUnlock {
   medalKey     String
   /// A backfilled unlock carries the backfill date, never a fabricated original one.
   unlockedAt   DateTime
-  /// Unused compatibility field. Both live and backfilled unlocks leave it unset.
-  seenAt       DateTime?
   /// Denormalized from the catalogue for query-time grouping into album pages.
   series       String
   /// Denormalized print-run grade; the album groups and styles by it without loading the catalogue.

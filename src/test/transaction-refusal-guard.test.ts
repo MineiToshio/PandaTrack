@@ -273,20 +273,19 @@ describe("transaction-refusal guard", () => {
   });
 
   it("still recognizes the bug shape it was written to catch", () => {
-    // Locks the scan against a future refactor that quietly stops matching anything. The fixture is
-    // `createOrder` as it shipped broken: create first, refuse afterwards.
+    // Locks the scan against a future refactor that quietly stops matching anything. The fixture
+    // reproduces a refusal after a write, which would commit an incomplete purchase.
     const fixture = `
       return prisma.$transaction(async (tx) => {
         const store = await tx.store.findFirst({ where: { id } });
         if (!store) {
           return { ok: false, error: "STORE_NOT_FOUND" };
         }
-        const order = await tx.order.create({ data });
-        const items = await createOrderItems(tx, order.id, userId, input.items);
-        if (!items.ok) {
+        const product = await tx.purchasedProduct.create({ data });
+        if (!isValidType(product.productTypeKey)) {
           return { ok: false, error: "INVALID_PRODUCT_TYPE" };
         }
-        return { ok: true, orderId: order.id };
+        return { ok: true, productId: product.id };
       });
     `;
     const masked = maskLiteralsAndComments(fixture);
@@ -325,7 +324,7 @@ describe("transaction-refusal guard", () => {
       }
 
       async function readSomething(tx: Prisma.TransactionClient, id: string): Promise<{ id: string } | null> {
-        return tx.order.findFirst({ where: { id } });
+        return tx.purchasedProduct.findFirst({ where: { id } });
       }
 
       export async function createStorePayment(input: Input) {

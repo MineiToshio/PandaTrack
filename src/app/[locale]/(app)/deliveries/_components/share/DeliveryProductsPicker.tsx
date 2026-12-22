@@ -32,9 +32,8 @@ type DeliveryProductsPickerProps = {
 };
 
 /**
- * Shared eligible-product selector (create paso 2 + edit Productos card). Groups by
- * source order with per-order select-all, binary checks per OrderItem,
- * client-side accent-folded search, and per-item state chips.
+ * Shared eligible-product selector for creating and editing a delivery. Supports group
+ * selection, individual product checkboxes, accent-folded search and per-product state chips.
  */
 export default function DeliveryProductsPicker({
   groups,

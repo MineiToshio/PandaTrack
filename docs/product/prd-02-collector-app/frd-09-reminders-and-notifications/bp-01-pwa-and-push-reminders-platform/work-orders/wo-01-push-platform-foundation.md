@@ -60,7 +60,7 @@ This Work Order is the foundation slice for [`BP-01`](../bp-01-pwa-and-push-remi
 
 Convention decisions and the owning file path for each deliverable, resolved by inspecting existing siblings:
 
-- **Prisma schema.** Models and enums live in `prisma/schema.prisma`. Naming mirrors existing sibling models: `cuid()` string ids, `@map`/`@@map` to snake_case table names, `onDelete: Cascade` for collector-owned child records, duplicated `userId` for direct authorization (matching `OrderItem`, `OrderPayment`, `Delivery`).
+- **Prisma schema.** Models and enums live in `prisma/schema.prisma`. Naming mirrors existing sibling models: `cuid()` string ids, `@map`/`@@map` to snake_case table names, `onDelete: Cascade` for collector-owned child records, duplicated `userId` for direct authorization (matching `PurchasedProduct`, `StorePayment`, `Delivery`).
 - **Zod schemas.** Placed in `src/lib/notifications/notificationValidation.ts`, following the domain-validation convention already used by `src/lib/deliveries/deliveryValidation.ts` and `src/lib/orders/orderValidation.ts` (a `src/lib/<domain>/<domain>Validation.ts` helper consumed by the data layer and server actions). The `NotificationType` union is derived from the generated Prisma enum via `z.enum(NotificationType)` so validation stays in lockstep with the schema.
 - **web-push wrapper.** Placed in `src/lib/push/webPush.ts` (barrel `src/lib/push/index.ts`). It is the only module in the codebase that imports `web-push`.
 - **Data-access modules.** Placed in `src/lib/data/notifications/notificationQueries.ts` and `notificationMutations.ts`, importing the `prisma` singleton from `@/lib/prisma` per ADR 0015. Tests are co-located under `src/lib/data/notifications/_tests/`, mocking `@/lib/prisma` with `vi.hoisted` exactly like `src/lib/data/deliveries/_tests/`.
@@ -76,11 +76,12 @@ enum NotificationType {
   PAYMENT_DUE
   ARRIVAL_DUE
   ARRIVAL_OVERDUE
+  STORE_REJECTED
 }
 
 enum NotificationSubjectType {
-  ORDER
   DELIVERY
+  STORE
 }
 
 model PushSubscription {
@@ -130,8 +131,8 @@ model NotificationPreference {
 
 ## Technical Notes
 
-- **subjectType decision.** A `NotificationDelivery` subject is either an order (`PAYMENT_DUE`) or a delivery (`ARRIVAL_DUE`, `ARRIVAL_OVERDUE`). A dedicated `NotificationSubjectType` enum (`ORDER`, `DELIVERY`) records which domain the `subjectId` points at, so a downstream dispatcher can resolve the deep-link target without re-deriving it from the reminder type. It is not part of the dedup key (see below).
-- **Dedup key shape.** The unique constraint is `(userId, type, subjectId, dueDate)`, enforced at the database level so a same-day re-run or a mid-batch crash cannot double-send (`BR-09-02`, `FR-09-16`). `subjectType` is intentionally excluded: `subjectId` is a globally unique `cuid()` and `type` already implies the subject domain, so adding `subjectType` to the key would be redundant. `recordNotificationDelivery` is dedup-safe: it catches the Prisma `P2002` unique violation and reports `recorded: false` instead of throwing, making the write idempotent.
+- **Subject type.** A `STORE` reminder uses the store ID and currency separated by `|`. Store rejections use the store ID. A `DELIVERY` subject uses its delivery ID. Resolve the localized link from the subject type.
+- **Deduplication.** The database enforces uniqueness on `(userId, type, subjectId, dueDate)`. A duplicate produces Prisma `P2002` and `recordNotificationDelivery` returns `recorded: false`.
 - **onDelete choices.** All three models cascade on collector deletion (`onDelete: Cascade` on the `User` relation), matching every other collector-owned child model in the schema. When a collector is deleted their subscriptions, delivery log, and preferences are removed with them.
 - **Preference storage.** Per the blueprint decision, per-type preferences live on `NotificationPreference` keyed by `userId` (one boolean column per reminder type, defaulting to `true`), not on `PushSubscription` and not on `User`. `getNotificationPreferences` returns a normalized `{ PAYMENT_DUE, ARRIVAL_DUE, ARRIVAL_OVERDUE }` boolean map, synthesizing all-true defaults when no row exists so callers never branch on a missing row.
 - **Ownership on upsert.** `upsertPushSubscription` upserts by the unique `endpoint` and always writes `userId` from the session-scoped argument (never free input) on both create and update, so re-subscribing claims the browser endpoint for the current collector. `removePushSubscription` is ownership-scoped (`endpoint` plus `userId`); `pruneExpiredPushSubscription` deletes by `endpoint` alone because it is driven by the transport layer's expiry signal.

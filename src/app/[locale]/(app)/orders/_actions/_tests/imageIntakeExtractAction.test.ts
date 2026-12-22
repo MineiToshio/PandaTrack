@@ -704,7 +704,7 @@ describe("extractOrderFromImagesAction", () => {
 
     it("never hands back a category that could make the order write refuse the whole order", async () => {
       // The assertion that protects the save: whatever the model answered, every category leaving
-      // this action is one the live catalog can resolve, so `createOrderItems` cannot refuse over it.
+      // this action is one the live catalog can resolve, so a suggestion cannot invalidate the purchase.
       extractMock.mockResolvedValue({
         status: "ok",
         draft: draftWithSuggestions("MANGA", "manga ", "../../etc/passwd", "figures"),

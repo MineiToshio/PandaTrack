@@ -108,8 +108,8 @@ describe("recordNotificationDelivery", () => {
   const input = {
     userId: "user-1",
     type: NotificationType.PAYMENT_DUE,
-    subjectType: NotificationSubjectType.ORDER,
-    subjectId: "order-1",
+    subjectType: NotificationSubjectType.STORE,
+    subjectId: "store-1|PEN",
     dueDate: new Date("2026-07-20T00:00:00.000Z"),
   };
 
@@ -123,8 +123,8 @@ describe("recordNotificationDelivery", () => {
       data: {
         userId: "user-1",
         type: NotificationType.PAYMENT_DUE,
-        subjectType: NotificationSubjectType.ORDER,
-        subjectId: "order-1",
+        subjectType: NotificationSubjectType.STORE,
+        subjectId: "store-1|PEN",
         dueDate: input.dueDate,
       },
     });

@@ -22,7 +22,7 @@ type KpiTile = {
 
 /**
  * Four-tile overview of the collection: orders, products, committed value, and stores.
- * "Committed value" is Σ `Order.totalCost` (paid + still owed) across active orders, labelled and
+ * "Committed value" is Σ `PurchasedProduct.lineTotal` (paid + still owed) across active products, labelled and
  * explained via an always-available tooltip so it never reads as disbursed spend. When FX-pending
  * orders are excluded, the tooltip turns into a warning and names the excluded count. Cancelled
  * orders are excluded from every figure.

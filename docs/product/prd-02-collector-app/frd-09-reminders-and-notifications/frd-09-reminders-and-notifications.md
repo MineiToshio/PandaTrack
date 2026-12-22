@@ -14,7 +14,7 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # FRD-09 Reminders and Notifications
 
-> Payment reminders use pending product balances and active delivery links. Preserve store and delivery subjects and existing localized links. Never enqueue an order subject. The obsolete enum value remains until the separate storage cleanup.
+> Payment reminders use pending product balances and active delivery links. Only store and delivery subjects are supported. Store reminders open the localized pending list filtered by store. The currency remains part of the deduplication key.
 
 ## Product model in development
 
@@ -92,7 +92,7 @@ As a collector, I want to turn reminders on or off and choose which kinds I get,
 - `FR-09-15`: Reminder windowing must be timezone-aware using `User.timezone`, falling back to `UTC` when it is not set, mirroring the budget-cycle rule in [`FRD-07 · FR-07-34`](../frd-07-user-settings/frd-07-user-settings.md#functional-requirements).
 - `FR-09-16`: Each reminder must be sent at most once. Deduplication must be keyed by the tuple (`userId`, reminder `type`, subject id, due date) and recorded in a send-log so a repeated daily run does not resend an already-sent reminder.
 - `FR-09-17`: Notification copy must be localized to the collector's own locale using the next-intl `notifications` namespace, resolved server-side at dispatch time (not with a React hook).
-- `FR-09-18`: Clicking a notification must deep-link to the relevant detail surface: the order detail for payment and order-arrival reminders, and the delivery detail for delivery-arrival reminders.
+- `FR-09-18`: Open the localized pending store view for a store reminder, filtered by balance for payment or lateness for an overdue arrival. A delivery subject opens delivery detail.
 - `FR-09-19`: A push endpoint that reports itself gone (HTTP `410 Gone`, and `404 Not Found`) during a send must be pruned server-side. An expired subscription is an expected outcome, not a monitored failure.
 - `FR-09-20`: The dispatch route handler must be guarded by a `CRON_SECRET` bearer check. A request without the correct secret must be rejected with `401` before any query or send runs.
 - `FR-09-21`: The dispatcher must load candidates through thin, dedicated due-soon / overdue queries (who has a payment or arrival inside the window), not by running the full `getDashboardData` aggregation per collector.
@@ -101,7 +101,7 @@ As a collector, I want to turn reminders on or off and choose which kinds I get,
 
 ### Store rejection notification
 
-- `FR-09-24`: `NotificationType` must gain a fourth value, `STORE_REJECTED`, and `NotificationSubjectType` must gain a `STORE` value, added by a Prisma migration that leaves the existing three types and the `ORDER` / `DELIVERY` subject values untouched.
+- `FR-09-24`: Support `STORE_REJECTED` alongside all three reminder types. The only `NotificationSubjectType` values are `STORE` and `DELIVERY`.
 - `FR-09-25`: `NotificationPreference` must gain a `storeRejectedEnabled` boolean column, defaulting to `true`, following the same one-column-per-type shape as `paymentDueEnabled`, `arrivalDueEnabled`, and `arrivalOverdueEnabled`.
 - `FR-09-26`: When an administrator rejects or removes a store (the trigger owned by [`PRD-02 FRD-04` · `WO-09 store-approval-and-removal`](../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md), specifically its `FR-04-41` tombstone-removal transition, and gated by the admin platform in [`PRD-03 FRD-01`](../../prd-03-admin-and-moderation/frd-01-admin-identity-and-access/frd-01-admin-identity-and-access.md)), the store's creator must receive one `STORE_REJECTED` push, sent at the moment of the decision rather than by the daily dispatcher, subject to the same opt-in gating `BR-09-01` already requires (active subscription, master toggle, and the `storeRejectedEnabled` per-type toggle).
 - `FR-09-27`: The `STORE_REJECTED` send must be deduplicated using the existing `NotificationDelivery` tuple (`userId`, `type`, subject id, due date), keyed by the store id and the rejection decision date, so a retried or re-processed moderation action never sends a second notification for the same rejection.
@@ -115,10 +115,10 @@ As a collector, I want to turn reminders on or off and choose which kinds I get,
 - `BR-09-03`: Windowing and "today" boundaries are computed in the collector's timezone, falling back to `UTC`, consistent with how budget cycles are computed in the settings domain.
 - `BR-09-04`: The dispatcher never reuses the dashboard's full aggregation. Dashboard aggregation loads every order, payment, delivery, and derivation for a rich screen; the dispatcher needs only the small set of subjects due inside the window.
   Before loading scheduled candidates, check whether any push subscription exists, selecting only its ID. If none exists, return an empty candidate batch without querying orders, deliveries, or payment balances. The authorized cron still returns the normal all-zero summary and records its run event; this does not skip the cron invocation or hide database errors.
-- `BR-09-05`: The three reminder subjects reuse the domains' existing definitions of "due" and "arrived": a payment reminder targets a non-cancelled order with outstanding balance greater than zero whose expected date falls in the payment window; an arrival reminder targets a not-yet-arrived non-cancelled order or delivery whose expected arrival falls in the arrival window; an overdue reminder targets a not-yet-arrived non-cancelled order or delivery whose expected arrival reference date is already past.
-- `BR-09-06`: Cancelled orders and cancelled deliveries are never reminded on, matching how they are excluded from dashboard obligations and spend.
+- `BR-09-05`: Payment reminders require a pending product with a positive balance in the payment window. Arrival reminders use products still awaiting store readiness without an active parcel, plus parcels in transit. Use the earliest expected date for upcoming arrivals and the end of the window, falling back to its start, for overdue arrivals.
+- `BR-09-06`: Exclude cancelled products and parcels. A cancelled parcel leaves its active products eligible for their own reminders.
 - `BR-09-07`: Pruning an expired subscription is a normal lifecycle event. It must not raise a monitored error and must not abort the rest of the dispatch batch.
-- `BR-09-08`: A payment reminder is produced only when the order still has an outstanding balance (`outstanding > 0`). A fully paid order never triggers a payment reminder even if its expected date is inside the window. **Note (2026-08-08, store-level payments):** "outstanding" reads `Order.allocatedAmountMinor` (the sum of the order's own `PaymentAllocation` rows) against `totalCost`, the transactionally-synced cache also used by the dashboard and the orders list — same semantics as before the payment model moved to the store, just a renamed source column (`reminderCandidateQueries.ts`).
+- `BR-09-08`: Derive each pending product balance from its line total less direct allocations. A fully paid product contributes no payment reminder. Unallocated store credit does not cover a product.
 - `BR-09-09`: Only a store's rejection or removal (a transition to `StoreStatus.REJECTED`) notifies its creator. Approving a store never sends a notification, and neither does a store accumulating open reports: the public report notice is a derived read with no state transition behind it (PRD-02, FRD-04 `FR-04-43`).
 - `BR-09-10`: `STORE_REJECTED` delivery is event-triggered at the moment of the admin decision. It never runs through the daily dispatcher's due-soon/overdue batch or its thin candidate queries (`BR-09-04`, `BR-09-05`).
 - `BR-09-11`: The choice between the neutral and the sanction-toned `STORE_REJECTED` copy is driven entirely by the `Store.removalReason` value `WO-09`'s moderation action supplies. This FRD consumes that value; it does not classify rejection reasons itself.
@@ -166,7 +166,7 @@ As a collector, I want to turn reminders on or off and choose which kinds I get,
 - Given a collector has a not-yet-arrived order or delivery whose expected arrival is already past and the overdue reminder type is enabled
 - When the daily dispatcher runs
 - Then one overdue-arrival reminder is sent
-- And clicking it opens the correct order or delivery detail
+- And clicking the grouped reminder opens the correct store with the late filter active
 
 ### `AC-09-07`
 
@@ -209,7 +209,7 @@ As a collector, I want to turn reminders on or off and choose which kinds I get,
 - Given the `STORE_REJECTED` and `STORE` values do not yet exist on their respective enums
 - When the migration for this notification type ships
 - Then `NotificationType` includes `STORE_REJECTED` and `NotificationSubjectType` includes `STORE`
-- And every existing type, subject value, and stored row is unaffected
+- And every existing delivery record keeps its subject and deduplication identity
 
 ### `AC-09-13`
 
@@ -329,7 +329,7 @@ A reminder subject moves from "due inside window" to "sent" once a `Notification
 - Notification copy is localized per collector locale via a new `notifications` next-intl namespace.
 - The collector locale that copy is resolved against is stored on `User.locale`. It is captured at sign-in from the locale the collector is actively browsing the app with, not from the browser's `Accept-Language` header, and it follows the collector whenever they switch language. It stays nullable, and an absent value falls back to the default locale.
 - The collector timezone that windows are computed in is captured **silently from the authenticated app shell**, not through a prompt and not through a settings control. The browser is the only place the IANA zone is knowable, so the capture is a client effect; the shell is the host because it also backfills every collector who signed up before it existed. The value is validated server-side before it is stored and is kept in sync with the browser (written when absent, rewritten when it differs), because the product exposes no manual timezone choice to protect and a collector who travels should be reminded in their actual local time. It stays nullable and an absent value keeps the `UTC` fallback. A future manual timezone control would need an explicit-choice flag to stop the shell from overwriting the collector's own selection.
-- Notification deep links open the owning order or delivery detail; `STORE_REJECTED` is the one exception and opens the store listing instead, since the store's own detail page is no longer reachable after rejection.
+- Store reminders open the filtered pending list. Delivery subjects open delivery detail. `STORE_REJECTED` opens the store listing because a rejected store is no longer reachable.
 - A fourth reminder type, `STORE_REJECTED`, notifies a store's creator once, event-driven, when an administrator rejects or removes their store (`WO-07`); it is rejection-only (approval never notifies) and reuses the opt-in, subscription, and dedup model rather than the daily dispatcher.
 
 ## Cross-domain Notes

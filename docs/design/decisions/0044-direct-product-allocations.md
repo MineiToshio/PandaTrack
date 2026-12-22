@@ -21,8 +21,20 @@ Release A expands the existing destinations once. One positive line references o
 
 Reopening reverses only the parcel's settlement transfers. Undo validates current membership, scope and available balances and restores exact payment and line identities, dates, note and FX in one transaction. Confirmation retries use the owned image attempt's immutable receipt. Historical points eligibility uses only the mirror boolean and product batch. Manual marks, adjustment entries and text in notes never create money or medals.
 
+## Physical retirement
+
+Release B drops the obsolete order, item, history, payment, parcel join, split and adjustment tables.
+Allocations retain only their direct product target. The image receipt is the retry identity.
+The historical points operation retains `isHistoricalMirror` as its sole payment provenance.
+Medals retain source and unlock date. Notification subjects are `STORE` and `DELIVERY`.
+
+The migration checks current data under lock. It refuses unconverted references, unused storage
+that has gained data, inconsistent active parcel membership and unsupported notifications.
+Historical header state cannot validate a product that has since moved, arrived or been cancelled.
+The archived backups are the recovery source for retired records.
+
 ## Alternatives and consequences
 
-A bridge that accepts two kinds of undo would support uninterrupted writes. The agreed freeze makes that extra release unnecessary. Drain old undo requests first. Preserve readable storage for the serving binary and explicitly select every surviving field needed by A. The later removal of storage, the unused medal timestamp and the notification enum value must be rehearsed separately with A's generated client.
+A bridge that accepts two kinds of undo would support uninterrupted writes. The agreed freeze makes that extra release unnecessary. Drain old undo requests first. Preserve readable storage for the serving binary and explicitly select every surviving field needed by A. A is the minimum compatible binary during and after B. Verify the generated A client against B before promotion, including enum reads and writes.
 
 This supersedes the transitional storage and rollout in [0043](0043-product-centric-model-retire-order.md), header targets in 0025 and 0028, manual coverage in 0026, the order-based portions of 0032, 0033 and 0042, and the adjustment model in 0034. The [runbook](../../development/product-model-cutover.md) defines the recovery boundary.
