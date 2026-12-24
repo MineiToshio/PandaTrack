@@ -29,6 +29,17 @@ export function sumLostAllocationMinor(allocations: readonly StorePaymentAllocat
   return allocations.reduce((sum, allocation) => (allocation.orderCancelled ? sum + allocation.amountMinor : sum), 0);
 }
 
+/**
+ * Whether any product of the store still has something to pay, in any currency. Received products
+ * count, and money the store holds without a product does not cancel it out: paying a product never
+ * uses that money, so a store with a balance in favour can still be paid.
+ */
+export function hasProductsToPay(
+  debts: readonly Pick<StoreDebtRow, "openOrderDebtMinor" | "unrecordedPaymentsMinor">[],
+): boolean {
+  return debts.some((debt) => debt.openOrderDebtMinor + debt.unrecordedPaymentsMinor > 0);
+}
+
 /** What the store's figures actually move by when this payment is added or taken back. */
 export function effectivePaymentMinor(payment: Pick<StorePaymentListRow, "amount" | "allocations">): number {
   return payment.amount - sumLostAllocationMinor(payment.allocations);
@@ -94,7 +105,7 @@ export function hasActiveOrderCommitment(debt: ActiveOrdersPair): boolean {
  * it matters (the same five rows now read 39 / 13 / 20 / 23 / 56).
  *
  * What this does NOT change is the debt itself. `debtMinor` stays lifetime-wide, so the headline
- * "Falta {amount}", the "Registrar pago" gate, the "Por tienda" order view and the dashboard all
+ * "Falta {amount}", the "Pagar productos" gate, the "Por tienda" order view and the dashboard all
  * keep reading the same number they always did. Only the ratio was narrowed.
  *
  * The clamping rules are inherited unchanged from {@link computePaymentProgressPercent}: 100 is
@@ -202,7 +213,6 @@ export type StorePaymentCoverage =
   | {
       kind: "item";
       orderId: string;
-      orderHumanReadableId: string;
       orderCancelled: boolean;
       itemName: string;
     }
@@ -226,7 +236,6 @@ export function resolvePaymentCoverage(payment: Pick<StorePaymentListRow, "alloc
   return {
     kind: "item",
     orderId: first.orderId,
-    orderHumanReadableId: first.orderHumanReadableId,
     orderCancelled: first.orderCancelled,
     itemName: first.orderItemName,
   };

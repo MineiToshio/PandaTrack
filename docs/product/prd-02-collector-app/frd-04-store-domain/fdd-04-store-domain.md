@@ -5,7 +5,7 @@ slug: store-domain
 title: Store Domain — Feature Design Document
 status: ACTIVE
 parent: FRD-04
-last_updated: 2026-08-08
+last_updated: 2026-12-23
 prototype: ./prototype/store-domain.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -83,7 +83,9 @@ demo_anchors:
 >   2. `<ProgressBar size="sm">` (`src/components/core/ProgressBar.tsx`), full width, 6px below.
 >      Drawn when, and only when, `activeCommittedMinor > 0`.
 >   3. A caption at `--text-caption` / `--text-muted`: "{paid} pagados de {committed} en pedidos
->      activos" when there is a bar, "Sin pedidos activos" when there is not. **Both operands carry
+>      activos" when there is a bar. Without a bar, show "Sin productos activos" only if the
+>      currency has zero active products. When active products have no recorded amount, omit the
+>      caption. **Both operands carry
 >      the currency code** (`formatAmount` on each, as in the identical pair in the orders "Por
 >      tienda" view): "1,519.60 PEN pagados de 3,874.60 PEN en pedidos activos". The prototype wrote
 >      it once in the visible caption and twice in `aria-valuetext`, contradicting itself; the
@@ -119,17 +121,13 @@ demo_anchors:
 >   largest live debt (2,355.00 PEN) read 85% while a debt 25 times smaller read 99%. Scoped to the
 >   pedidos activos those same five rows read 39 / 13 / 20 / 23 / 56.
 >
->   **What did NOT change with it, and must not.** `debtMinor` stays lifetime-wide. It is the ceiling
->   `createStorePayment` enforces and the gate on "Registrar pago", so narrowing it would grey out
->   the button on a store that owes money on an already delivered pedido, and would make this page
->   disagree with the dashboard. The headline, the CTA gate, the "Por tienda" view and the dashboard
->   all keep reading the same number they always did; only the ratio moved.
+>   **Payment access.** The progress ratio describes active products. **Pagar productos** uses gross
+>   product balances, including received products, as described in `FR-04-60`. Net debt summarizes
+>   the store account independently of that action.
 >
->   **No pedidos activos, no bar (the ordinary case).** 112 of the collector's 122 store/currency
->   pairs have nothing in flight, and all 112 are settled. The block stays, keeps its "Al día" chip,
->   and reads "Sin pedidos activos" instead of filling a track whose denominator is zero. Keeping the
->   block is the point: dropping it would take the answer to "am I square with this store?" off 110
->   of 120 store pages.
+>   **No active amount, no bar.** The block keeps its headline. With zero active products in the
+>   currency it reads "Sin productos activos". With active products whose recorded total is zero,
+>   it omits the caption.
 >
 >   **Fifth state, "sin actividad" (added 2026-08-10).** When a currency has `committedMinor === 0`
 >   **and** `paidMinor === 0`, the block (chip, percentage, bar, caption) is **not rendered at all**;
@@ -167,33 +165,22 @@ demo_anchors:
 >   out of both sides. Showing "Falta {amount}" and the absolute pair alongside the percentage is
 >   what makes that legible instead of alarming. A bar with only a percentage must not ship.
 >
-> - **"Resumen" card, "Cancelados {amount}" row** (`FR-04-59`). A `SummaryStatRow` directly under
->   "Total facturado", rendered only for a currency where that figure (which counts cancelled
->   orders) exceeds the store's committed total (which does not). A currency with **no debt
->   row at all** is the maximal case, not the empty one: it means every order in that currency was
->   cancelled and nothing was ever paid there, so the cancelled slice is 100% of "Total facturado"
->   and the row must render. "Total facturado" is
->   deliberately **kept**: it is a number the collector reads, and deleting it to resolve the
->   inconsistency would silently remove 1,940.00 PEN from one real store's card. Naming the gap
->   resolves the same contradiction without making a figure disappear. Two stores today.
+> - **"Resumen" card, "Total facturado" and "Cancelados" rows** (`FR-04-55` / `FR-04-59`).
+>   "Total facturado" sums recorded product line totals, including cancelled products, separately
+>   in each original currency. Products with no unit price contribute their stored line total,
+>   including zero when no amount was recorded.
 >
->   **Re-checked when the bar's denominator was narrowed (2026-08-10), and kept as is.** The bar no
->   longer shares a denominator with anything in the rows above it, so this line no longer
->   reconciles "Total facturado" against the bar. It reconciles it against the committed total the
->   headline's `debtMinor` is derived from, which is the figure it was always really about. The gap
->   between "Total facturado" and the bar's own total is a different thing and is not named by a
->   line, because it does not need one: "Pedidos anotados" vs "Pedidos activos" already establishes
->   the two scopes in the same card, and the bar's caption states its own ("en pedidos activos"), so
->   neither figure can be mistaken for the other's total. The rule this card is held to is not "all
->   figures share a scope" but "no figure is left looking like a total when it is a slice".
+>   A `SummaryStatRow` directly underneath shows "Cancelados {amount}" for each currency with a
+>   positive cancelled total. It sums cancelled product line totals from the same product read as
+>   "Total facturado". If all products in a currency were cancelled, the slice is the full
+>   billed amount in that currency. Retained payments appear separately under "Perdido en cancelados".
+>   Recording or undoing a payment leaves both billed rows unchanged.
 >
-> - **"Acciones" card, new second row.** A ghost "Registrar pago" button (`CircleDollarSign`
->   icon, `StoreRegisterPaymentButton`) sits directly below the existing "Anotar pedido aquí"
->   primary and above the edit affordance, opening the shared `StorePaymentSheet`
->   (`src/components/modules/StorePaymentSheet/`) pre-targeted at this store. Disabled unless the
->   viewer owes this store a strictly positive amount in at least one currency; a zero or negative
->   (credit, "A favor") row does not enable it on its own. The disabled state wraps the button in a
->   `Tooltip` reading "Sin deuda pendiente con esta tienda". **Removed 2026-08-10:** an earlier
+> - **"Acciones" card, second row.** The ghost **Pagar productos** button
+>   (`StoreRegisterPaymentButton`) opens [Pagar productos](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#pagar-productos)
+>   scoped to this store, over its detail page. Enable it for a payable product in any currency,
+>   including when only received products have a balance or the net balance is zero or negative.
+>   With no outstanding product balance, the action is absent. **Removed 2026-08-10:** an earlier
 >   draft of this row also carried a "Ver mis pedidos en esta tienda" link into `/orders?view=store`
 >   (`FR-04-57`); it was pulled because that URL is the cross-store grouped view, not a view scoped
 >   to this store, so the link's promise did not match its destination. The card's existing "Resumen"
@@ -795,9 +782,10 @@ reports surface is the governance-summary banner above the layout, not an aside 
 private note (`StoreNoteForm`) occupies the third aside slot for any viewer. Admin moderation
 tooling beyond this is an Open Question, not yet built.
 
-**Added 2026-08-08 (`FR-04-56`, see the store-level payments amendment at the top of
-this document):** a "Registrar pago" ghost button sits between "Anotar pedido aquí" and the edit
-affordance.
+The **Pagar productos** ghost button sits between **Anotar pedido aquí** and the edit affordance.
+The shared screen handles confirmation and undo. Confirmed changes refresh **Pagos a esta tienda**
+and **Resumen** on the same page. Historical payment notes stay in the payment history.
+See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
 
 ### 5.5 Create-flow interactions
 

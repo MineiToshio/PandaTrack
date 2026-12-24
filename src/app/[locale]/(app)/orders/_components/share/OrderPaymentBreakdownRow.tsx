@@ -181,9 +181,8 @@ export default function OrderPaymentBreakdownRow({
             {/* `aria-disabled`, never `disabled`, when there is nothing left to write: the reason
                 is the only thing the collector needs here, and `disabled` is what makes it
                 unreachable (out of the tab order, name never read, no pointer events for a
-                tooltip). Same treatment and same precedent as the sheet's fill shortcut
-                (`StorePaymentAllocationRow`, `docs/design/interface-patterns.md` §14). The real
-                `disabled` stays for the in-flight case, where the whole panel is inert (E12). */}
+                tooltip). While a payment is submitting, the entire panel is inert and the control
+                uses the native `disabled` attribute. */}
             <button
               type="button"
               onClick={cannotFill ? undefined : () => onFill(line.itemId)}

@@ -177,7 +177,7 @@ export default function PendingProductSelectToggle({
         aria-hidden
         className={cn(
           LAYER,
-          "pointer-events-none size-4 rounded-[var(--radius-sm)] [border:1.5px_solid_var(--border-strong)]",
+          "pointer-events-none size-4 rounded-[var(--radius-sm)] [border:1.5px_solid_var(--text-muted)]",
           GLYPH_TRANSITION,
           armed ? "opacity-100" : "opacity-0 group-hover:opacity-100 peer-focus-visible:opacity-100",
           "peer-checked:opacity-0",

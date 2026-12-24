@@ -1,7 +1,7 @@
 import { runSerializableTransaction } from "../serializableTransaction";
 import { readProducts, type Product } from "../orders/productQueries";
 import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
-import { readSettlementPlan, getStoreDebtByCurrency } from "../orders/storePaymentQueries";
+import { readSettlementPlan } from "../orders/storePaymentQueries";
 import { recordPayment, type ClosedOrderInput, type OrderCloseMoneyOutcome } from "../orders/storePaymentMutations";
 import { batchFacts } from "../progression/moneyPredicateAdapter";
 import type { SettlementOrderIntent, UndoReopenInput } from "@/lib/deliveries/deliveryValidation";
@@ -89,13 +89,7 @@ async function settleProducts(
   if (options.settlementIntents?.some((i) => !ids.has(i.orderId))) throw new ReceiptConflict();
   if (products.some((p) => p.cancelledAt || p.purchaseDate > receivedDate || p.storeId !== products[0].storeId))
     throw new ReceiptConflict();
-  const debts = products.length ? await getStoreDebtByCurrency(userId, products[0].storeId, tx) : [];
-  const ceilings = new Map(debts.map((d) => [d.currencyCode, d.debtMinor]));
-  function reserveCash(currency: string, amount: number) {
-    const ceiling = ceilings.get(currency) ?? 0;
-    if (amount > ceiling) throw new ReceiptConflict();
-    ceilings.set(currency, ceiling - amount);
-  }
+  // Unassigned cash can predate a purchase. Only eligible claims reduce its payable balance.
   if (options.restore) {
     // Undo restores the original transfers and never consumes newly available credit.
     const byId = new Map(products.map((p) => [p.id, p]));
@@ -114,7 +108,6 @@ async function settleProducts(
         allocations.reduce((sum, line) => sum + line.amountMinor, 0) !== amount
       )
         throw new ReceiptConflict();
-      reserveCash(currencyCode, amount);
       for (const allocation of allocations) {
         const { purchasedProductId, amountMinor, consumedByDeliveryId } = allocation;
         if (allocationIds.has(allocation.id) || (consumedByDeliveryId && consumedByDeliveryId !== deliveryId))
@@ -188,7 +181,6 @@ async function settleProducts(
     for (const { product: p, claims, remaining } of plan) {
       const settle = options.settleRemainder && (!intents.size || intents.has(p.id));
       if (settle && (paymentDate < p.purchaseDate || paymentDate > new Date())) throw new ReceiptConflict();
-      if (settle && remaining) reserveCash(p.currencyCode, remaining);
       for (const claim of claims)
         await tx.paymentAllocation.create({
           select: { id: true },

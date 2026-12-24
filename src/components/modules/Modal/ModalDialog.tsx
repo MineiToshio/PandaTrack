@@ -33,6 +33,7 @@ export default function ModalDialog({
   primaryAction,
   secondaryAction,
   tertiaryAction,
+  footer,
   role = "dialog",
   dismissible,
   closeOnBackdropClick,
@@ -172,7 +173,7 @@ export default function ModalDialog({
           />
           <ModalBody
             className={bodyClassName}
-            hasFooter={hasModalFooter({ primaryAction, secondaryAction, tertiaryAction })}
+            hasFooter={hasModalFooter({ primaryAction, secondaryAction, tertiaryAction, footer })}
           >
             {children}
           </ModalBody>
@@ -180,6 +181,7 @@ export default function ModalDialog({
             primaryAction={primaryAction}
             secondaryAction={secondaryAction}
             tertiaryAction={tertiaryAction}
+            footer={footer}
           />
         </div>
       </div>

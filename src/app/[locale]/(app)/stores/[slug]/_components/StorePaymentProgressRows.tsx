@@ -13,16 +13,10 @@ import {
   sortDebtsByActionability,
 } from "@/lib/orders/storePaymentPresentation";
 import type { StoreDebtRow } from "@/lib/data/orders/storePaymentQueries";
+import type { ViewerStoreActivity } from "@/lib/data/stores/storeQueries";
 import { useStorePaymentState } from "./StorePaymentStateProvider";
 
-type StorePaymentProgressRowsProps = {
-  /**
-   * Every order's cost including the cancelled ones, per currency — the figure the "Total
-   * facturado" row above already shows. Used only to name the gap against `committedMinor`.
-   */
-  totalSpentByCurrency: Array<{ currencyCode: string; totalMinorUnits: number }>;
-  /** For the "cuadrar cuenta" nudge's copy (WO-11, `ADR 0034` §7), which names the store. */
-};
+type StorePaymentProgressRowsProps = Pick<ViewerStoreActivity, "totalCancelledByCurrency" | "activeOrdersByCurrency">;
 
 /**
  * The store sidebar's payment progress block: one bar per currency, replacing the old "Deuda
@@ -38,7 +32,7 @@ type StorePaymentProgressRowsProps = {
  * `openOrderDebtMinor` (every "Debes / Falta" surface was promoted off the lifetime `debtMinor` to
  * that same figure); the credit branch is the one deliberate exception and keeps reading the
  * lifetime `debtMinor` (`FR-05-63`), because "in credit" is a fact about the store's whole
- * history, not about its open orders alone. The "Registrar pago" validation ceiling stays lifetime
+ * history, not about its open orders alone. The "Pagar productos" validation ceiling stays lifetime
  * too, unchanged. Only the bar's own ratio was narrowed, and the reason is in
  * `computeActiveOrdersProgressPercent`; reconciling the bar's denominator itself against
  * `openOrderDebtMinor` is a declared, deliberate gap (`WO-09` Technical Notes), not a defect.
@@ -48,10 +42,8 @@ type StorePaymentProgressRowsProps = {
  *  - **The percentage is never shown alone.** `Pendiente en pedidos abiertos {amount}` and
  *    `{paid} pagados de {committed} en pedidos activos` are always next to it, and that caption
  *    names its own scope so it cannot be read as the store's lifetime total.
- *  - **No denominator, no bar.** With nothing active there is nothing to measure, and a full track
- *    over a zero denominator is the same graphical lie as one drawn past 100%. The block stays
- *    (it still answers "am I square with this store?"); it just says "Sin pedidos activos"
- *    instead of drawing progress. That is 112 of 122 store/currency pairs today.
+ *  - **No denominator, no bar.** The empty caption requires an actual count of zero in that
+ *    currency. Active products without a recorded amount leave the caption blank.
  *  - **Currencies are never summed.** Two currencies mean two independent blocks; converting them
  *    would need an FX rate at read time, which this domain models per order, not per store.
  *  - **Every gap gets a line rather than a silent difference.** "Cancelados" for orders that were
@@ -60,36 +52,29 @@ type StorePaymentProgressRowsProps = {
  *    them are conditional and all of them exist so no two figures in this card can disagree
  *    without saying why.
  */
-export default function StorePaymentProgressRows({ totalSpentByCurrency }: StorePaymentProgressRowsProps) {
+export default function StorePaymentProgressRows({
+  totalCancelledByCurrency,
+  activeOrdersByCurrency,
+}: StorePaymentProgressRowsProps) {
   const tStores = useTranslations("stores");
   const { storeDebtByCurrency } = useStorePaymentState();
-
-  const committedByCurrency = new Map(storeDebtByCurrency.map((debt) => [debt.currencyCode, debt.committedMinor]));
-  const cancelledRows = totalSpentByCurrency
-    .map(({ currencyCode, totalMinorUnits }) => ({
-      currencyCode,
-      // A currency with NO debt row is not "nothing cancelled": it is the opposite. It means every
-      // order in that currency was cancelled and no payment was ever recorded there, so the
-      // cancelled slice is the whole amount. Falling back to `totalMinorUnits` computed zero and
-      // filtered the line out in the one case where it accounts for 100% of "Total facturado".
-      cancelledMinor: totalMinorUnits - (committedByCurrency.get(currencyCode) ?? 0),
-    }))
-    .filter((row) => row.cancelledMinor > 0);
+  const cancelledRows = totalCancelledByCurrency.filter(({ totalMinorUnits }) => totalMinorUnits > 0);
 
   return (
     <>
-      {/* Only rendered when the two criteria actually disagree (2 stores today). "Total facturado"
-          counts cancelled orders; the debt the block's headline comes from does not. Without this
-          line the collector is left to guess why the two figures differ. */}
-      {cancelledRows.map(({ currencyCode, cancelledMinor }) => (
+      {cancelledRows.map(({ currencyCode, totalMinorUnits }) => (
         <SummaryStatRow
           key={`cancelled-${currencyCode}`}
           label={tStores("redesign.detail.aside.cancelledLabel")}
-          value={formatAmount(cancelledMinor, currencyCode)}
+          value={formatAmount(totalMinorUnits, currencyCode)}
         />
       ))}
       {sortDebtsByActionability(storeDebtByCurrency).map((debt) => (
-        <StorePaymentProgressBlock key={debt.currencyCode} debt={debt} />
+        <StorePaymentProgressBlock
+          key={debt.currencyCode}
+          debt={debt}
+          activeOrders={activeOrdersByCurrency[debt.currencyCode] ?? 0}
+        />
       ))}
     </>
   );
@@ -140,25 +125,18 @@ function UnassignedMoneyLine({ debt }: { debt: StoreDebtRow }) {
   );
 }
 
-/**
- * True when this (store, currency) pair has ANYTHING reconcilable or historical to say: an
- * unregistered balance, a lifetime debt or credit, unassigned money, or at least one non-cancelled
- * order (`committedMinor` is the sum of non-cancelled orders' `totalCost`, so `> 0` is the same
- * fact as "at least one exists"). A row failing all four has nothing standing with this store in
- * this currency at all, so neither the settled empty-state chip nor its nudge has anything true to
- * say (`ADR 0034` 2026-08-20 review, Finding 1).
- */
+/** Identifies currency rows with amounts to reconcile or a positive recorded commitment. */
 function hasReconcilableActivity(debt: StoreDebtRow): boolean {
   return (
     debt.unrecordedPaymentsMinor > 0 || debt.debtMinor !== 0 || debt.unassignedMinor > 0 || debt.committedMinor > 0
   );
 }
 
-function StorePaymentProgressBlock({ debt }: { debt: StoreDebtRow }) {
+function StorePaymentProgressBlock({ debt, activeOrders }: { debt: StoreDebtRow; activeOrders: number }) {
   const tStores = useTranslations("stores");
   const state = resolveProgressState(debt);
   // The bar and the headline read two different scopes on purpose: the headline is the store's
-  // debt (unchanged, and the same number the "Registrar pago" gate and the dashboard use), the bar
+  // debt (unchanged, and the same number the "Pagar productos" gate and the dashboard use), the bar
   // is how far along the orders still in flight are. See `computeActiveOrdersProgressPercent`.
   const showBar = hasActiveOrderCommitment(debt);
   const pct = computeActiveOrdersProgressPercent(debt);
@@ -227,14 +205,16 @@ function StorePaymentProgressBlock({ debt }: { debt: StoreDebtRow }) {
         />
       )}
 
-      <p className="mt-1 [font-size:var(--text-caption)] [color:var(--text-muted)] [font-variant-numeric:tabular-nums]">
-        {showBar
-          ? tStores("redesign.detail.aside.paymentProgress.paidOfCommitted", {
-              paid: paidLabel,
-              committed: committedLabel,
-            })
-          : tStores("redesign.detail.aside.paymentProgress.noActiveOrders")}
-      </p>
+      {(showBar || activeOrders === 0) && (
+        <p className="mt-1 [font-size:var(--text-caption)] [color:var(--text-muted)] [font-variant-numeric:tabular-nums]">
+          {showBar
+            ? tStores("redesign.detail.aside.paymentProgress.paidOfCommitted", {
+                paid: paidLabel,
+                committed: committedLabel,
+              })
+            : tStores("redesign.detail.aside.paymentProgress.noActiveOrders")}
+        </p>
+      )}
 
       {/* Independent of `showBar`: unassigned money can sit against a store with no active orders
           left (every order COMPLETED or CANCELLED) just as easily as against one still in flight,

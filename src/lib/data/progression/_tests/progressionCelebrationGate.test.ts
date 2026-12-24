@@ -66,6 +66,7 @@ describe("setProgressionVisibility", () => {
 describe("purgeProgressionLedger", () => {
   function runTransaction() {
     const tx = {
+      $executeRaw: vi.fn(),
       pointLedgerEntry: { deleteMany: vi.fn().mockResolvedValue({ count: 12 }) },
       medalUnlock: { deleteMany: vi.fn().mockResolvedValue({ count: 3 }) },
       userProgress: { deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },

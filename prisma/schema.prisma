@@ -160,6 +160,7 @@ model User {
   storeChangeRequests         StoreChangeRequest[]
   reviewedStoreChangeRequests StoreChangeRequest[]       @relation("StoreChangeRequestReviewer")
   storePayments               StorePayment[]
+  storePaymentAttempts        StorePaymentAttempt[]
   paymentAllocations          PaymentAllocation[]
   preferredProductTypes       UserPreferredProductType[]
   deliveries                  Delivery[]
@@ -578,6 +579,7 @@ model StorePayment {
   user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   settledByDelivery    Delivery?           @relation(fields: [settledByDeliveryId], references: [id], onDelete: Restrict)
   allocations          PaymentAllocation[]
+  attempt              StorePaymentAttempt?
 
   @@index([storeId])
   @@index([userId])
@@ -585,6 +587,20 @@ model StorePayment {
   @@index([userId, storeId, currencyCode])
   @@index([settledByDeliveryId])
   @@map("store_payment")
+}
+
+/// A null paymentId permanently closes the attempt, even if the receipt survives deletion.
+model StorePaymentAttempt {
+  userId    String
+  key       String
+  paymentId String?       @unique
+  receipt   Json?
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payment   StorePayment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@id([userId, key])
+  @@map("store_payment_attempt")
 }
 
 /// Positive minor units assigned to one product. Multiple lines may share a transfer.

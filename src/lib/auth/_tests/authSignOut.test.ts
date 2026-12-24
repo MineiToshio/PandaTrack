@@ -31,6 +31,7 @@ vi.mock("@/lib/deliveries/pendingSettlementStore", () => ({
   clearAllPendingSettlements: clearAllPendingSettlementsMock,
 }));
 
+import { readPendingAttempt, writePendingAttempt } from "@/lib/orders/paymentAttempt";
 import { signOutClient } from "../authSignOut";
 
 describe("signOutClient", () => {
@@ -67,6 +68,15 @@ describe("signOutClient", () => {
 
     await signOutClient();
     expect(window.sessionStorage.getItem(key)).toBeNull();
+  });
+
+  it("keeps a payment still without an answer for its owner, and for nobody else", async () => {
+    const attempt = { key: "0b6d6d0e-6a5e-4f0e-9a43-0a4f0f0a1b2c", storeId: "s1" };
+    writePendingAttempt("A", attempt);
+
+    await signOutClient();
+    expect(readPendingAttempt("B")).toBeNull();
+    expect(readPendingAttempt("A")).toEqual(attempt);
   });
 
   it("resets analytics after sign-out succeeds and before the redirect", async () => {

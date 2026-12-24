@@ -18,9 +18,7 @@ import {
  * `i18n-locale-parity` compares `es` against `en`, so a key the CODE asks for and NEITHER locale
  * defines is symmetric drift and passes silently. Without `onError`/`getMessageFallback` in
  * `src/i18n/request.ts`, use-intl then renders the raw key PATH on screen, inside `aria-label`s and
- * inside button labels. That shipped: the store payment sheet's whole allocation panel referenced 46
- * keys no catalog defined, and the store detail's report banner two more, and every test stayed
- * green because the component tests mock `next-intl` and assert against the key text itself.
+ * inside button labels. Component tests that mock next-intl can miss those absent messages.
  *
  * This scan covers the two shapes a key reaches a catalog through:
  *
@@ -34,11 +32,8 @@ import {
  *
  * WHAT IT CANNOT SEE, by design:
  *
- *   - A key held in a lookup table rather than written at the call site. The live example is
- *     `FILL_DISABLED_KEY` in `StorePaymentAllocationRow.tsx`: a `Record<FillDisabledReason, string>`
- *     of key paths indexed at render time. Its three keys were missing too and were found by hand,
- *     not by this scan. Recognizing that shape generically means guessing which string literals are
- *     key paths, which produces false positives on ordinary strings.
+ *   - A key held in a lookup table. Recognizing that shape generically would require guessing
+ *     which string literals are key paths.
  *   - A `t` variable whose namespace is not a string literal (`useTranslations(namespace)`), and
  *     every key resolved through it.
  *   - Refusal surfaces OUTSIDE the `orders` namespace tree (`deliveries.error.*`,
@@ -68,7 +63,7 @@ const REFUSAL_UNIONS: Array<{ file: string; type: string; prefix: string }> = [
   { file: "src/lib/data/orders/orderMutations.ts", type: "EditOrderResult", prefix: "orders.error" },
   {
     file: "src/lib/data/orders/storePaymentMutations.ts",
-    type: "CreateStorePaymentError",
+    type: "SettlementPaymentError",
     prefix: "orders.detail.storePayment.error",
   },
   {
@@ -76,6 +71,7 @@ const REFUSAL_UNIONS: Array<{ file: string; type: string; prefix: string }> = [
     type: "CreateDeliveryResult",
     prefix: "orders.detail.quickArrival.error",
   },
+  { file: "src/lib/orders/payProducts.types.ts", type: "PayConflictReason", prefix: "payProducts.conflict" },
 ];
 
 /** `` `error.${x}` `` / `` `detail.quickArrival.error.${x}` `` — the static half of a dynamic key. */
@@ -218,6 +214,9 @@ describe("i18n referenced keys", () => {
     expect(unionMembers(editOrder, "EditOrderResult")).toContain("ITEM_HAS_ALLOCATION");
 
     const storePayment = readFileSync(join(process.cwd(), "src/lib/data/orders/storePaymentMutations.ts"), "utf8");
-    expect(unionMembers(storePayment, "CreateStorePaymentError")).toContain("EXCEEDS_ITEM_BASE");
+    expect(unionMembers(storePayment, "SettlementPaymentError")).toContain("EXCEEDS_ITEM_BASE");
+
+    const payProducts = readFileSync(join(process.cwd(), "src/lib/orders/payProducts.types.ts"), "utf8");
+    expect(unionMembers(payProducts, "PayConflictReason")).toContain("BALANCE_CHANGED");
   });
 });

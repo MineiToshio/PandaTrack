@@ -587,9 +587,41 @@ describe("recomputeUserProgress", () => {
 
     expect(result.unlockedThisRun).toEqual(["first-order"]);
     expect(createdUnlocks[0]).toMatchObject({ userId: USER_ID, medalKey: "first-order", series: "first-steps" });
-    expect(db.medalUnlock.createMany).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
+    expect(db.medalUnlock.createManyAndReturn).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
 
     vi.mocked(medalEvaluation.evaluateUnlocks).mockRestore();
+  });
+
+  it("reports only the medals this run inserted when a concurrent run got there first", async () => {
+    const { db } = makeFakeDb({
+      stores: [eligibleStore("store-1")],
+      orders: [{ id: "order-1", storeId: "store-1", expectedDeliveryTo: new Date("2026-05-01") }],
+    });
+    // The database skips the row the other run already wrote and returns the rest.
+    db.medalUnlock.createManyAndReturn.mockResolvedValue([{ medalKey: "first-preorder" }]);
+
+    const result = await recomputeUserProgress(USER_ID, db as never);
+
+    const offered = db.medalUnlock.createManyAndReturn.mock.calls[0][0].data as Array<{ medalKey: string }>;
+    expect(offered.map((row) => row.medalKey)).toEqual(expect.arrayContaining(["first-order", "first-preorder"]));
+    expect(result.unlockedThisRun).toEqual(["first-preorder"]);
+  });
+
+  it("re-derives points without touching the album when the caller cannot announce a medal", async () => {
+    const world = {
+      stores: [eligibleStore("store-1")],
+      orders: [{ id: "order-1", storeId: "store-1" }],
+      ledger: [
+        ledgerEntry({ ruleKey: POINT_RULE_KEYS.ORDER_CREATED, entityType: ORDER, entityId: "order-1", points: 5 }),
+      ],
+    };
+    const { db, createdUnlocks } = makeFakeDb(world);
+
+    const result = await recomputeUserProgress(USER_ID, db as never, null);
+
+    expect(result).toMatchObject({ derivedTotal: 5, unlockedThisRun: [] });
+    expect(createdUnlocks).toEqual([]);
+    expect((await recomputeUserProgress(USER_ID, db as never)).unlockedThisRun).toContain("first-order");
   });
 
   it("credits nothing at all for a collector with an empty ledger (BR-12-03)", async () => {

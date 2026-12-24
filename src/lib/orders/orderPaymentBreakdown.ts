@@ -7,7 +7,6 @@ import {
   type PriceSplitLine,
   type SplitLine,
 } from "./splitPaymentAmount";
-import { computeFillableMinor, isItemOverRemainingBase } from "./storePaymentSheetValidation";
 
 /**
  * The state of the "split this payment across the products" panel, as pure arithmetic.
@@ -22,6 +21,37 @@ import { computeFillableMinor, isItemOverRemainingBase } from "./storePaymentShe
  * payment. That is what makes the algorithms' slack harmless: nothing is lost, it is only left
  * unattributed, and the foot names it.
  */
+
+/** An unpriced product has no price ceiling for its declared amount. */
+export function isItemOverRemainingBase(item: { amountMinor: number; remainingBaseMinor: number | null }): boolean {
+  return item.remainingBaseMinor !== null && item.amountMinor > item.remainingBaseMinor;
+}
+
+type ComputeFillableInput = {
+  /** This line's own ceiling, or `null` when it has none (an unpriced product). */
+  lineCeilingMinor: number | null;
+  /** The order's remaining assignable balance. */
+  orderAssignableMinor: number;
+  /** What the order's OTHER lines already claim in the current draft. */
+  sumOtherLinesOfOrderMinor: number;
+  paymentAmountMinor: number;
+  /** What every OTHER line of the whole draft already claims. */
+  sumOtherLinesOfPaymentMinor: number;
+};
+
+/**
+ * The largest amount the fill control may write into one line without producing a draft that
+ * validation would then refuse: the smallest of the line's own ceiling, what the order still has
+ * room for, and what is left of the payment. A zero result leaves the line with nothing to fill.
+ */
+export function computeFillableMinor(input: ComputeFillableInput): number {
+  const ceilings = [
+    input.orderAssignableMinor - input.sumOtherLinesOfOrderMinor,
+    input.paymentAmountMinor - input.sumOtherLinesOfPaymentMinor,
+  ];
+  if (input.lineCeilingMinor !== null) ceilings.push(input.lineCeilingMinor);
+  return Math.max(0, Math.min(...ceilings));
+}
 
 /** Which formula fills the lines the collector has not typed into by hand. */
 export type BreakdownSplitMode = "byPrice" | "equal";
@@ -515,11 +545,8 @@ export function deriveBreakdown(
     };
     const lineState = resolveBreakdownLineState({ line, draft, mode: state.mode });
     const raw = state.rawByItemId[line.itemId];
-    // The ceiling of the fill button, through the SAME helper the store payment sheet uses. Both
-    // axes take the same "other lines" sum here because the whole payment lands on this order by
-    // construction, so the order's room and the payment's room are the same room. Aligned down to
-    // the currency's own step: in a zero-decimal currency an unaligned amount is not a legal
-    // allocation, so proposing it would only earn a server refusal.
+    // Both ceilings subtract the same lines because this payment covers a single order.
+    // Round down to the currency step so the fill control always writes a legal allocation.
     const others = assignedMinor - (draft.selected ? draft.amountMinor : 0);
     const fillableMinor =
       Math.floor(

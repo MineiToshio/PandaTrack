@@ -139,6 +139,8 @@ async function signInWithCredentialsAndLandOnDashboard(page: Page, email: string
   const submitButton = page.locator('form button[type="submit"]');
 
   for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt += 1) {
+    // The form is gone because the first submit worked and the dashboard is just slow to arrive.
+    if (attempt > 0 && (await submitButton.count()) === 0) break;
     await expect(submitButton).toBeEnabled({ timeout: 10_000 });
 
     const dashboardReachedPromise = page
@@ -170,7 +172,9 @@ async function signInWithCredentialsAndLandOnDashboard(page: Page, email: string
     }
   }
 
-  await expect(page).toHaveURL(DASHBOARD_URL_REGEX, { timeout: 10_000 });
+  // A large collection behind `next dev` can take well over ten seconds to render the dashboard.
+  await expect(page).toHaveURL(DASHBOARD_URL_REGEX, { timeout: 60_000 });
+  await settleOnDashboard(page);
 }
 
 export async function signInAndLandOnDashboard(page: Page) {

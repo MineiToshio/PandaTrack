@@ -5,7 +5,6 @@ import {
   orderCancelSchema,
   orderPaymentCreateSchema,
   exchangeRateSchema,
-  storePaymentCreateSchema,
 } from "../orderValidation";
 import { addUtcDays, utcMidnightToday } from "@/test/domainDateFixtures";
 
@@ -316,7 +315,6 @@ describe("domain dates must arrive at UTC midnight", () => {
   // collection. The clients now call `toDomainDate`; this is the server refusing to store the skew
   // if one of them ever forgets again.
   const LOCAL_MIDNIGHT_IN_LIMA = new Date("2026-01-05T05:00:00.000Z");
-  const UTC_MIDNIGHT = new Date("2026-01-05T00:00:00.000Z");
 
   it("orderPaymentCreateSchema refuses a paymentDate that is not UTC midnight", () => {
     const result = orderPaymentCreateSchema.safeParse({
@@ -328,29 +326,6 @@ describe("domain dates must arrive at UTC midnight", () => {
     if (!result.success) {
       expect(result.error.issues.map((issue) => issue.message)).toContain("DATE_NOT_UTC_MIDNIGHT");
     }
-  });
-
-  it("storePaymentCreateSchema refuses a paymentDate that is not UTC midnight", () => {
-    const result = storePaymentCreateSchema.safeParse({
-      storeId: VALID_CUID,
-      amount: 15000,
-      paymentDate: LOCAL_MIDNIGHT_IN_LIMA,
-      currencyCode: "PEN",
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues.map((issue) => issue.message)).toContain("DATE_NOT_UTC_MIDNIGHT");
-    }
-  });
-
-  it("storePaymentCreateSchema accepts the same calendar day once normalized", () => {
-    const result = storePaymentCreateSchema.safeParse({
-      storeId: VALID_CUID,
-      amount: 15000,
-      paymentDate: UTC_MIDNIGHT,
-      currencyCode: "PEN",
-    });
-    expect(result.success).toBe(true);
   });
 
   it("still accepts the `yyyy-mm-dd` text the FormData routes send", () => {
@@ -438,20 +413,5 @@ describe("orderCreateSchema initial payment lines", () => {
         ),
       ),
     ).toContain("AMOUNT_FRACTIONAL_SUBUNITS");
-  });
-});
-
-describe("direct store payment contract", () => {
-  const line = { orderId: VALID_CUID, orderItemId: VALID_CUID, amountMinor: 100 };
-  const input = { storeId: VALID_CUID, paymentDate: utcMidnightToday(), amount: 100, allocations: [line] };
-  it("refuses stale declarations instead of silently booking the cash", () => {
-    expect(storePaymentCreateSchema.safeParse(input).success).toBe(true);
-    for (const extra of [
-      { declarePaidItemIds: [VALID_CUID] },
-      { allocations: [{ ...line, settlesTarget: true }] },
-      { allocations: [{ ...line, amountMinor: 0 }] },
-    ]) {
-      expect(storePaymentCreateSchema.safeParse({ ...input, ...extra }).success).toBe(false);
-    }
   });
 });

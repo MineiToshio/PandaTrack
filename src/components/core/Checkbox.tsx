@@ -86,9 +86,10 @@ const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
               box,
               isActive
                 ? "[background:var(--accent)] [border:1.5px_solid_var(--accent)]"
-                : "[background:transparent] [border:1.5px_solid_var(--border-strong)]",
+                : // `--border-strong` is a divider: too faint for a control that has to be found (WCAG 1.4.11).
+                  "[background:transparent] [border:1.5px_solid_var(--text-muted)]",
               (disabled || loading) &&
-                "[border-color:var(--text-muted)] [color:var(--text-muted)] [background:transparent]",
+                "[border-color:var(--border-strong)] [color:var(--text-muted)] [background:transparent]",
             )}
           >
             {loading ? (

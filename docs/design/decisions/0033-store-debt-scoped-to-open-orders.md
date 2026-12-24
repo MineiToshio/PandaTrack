@@ -20,6 +20,8 @@ worse than shipping neither. The requirements live in `FRD-05`
 (`FR-05-58` … `FR-05-63`, `BR-05-26` … `BR-05-28`, `BR-05-31`) and `FRD-06` (`FR-06-27`,
 `FR-06-28`, `BR-06-13`).
 
+> **Update (2026-12-23):** [ADR 0045](0045-pay-products.md). The Orders group still shows open balances. The payment screen includes received balances, and eligibility and write limits use product balances independent of net store debt. This replaces the net ceiling, including on receipt, and retires parking new money. Eligible unassigned funds already in the ledger can still be used separately or on receipt.
+
 ## Context
 
 ADR 0025 defined store debt as `Σ committed (non-cancelled orders) − Σ paid`, per store and per

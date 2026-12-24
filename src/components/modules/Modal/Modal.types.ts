@@ -71,6 +71,12 @@ export type ModalProps = {
   secondaryAction?: ModalSecondaryAction;
   /** Tertiary CTA placed on the far left of the footer (e.g. "Back"). */
   tertiaryAction?: ModalSecondaryAction;
+  /**
+   * Custom footer, for a surface whose bottom bar holds more than three buttons (a running total, a
+   * date). It replaces the action buttons and lays out its own padding; the modal keeps the pinned
+   * position, the top border and the home-indicator clearance.
+   */
+  footer?: ReactNode;
   /** ARIA role: `dialog` | `alertdialog`. Default `dialog`. */
   role?: ModalRole;
   /**
@@ -78,6 +84,12 @@ export type ModalProps = {
    * Default `true`. Backward-compatible alias `closeOnBackdropClick` keeps prior behavior.
    */
   dismissible?: boolean;
+  /**
+   * When false, the mobile sheet cannot be dragged away and hides its grab handle, so a scroll
+   * gesture never costs the user a draft. Unlike `dismissible={false}`, the close button, Esc and
+   * the backdrop keep calling `onClose`. Default `true`. Ignored by the desktop dialog.
+   */
+  dragToDismiss?: boolean;
   /** @deprecated Use `dismissible`. Backward-compat. */
   closeOnBackdropClick?: boolean;
   /** Initial focus override (desktop dialog only). */

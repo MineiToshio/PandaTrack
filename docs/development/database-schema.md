@@ -244,6 +244,10 @@ Reference for what each table and attribute is for, where it is used, and why it
 
 One positive cash transfer per collector, store and currency. Keep the civil payment day, optional note, exchange rate and rate base on the transfer. Free credit is cash less all direct allocations. A settlement has a restrictive `settledByDeliveryId`. The optional historical points operation uses `isHistoricalMirror`, initialized once from the frozen origin. Ordinary payments default to false.
 
+#### `store_payment_attempt`
+
+Records the outcome of a product-payment submission for a collector and attempt key. A recorded attempt links to its transfer and stores the receipt and product versions for replay and guarded undo. A missing payment link means the key is closed, whether the transfer was deleted or the attempt was resolved before it wrote anything. See [ADR 0045](../design/decisions/0045-pay-products.md).
+
 #### `payment_allocation`
 
 Each row has one required `purchasedProductId`, payment, collector, creation timestamp and positive `amountMinor` enforced by a database check. Multiple lines may share a payment. Currency, store, ownership, purchase day and capacity must agree. A credit allocation survives reopening. Deleting its parcel clears only `consumedByDeliveryId`.

@@ -470,7 +470,7 @@
       },
       "actions": {
         "anotarPedido": "Agregar productos aquí",
-        "registerPayment": "Registrar pago",
+        "registerPayment": "Pagar productos",
         "registerPaymentHint": "Sin deuda pendiente con esta tienda"
       },
       "payments": {

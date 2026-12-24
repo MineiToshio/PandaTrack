@@ -106,6 +106,7 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
       >
         <PostHogShellIdentity userId={session.user.id} />
         <AppLayout
+          userId={session.user.id}
           locale={locale}
           signOutLabel={tAuth("signOut")}
           currentUser={currentUser}
@@ -147,6 +148,7 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
         />
       </div>
       <AppLayout
+        userId={session.user.id}
         locale={locale}
         signOutLabel={tAuth("signOut")}
         currentUser={currentUser}

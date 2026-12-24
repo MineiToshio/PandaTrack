@@ -24,18 +24,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("../../_actions/orderItemActions", () => ({ setOrderItemArrivedAction: vi.fn() }));
-vi.mock("@/app/[locale]/(app)/_actions/storePaymentActions", () => ({
-  getStorePaymentSheetOrdersAction: vi.fn().mockResolvedValue({ ok: true, orders: [] }),
-  createStorePaymentAction: vi.fn(),
-}));
 vi.mock("@/app/[locale]/(app)/_actions/storeArrivalAction", () => ({ storeArrivalAction: vi.fn() }));
 vi.mock("@/app/[locale]/(app)/_actions/settlementActions", () => ({
   getSettlementContextAction: vi.fn(),
   retrySettlementAction: vi.fn(),
 }));
-vi.mock("@/components/modules/StorePaymentSheet", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/modules/StorePaymentSheet")>()),
-  StorePaymentSheet: () => null,
+vi.mock("@/components/modules/PayProducts", () => ({
+  usePayProducts: () => ({ openPayment: vi.fn(), isPaymentOpen: false, revision: 0 }),
 }));
 
 /** The modal's optimistic channel, captured so a test can play a cancel, reopen or payment. */
@@ -97,7 +92,7 @@ function group(
     openOrdersCount: pendingProducts.length,
     pendingProducts,
     historyProducts,
-    debts: [{ currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0 }],
+    debts: [{ currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 0 }],
     undetailedByOrder: [],
   };
 }
@@ -191,7 +186,7 @@ describe("StoreGroupedView history bands", () => {
     expect(screen.queryByText(/storeView\.arrival\./)).toBeNull();
   });
 
-  it("fills a received row's payment when its balance is paid from the modal, and rolls it back", () => {
+  it("fills a received row's payment when unassigned money covers it from the modal, and rolls it back", () => {
     renderView({ groups: [group("s1", [], [history()])], initialExpandedStoreId: "s1" });
     expect(screen.queryByText("storeView.settled")).toBeNull();
     const rollback = play({ type: "pay", productId: "h1", amountMinor: 1980 });

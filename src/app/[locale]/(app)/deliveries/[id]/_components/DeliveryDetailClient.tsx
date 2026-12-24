@@ -94,10 +94,9 @@ export default function DeliveryDetailClient({
 
   // Last reopen's pre-state — consumed by the toast "Deshacer" action and the Z shortcut.
   const undoSnapshotRef = useRef<LifecycleSnapshot | null>(null);
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Latest-ref so the global key listener and the toast action never call a stale closure.
   // (Re-assigned after `handleUndoReopen` is defined, further down.)
-  const undoHandlerRef = useRef<() => void>(() => {});
+  const undoHandlerRef = useRef<(offered?: LifecycleSnapshot) => void>(() => {});
 
   useEffect(() => {
     // Hydrate after mount only: `localStorage` does not exist during SSR, and a mismatch here
@@ -105,13 +104,6 @@ export default function DeliveryDetailClient({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional client-only hydration from localStorage
     setPendingEntry(readPendingSettlement(delivery.id));
   }, [delivery.id]);
-
-  useEffect(
-    () => () => {
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    },
-    [],
-  );
 
   // `Z` undoes the reopen while its toast window is open (ADR 0001 D4).
   useEffect(() => {
@@ -138,10 +130,6 @@ export default function DeliveryDetailClient({
 
   function clearUndoWindow() {
     undoSnapshotRef.current = null;
-    if (undoTimerRef.current) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
   }
 
   function handleMarkDelivered(date: Date) {
@@ -229,11 +217,8 @@ export default function DeliveryDetailClient({
 
     // Carries the reverted settlement snapshot forward so "Deshacer" can restore it verbatim
     // (`FR-08-43`) instead of recomputing a new settlement.
-    undoSnapshotRef.current = { ...prev, revertedSettlementPayments: result.revertedSettlements.payments };
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    undoTimerRef.current = setTimeout(() => {
-      undoSnapshotRef.current = null;
-    }, UNDO_TOAST_DURATION_MS);
+    const undoSnapshot = { ...prev, revertedSettlementPayments: result.revertedSettlements.payments };
+    undoSnapshotRef.current = undoSnapshot;
 
     const revertedLabel = formatCurrencyTotals(Object.entries(result.revertedSettlements.totalsByCurrency), locale);
     const survivingConsumedLabel = formatCurrencyTotals(
@@ -258,13 +243,18 @@ export default function DeliveryDetailClient({
     addToast(reopenToastMessage, {
       variant: "neutral",
       duration: UNDO_TOAST_DURATION_MS,
-      action: { label: t("detail.toast.undo"), onClick: () => undoHandlerRef.current() },
+      action: { label: t("detail.toast.undo"), onClick: () => undoHandlerRef.current(undoSnapshot) },
+      // The snapshot lives exactly as long as the toast that offers it, which waits under the pointer.
+      onDismiss: () => {
+        if (undoSnapshotRef.current === undoSnapshot) clearUndoWindow();
+      },
     });
   }
 
-  function handleUndoReopen() {
+  /** `offered` is what a toast promised to restore. One that outlived its reopen must not undo a later one. */
+  function handleUndoReopen(offered?: LifecycleSnapshot) {
     const prev = undoSnapshotRef.current;
-    if (!prev) return;
+    if (!prev || (offered && offered !== prev)) return;
     clearUndoWindow();
 
     const current = snapshot();
@@ -291,10 +281,8 @@ export default function DeliveryDetailClient({
         router.refresh();
       },
       () => {
-        // A REJECTED promise is not a refusal the server described, it is no answer at all — same
-        // treatment as `ok: false` above (the established pattern, `StoreGroupedView`'s own
-        // `handleSubmitArrival`/`handleSubmitPayment`). Deliberately the SECOND argument of `then`,
-        // never a chained `catch`, which would also swallow whatever the success handler throws.
+        // A missing response needs the same rollback as an explicit refusal. Handling rejection
+        // here lets exceptions from the success handler propagate.
         applySnapshot(current);
         addToast(t("detail.toast.undoError"), { variant: "error" });
       },

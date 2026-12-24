@@ -6,6 +6,7 @@ import { domainDateSchema } from "@/lib/domainDateSchema";
 import { writeAuditEntry } from "@/lib/data/admin/adminAuditMutations";
 import { AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from "@/lib/data/admin/adminAuditVocabulary";
 import { isKnownRuleKey } from "./pointRules";
+import { lockUserProgress } from "./progressLock";
 import { recomputeUserProgress } from "./recompute";
 
 /** Write side of the progression domain. */
@@ -169,6 +170,8 @@ export async function voidUserProgressionPoints(
         return { ok: false, error: "USER_NOT_FOUND" };
       }
 
+      // Before the entries, as in the purge below: taking them the other way round deadlocks the two.
+      await lockUserProgress(tx, input.targetUserId);
       const voided = await tx.pointLedgerEntry.updateMany({
         where: { userId: input.targetUserId, voidedAt: null },
         data: { voidedAt: new Date(), voidedReason: reason, voidedByUserId: input.actorId },
@@ -275,6 +278,8 @@ export type PurgeProgressionLedgerResult = { deletedEntries: number; deletedUnlo
  */
 export async function purgeProgressionLedger(userId: string): Promise<PurgeProgressionLedgerResult> {
   return prisma.$transaction(async (tx) => {
+    // A recompute already under way would write back the total this is about to erase.
+    await lockUserProgress(tx, userId);
     const entries = await tx.pointLedgerEntry.deleteMany({ where: { userId } });
     const unlocks = await tx.medalUnlock.deleteMany({ where: { userId } });
     await tx.userProgress.deleteMany({ where: { userId } });

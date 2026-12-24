@@ -280,15 +280,3 @@ export async function getStorePaymentsForStore(
     }),
   };
 }
-export async function resolveInheritedStoreCurrency(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  storeId: string,
-): Promise<string | null> {
-  const rows = await tx.purchasedProduct.findMany({
-    where: { userId, storeId, cancelledAt: null },
-    select: { currencyCode: true },
-    distinct: ["currencyCode"],
-  });
-  return rows.length === 1 ? rows[0].currencyCode : null;
-}

@@ -348,11 +348,8 @@ export default function OrderPaymentBreakdownPanel({
           a draft the panel is refusing (which holds the panel open, so folding is what it cannot
           do). Both keep it focusable and carry the sentence in `aria-describedby`, because
           `disabled` would drop it out of the tab order, never read its name, and park the
-          explanation in a paragraph nothing points at (`docs/design/interface-patterns.md` §14,
-          precedent `StorePaymentAllocationRow`). The click is a no-op in both, rather than a fold
-          that silently arms itself for the moment the error clears. While the submission is in
-          flight there is no sentence to lose and the whole panel is inert (E12), so that case keeps
-          the real `disabled`. */}
+          explanation in a paragraph nothing points at. The click is a no-op in both states. While
+          the submission is in flight, the whole panel is inert and uses native `disabled`. */}
       <button
         type="button"
         onClick={hasAmount && !derived.blocked ? handleToggleOpen : undefined}

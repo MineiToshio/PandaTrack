@@ -11,6 +11,8 @@ extends: "0043"
 
 # 0044: Direct product allocations
 
+> **Update (2026-12-23):** [ADR 0045](0045-pay-products.md). The direct allocation model now backs a dedicated payment screen. A separate payment attempt stores the receipt and retains its key after undo or deletion. Product balances cap new payments and receipt settlement. Existing allocations and historical transfers keep their storage shape.
+
 ## Context
 
 The store ledger contains cash assigned to multiple products. Recalculating those destinations could overwrite live edits. Migrations commit before the application build finishes. The owner can pause all writes during the switch.

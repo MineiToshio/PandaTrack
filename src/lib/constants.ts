@@ -147,9 +147,8 @@ export const STORE_REPORT_CLUSTER_THRESHOLD = 2;
  * How long an interaction has to settle before a live-recalculating money panel announces its
  * running total.
  *
- * Shared by the store payment sheet's allocation panel and the order detail's breakdown panel: both
- * rewrite several amounts per keystroke, so an undebounced `aria-live` region reads one total per
- * character. Two surfaces with the same mechanism, one number, or they drift.
+ * The breakdown can rewrite several amounts per keystroke. Debouncing its live region keeps it
+ * from announcing a new total for every character.
  */
 export const TOTALS_ANNOUNCE_DELAY_MS = 700;
 
@@ -316,10 +315,12 @@ export const POSTHOG_EVENTS = {
     CHANGE_REQUEST_REJECTED: "store_change_request_rejected",
     PRODUCT_TYPE_REQUEST_APPROVED: "store_product_type_request_approved",
     PRODUCT_TYPE_REQUEST_REJECTED: "store_product_type_request_rejected",
-    PAYMENT_ALLOCATION_PARKED: "store_payment_allocation_parked",
-    PAYMENT_ALLOCATIONS_OPENED: "store_payment_allocations_opened",
     PAYMENT_SHEET_OPENED: "store_payment_sheet_opened",
     PAYMENT_REGISTERED: "store_payment_registered",
+    PAYMENT_UNDONE: "store_payment_undone",
+    PAYMENT_CONFLICT_SHOWN: "store_payment_conflict_shown",
+    PAYMENT_ATTEMPT_RESOLVED: "store_payment_attempt_resolved",
+    UNASSIGNED_APPLIED: "store_unassigned_applied",
     PAYMENT_DELETED: "store_payment_deleted",
     PAYMENT_BREAKDOWN_OPENED: "store_payment_breakdown_opened",
     PAYMENTS_ALL_LOADED: "store_payments_all_loaded",

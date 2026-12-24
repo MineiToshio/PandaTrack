@@ -5,7 +5,7 @@ slug: delivery-management
 title: Delivery Management — Feature Design Document
 status: ACTIVE
 parent: FRD-08
-last_updated: 2026-12-11
+last_updated: 2026-12-23
 prototype: ./prototype/delivery-management.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -29,6 +29,14 @@ demo_anchors:
 # FDD-08 · Delivery Management — Feature Design Document
 
 > Current behavior, 2026-12-12. The Products view records individual or batch arrivals inside the store group. A linked delivery receives or reopens all its products together. Product links open the new details route.
+
+**Receipt settlement.** The preview accounts for eligible unassigned funds even if the collector leaves
+the settlement box unchecked. **Ya pagué el resto** records the remaining balance on each product
+after that application. Net store debt never suppresses settlement or restoration for a product
+with room to pay. The confirmation keeps the selected products and payment date visible when
+reviewing an amount change. This is the receipt behavior in
+[FRD-08 · FR-08-47](frd-08-delivery-management.md#functional-requirements) and
+[ADR 0045](../../../design/decisions/0045-pay-products.md).
 
 If the amount changes before confirmation, show the amount-changed notice and reopen the arrival dialog with the collector's current selection and dates. Refresh the preview and enable confirmation once the new amount loads.
 

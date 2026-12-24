@@ -304,16 +304,12 @@ describe("transaction-refusal guard", () => {
   });
 
   it("sees a write issued through a same-file helper, not only a direct tx.<model>.<write>", () => {
-    // `createStorePayment`'s shape: the write is extracted into a helper taking the transaction
+    // The payment write is extracted into a helper taking the transaction
     // client. Before this, moving a write behind a helper took the whole mutation out of the scan
     // silently — so "ADR 0022 is covered here" was false for exactly the mutations most worth
     // covering.
     //
-    // The helper is copied from `storePaymentMutations.ts:271` WITH its return-type annotation, and
-    // that detail is the test. An earlier version of this fixture dropped the annotation, which made
-    // it assert a capability the scan did not have on the real file: the first `{` after the
-    // parameter list belonged to `Promise<{ … }>`, so the real helper was never seen. A fixture that
-    // is easier to parse than the code it stands for proves nothing.
+    // The object in the return type ensures the scan distinguishes its braces from the function body.
     const fixture = `
       export async function writeStorePaymentWithAllocations(
         tx: Prisma.TransactionClient,
@@ -327,7 +323,7 @@ describe("transaction-refusal guard", () => {
         return tx.purchasedProduct.findFirst({ where: { id } });
       }
 
-      export async function createStorePayment(input: Input) {
+      export async function savePayment(input: Input) {
         return runSerializableTransaction(async (tx) => {
           const existing = await readSomething(tx, input.orderId);
           if (!existing) {

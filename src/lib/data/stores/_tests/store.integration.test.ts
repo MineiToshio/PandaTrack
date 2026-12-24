@@ -140,6 +140,8 @@ describe("store queries", () => {
 
   it.skipIf(!hasDatabase)("findDuplicateCandidates returns stores matching name query", async () => {
     await runSeed(prisma);
+    const query = `manga${Date.now()}`;
+    const storeName = `Unique ${query} Shop`;
 
     const user = await prisma.user.create({
       data: createTestUserData({
@@ -151,7 +153,7 @@ describe("store queries", () => {
 
     try {
       const created = await createStore({
-        name: "Unique Manga Shop",
+        name: storeName,
         sellerType: "RETAILER",
         countryCode: "ES",
         presenceTypes: ["ONLINE"],
@@ -160,8 +162,8 @@ describe("store queries", () => {
         status: "PENDING",
       });
 
-      const candidates = await findDuplicateCandidates("manga", null, 5);
-      expect(candidates.some((c) => c.id === created.id && c.name === "Unique Manga Shop")).toBe(true);
+      const candidates = await findDuplicateCandidates(query, null, 5);
+      expect(candidates.some((c) => c.id === created.id && c.name === storeName)).toBe(true);
 
       const empty = await findDuplicateCandidates("xyznonexistent", null, 5);
       expect(empty.length).toBe(0);

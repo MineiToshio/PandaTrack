@@ -314,10 +314,8 @@ const MAX_PAYMENT_ALLOCATIONS = 200;
  * One product's share of an order payment, as the order detail's breakdown emits it.
  *
  * No `orderId`: on this surface the whole payment lands on one order by construction, so the only
- * thing a line adds is WHICH product of it the money names. No zero either, for the same reason the
- * store sheet refuses one: a zero-amount declaration covers nothing, and the server refuses it. The
- * residual is not a line here at all; the mutation derives it as `amount - sum` so it can never
- * disagree with the amount actually paid.
+ * thing a line adds is which product it covers. Each declaration must carry a positive amount.
+ * The mutation derives the residual as `amount - sum` so it agrees with the amount actually paid.
  */
 const orderPaymentAllocationSchema = z.object({
   orderItemId: z.string().cuid({ message: "INVALID_ITEM_ID" }),
@@ -330,51 +328,6 @@ export const orderPaymentCreateSchema = z.object({
   paymentDate: domainDateSchema.refine((d) => d <= new Date(), { message: "PAYMENT_DATE_IN_FUTURE" }),
   allocations: z.array(orderPaymentAllocationSchema).max(MAX_PAYMENT_ALLOCATIONS).optional(),
 });
-
-const storePaymentAllocationSchema = z.strictObject({
-  orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
-  orderItemId: z.string().cuid({ message: "INVALID_ITEM_ID" }).optional(),
-  amountMinor: z.number().int().min(1).max(MAX_PAYMENT_AMOUNT),
-});
-
-/**
- * The deliberate "no sé todavía" amount (WO-09, `FR-05-58`/`FR-05-60`, `ADR 0033`), imitating
- * {@link paymentAmountSchema} but allowing 0 (the default, and the only legal value on any surface
- * that has not offered the "no sé todavía" action at all): the collector never TYPES this figure,
- * the store payment sheet only ever writes it as "the exact current remainder", but a crafted
- * client payload must still be bounded the same way any other minor-units amount on this boundary
- * is.
- */
-const parkedAmountMinorSchema = z
-  .number()
-  .int({ message: "AMOUNT_MUST_BE_INTEGER" })
-  .min(0, { message: "AMOUNT_TOO_LOW" })
-  .max(MAX_PAYMENT_AMOUNT, { message: "AMOUNT_TOO_HIGH" });
-
-/**
- * A payment to a store, with its optional "what this covers" declaration. `currencyCode` is
- * omitted when the store's standing orders agree on one; the mutation inherits it in that case and
- * refuses with `CURRENCY_REQUIRED` otherwise.
- *
- * `parkedAmountMinor` travels through this boundary (WO-09), but `requireFullAllocation` never
- * does: only `createStorePaymentAction` sets that flag, itself, after this schema has already
- * parsed the request, so a client can never request the hardened equality rule (or opt out of it).
- */
-export const storePaymentCreateSchema = z.strictObject({
-  applyCreditMinor: parkedAmountMinorSchema.optional(),
-  storeId: z.string().cuid({ message: "INVALID_STORE_ID" }),
-  amount: paymentAmountSchema,
-  paymentDate: domainDateSchema.refine((d) => d <= new Date(), { message: "PAYMENT_DATE_IN_FUTURE" }),
-  currencyCode: currencyCodeSchema.optional(),
-  note: z.string().max(2000).nullable().optional(),
-  allocations: z.array(storePaymentAllocationSchema).max(MAX_PAYMENT_ALLOCATIONS).optional(),
-  productIds: z.array(z.string().cuid()).max(MAX_PAYMENT_ALLOCATIONS).optional(),
-  parkedAmountMinor: parkedAmountMinorSchema.optional(),
-});
-
-export const productCreditSchema = storePaymentCreateSchema
-  .pick({ storeId: true, amount: true, paymentDate: true })
-  .extend({ productId: z.string().cuid(), currencyCode: currencyCodeSchema });
 
 /** Deletes a whole store payment (and every allocation hanging off it) from the store detail
     "Pagos a esta tienda" list — the collector is taking the money itself back, not just a declaration. */

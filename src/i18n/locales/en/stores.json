@@ -470,7 +470,7 @@
       },
       "actions": {
         "anotarPedido": "Log product here",
-        "registerPayment": "Log payment",
+        "registerPayment": "Pay for products",
         "registerPaymentHint": "No outstanding balance with this store"
       },
       "payments": {

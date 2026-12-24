@@ -53,7 +53,7 @@ type UseQuickArrivalParams = {
 export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuickArrivalParams) {
   const t = useTranslations("orders");
   // Shared store-payment error copy (MAJOR F7, 2026-08-20 review): a "refused" money outcome carries
-  // a `CreateStorePaymentError` code, and this namespace already has copy for every one of them
+  // a `SettlementPaymentError` code, and this namespace already has copy for every one of them
   // (`orders.detail.storePayment.error.*`), so a refusal reuses it instead of a second, drifting set.
   const tPayment = useTranslations("orders.detail.storePayment");
   const router = useRouter();

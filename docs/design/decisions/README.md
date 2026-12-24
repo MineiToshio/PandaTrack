@@ -60,6 +60,8 @@ These decisions originated in the redesign subproject (historical context) and w
 | [0043](0043-product-centric-model-retire-order.md) | Product-centric model, retire Order | accepted | Reconcile product costs, allocations and delivery links before retiring order headers. |
 | [0044](0044-direct-product-allocations.md) | Direct product allocations | accepted | Supersedes the transitional rollout in 0043. Convert once in A and remove retired storage in B while A remains compatible. |
 
+| [0045](0045-pay-products.md) | Pay products with explicit amounts and recoverable attempts | accepted | Dedicated payment screen, per-product ceilings, durable attempt closure and guarded undo. |
+
 ## Status legend
 
 - **accepted** — in force; build to it.

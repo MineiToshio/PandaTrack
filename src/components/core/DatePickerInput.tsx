@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import { DayPicker, type ChevronProps, type Matcher } from "react-day-picker";
+import { es } from "react-day-picker/locale/es";
 import Pill from "@/components/core/Pill";
 import Portal from "@/components/core/Portal";
 import { cn } from "@/lib/styles";
@@ -32,6 +33,20 @@ type DatePickerInputProps = {
   locale?: string;
   /** When true, disables any date after today (local timezone). */
   disableFuture?: boolean;
+  /**
+   * Last selectable day, as a local-midnight `Date` (`utcDomainDateToLocal` for a domain date). Use
+   * it instead of `disableFuture` when "today" is the collector's profile day, not the device's.
+   */
+  maxDate?: Date;
+  /** Small label drawn inside the trigger, above the value. Also part of its accessible name. */
+  inlineLabel?: string;
+  /** Replaces the formatted value in the trigger, e.g. "Today, 23 Dec". */
+  displayValue?: string;
+  /**
+   * Makes the calendar a keyboard stop: opening moves the focus into it, and Esc or a selection
+   * closes only the calendar and returns to the trigger, leaving an enclosing modal open.
+   */
+  manageFocus?: boolean;
   /** Quick-select pills rendered inside the popup. */
   presets?: DatePickerPreset[];
   /** Called when the user picks a preset; consumer resolves the value to a date selection. */
@@ -75,6 +90,10 @@ export default function DatePickerInput({
   "aria-describedby": ariaDescribedBy,
   locale = "en",
   disableFuture = false,
+  maxDate,
+  inlineLabel,
+  displayValue,
+  manageFocus = false,
   presets,
   onPresetSelect,
   popupAlign = "auto",
@@ -84,6 +103,7 @@ export default function DatePickerInput({
   const [popupPos, setPopupPos] = useState<PopupPosition | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   /**
    * Positions the popup against the trigger with `position: fixed`. The popup renders through a
@@ -164,11 +184,28 @@ export default function DatePickerInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `reposition` reads refs + props on call.
   }, [isOpen, popupAlign]);
 
-  const dayDisabled: Matcher | undefined = disableFuture ? isFutureCalendarDay : undefined;
+  useEffect(() => {
+    if (!isOpen || !manageFocus) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus({ preventScroll: true });
+    }
+    // On `window` in the capture phase, ahead of the modal's own Esc listener on `document`.
+    window.addEventListener("keydown", handleEscape, true);
+    return () => window.removeEventListener("keydown", handleEscape, true);
+  }, [isOpen, manageFocus]);
+
+  const dayDisabled: Matcher[] = [];
+  if (disableFuture) dayDisabled.push(isFutureCalendarDay);
+  if (maxDate) dayDisabled.push({ after: maxDate });
 
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         id={id}
         type="button"
         disabled={disabled}
@@ -181,7 +218,11 @@ export default function DatePickerInput({
           "rounded-[var(--radius-md)] [border-width:1px] [border-style:solid] [color:var(--text-primary)]",
           "transition-colors",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
-          size === "sm" ? "min-h-11 px-3 py-2" : "h-[2.875rem] px-[var(--space-4)] py-[var(--space-3)]",
+          inlineLabel
+            ? "h-12 px-3 py-1"
+            : size === "sm"
+              ? "min-h-11 px-3 py-2"
+              : "h-[2.875rem] px-[var(--space-4)] py-[var(--space-3)]",
           !error && "[border-color:var(--border-strong)] bg-[var(--surface-elevated)]",
           error &&
             "[border-color:var(--destructive)] [background:color-mix(in_oklch,var(--destructive)_5%,var(--surface-elevated))]",
@@ -199,7 +240,12 @@ export default function DatePickerInput({
               : "[font-size:var(--text-body)] [line-height:var(--text-body--line-height)]",
           )}
         >
-          {value ? formatDate(value, locale) : placeholder}
+          {inlineLabel && (
+            <span className="block truncate [font-size:0.75rem] [line-height:0.9375rem] [color:var(--text-secondary)]">
+              {inlineLabel}{" "}
+            </span>
+          )}
+          {value ? (displayValue ?? formatDate(value, locale)) : placeholder}
         </span>
         <CalendarDays size={size === "sm" ? 14 : 16} className="shrink-0 [color:var(--text-muted)]" aria-hidden />
       </button>
@@ -250,11 +296,16 @@ export default function DatePickerInput({
             )}
             <DayPicker
               mode="single"
+              // English is the picker's own default. The week keeps starting on Sunday in both.
+              locale={locale.startsWith("es") ? es : undefined}
+              weekStartsOn={0}
               selected={value ?? undefined}
-              disabled={dayDisabled}
+              disabled={dayDisabled.length > 0 ? dayDisabled : undefined}
+              autoFocus={manageFocus}
               onSelect={(day) => {
                 onChange(day ?? null);
                 setIsOpen(false);
+                if (manageFocus) triggerRef.current?.focus({ preventScroll: true });
               }}
               components={{ Chevron: CalendarChevron }}
               classNames={{
@@ -273,7 +324,8 @@ export default function DatePickerInput({
                   "pointer-events-auto inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-md)] [border:1px_solid_var(--border)] [background:var(--surface-elevated)] [color:var(--text-primary)] hover:[background:color-mix(in_oklch,var(--accent)_12%,transparent)] hover:[color:var(--accent)] hover:[border-color:color-mix(in_oklch,var(--accent)_28%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:pointer-events-none transition-colors",
                 weeks: "space-y-1",
                 weekdays: "flex",
-                weekday: "w-9 text-center text-xs [font-weight:var(--font-weight-medium-body)] [color:var(--text-muted)]",
+                weekday:
+                  "w-9 text-center text-xs [font-weight:var(--font-weight-medium-body)] [color:var(--text-muted)]",
                 week: "flex",
                 day: "w-9 h-9 p-0 flex items-center justify-center",
                 day_button:

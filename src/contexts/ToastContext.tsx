@@ -37,6 +37,17 @@ export type ToastItem = {
   duration: number;
   action?: ToastAction;
   achievement?: ToastAchievement;
+  /**
+   * Moves the focus to the toast when it appears, so its action is one Tab away for a keyboard user.
+   * For a toast that answers the collector's own submit, whose surface has just closed. Off by
+   * default: a toast that arrives on its own must not take the focus from what they are doing.
+   */
+  focusAction?: boolean;
+  /**
+   * Runs once, when the toast starts to leave for any reason. What its action needs must live until
+   * then: the countdown stops under the pointer, so a timer of the caller's own would run out first.
+   */
+  onDismiss?: () => void;
 };
 
 type AddToastOptions = {
@@ -45,6 +56,8 @@ type AddToastOptions = {
   duration?: number;
   action?: ToastAction;
   achievement?: ToastAchievement;
+  focusAction?: boolean;
+  onDismiss?: () => void;
 };
 
 type ToastContextValue = {
@@ -98,6 +111,8 @@ export function ToastProvider({ children, fabOffsetActive = false }: ToastProvid
       duration,
       action: options?.action,
       achievement: options?.achievement,
+      focusAction: options?.focusAction,
+      onDismiss: options?.onDismiss,
     };
     setToasts((prev) => [...prev, toast]);
   }, []);

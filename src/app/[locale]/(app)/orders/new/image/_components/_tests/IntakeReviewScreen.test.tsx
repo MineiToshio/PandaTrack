@@ -126,7 +126,7 @@ function pickOrderDate() {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 7, 2, 12));
   fireEvent.click(screen.getByLabelText(/fields.orderDate/));
-  fireEvent.click(screen.getByRole("button", { name: /August 1st, 2026/ }));
+  fireEvent.click(screen.getByRole("button", { name: /, 1 de agosto de 2026/ }));
 }
 
 function manualButtons() {
@@ -1023,7 +1023,7 @@ describe("IntakeReviewScreen payments", () => {
 
     fireEvent.change(amountInputs[1], { target: { value: "50" } });
     fireEvent.click(dateInputs[1]);
-    fireEvent.click(screen.getByRole("button", { name: /July 25.*2026/ }));
+    fireEvent.click(screen.getByRole("button", { name: /25 de julio de 2026/ }));
     submitAndConfirm();
 
     const [saved] = onSave.mock.calls[0] as [ImageIntakeDraft];

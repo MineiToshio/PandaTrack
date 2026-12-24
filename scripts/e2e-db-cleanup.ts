@@ -111,8 +111,13 @@ async function main(): Promise<void> {
       (await prisma.delivery.findMany({ where, select: { id: true } })).map((p) => p.id),
     );
 
+    // A payment attempt outlives its payment, so the store named in its receipt is what ties it to a
+    // fixture. Those store ids have just passed the protected-row check.
+    const attemptsOfTheseStores = storeIds.map((id) => ({ receipt: { path: ["storeId"], equals: id } }));
+
     // Settlement payments restrict deletion of their delivery, even when both belong to the fixture.
     await prisma.$transaction([
+      prisma.storePaymentAttempt.deleteMany({ where: { OR: attemptsOfTheseStores } }),
       prisma.storePayment.deleteMany({ where: { storeId: { in: storeIds } } }),
       prisma.delivery.deleteMany({ where: { storeId: { in: storeIds } } }),
       prisma.purchasedProduct.deleteMany({ where: { storeId: { in: storeIds } } }),
@@ -177,6 +182,7 @@ async function resetProgressionAccount(email: string): Promise<void> {
   }
   const userId = user.id;
 
+  await prisma.storePaymentAttempt.deleteMany({ where: { userId } });
   await prisma.storePayment.deleteMany({ where: { userId } });
   await prisma.delivery.deleteMany({ where: { userId } });
   await prisma.purchasedProduct.deleteMany({ where: { userId } });

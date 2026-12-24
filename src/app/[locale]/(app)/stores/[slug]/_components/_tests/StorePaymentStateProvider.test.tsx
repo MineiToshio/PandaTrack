@@ -141,6 +141,128 @@ function renderStorePayments(
 
 beforeEach(() => vi.resetAllMocks());
 
+describe("StorePaymentStateProvider: a refreshed page", () => {
+  const debt = (paidMinor: number): StoreDebtRow[] => [
+    {
+      storeId: "store-1",
+      currencyCode: "PEN",
+      committedMinor: 5000,
+      paidMinor,
+      debtMinor: 5000 - paidMinor,
+      lostMinor: 0,
+      activeCommittedMinor: 5000,
+      activePaidMinor: paidMinor,
+      openOrderDebtMinor: 5000 - paidMinor,
+      unrecordedPaymentsMinor: 0,
+      unassignedMinor: 0,
+    },
+  ];
+  const page = (paidMinor: number, payments: StorePaymentListRow[], total = payments.length) => (
+    <StorePaymentStateProvider
+      storeId="store-1"
+      storeDebtByCurrency={debt(paidMinor)}
+      storePayments={payments}
+      storePaymentsTotalCount={total}
+    >
+      <DeleteProbe />
+    </StorePaymentStateProvider>
+  );
+  const ids = () => capturedState.payments.map((payment) => payment.id);
+  const first = paymentRow({ id: "payment-1" });
+  const second = paymentRow({ id: "payment-2", amount: 2000 });
+
+  it("shows a payment recorded on top of it, and forgets it when it is undone", () => {
+    const { rerender } = render(page(1000, [first]));
+    rerender(page(3000, [second, first]));
+    expect(ids()).toEqual(["payment-2", "payment-1"]);
+    expect(capturedState.debts).toEqual(debt(3000));
+    rerender(page(1000, [first]));
+    expect(ids()).toEqual(["payment-1"]);
+    expect(capturedState.debts).toEqual(debt(1000));
+  });
+
+  it.each([
+    ["succeeds", { ok: true }],
+    ["fails", { ok: false, error: "server_error" }],
+  ])("waits for a delete that is still going, and ends on the server's figures when it %s", async (_case, answer) => {
+    const pending = deferred<{ ok: boolean }>();
+    deleteStorePaymentActionMock.mockReturnValueOnce(pending.promise);
+    const { rerender } = render(page(1000, [first]));
+    let deletion: Promise<unknown> | undefined;
+    act(() => {
+      deletion = capturedDelete.handler?.("payment-1");
+    });
+    expect(capturedState.debts[0].debtMinor).toBe(5000);
+
+    const after = answer.ok ? page(2000, [second]) : page(3000, [second, first]);
+    rerender(after);
+    expect(ids()).toEqual([]);
+    expect(capturedState.debts[0].debtMinor).toBe(5000);
+
+    await act(async () => {
+      pending.resolve(answer);
+      await deletion;
+    });
+    expect(ids()).toEqual(answer.ok ? ["payment-2"] : ["payment-2", "payment-1"]);
+    expect(capturedState.debts).toEqual(debt(answer.ok ? 2000 : 3000));
+  });
+
+  it("keeps the whole list open when it was already open", async () => {
+    const all = [first, second];
+    listAllStorePaymentsActionMock.mockResolvedValueOnce({ ok: true, payments: all });
+    const { rerender } = render(page(1000, [first], 2));
+    await act(async () => capturedState.loadAll?.());
+    expect(ids()).toEqual(["payment-1", "payment-2"]);
+
+    const third = paymentRow({ id: "payment-3" });
+    listAllStorePaymentsActionMock.mockResolvedValueOnce({ ok: true, payments: [third, ...all] });
+    await act(async () => rerender(page(3000, [third], 3)));
+    expect(ids()).toEqual(["payment-3", "payment-1", "payment-2"]);
+  });
+
+  it("drops a whole list that was asked for before the refresh, and reads it again", async () => {
+    const stale = deferred<{ ok: boolean; payments: StorePaymentListRow[] }>();
+    listAllStorePaymentsActionMock.mockReturnValueOnce(stale.promise);
+    const { rerender } = render(page(1000, [first], 2));
+    act(() => void capturedState.loadAll?.());
+
+    const third = paymentRow({ id: "payment-3" });
+    const fresh = [third, first, second];
+    listAllStorePaymentsActionMock.mockResolvedValueOnce({ ok: true, payments: fresh });
+    await act(async () => rerender(page(3000, [third], 3)));
+    await act(async () => stale.resolve({ ok: true, payments: [first, second] }));
+    expect(ids()).toEqual(["payment-3", "payment-1", "payment-2"]);
+  });
+
+  it("shows the page it was sent when the whole list cannot be read again", async () => {
+    listAllStorePaymentsActionMock.mockResolvedValueOnce({ ok: true, payments: [first, second] });
+    const { rerender } = render(page(1000, [first], 2));
+    await act(async () => capturedState.loadAll?.());
+    listAllStorePaymentsActionMock.mockRejectedValueOnce(new Error("network"));
+    await act(async () => rerender(page(3000, [second], 3)));
+    expect(ids()).toEqual(["payment-2"]);
+  });
+
+  it.each([
+    ["stays", { ok: true }, 1000],
+    ["comes back off when it fails", { ok: false, error: "server_error" }, 0],
+  ])("owes a received product again when its payment is deleted, and that %s", async (_case, answer, expected) => {
+    const pending = deferred<{ ok: boolean }>();
+    deleteStorePaymentActionMock.mockReturnValueOnce(pending.promise);
+    render(page(1000, [paymentRow({ allocations: [allocationLine({ orderActive: false })] })]));
+    let deletion: Promise<unknown> | undefined;
+    act(() => {
+      deletion = capturedDelete.handler?.("payment-1");
+    });
+    expect(capturedState.debts[0].unrecordedPaymentsMinor).toBe(1000);
+    await act(async () => {
+      pending.resolve(answer);
+      await deletion;
+    });
+    expect(capturedState.debts[0].unrecordedPaymentsMinor).toBe(expected);
+  });
+});
+
 describe("StorePaymentStateProvider", () => {
   const DEBT_WITH_LOST: StoreDebtRow[] = [
     // Baúl Jare, as production computes it: 250.00 committed, 410.00 handed over, 160.00 of it

@@ -3,24 +3,19 @@
 import { CircleDollarSign } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/core/Button/Button";
-import { ROUTES } from "@/lib/constants";
+import { usePayProducts } from "@/components/modules/PayProducts";
+import { hasProductsToPay } from "@/lib/orders/storePaymentPresentation";
 import { useStorePaymentState } from "./StorePaymentStateProvider";
 
-export default function StoreRegisterPaymentButton({ locale, storeId }: { locale: string; storeId: string }) {
-  const t = useTranslations("orders.products");
+export default function StoreRegisterPaymentButton({ storeId, storeName }: { storeId: string; storeName: string }) {
+  const t = useTranslations("stores.redesign.detail.actions");
   const { storeDebtByCurrency } = useStorePaymentState();
-  const canPay = storeDebtByCurrency.some((debt) => debt.debtMinor > 0);
-  if (!canPay) return null;
-  const hasOpenBalance = storeDebtByCurrency.some((debt) => debt.openOrderDebtMinor > 0);
-  const search = new URLSearchParams({
-    store: storeId,
-    balance: "true",
-    view: hasOpenBalance ? "pending" : "received",
-  });
+  const { openPayment } = usePayProducts();
+  if (!hasProductsToPay(storeDebtByCurrency)) return null;
   return (
     <Button
-      as="a"
-      href={`/${locale}${ROUTES.orders}?${search}`}
+      type="button"
+      onClick={() => openPayment({ storeId, storeName, source: "store" })}
       variant="ghost"
       leadingIcon={<CircleDollarSign size={16} aria-hidden />}
       fullWidth

@@ -189,7 +189,7 @@ describe("domain-date guard", () => {
     // `shippedDate` actually looked like. A one-line-only pattern would have passed this guard on a
     // repo where the wrapped declarations were the broken ones.
     const fixture = `
-      export const storePaymentCreateSchema = z.object({
+      export const directPaymentSchema = z.object({
         storeId: z.string().cuid({ message: "INVALID_STORE_ID" }),
         amount: paymentAmountSchema,
         paymentDate: z.coerce.date().refine((d) => d <= new Date(), { message: "PAYMENT_DATE_IN_FUTURE" }),
@@ -217,7 +217,7 @@ describe("domain-date guard", () => {
     // The other half of the fixture: no false positive on what the repo now looks like, and none on
     // an instant field that must NOT be pinned to midnight.
     const fixture = `
-      export const storePaymentCreateSchema = z.object({
+      export const directPaymentSchema = z.object({
         paymentDate: domainDateSchema.refine((d) => d <= new Date(), { message: "PAYMENT_DATE_IN_FUTURE" }),
         expectedDeliveryFrom: domainDateSchema.nullable().optional(),
       });

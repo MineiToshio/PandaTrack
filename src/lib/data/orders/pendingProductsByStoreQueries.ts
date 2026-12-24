@@ -40,6 +40,7 @@ export type StoreDebtEntry = {
   debtMinor: number;
 
   openOrderDebtMinor: number;
+  unrecordedPaymentsMinor: number;
 };
 
 export type UndetailedOrderPayment = {
@@ -63,8 +64,8 @@ export type PendingProductsByStoreGroup = {
   pendingProducts: PendingProductRow[];
   /**
    * Received and cancelled products, shown after the pending ones when the scope includes them.
-   * Selection, the store arrival and the payment sheet never read this list: a product here cannot
-   * be marked as arrived, and a received one with a balance is paid from its own modal.
+   * Selection and store arrival only use pending products. Pay Products loads payable products
+   * separately, including received products with a balance.
    */
   historyProducts?: HistoryProductRow[];
   debts: StoreDebtEntry[];

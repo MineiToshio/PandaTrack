@@ -315,6 +315,7 @@ export function makeFakeDb(world: FakeWorld) {
   const voidUpdates: Array<Record<string, unknown>> = [];
 
   const db = {
+    $executeRaw: vi.fn(),
     pointLedgerEntry: {
       findMany: vi.fn(async (args: AnyArgs) => {
         const onlyLive = (args.where as { voidedAt?: null })?.voidedAt === null;
@@ -450,10 +451,10 @@ export function makeFakeDb(world: FakeWorld) {
 
     medalUnlock: {
       findMany: vi.fn(async () => (world.unlockedMedalKeys ?? []).map((medalKey) => ({ medalKey }))),
-      createMany: vi.fn(async (args: AnyArgs) => {
+      createManyAndReturn: vi.fn(async (args: AnyArgs) => {
         const rows = (args.data ?? []) as Array<Record<string, unknown>>;
         createdUnlocks.push(...rows);
-        return { count: rows.length };
+        return rows;
       }),
     },
 

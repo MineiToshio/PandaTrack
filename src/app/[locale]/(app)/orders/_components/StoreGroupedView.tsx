@@ -16,7 +16,6 @@ import { isItemEligibleForDelivery } from "@/lib/orders/orderState";
 import { countOverdueProducts } from "@/lib/orders/storeGroupOverdue";
 import { sortStoreGroups, type StoreViewSort } from "@/lib/orders/storeViewSort";
 import { cn } from "@/lib/styles";
-import { createStorePaymentAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
 import { storeArrivalAction } from "@/app/[locale]/(app)/_actions/storeArrivalAction";
 import { retrySettlementAction } from "@/app/[locale]/(app)/_actions/settlementActions";
 import { domainDateToIsoString } from "@/lib/domainDate";
@@ -33,12 +32,7 @@ import {
   type QuickArrivalItem,
   type QuickArrivalSubmitInput,
 } from "@/components/modules/QuickArrival";
-import {
-  StorePaymentSheet,
-  useStorePaymentSheetOrders,
-  type StorePaymentSheetSubmitInput,
-  type StorePaymentSubmitOutcome,
-} from "@/components/modules/StorePaymentSheet";
+import { usePayProducts } from "@/components/modules/PayProducts";
 import StoreGroupActions from "./StoreGroupActions";
 import StoreGroupHeader, { resolveDebtFigures } from "./StoreGroupHeader";
 import StoreGroupHistorySection from "./StoreGroupHistorySection";
@@ -126,6 +120,7 @@ export default function StoreGroupedView({
   const router = useRouter();
   const { addToast } = useToast();
   const { announceProgression } = useProgressionFeedback();
+  const { openPayment } = usePayProducts();
   // The expanded set lives in the page's `ListExpansionProvider` so the "expand/collapse all"
   // toggle in the chips row (outside this Suspense boundary) drives the same disclosures.
   const expansion = useListExpansion();
@@ -137,7 +132,6 @@ export default function StoreGroupedView({
   const isStoreExpanded = (storeId: string) =>
     hasSeededExpansion ? expansion.isExpanded(storeId) : storeId === initialExpandedStoreId;
   const [groupsState, setGroupsState] = useState<PendingProductsByStoreGroup[]>(groups);
-  const [activeStoreId, setActiveStoreId] = useState<string | null>(null);
   const [isArrivalOpen, setIsArrivalOpen] = useState(false);
   /**
    * Products the server named in `ineligibleProductIds` when it refused the last batch. Flagged in
@@ -145,7 +139,6 @@ export default function StoreGroupedView({
    * quietly changing what an irreversible write covers is exactly what must not happen.
    */
   const [flaggedIneligibleIds, setFlaggedIneligibleIds] = useState<Set<string>>(() => new Set());
-  const sheet = useStorePaymentSheetOrders();
   const selection = useStoreProductSelection();
   const [selectionBarHeight, setSelectionBarHeight] = useState(0);
 
@@ -197,7 +190,7 @@ export default function StoreGroupedView({
   useEffect(() => () => syncExpansionIds([]), [syncExpansionIds]);
 
   // The product modal closes before its write lands: cancelling or reopening takes the product out
-  // of this view, paying its balance fills its progress. The returned rollback restores the exact
+  // of this view, using unassigned money fills its progress. The returned rollback restores the exact
   // groups the collector was looking at when the write started.
   useProductOptimisticChanges((change) => {
     const previous = groupsState;
@@ -205,7 +198,6 @@ export default function StoreGroupedView({
     return () => setGroupsState(previous);
   });
 
-  const activeGroup = groupsState.find((group) => group.store.id === activeStoreId) ?? null;
   const selectionStoreId = selection.selection?.storeId ?? null;
   const selectionGroup = groupsState.find((group) => group.store.id === selectionStoreId) ?? null;
   const selectedIds = selection.selection?.itemIds ?? null;
@@ -236,9 +228,17 @@ export default function StoreGroupedView({
     selection.clearStore(storeId);
   };
 
-  const handleOpenPayment = (storeId: string) => {
-    setActiveStoreId(storeId);
-    sheet.open(storeId, "orders_store_view");
+  const handleOpenPayment = ({ id, name }: PendingProductsByStoreGroup["store"]) =>
+    openPayment({ storeId: id, storeName: name, source: "orders" });
+
+  const handlePaySelection = () => {
+    if (!selectionGroup || selectedProducts.length === 0) return;
+    openPayment({
+      storeId: selectionGroup.store.id,
+      storeName: selectionGroup.store.name,
+      source: "selection",
+      products: selectedProducts.map((product) => ({ id: product.itemId, name: product.name })),
+    });
   };
 
   /**
@@ -360,8 +360,8 @@ export default function StoreGroupedView({
           router.refresh();
         },
         () => {
-          // Same treatment this file already gives a rejected `storeArrivalAction`/
-          // `createStorePaymentAction` call (see `handleSubmitArrival`/`handleSubmitPayment` below):
+          // Same treatment this file already gives a rejected `storeArrivalAction` call (see
+          // `handleSubmitArrival` below):
           // a rejected promise is no answer at all, not a refusal the server described. Deliberately
           // the SECOND argument of `then`, never a chained `catch`, which would also swallow whatever
           // the success handler above throws. The pending entry is left in place for another retry.
@@ -415,7 +415,7 @@ export default function StoreGroupedView({
     const checksPreview = Boolean(input.settlementIntents?.length);
     if (!checksPreview) applyArrival();
 
-    // The store leaves the list with the arrival, taking its debt figure and its "Registrar pago"
+    // The store leaves the list with the arrival, taking its debt figure and its "Pagar productos"
     // button with it (this view is a pending-product view, and it now has nothing pending). Said
     // once, at the moment it happens, rather than left for the collector to notice was missing.
     //
@@ -545,101 +545,6 @@ export default function StoreGroupedView({
     );
   };
 
-  const handleSubmitPayment = async (input: StorePaymentSheetSubmitInput): Promise<StorePaymentSubmitOutcome> => {
-    const storeId = activeStoreId;
-    if (!storeId) return { ok: true };
-
-    const previous = groupsState;
-    // The slice of this payment that lands on an order still in flight, the same delta
-    // `StorePaymentStateProvider` derives for its own bar (FIX A): looked up against the sheet's own
-    // cached order list, since `StorePaymentSheetSubmitInput.allocations` carries no `orderActive`
-    // of its own. `openOrderDebtMinor` (the store chip's headline, `ADR 0033`) is `Σ openBalanceMinor`
-    // over the store's active orders, so money declared against one lowers this same delta off it.
-    const orderById = new Map(sheet.orders.map((order) => [order.orderId, order]));
-    const activePaidDelta = input.allocations.reduce(
-      (sum, allocation) => (orderById.get(allocation.orderId)?.isActive ? sum + allocation.amountMinor : sum),
-      0,
-    );
-    setGroupsState((prev) =>
-      prev.map((group) => {
-        if (group.store.id !== storeId) return group;
-        const amountByProductId = new Map(
-          input.allocations.map((allocation) => [allocation.orderId, allocation.amountMinor]),
-        );
-        return {
-          ...group,
-          debts: group.debts.map((debt) =>
-            debt.currencyCode === input.currencyCode
-              ? {
-                  ...debt,
-                  debtMinor: debt.debtMinor - input.amount,
-                  openOrderDebtMinor: debt.openOrderDebtMinor - activePaidDelta,
-                }
-              : debt,
-          ),
-          pendingProducts: group.pendingProducts.map((product) => {
-            const delta = amountByProductId.get(product.itemId);
-            if (delta === undefined) return product;
-            return {
-              ...product,
-              allocatedMinor: product.allocatedMinor + delta,
-              orderAllocatedAmountMinor: product.orderAllocatedAmountMinor + delta,
-            };
-          }),
-        };
-      }),
-    );
-
-    const pending = createStorePaymentAction({
-      storeId,
-      amount: input.amount,
-      paymentDate: input.paymentDate,
-      currencyCode: input.currencyCode,
-      note: input.note,
-      allocations: input.allocations,
-      parkedAmountMinor: input.parkedAmountMinor,
-    }).then(
-      (result): StorePaymentSubmitOutcome => {
-        // Every resolved mutation retires the sheet's cached order list, rollback included: the
-        // server's balances are no longer something this client can assert.
-        sheet.invalidate();
-        if (!result.ok) {
-          setGroupsState(previous);
-          const key = `error.${result.error}` as const;
-          addToast(tPayment.has(key as never) ? tPayment(key as never) : tPayment("error.server_error"), {
-            variant: "error",
-          });
-          return { ok: false, error: result.error, orderId: result.orderId, orderItemId: result.orderItemId };
-        }
-        addToast(tPayment("toastSuccess"), { variant: "success" });
-        announceProgression(result.progression);
-        return { ok: true };
-      },
-      (): StorePaymentSubmitOutcome => {
-        // A REJECTED promise (network drop, a 502 from the server-actions endpoint) is not a
-        // refusal the server described — it is no answer at all. Same treatment as a refusal: undo
-        // the optimistic patch, retire the cached order list, say so, and hand the sheet a
-        // well-formed outcome so it can reopen its own controls instead of freezing.
-        //
-        // Deliberately the SECOND argument of `then` rather than a chained `catch`: a `catch` after
-        // the handler above also catches whatever that handler throws, which would roll a payment
-        // the server actually committed back off the screen and toast it as failed.
-        //
-        // `unanswered` is what keeps that absorption from reading as a verdict on the draft: the
-        // sheet only ever sees a resolved outcome from here, and without the flag the one case that
-        // should be resent unchanged is the one whose CTA it shuts.
-        setGroupsState(previous);
-        sheet.invalidate();
-        addToast(tPayment("error.server_error"), { variant: "error" });
-        return { ok: false, error: "server_error", unanswered: true };
-      },
-    );
-
-    // Nothing declared: the sheet may close on the spot, because the toast fully describes what
-    // would be lost. With declarations the sheet waits, so a refusal can point at its own line.
-    return pending;
-  };
-
   if (groupsState.length === 0) {
     // The server's own empty state lives in `orders/page.tsx` and the client can never reach it, so
     // the last arrival logged from here would otherwise leave a blank column.
@@ -732,7 +637,7 @@ export default function StoreGroupedView({
             store={group.store}
             debts={group.debts}
             locale={locale}
-            onRegisterPayment={() => handleOpenPayment(group.store.id)}
+            onRegisterPayment={() => handleOpenPayment(group.store)}
             className="flex flex-wrap items-center gap-2"
           />
         );
@@ -882,7 +787,10 @@ export default function StoreGroupedView({
                     confirmLabel={tActions("quickArrival")}
                     confirmAriaLabel={t("storeView.selection.storeArrivalAriaLabel", { store: group.store.name })}
                     clearLabel={t("storeView.selection.clear")}
+                    payLabel={t("storeView.selection.pay")}
+                    payAriaLabel={t("storeView.selection.payAriaLabel", { store: group.store.name })}
                     onConfirm={handleOpenArrival}
+                    onPay={handlePaySelection}
                     onClear={selection.clear}
                   />
                 )}
@@ -913,29 +821,6 @@ export default function StoreGroupedView({
           onSubmit={handleSubmitArrival}
         />
       )}
-
-      <StorePaymentSheet
-        // Keyed by store: remounts the sheet's internal draft state (currency, amount, note,
-        // allocations) whenever the active store changes, instead of relying on a `useState`
-        // initializer that only ever runs once. Without this, the sheet's first-ever open mounts
-        // with `debts=[]` (this view renders it unconditionally, before any store is active) and
-        // every later open of a different store keeps replaying the previous store's currency and
-        // draft — the sheet only reset on its own `handleClose`, never on switching targets.
-        key={activeStoreId ?? "none"}
-        isOpen={sheet.isOpen}
-        onClose={sheet.close}
-        storeId={activeStoreId ?? ""}
-        storeName={activeGroup?.store.name ?? ""}
-        debts={activeGroup?.debts ?? []}
-        orders={sheet.orders}
-        ordersLoading={sheet.isLoading}
-        ordersError={sheet.hasError}
-        ordersStale={sheet.isStale}
-        ordersRefreshing={sheet.isRefreshing}
-        onRetryOrders={sheet.retry}
-        locale={locale}
-        onSubmit={handleSubmitPayment}
-      />
     </div>
   );
 }
@@ -952,7 +837,7 @@ function applyProductChange(
           ? { ...product, allocatedMinor: product.allocatedMinor + change.amountMinor }
           : product,
       ),
-      // A received product with a balance is paid from its modal, so its band row fills too.
+      // A received product with a balance has the same modal, so its band row fills too.
       ...(group.historyProducts
         ? {
             historyProducts: group.historyProducts.map((product) =>

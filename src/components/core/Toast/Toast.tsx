@@ -74,6 +74,12 @@ const VARIANT_CONFIG = {
 const EXIT_ANIMATION_MS = 280;
 
 /**
+ * How long a focus-taking toast ignores its action after it appears. It is raised by a button the
+ * collector has just pressed, so a late second tap must not land on the reversal of that same press.
+ */
+const ACTION_GUARD_MS = 600;
+
+/**
  * Achievement halo: `--elevation-3` plus a wide glow mixed from the rarity ring, and a border
  * mixed off `--border-strong` so the toast still reads as a bordered surface when the ring is a
  * low-chroma grade (`--rarity-normal`). `color-mix` over tokens rather than literal colors is what
@@ -89,21 +95,32 @@ function buildHaloStyle(ringVar: string): React.CSSProperties {
 
 export default function Toast({ toast, onRemove }: ToastProps) {
   const t = useTranslations("common");
-  const { id, message, variant, duration, action, achievement } = toast;
+  const { id, message, variant, duration, action, achievement, focusAction = false, onDismiss } = toast;
   const config = VARIANT_CONFIG[variant];
   const { Icon } = config;
 
   const [visible, setVisible] = useState(false);
+  const [isPointerInside, setIsPointerInside] = useState(false);
+  const [isControlFocused, setIsControlFocused] = useState(false);
+  const isPaused = isPointerInside || isControlFocused;
   const dismissedRef = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const remainingMsRef = useRef(duration);
+  const actionReadyRef = useRef(!focusAction);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const dismiss = useCallback(() => {
     if (dismissedRef.current) return;
     dismissedRef.current = true;
+    // A toast that took the focus gives it back; otherwise removing it would drop it on `<body>`.
+    if (rootRef.current?.contains(document.activeElement)) previousFocusRef.current?.focus({ preventScroll: true });
     setVisible(false);
+    onDismiss?.();
     setTimeout(() => onRemove(id), EXIT_ANIMATION_MS);
-  }, [id, onRemove]);
+  }, [id, onDismiss, onRemove]);
 
   const handleActionClick = () => {
+    if (!actionReadyRef.current) return;
     action?.onClick();
     dismiss();
   };
@@ -112,17 +129,50 @@ export default function Toast({ toast, onRemove }: ToastProps) {
     const enterFrame = requestAnimationFrame(() => {
       requestAnimationFrame(() => setVisible(true));
     });
+    return () => cancelAnimationFrame(enterFrame);
+  }, []);
 
-    const exitTimer = setTimeout(dismiss, duration);
-
+  // The countdown stops while someone is reading or about to press a control, and resumes with
+  // what was left instead of starting over.
+  useEffect(() => {
+    if (isPaused) return;
+    const startedAt = Date.now();
+    const exitTimer = setTimeout(dismiss, remainingMsRef.current);
     return () => {
-      cancelAnimationFrame(enterFrame);
       clearTimeout(exitTimer);
+      remainingMsRef.current = Math.max(0, remainingMsRef.current - (Date.now() - startedAt));
     };
-  }, [dismiss, duration]);
+  }, [dismiss, isPaused]);
+
+  // The focus goes to the toast itself, never to its button: the action is one Tab away, and an
+  // Enter that arrives late does nothing. The frame lets a closing modal restore its focus first,
+  // which is also the element this toast hands the focus back to.
+  useEffect(() => {
+    if (!focusAction) return;
+    const focusFrame = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      previousFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      rootRef.current?.focus({ preventScroll: true });
+    });
+    const guardTimer = setTimeout(() => {
+      actionReadyRef.current = true;
+    }, ACTION_GUARD_MS);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      clearTimeout(guardTimer);
+    };
+  }, [focusAction]);
 
   return (
     <div
+      ref={rootRef}
+      tabIndex={focusAction ? -1 : undefined}
+      onPointerEnter={() => setIsPointerInside(true)}
+      onPointerLeave={() => setIsPointerInside(false)}
+      // Only a control inside holds the toast. The container is focused by us, not by the
+      // collector, so counting it would keep every focus-taking toast open forever.
+      onFocus={(event) => setIsControlFocused(event.target !== event.currentTarget)}
+      onBlur={() => setIsControlFocused(false)}
       role={config.role}
       aria-live={config.ariaLive}
       aria-atomic="true"
@@ -130,6 +180,8 @@ export default function Toast({ toast, onRemove }: ToastProps) {
         "relative flex w-full items-start gap-3 overflow-hidden rounded-xl border px-4 py-3 transition-[transform,opacity] [transition-duration:var(--motion-base)] [transition-timing-function:var(--ease-emphasis)]",
         achievement ? "bg-card" : "shadow-lg",
         !achievement && config.containerClass,
+        focusAction &&
+          "outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
         // motion.md §4 "Toast enter/exit": under reduced motion the toast appears and disappears
         // WITHOUT the slide, so the offset is gated behind `motion-safe:` instead of being
         // overridden afterwards. The opacity fade and the JS dismiss timer are untouched, which is
@@ -157,7 +209,9 @@ export default function Toast({ toast, onRemove }: ToastProps) {
           </span>
           {/* `break-words` on both support lines and the name: a long medal name must wrap inside
               the container's `sm:max-w-sm`, never clip or push the dismiss target off the edge. */}
-          <p className="text-text-body mt-0.5 text-sm leading-snug [font-weight:var(--font-weight-display)] break-words">{message}</p>
+          <p className="text-text-body mt-0.5 text-sm leading-snug [font-weight:var(--font-weight-display)] break-words">
+            {message}
+          </p>
           <span className="text-text-muted mt-0.5 block text-xs leading-snug break-words">{achievement.meta}</span>
         </div>
       ) : (
@@ -195,6 +249,7 @@ export default function Toast({ toast, onRemove }: ToastProps) {
         className={cn("toast-countdown absolute inset-x-0 bottom-0 h-0.5", !achievement && config.progressClass)}
         style={{
           animationDuration: `${duration}ms`,
+          animationPlayState: isPaused ? "paused" : undefined,
           // The hairline carries the same rarity tint as the halo, so the countdown reads as part
           // of the medal rather than as generic chrome.
           ...(achievement ? { backgroundColor: achievement.ringVar } : null),

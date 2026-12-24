@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { createTestUserData } from "@/test/createTestUserData";
 import { createDelivery, reopenDelivery } from "../../deliveries/deliveryMutations";
-import { createStorePayment } from "../storePaymentMutations";
+import { payProducts } from "../productPaymentMutations";
 import { getStoreDebtByCurrency } from "../storePaymentQueries";
 import { createOrder, cancelOrder } from "../orderMutations";
 
@@ -66,16 +66,20 @@ it.skipIf(!localDatabase)(
       expect(await prisma.purchasedProduct.count({ where: { userId: id } })).toBe(2);
       expect(await prisma.storePayment.count({ where: { userId: id } })).toBe(1);
       const [figure, book] = first.productIds;
-      const payment = await createStorePayment({
-        userId: id,
+      const payment = await payProducts(id, {
         storeId: store.id,
+        key: randomUUID(),
         currencyCode: "PEN",
-        amount: 2000,
-        paymentDate: input.orderDate,
-        productIds: [figure, book],
-        parkedAmountMinor: 500,
+        paymentDate: "2026-07-29",
+        lines: [
+          { productId: figure, amountMinor: 1000, balanceMinor: 8000 },
+          { productId: book, amountMinor: 500, balanceMinor: 4000 },
+        ],
       });
-      expect(payment.ok).toBe(true);
+      expect(payment).toMatchObject({ ok: true, receipt: { totalMinor: 1500 } });
+      await prisma.storePayment.create({
+        data: { userId: id, storeId: store.id, currencyCode: "PEN", amount: 500, paymentDate: input.orderDate },
+      });
       const delivery = await createDelivery(id, {
         storeId: store.id,
         productIds: [figure],

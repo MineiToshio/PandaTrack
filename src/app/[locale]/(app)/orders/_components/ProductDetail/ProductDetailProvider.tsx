@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/contexts/ToastContext";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
-import { applyProductCreditAction, createStorePaymentAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
+import { usePayProducts } from "@/components/modules/PayProducts";
+import { formatAmountSymbolOnly } from "@/lib/currency";
+import { applyProductCreditAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
 import { getProductDetailAction } from "../../_actions/productDetailActions";
 import { cancelOrderAction, reactivateOrderAction } from "../../_actions/productLifecycleActions";
 import { saveProductNoteAction } from "../../_actions/productNoteActions";
 import type { ProductDetail, ProductDetailPreview } from "../../_types/productDetail";
 import { productEditHref, withoutProductDetail, withProductDetail } from "../../_utils/productListing";
 import { ProductNoteSaveQueue, type ProductNoteSnapshot } from "../../_utils/productNoteSaveQueue";
-import ProductDetailModal, { type ProductCancelChoice, type ProductPayBalanceInput } from "./ProductDetailModal";
+import ProductDetailModal, { type ProductCancelChoice } from "./ProductDetailModal";
 import type { ProductNoteFieldState } from "./ProductNoteField";
 
 /**
@@ -58,9 +60,10 @@ type ProductDetailProviderProps = {
 
 /**
  * Owns the Orders product modal: which product is open, its data, the URL that names it, and the
- * three writes it can start (cancel, reopen, pay the balance). Every write closes the modal first
+ * three writes it can start (cancel, reopen, use unassigned money). Every write closes the modal first
  * and patches the list optimistically through {@link useProductOptimisticChanges}; a refusal rolls
- * the patch back and explains itself in a toast.
+ * the patch back and explains itself in a toast. A payment is not one of them: the modal closes and
+ * the payment screen takes over.
  */
 export default function ProductDetailProvider({
   children,
@@ -69,10 +72,10 @@ export default function ProductDetailProvider({
   today,
 }: ProductDetailProviderProps) {
   const t = useTranslations("orders.products");
-  const tPayment = useTranslations("orders.detail.storePayment");
   const router = useRouter();
   const { addToast } = useToast();
   const { announceProgression } = useProgressionFeedback();
+  const { openPayment, isPaymentOpen, revision } = usePayProducts();
   const listeners = useRef(new Set<Listener>());
   const [preview, setPreview] = useState<ProductDetailPreview | null>(() =>
     initialProductId ? { id: initialProductId, name: "" } : null,
@@ -138,7 +141,7 @@ export default function ProductDetailProvider({
     return () => {
       active = false;
     };
-  }, [openId, isOpen, reloadKey, getNoteQueue]);
+  }, [openId, isOpen, reloadKey, revision, getNoteQueue]);
 
   const replaceUrl = useCallback((next: (href: string) => string) => {
     const current = `${window.location.pathname}${window.location.search}`;
@@ -164,6 +167,14 @@ export default function ProductDetailProvider({
     setIsOpen(false);
     replaceUrl(withoutProductDetail);
   }, [replaceUrl]);
+
+  // One screen at a time: the payment also opens by itself, to take a payment back from its notice.
+  if (isPaymentOpen && isOpen) setIsOpen(false);
+  useEffect(() => {
+    if (!isPaymentOpen) return;
+    if (noteOpenId.current) noteQueues.current.get(noteOpenId.current)?.flush();
+    replaceUrl(withoutProductDetail);
+  }, [isPaymentOpen, replaceUrl]);
 
   const subscribe = useCallback((listener: Listener) => {
     listeners.current.add(listener);
@@ -225,29 +236,32 @@ export default function ProductDetailProvider({
     });
   }
 
-  function handlePayBalance(target: ProductDetail, input: ProductPayBalanceInput) {
-    runWrite({ type: "pay", productId: target.id, amountMinor: target.balance }, async () => {
-      const base = {
+  function handleRegisterPayment(target: ProductDetail) {
+    handleClose();
+    openPayment({
+      storeId: target.store.id,
+      storeName: target.store.name,
+      source: "product",
+      products: [{ id: target.id, name: target.name }],
+    });
+  }
+
+  function handleUseUnassigned(target: ProductDetail, amountMinor: number) {
+    runWrite({ type: "pay", productId: target.id, amountMinor }, async () => {
+      const result = await applyProductCreditAction({
         storeId: target.store.id,
+        productId: target.id,
         currencyCode: target.currencyCode,
-        paymentDate: input.paymentDate,
-      };
-      if (input.cashMinor === 0) {
-        const result = await applyProductCreditAction({ ...base, productId: target.id, amount: input.creditMinor });
-        return { ok: result.ok, success: t("creditApplied") };
-      }
-      const result = await createStorePaymentAction({
-        ...base,
-        amount: input.cashMinor,
-        applyCreditMinor: input.creditMinor,
-        allocations: [{ orderId: target.id, amountMinor: input.cashMinor }],
+        amount: amountMinor,
       });
-      if (!result.ok) {
-        const key = `error.${result.error}`;
-        return { ok: false, success: "", message: tPayment.has(key as never) ? tPayment(key as never) : t("error") };
-      }
+      if (!result.ok) return { ok: false, success: "", message: t("detail.useUnassignedError") };
       announceProgression(result.progression);
-      return { ok: true, success: t("paymentSaved") };
+      return {
+        ok: true,
+        success: t("detail.useUnassignedDone", {
+          amount: formatAmountSymbolOnly(amountMinor, target.currencyCode, locale),
+        }),
+      };
     });
   }
 
@@ -284,7 +298,8 @@ export default function ProductDetailProvider({
           onEdit={handleEdit}
           onCancel={handleCancel}
           onReopen={handleReopen}
-          onPayBalance={handlePayBalance}
+          onRegisterPayment={handleRegisterPayment}
+          onUseUnassigned={handleUseUnassigned}
           note={noteField}
         />
       )}

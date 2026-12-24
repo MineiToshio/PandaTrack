@@ -57,7 +57,7 @@ export function resolveDebtFigures(debts: PendingProductsByStoreGroup["debts"]):
  * Collapsible header of one store group in the Orders "Por tienda" view.
  *
  * The WHOLE row is the expand control. It used to be a chevron button sharing the row
- * with "Registrar pago" and "Ver tienda"; those moved into the body, which leaves nothing else here
+ * with "Pagar productos" and "Ver tienda"; those moved into the body, which leaves nothing else here
  * to click and makes the biggest target on the screen do the most common thing. The chevron stays
  * as the affordance, at 24px, and carries no handler of its own.
  *
@@ -234,7 +234,7 @@ export default function StoreGroupHeader({
           the "Sin desglosar" trigger. */}
       {/* `relative` puts this cluster above the disclosure overlay: both are positioned with
           `z-index: auto`, so tree order decides and this comes later. Without it the overlay would
-          swallow "Registrar pago" and "Ver tienda" on desktop. */}
+          swallow "Pagar productos" and "Ver tienda" on desktop. */}
       {desktopActions && <div className="relative hidden shrink-0 items-center gap-2 md:flex">{desktopActions}</div>}
 
       <span

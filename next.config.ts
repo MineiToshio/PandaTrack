@@ -1,11 +1,14 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { getDevHosts } from "./src/lib/auth/devOrigins";
 import { getAssetRemotePatterns } from "./src/lib/images/assetRemotePatterns";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins:
+    process.env.NODE_ENV === "development" ? getDevHosts(process.env.BETTER_AUTH_EXTRA_ORIGINS) : undefined,
   experimental: {
     serverActions: {
       // Vercel rejects request bodies over 4.5 MB with a raw 413 before the

@@ -89,6 +89,8 @@ export type ModalFooterProps = {
   primaryAction?: ModalAction;
   secondaryAction?: ModalSecondaryAction;
   tertiaryAction?: ModalSecondaryAction;
+  /** Custom content that replaces the three buttons. See `ModalProps.footer`. */
+  footer?: ReactNode;
   /** When true the footer sticks to the bottom of the scroll container (mobile sheet). */
   sticky?: boolean;
 };
@@ -105,12 +107,33 @@ export type ModalFooterProps = {
  * from one definition instead of two that can drift: when they drifted, the last element of a
  * footer-less modal sat flush against the modal's bottom edge.
  */
-export function hasModalFooter(props: Pick<ModalFooterProps, "primaryAction" | "secondaryAction" | "tertiaryAction">) {
-  return Boolean(props.primaryAction || props.secondaryAction || props.tertiaryAction);
+export function hasModalFooter(
+  props: Pick<ModalFooterProps, "primaryAction" | "secondaryAction" | "tertiaryAction" | "footer">,
+) {
+  return Boolean(props.footer || props.primaryAction || props.secondaryAction || props.tertiaryAction);
 }
 
-export function ModalFooter({ primaryAction, secondaryAction, tertiaryAction, sticky = false }: ModalFooterProps) {
-  if (!hasModalFooter({ primaryAction, secondaryAction, tertiaryAction })) return null;
+export function ModalFooter({
+  primaryAction,
+  secondaryAction,
+  tertiaryAction,
+  footer,
+  sticky = false,
+}: ModalFooterProps) {
+  if (!hasModalFooter({ primaryAction, secondaryAction, tertiaryAction, footer })) return null;
+
+  if (footer) {
+    return (
+      <footer
+        className={cn(
+          "flex-shrink-0 [border-top:1px_solid_var(--border)]",
+          sticky && "sticky bottom-0 [padding-bottom:env(safe-area-inset-bottom)] [background:var(--surface-elevated)]",
+        )}
+      >
+        {footer}
+      </footer>
+    );
+  }
 
   return (
     <footer

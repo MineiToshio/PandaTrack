@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   deleteStorePaymentAction,
   listAllStorePaymentsAction,
@@ -67,6 +67,87 @@ export default function StorePaymentStateProvider({
   // the two answers can arrive in either order, so "the delete has resolved" is not the same as
   // "no stale list answer is still on its way".
   const deletesInFlight = useRef<Set<string>>(new Set());
+  /** The newest read of the whole list. An older answer, or one from before a refresh, is dropped. */
+  const latestListRead = useRef(0);
+  /** Deletes the server has not answered yet. */
+  const [unansweredDeletes, setUnansweredDeletes] = useState(0);
+
+  const readWholeList = useCallback(async () => {
+    const read = ++latestListRead.current;
+    const result = await listAllStorePaymentsAction(storeId).catch(() => ({
+      ok: false as const,
+      error: "server_error" as const,
+    }));
+    return { isLatest: read === latestListRead.current, rows: result.ok ? result.payments : null };
+  }, [storeId]);
+
+  const showWholeList = useCallback((rows: StorePaymentListRow[]) => {
+    setIsLoadingAll(false);
+    // From here on the list IS the total, so the `value` memo stops trusting `paymentsTotalCount`
+    // and reads the rows instead (see below). The action returns rows and no count, and it does not
+    // need to: a complete answer counts itself.
+    //
+    // This used to be left as a deliberate OVERCOUNT — the page rendered "25", another session
+    // deleted six, the fetch brought 19, and the badge stayed at 25 — because lowering it takes
+    // the "Ver los N pagos" control off screen (`hasHiddenPayments` goes false) in the very commit
+    // the collector's focus is sitting on it. That is now safe: `StorePaymentsSection` catches the
+    // focus the unmounting button drops and puts it on the last row.
+    setHasLoadedAll(true);
+    // Ignore payments an overlapping deletion already removed from the screen.
+    setPayments(rows.filter((payment) => !deletesInFlight.current.has(payment.id)));
+  }, []);
+
+  const loadAllStorePayments = useCallback(async () => {
+    setIsLoadingAll(true);
+    setHasLoadAllError(false);
+    const { isLatest, rows } = await readWholeList();
+    if (!isLatest) return;
+    if (rows) return showWholeList(rows);
+    setIsLoadingAll(false);
+    setHasLoadAllError(true);
+  }, [readWholeList, showWholeList]);
+
+  // A payment recorded or undone on top of this page refreshes it, and the new figures have to
+  // replace the copies above. They wait while a delete has no answer: they may still count that
+  // payment, and a failed delete rolls back by the same amounts it took off.
+  const serverSignature = useMemo(
+    () => JSON.stringify([storeDebtByCurrency, storePayments, storePaymentsTotalCount]),
+    [storeDebtByCurrency, storePayments, storePaymentsTotalCount],
+  );
+  const lastServerSignature = useRef(serverSignature);
+  useEffect(() => {
+    if (unansweredDeletes > 0 || serverSignature === lastServerSignature.current) return;
+    lastServerSignature.current = serverSignature;
+    setDebts(storeDebtByCurrency);
+    const showServerPage = () => {
+      latestListRead.current += 1;
+      setIsLoadingAll(false);
+      setPayments(storePayments.filter((payment) => !deletesInFlight.current.has(payment.id)));
+      setPaymentsTotalCount(storePaymentsTotalCount);
+      setHasLoadedAll(false);
+    };
+    const isWholeListOpen = hasLoadedAll || isLoadingAll;
+    if (!isWholeListOpen || storePayments.length >= storePaymentsTotalCount) {
+      showServerPage();
+      return;
+    }
+    // The page only sends its first rows: read the whole list again rather than folding them in.
+    void readWholeList().then(({ isLatest, rows }) => {
+      if (!isLatest) return;
+      if (rows) showWholeList(rows);
+      else showServerPage();
+    });
+  }, [
+    serverSignature,
+    unansweredDeletes,
+    hasLoadedAll,
+    isLoadingAll,
+    readWholeList,
+    showWholeList,
+    storeDebtByCurrency,
+    storePayments,
+    storePaymentsTotalCount,
+  ]);
 
   const patchDebtByCurrency = useCallback(
     (
@@ -75,8 +156,15 @@ export default function StorePaymentStateProvider({
         paidDelta,
         lostDelta,
         activePaidDelta,
+        receivedPaidDelta,
         unassignedDelta,
-      }: { paidDelta: number; lostDelta: number; activePaidDelta: number; unassignedDelta: number },
+      }: {
+        paidDelta: number;
+        lostDelta: number;
+        activePaidDelta: number;
+        receivedPaidDelta: number;
+        unassignedDelta: number;
+      },
     ) => {
       setDebts((prev) =>
         prev.map((debt) =>
@@ -88,6 +176,7 @@ export default function StorePaymentStateProvider({
                 lostMinor: debt.lostMinor + lostDelta,
                 activePaidMinor: debt.activePaidMinor + activePaidDelta,
                 openOrderDebtMinor: debt.openOrderDebtMinor - activePaidDelta,
+                unrecordedPaymentsMinor: debt.unrecordedPaymentsMinor - receivedPaidDelta,
                 unassignedMinor: debt.unassignedMinor + unassignedDelta,
               }
             : debt,
@@ -111,6 +200,8 @@ export default function StorePaymentStateProvider({
       // settled a delivered order lowers the store's debt when it is removed and leaves the bar
       // exactly where it was, which is correct: that order is not in the bar's denominator either.
       const activeMinor = sumActiveAllocationMinor(target.allocations);
+      // The rest of what is assigned went to products already received, which owe it again.
+      const receivedMinor = target.allocatedTotal - lostMinor - activeMinor;
       // What this payment's own removal gives back to the unassigned pool: `allocatedTotal − amount`.
       // Equivalent to `-(effectiveMinor − nonCancelledAllocatedMinor)` (the payment's own live
       // remainder leaving with it), collapsed algebraically: `lostMinor` cancels out because it is
@@ -120,12 +211,14 @@ export default function StorePaymentStateProvider({
       const unassignedDelta = target.allocatedTotal - target.amount;
 
       deletesInFlight.current.add(paymentId);
+      setUnansweredDeletes((count) => count + 1);
       setPayments((prev) => prev.filter((payment) => payment.id !== paymentId));
       setPaymentsTotalCount((prev) => Math.max(0, prev - 1));
       patchDebtByCurrency(target.currencyCode, {
         paidDelta: -effectiveMinor,
         lostDelta: -lostMinor,
         activePaidDelta: -activeMinor,
+        receivedPaidDelta: -receivedMinor,
         unassignedDelta,
       });
 
@@ -137,6 +230,7 @@ export default function StorePaymentStateProvider({
       } catch {
         result = { ok: false, error: "server_error" };
       }
+      setUnansweredDeletes((count) => count - 1);
       if (!result.ok) {
         // Cleared ONLY here. On success the id must stay in the set: a "load all" answer computed
         // before the delete committed still lists this row, and if it lands after the delete has
@@ -160,6 +254,7 @@ export default function StorePaymentStateProvider({
           paidDelta: effectiveMinor,
           lostDelta: lostMinor,
           activePaidDelta: activeMinor,
+          receivedPaidDelta: receivedMinor,
           unassignedDelta: -unassignedDelta,
         });
         return result;
@@ -168,35 +263,6 @@ export default function StorePaymentStateProvider({
     },
     [patchDebtByCurrency, payments],
   );
-
-  const loadAllStorePayments = useCallback(async () => {
-    setIsLoadingAll(true);
-    setHasLoadAllError(false);
-    const result = await listAllStorePaymentsAction(storeId).catch(() => ({
-      ok: false as const,
-      error: "server_error" as const,
-    }));
-    setIsLoadingAll(false);
-    if (!result.ok) {
-      setHasLoadAllError(true);
-      return;
-    }
-
-    // From here on the list IS the total, so the `value` memo stops trusting `paymentsTotalCount`
-    // and reads the rows instead (see below). The action returns rows and no count, and it does not
-    // need to: a complete answer counts itself.
-    //
-    // This used to be left as a deliberate OVERCOUNT — the page rendered "25", another session
-    // deleted six, the fetch brought 19, and the badge stayed at 25 — because lowering it takes
-    // the "Ver los N pagos" control off screen (`hasHiddenPayments` goes false) in the very commit
-    // the collector's focus is sitting on it. That is now safe: `StorePaymentsSection` catches the
-    // focus the unmounting button drops and puts it on the last row.
-    setHasLoadedAll(true);
-    setPayments(() => {
-      // Ignore payments an overlapping deletion already removed from the screen.
-      return result.payments.filter((payment) => !deletesInFlight.current.has(payment.id));
-    });
-  }, [storeId]);
 
   const value = useMemo<StorePaymentStateContextValue>(
     () => ({

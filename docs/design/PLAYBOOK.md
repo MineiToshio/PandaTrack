@@ -233,7 +233,7 @@ La otra mitad de L076, y la que se rompió tres veces: **un `Date` que cruza el 
 
 - **Cliente, obligatorio:** convertir con `toDomainDate(...)` (o mandar el texto `yyyy-mm-dd` de `toLocalIsoDateString`) ANTES de llamar a la Server Action. La normalización va en el cliente porque solo él sabe qué día civil eligió el usuario; desde el instante solo, el servidor no puede reconstruirlo.
 - **Servidor, obligatorio:** declarar el campo con `domainDateSchema` (`src/lib/domainDateSchema.ts`), nunca con un `z.coerce.date()` pelado. Coacciona el texto de los `FormData` igual que antes y **rechaza** un `Date` que no venga en medianoche UTC, en vez de persistir el desfase en silencio. Lo vigila `src/test/domain-date-guard.test.ts`.
-- **Por qué las rutas de formulario nunca fallaron:** mandan `yyyy-mm-dd` por `FormData`, y la coacción lee una fecha sin hora como medianoche UTC. Solo las rutas que pasan un `Date` (payment sheet, inline payment, quick arrival, mark-delivered) están expuestas.
+- **Por qué las rutas de formulario nunca fallaron:** mandan `yyyy-mm-dd` por `FormData`, y la coacción lee una fecha sin hora como medianoche UTC. Solo las rutas que pasan un `Date` (por ejemplo, quick arrival y mark-delivered) están expuestas.
 - **Tests:** un `new Date()` no es una fecha de dominio. Usar `src/test/domainDateFixtures.ts` (`utcMidnightToday`, `addUtcDays`).
 
 ## 3. Patrones canónicos por escenario
@@ -266,6 +266,12 @@ La otra mitad de L076, y la que se rompió tres veces: **un `Date` que cruza el 
 ### Form embebido en modal
 
 `tone: "default"` + `size: "lg"` + form con validación post-blur en el body.
+
+### Pago por producto con confirmación del servidor
+
+Abre [Pagar productos](decisions/0045-pay-products.md) en el `Modal` adaptativo con pie propio, a pantalla completa en teléfonos. La casilla rellena el saldo del producto y el total suma los importes elegidos. En esta excepción financiera a Optimistic Confirmation, bloquea la edición durante el envío y espera al servidor antes de cerrar o cambiar los saldos. Si la respuesta es incierta, comprueba la misma clave. El conflicto y la confirmación de salida viven en el mismo modal.
+
+Muestra **Deshacer** durante ocho segundos tras confirmar el pago. El servidor comprueba si todavía puede revertirlo. Si el aviso recibe el foco, llévalo al contenedor. Pausa la cuenta atrás con foco o puntero dentro del aviso.
 
 ### Toast con undo (operación reversible)
 

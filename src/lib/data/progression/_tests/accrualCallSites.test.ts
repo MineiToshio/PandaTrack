@@ -42,6 +42,8 @@ function ledgerRuleKeys(createMany: AnyMock): string[] {
 
 function makeOrderTx() {
   return {
+    $queryRaw: vi.fn(),
+    $executeRaw: vi.fn(),
     store: { findFirst: vi.fn().mockResolvedValue(ELIGIBLE_STORE) },
     storeProductType: { findMany: vi.fn().mockResolvedValue([]) },
     purchasedProduct: {

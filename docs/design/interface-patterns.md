@@ -279,7 +279,7 @@ Use shared form controls before custom markup. Keep labels, helper text, validat
   field that turns `disabled` under the caret drops the focus onto `<body>`, from where the next
   `Tab` walks into the page behind the modal (`ModalDialog` traps `Tab` only on its first and last
   focusable, and does not portal). Precedents: `OrderInlinePaymentForm`'s "Todo · {amount}"
-  quick-pick, `StorePaymentSheet`'s "Falta" cell. (Corrected 2026-08-14: the inline form's chip has
+  quick-pick. The **Pagar productos** row instead fills its own balance when selected. (Corrected 2026-08-14: the inline form's chip has
   never read "Restante"; it reads "Todo · {amount}", beside "50%" and "20%".) Modelling that gesture as a checkbox is what
   produced a zero-amount record in the payment history and a one-way door with no undo.
 - **Never use a native `<select>`** — use `Select` (short lists, opt-in search), `Combobox` (long lists, always-visible search, inline "create new"), or `MultiTagAutocomplete` (multi-select with tags inside the input).
@@ -447,6 +447,10 @@ API surface: `tone`, `size` (`md | lg`), `primaryAction` (`variant: primary | de
 **A header action row has a width budget, and the fourth labelled control is usually over it.** Before adding a control to an existing right-aligned cluster, add up the boxes at `--text-caption` against what the card actually leaves at 320-430px — a `Button size="sm"` with an icon runs ~140px, a text link ~80px, an icon button 36px, plus the row's gaps. The orders "Por tienda" group header is ~278px of the ~252-307px a phone leaves inside the card with three controls, so a fourth needs a viewport no phone has. Letting the row `flex-wrap` is rarely the answer: it strands the trailing icon button alone on a third line. Give the control a **different touch slot** instead (§12: switch to a dedicated mobile pattern), mount both slots and pick between them in CSS (`hidden md:inline-flex` / `md:hidden`) rather than with `useIsMobile()`, and size the touch slot to the 44px box rather than expanding it with a pseudo when its neighbours are other content.
 
 **Exception (full-screen sheet):** when content exceeds roughly four sections / significant scroll on mobile, use a full-screen sheet instead of a bottom sheet. Centered-on-mobile is still correct only for media lightboxes, very long multistep wizards (full-screen page), and tiny non-destructive alerts.
+
+### Awaited confirmation for product payments
+
+[Pagar productos](decisions/0045-pay-products.md) uses the financial-settlement exception to Optimistic Confirmation. Disable editing while saving, keep the modal open and show success only after the server confirms the transfer. Keep conflict, checking and exit confirmation in the same adaptive modal. Use its custom footer for the payment controls and disable drag-to-dismiss on phones while retaining the guarded close action. An uncertain response resolves the existing attempt. Never offer a new attempt until the server reports the outcome.
 
 ### Modal vs right sidebar / drawer
 
@@ -748,6 +752,8 @@ Default duration is 4000ms; pass a custom `duration` for longer copy. `useToast(
 
 ---
 
+**Payment undo after confirmation.** The payment has already been written when the receipt toast offers **Deshacer** for eight seconds. Undo is a server-validated inverse operation. Use the toast container for programmatic focus and a separately focusable action. Pause dismissal while focus or the pointer is within the toast.
+
 ## 12. Responsive Rules
 
 - **Mobile-first.** The breakpoint split is mobile (`< md`) vs desktop (`≥ md`); mobile is the baseline.
@@ -838,25 +844,11 @@ Rationale: reading left-to-right, the number (the primary information) reaches t
 
 ### A figure printed in a list partitions its quantity, never replicates it ([ADR 0027](decisions/0027-allocation-list-figures-partition-never-replicate.md))
 
-A list is read in aggregate, so a per-row figure has to survive being summed. For every quantity `Q` a list names, the printed figures derived from `Q` must add up to at most `Q`. Amount fields the user fills pass this by construction (validation caps their sum); a per-row **ceiling** does not, because rows share their ceiling and N rows then advertise N times the room that exists. The store payment sheet printed each product's remaining base against an order that could take a fifth of their sum, and printing the live ceiling instead would have replaced 5,4x with 2,0x, not fixed it.
+A list is read in aggregate. Define the quantity each row's numbers partition, and put a shared total in the group or footer. A row ceiling that spends the same budget as other rows must not advertise the entire unspent budget as if it belonged to that row. The historical allocation example is in [ADR 0027](decisions/0027-allocation-list-figures-partition-never-replicate.md).
 
-**Name `Q` exactly, and never the nearest total on screen.** The invariant is only as true as the quantity it is written against. Two figures that look interchangeable on a screen are routinely different magnitudes — the store payment sheet's per-order balances sum to what those orders can still take (money **declared**), which is greater than or equal to the store's debt (money **paid**), and equal to it only while every payment is fully assigned, which is precisely what that sheet exists to let the user not do. State the sum against the quantity the figures are computed from, and when a neighbouring total looks like it should match, write down why it does not.
+**Pagar productos** uses independent product balances. Each selected amount is at most its own product's balance, and the footer total is exactly the sum of the selected amounts. The header identifies the gross amount owed by currency. Unassigned money and net debt belong to an informational notice outside the rows. See [ADR 0045](decisions/0045-pay-products.md).
 
-**One calculation, stated once.** Where a control writes a computed amount, that amount is the only figure attached to it, and its accessible name is where it is stated (recomputed live). A second, "informational" figure beside the control is how the two drift apart: the number the row shows stops being the number the row writes, and nothing fails.
-
-**Name the shared budget once, where it belongs.** The constraint several rows compete for is a property of the group, not of the row: state it once per group (on the group's first row when the list has no group container), from pre-draft data so it cannot become a derived figure by the back door. Give it **its own line**, not a slot in the row's metadata line: a group-level figure sharing a line with a row-level control reads as a second figure for that control, and the mobile layout is where this bites, because that is where a trailing cell folds onto the metadata line. Compare [ADR 0026](decisions/0026-declared-product-payment-coverage.md) §6, which names order-level money per order rather than spreading it across products.
-
-**A control that cannot act still has to say why, and `disabled` is how that sentence gets lost.** `disabled` removes the control from the tab order (its accessible name is never read) and suppresses pointer events (a `title` tooltip never opens, and touch had no hover anyway), so a reason parked in `title` on a disabled button is copy no user of any input device can reach. Use `aria-disabled` plus a no-op handler, put the reason in `aria-describedby`, and state the **visible** half once per scope it belongs to — a payment-level reason above the list, a group-level one on the group's message anchor — never once per row. Precedent: the fill shortcut in `StorePaymentAllocationRow`.
-
-**Two surfaces hold this rule, and the second is where it bites hardest.** The store payment sheet's
-allocation list came first; the order detail's payment breakdown panel
-([ADR 0028](decisions/0028-order-scoped-payment-breakdown.md)) adopts it whole. On a single-order
-list the temptation is stronger and the failure bigger: a per-row ceiling there is a genuinely
-correct number line by line, and on an order of six products with no price captured an empty draft
-makes every one of those ceilings the WHOLE payment, so the list advertises six times the money that
-exists. The fix is the same shape on both: no payment-derived figure inside the list, the budget
-named once above it, and the fill control reduced to the word "Máx." with the live amount in its
-accessible name.
+When a control fills a computed amount, keep its accessible name in sync with the amount it writes. State a shared budget once, within its group. For an unavailable control whose reason the collector needs to inspect, keep the explanation visible or associate it with a focusable `aria-disabled` control using `aria-describedby`.
 
 ---
 

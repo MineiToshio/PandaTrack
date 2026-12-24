@@ -21,6 +21,9 @@ import { authClient } from "./auth-client";
  * collector to sign in on this device must not inherit a stray `Retry` affordance (or be able to
  * trigger one) that belongs to whoever just signed out.
  *
+ * A payment still without an answer is the exception, and stays: forgetting it would let its owner
+ * pay twice on coming back. It is stored per account and holds nothing but opaque ids.
+ *
  * The cleanup runs before the sign-out request so it happens even if that request hangs or the user
  * closes the tab while it is in flight, and it never rejects, so it cannot prevent a sign-out.
  */

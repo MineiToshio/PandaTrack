@@ -181,13 +181,7 @@ export default function StorePaymentRow({ payment, locale, onConfirmDelete }: St
                 className="flex flex-wrap items-baseline justify-between gap-x-2 py-1 text-[12px] [color:var(--text-secondary)]"
               >
                 <span className="min-w-0">
-                  <OrderReferenceLink
-                    locale={locale}
-                    orderId={allocation.orderId}
-                    humanReadableId={allocation.orderHumanReadableId}
-                  />
-                  <span aria-hidden> · </span>
-                  {allocation.orderItemName}
+                  <ProductLink locale={locale} productId={allocation.orderId} name={allocation.orderItemName} />
                   {allocation.orderCancelled && <CancelledMarker />}
                 </span>
                 <span className="tabular-nums">
@@ -250,22 +244,14 @@ export default function StorePaymentRow({ payment, locale, onConfirmDelete }: St
   );
 }
 
-function OrderReferenceLink({
-  locale,
-  orderId,
-  humanReadableId,
-}: {
-  locale: string;
-  orderId: string;
-  humanReadableId: string;
-}) {
+function ProductLink({ locale, productId, name }: { locale: string; productId: string; name: string }) {
   return (
     <ViewTransitionLink
-      href={`/${locale}${ROUTES.orders}/${orderId}`}
+      href={`/${locale}${ROUTES.orders}/${productId}`}
       viewTransitionEntity="order"
       className="[color:var(--accent)] underline-offset-2 hover:underline"
     >
-      {humanReadableId}
+      {name}
     </ViewTransitionLink>
   );
 }
@@ -329,25 +315,17 @@ function CoverageCell({ coverage, locale, unassignedMinor, currencyCode }: Cover
     );
   }
 
-  const target = coverage.itemName;
-
   // Only the naming text truncates. The chips sit outside it and never shrink: they carry the two
   // facts the row cannot afford to lose (this money is sunk / this money is undeclared), and inside
-  // the truncating span a long enough product name clips them away entirely. "ORD-20250721-01 ·
-  // Kagurabachi Especial" already measures ~295px against 309px of usable mobile width.
+  // the truncating span a long enough product name clips them away entirely. A phone leaves about
+  // 309px for all of it.
   return (
     <span
       className="flex min-w-0 items-baseline text-[12px] [color:var(--text-secondary)] md:text-[13px]"
-      title={`${coverage.orderHumanReadableId} · ${target}`}
+      title={coverage.itemName}
     >
       <span className="truncate">
-        <OrderReferenceLink
-          locale={locale}
-          orderId={coverage.orderId}
-          humanReadableId={coverage.orderHumanReadableId}
-        />
-        <span aria-hidden> · </span>
-        {target}
+        <ProductLink locale={locale} productId={coverage.orderId} name={coverage.itemName} />
       </span>
       {coverage.orderCancelled && <CancelledMarker />}
       {unassignedChip}

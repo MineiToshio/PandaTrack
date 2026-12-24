@@ -88,7 +88,13 @@ export default async function StoreDetailPage({ params, searchParams }: StoreDet
       : { openReport: null, openChangeRequest: null },
     session?.user?.id
       ? getViewerStoreActivity(session.user.id, store.id)
-      : ({ ordersTotal: 0, ordersActive: 0, totalSpentByCurrency: [] } satisfies ViewerStoreActivity),
+      : ({
+          ordersTotal: 0,
+          ordersActive: 0,
+          activeOrdersByCurrency: {},
+          totalBilledByCurrency: [],
+          totalCancelledByCurrency: [],
+        } satisfies ViewerStoreActivity),
     session?.user?.id ? getStoreDebtByCurrency(session.user.id, store.id) : ([] satisfies StoreDebtRow[]),
     session?.user?.id
       ? getStorePaymentsForStore(session.user.id, store.id)

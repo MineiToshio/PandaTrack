@@ -54,6 +54,7 @@ type LedgerRow = {
 };
 
 type FakeTx = {
+  $executeRaw: ReturnType<typeof vi.fn>;
   user: { findUnique: ReturnType<typeof vi.fn> };
   pointLedgerEntry: { createMany: ReturnType<typeof vi.fn> };
   purchasedProduct: {
@@ -65,6 +66,7 @@ type FakeTx = {
 
 function makeTx(overrides: Partial<FakeTx> = {}): FakeTx {
   return {
+    $executeRaw: vi.fn(),
     user: { findUnique: vi.fn().mockResolvedValue({ timezone: null }) },
     pointLedgerEntry: {
       createMany: vi.fn().mockImplementation(async ({ data }: { data: LedgerRow[] }) => ({ count: data.length })),

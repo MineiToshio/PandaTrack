@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -219,6 +219,45 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     });
     expect(markDeliveredActionMock).not.toHaveBeenCalled();
     expect(cancelDeliveryActionMock).not.toHaveBeenCalled();
+  });
+
+  it("can be undone for as long as the toast is there, and not after it leaves", async () => {
+    vi.useFakeTimers();
+    try {
+      reopenDeliveryActionMock.mockResolvedValue({
+        ok: true,
+        revertedSettlements: { totalsByCurrency: {}, consumedByCurrency: {}, payments: [] },
+      });
+      undoReopenActionMock.mockResolvedValue({ ok: true });
+      renderClient();
+      const reopen = async () => {
+        await act(async () => fireEvent.click(screen.getByRole("button", { name: "reopen" })));
+        return addToastMock.mock.lastCall![1];
+      };
+
+      // Kept open under the pointer, far beyond its own duration.
+      const held = await reopen();
+      act(() => vi.advanceTimersByTime(60_000));
+      await act(async () => held.action.onClick());
+      expect(undoReopenActionMock).toHaveBeenCalledTimes(1);
+
+      const gone = await reopen();
+      gone.onDismiss();
+      await act(async () => gone.action.onClick());
+      fireEvent.keyDown(window, { key: "z" });
+      expect(undoReopenActionMock).toHaveBeenCalledTimes(1);
+
+      // An older toast leaving does not take the newer one's snapshot with it.
+      const newest = await reopen();
+      gone.onDismiss();
+      // Nor does pressing its button undo the newer reopen.
+      await act(async () => gone.action.onClick());
+      expect(undoReopenActionMock).toHaveBeenCalledTimes(1);
+      await act(async () => newest.action.onClick());
+      expect(undoReopenActionMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a NOT_FOUND restore shows a refusal toast and does not re-mark delivered", async () => {

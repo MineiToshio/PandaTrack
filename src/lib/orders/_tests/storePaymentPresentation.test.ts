@@ -341,7 +341,6 @@ describe("resolvePaymentCoverage", () => {
     ).toEqual({
       kind: "item",
       orderId: "order-1",
-      orderHumanReadableId: "ORD-20260805-07",
       orderCancelled: false,
       itemName: "Chainsaw Man Vol. 3",
     });

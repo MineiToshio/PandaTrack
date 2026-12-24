@@ -31,7 +31,10 @@ function store(overrides: Partial<PendingProductsByStoreGroup["store"]> = {}) {
 function renderHeader(
   props: Partial<React.ComponentProps<typeof StoreGroupHeader>> & { debts?: Debts } = {},
 ): ReactNode {
-  const { debts = [{ currencyCode: "PEN", debtMinor: 20000, openOrderDebtMinor: 20000 }], ...rest } = props;
+  const {
+    debts = [{ currencyCode: "PEN", debtMinor: 20000, openOrderDebtMinor: 20000, unrecordedPaymentsMinor: 0 }],
+    ...rest
+  } = props;
   render(
     <StoreGroupHeader
       store={store()}
@@ -88,7 +91,9 @@ describe("StoreGroupHeader", () => {
 
   describe("the money column", () => {
     it("prints the figure alone in a single-currency store, with the word underneath", () => {
-      renderHeader({ debts: [{ currencyCode: "PEN", debtMinor: 190400, openOrderDebtMinor: 190400 }] });
+      renderHeader({
+        debts: [{ currencyCode: "PEN", debtMinor: 190400, openOrderDebtMinor: 190400, unrecordedPaymentsMinor: 0 }],
+      });
 
       expect(screen.getByText(formatAmountSymbolOnly(190400, "PEN", "es"))).toBeInTheDocument();
       expect(screen.getByText("storeView.pendingLabel")).toBeInTheDocument();
@@ -99,8 +104,8 @@ describe("StoreGroupHeader", () => {
       // width exactly when the symbol alone stops being an answer.
       renderHeader({
         debts: [
-          { currencyCode: "PEN", debtMinor: 120000, openOrderDebtMinor: 120000 },
-          { currencyCode: "USD", debtMinor: 8400, openOrderDebtMinor: 8400 },
+          { currencyCode: "PEN", debtMinor: 120000, openOrderDebtMinor: 120000, unrecordedPaymentsMinor: 0 },
+          { currencyCode: "USD", debtMinor: 8400, openOrderDebtMinor: 8400, unrecordedPaymentsMinor: 0 },
         ],
       });
 
@@ -152,10 +157,10 @@ describe("StoreGroupHeader", () => {
     it("keeps the desktop actions above the overlay", () => {
       // Both the overlay and this cluster are positioned with `z-index: auto`, so tree order
       // decides; the cluster only wins because it is `relative` AND later in the DOM. Drop the
-      // `relative` and the overlay eats "Registrar pago".
-      renderHeader({ desktopActions: <button type="button">Registrar pago</button> });
+      // `relative` and the overlay eats "Pagar productos".
+      renderHeader({ desktopActions: <button type="button">Pagar productos</button> });
 
-      const actions = screen.getByText("Registrar pago").closest("div") as HTMLElement;
+      const actions = screen.getByText("Pagar productos").closest("div") as HTMLElement;
       expect(actions.className.split(/\s+/)).toContain("relative");
     });
   });
@@ -173,8 +178,8 @@ describe("resolveDebtFigures", () => {
     // offering work that does not exist.
     expect(
       resolveDebtFigures([
-        { currencyCode: "PEN", debtMinor: 120000, openOrderDebtMinor: 120000 },
-        { currencyCode: "USD", debtMinor: 0, openOrderDebtMinor: 0 },
+        { currencyCode: "PEN", debtMinor: 120000, openOrderDebtMinor: 120000, unrecordedPaymentsMinor: 0 },
+        { currencyCode: "USD", debtMinor: 0, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 0 },
       ]),
     ).toEqual([{ currencyCode: "PEN", amountMinor: 120000, kind: "debt" }]);
   });
@@ -182,8 +187,8 @@ describe("resolveDebtFigures", () => {
   it("keeps one muted figure when every currency is at zero, rather than going blank", () => {
     expect(
       resolveDebtFigures([
-        { currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0 },
-        { currencyCode: "USD", debtMinor: 0, openOrderDebtMinor: 0 },
+        { currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 0 },
+        { currencyCode: "USD", debtMinor: 0, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 0 },
       ]),
     ).toEqual([{ currencyCode: "PEN", amountMinor: 0, kind: "none" }]);
   });
@@ -191,12 +196,16 @@ describe("resolveDebtFigures", () => {
   it("reads credit off the LIFETIME debt and everything else off the open-order figure", () => {
     // `FR-05-63` / `ADR 0033`: being in credit is a fact about the store's whole history, while a
     // positive figure must exclude a balance stranded on a fully delivered order.
-    expect(resolveDebtFigures([{ currencyCode: "PEN", debtMinor: -16000, openOrderDebtMinor: 5000 }])).toEqual([
-      { currencyCode: "PEN", amountMinor: 16000, kind: "credit" },
-    ]);
-    expect(resolveDebtFigures([{ currencyCode: "PEN", debtMinor: 50000, openOrderDebtMinor: 20000 }])).toEqual([
-      { currencyCode: "PEN", amountMinor: 20000, kind: "debt" },
-    ]);
+    expect(
+      resolveDebtFigures([
+        { currencyCode: "PEN", debtMinor: -16000, openOrderDebtMinor: 5000, unrecordedPaymentsMinor: 0 },
+      ]),
+    ).toEqual([{ currencyCode: "PEN", amountMinor: 16000, kind: "credit" }]);
+    expect(
+      resolveDebtFigures([
+        { currencyCode: "PEN", debtMinor: 50000, openOrderDebtMinor: 20000, unrecordedPaymentsMinor: 0 },
+      ]),
+    ).toEqual([{ currencyCode: "PEN", amountMinor: 20000, kind: "debt" }]);
   });
 
   it("returns nothing for a store with no currencies at all", () => {

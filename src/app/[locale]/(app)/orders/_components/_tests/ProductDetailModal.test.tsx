@@ -6,9 +6,13 @@ import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
 import orderListing from "@/i18n/locales/en/orderListing.json";
 import orders from "@/i18n/locales/en/orders.json";
+import { applyProductCreditSchema } from "@/lib/orders/payProductsValidation";
 import type { ProductDetail } from "../../_types/productDetail";
 import ProductDetailModal, { type ProductDetailModalProps } from "../ProductDetail/ProductDetailModal";
-import ProductDetailProvider, { useProductOptimisticChanges } from "../ProductDetail/ProductDetailProvider";
+import ProductDetailProvider, {
+  useOpenProductDetail,
+  useProductOptimisticChanges,
+} from "../ProductDetail/ProductDetailProvider";
 
 const addToast = vi.fn();
 vi.mock("@/contexts/ToastContext", () => ({ useToast: () => ({ addToast }) }));
@@ -17,8 +21,10 @@ vi.mock("@/contexts/ProgressionFeedbackContext", () => ({
 }));
 const routerRefresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: routerRefresh, push: vi.fn() }) }));
-// The date field is not under test; its popover machinery only adds noise to jsdom.
-vi.mock("@/components/core/DatePickerInput", () => ({ default: () => null }));
+vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
+const openPayment = vi.fn();
+const payment = { isPaymentOpen: false, revision: 0 };
+vi.mock("@/components/modules/PayProducts", () => ({ usePayProducts: () => ({ openPayment, ...payment }) }));
 
 const getProductDetailAction = vi.fn();
 vi.mock("../../_actions/productDetailActions", () => ({
@@ -34,9 +40,9 @@ const saveProductNoteAction = vi.fn();
 vi.mock("../../_actions/productNoteActions", () => ({
   saveProductNoteAction: (...args: unknown[]) => saveProductNoteAction(...args),
 }));
+const applyProductCreditAction = vi.fn();
 vi.mock("@/app/[locale]/(app)/_actions/storePaymentActions", () => ({
-  createStorePaymentAction: vi.fn(),
-  applyProductCreditAction: vi.fn(),
+  applyProductCreditAction: (...args: unknown[]) => applyProductCreditAction(...args),
 }));
 
 const TODAY = new Date("2026-12-16T00:00:00.000Z");
@@ -99,7 +105,8 @@ function renderModal(overrides: Partial<ProductDetailModalProps> = {}) {
     onEdit: vi.fn(),
     onCancel: vi.fn(),
     onReopen: vi.fn(),
-    onPayBalance: vi.fn(),
+    onRegisterPayment: vi.fn(),
+    onUseUnassigned: vi.fn(),
     note: { value: "", status: "idle", onChange: vi.fn(), onBlur: vi.fn() },
     ...overrides,
   };
@@ -153,18 +160,45 @@ describe("ProductDetailModal", () => {
     expect(props.onReopen).toHaveBeenCalledWith(product);
   });
 
-  it("subtracts usable store credit from the balance it records", () => {
-    const product = buildProduct({
-      credits: [{ currencyCode: "PEN", paymentDate: new Date("2026-08-20T00:00:00.000Z"), remainderMinor: 1000 }],
-    });
+  const credit = (remainderMinor: number, day = "2026-08-20") => ({
+    currencyCode: "PEN",
+    paymentDate: new Date(`${day}T00:00:00.000Z`),
+    remainderMinor,
+  });
+
+  it("hands the payment over without asking anything, whatever money the store holds", () => {
+    const product = buildProduct({ credits: [credit(1000)] });
     const props = renderModal({ product });
-    fireEvent.click(screen.getByRole("button", { name: "I paid the balance" }));
-    fireEvent.click(screen.getByRole("button", { name: "Record payment" }));
-    expect(props.onPayBalance).toHaveBeenCalledWith(product, {
-      paymentDate: TODAY,
-      cashMinor: 2250,
-      creditMinor: 1000,
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Pay" }));
+    expect(props.onRegisterPayment).toHaveBeenCalledExactlyOnceWith(product);
+    expect(props.onUseUnassigned).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["part of the balance", [credit(1000)], 1000, "S/ 10.00", /S\/ 22\.50 will be left to pay/],
+    ["the whole balance and no more", [credit(3000), credit(9000)], 3250, "S/ 32.50", /It will be fully paid/],
+  ])(
+    "offers unassigned money for %s, with a short confirmation and no fields",
+    (_case, credits, minor, label, says) => {
+      const product = buildProduct({ credits });
+      const props = renderModal({ product });
+      fireEvent.click(screen.getByRole("button", { name: `Use ${label} unassigned` }));
+      const dialog = screen.getByRole("dialog", { name: `Use ${label} unassigned` });
+      expect(within(dialog).getByText(says)).toBeInTheDocument();
+      expect(within(dialog).queryByRole("textbox")).toBeNull();
+      fireEvent.click(within(dialog).getByRole("button", { name: `Use ${label}` }));
+      expect(props.onUseUnassigned).toHaveBeenCalledExactlyOnceWith(product, minor);
+    },
+  );
+
+  it.each([
+    ["the store holds none", {}],
+    ["it was paid before the purchase", { credits: [credit(1000, "2026-08-11")] }],
+    ["it is in another currency", { credits: [{ ...credit(1000), currencyCode: "USD" }] }],
+    ["the product is already paid", { balance: 0, paid: 4050, credits: [credit(1000)] }],
+  ])("does not mention unassigned money when %s", (_case, overrides) => {
+    renderModal({ product: buildProduct(overrides) });
+    expect(screen.queryByRole("button", { name: /unassigned/ })).toBeNull();
   });
 
   it("leaves the delivery section out entirely while the product is in no delivery", () => {
@@ -259,6 +293,102 @@ describe("ProductDetailProvider", () => {
     await waitFor(() => expect(changes).toEqual(["apply:remove", "rollback:remove"]));
     expect(addToast).toHaveBeenCalledWith(orders.products.error, { variant: "error" });
     expect(routerRefresh).not.toHaveBeenCalled();
+  });
+
+  const tree = (product: ProductDetail) => (
+    <Intl>
+      <ProductDetailProvider initialProductId={product.id} locale="en" today={TODAY}>
+        {null}
+      </ProductDetailProvider>
+    </Intl>
+  );
+
+  it("sends the unassigned money in exactly the shape the server accepts", async () => {
+    const product = buildProduct({
+      store: { ...buildProduct().store, id: "clstore000000000000000001" },
+      credits: [{ currencyCode: "PEN", paymentDate: new Date("2026-08-20T00:00:00.000Z"), remainderMinor: 1000 }],
+    });
+    getProductDetailAction.mockResolvedValue({ ok: true, product });
+    applyProductCreditAction.mockResolvedValue({ ok: true, progression: null });
+    render(tree(product));
+    fireEvent.click(await screen.findByRole("button", { name: "Use S/ 10.00 unassigned" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use S/ 10.00" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const sent = applyProductCreditAction.mock.calls[0][0];
+    // The real schema refuses any field it does not know.
+    expect(applyProductCreditSchema.parse(sent)).toEqual({
+      storeId: product.store.id,
+      productId: product.id,
+      currencyCode: "PEN",
+      amount: 1000,
+    });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith("You used S/ 10.00 of unassigned money.", { variant: "success" }),
+    );
+    expect(routerRefresh).toHaveBeenCalled();
+  });
+
+  it("starts over when the same product is opened again after using part of the money", async () => {
+    const product = buildProduct({
+      credits: [{ currencyCode: "PEN", paymentDate: new Date("2026-08-20T00:00:00.000Z"), remainderMinor: 1000 }],
+    });
+    getProductDetailAction.mockResolvedValue({ ok: true, product });
+    applyProductCreditAction.mockResolvedValue({ ok: true, progression: null });
+    function OpenAgain() {
+      const openProduct = useOpenProductDetail();
+      return <button onClick={() => openProduct?.({ id: product.id, name: product.name })}>open again</button>;
+    }
+    render(
+      <Intl>
+        <ProductDetailProvider initialProductId={product.id} locale="en" today={TODAY}>
+          <OpenAgain />
+        </ProductDetailProvider>
+      </Intl>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Use S/ 10.00 unassigned" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use S/ 10.00" }));
+    getProductDetailAction.mockResolvedValue({
+      ok: true,
+      product: { ...product, paid: 1800, balance: 2250, credits: [] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "open again" }));
+    expect(await screen.findByRole("button", { name: "Pay" })).toBeInTheDocument();
+    expect(screen.queryByText(/S\/ 0\.00/)).toBeNull();
+  });
+
+  it("closes and hands the product to the payment screen", async () => {
+    const product = buildProduct();
+    getProductDetailAction.mockResolvedValue({ ok: true, product });
+    render(tree(product));
+    fireEvent.click(await screen.findByRole("button", { name: "Pay" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(openPayment).toHaveBeenCalledExactlyOnceWith({
+      storeId: "store-1",
+      storeName: "Kenshin Store",
+      source: "product",
+      products: [{ id: product.id, name: "Kingdom 23" }],
+    });
+  });
+
+  it("shows new figures after a payment, and closes when the payment screen opens by itself", async () => {
+    const product = buildProduct();
+    getProductDetailAction.mockResolvedValue({ ok: true, product });
+    const { rerender } = render(tree(product));
+    await screen.findByRole("dialog", { name: "Kingdom 23" });
+
+    getProductDetailAction.mockResolvedValue({ ok: true, product: { ...product, paid: 4050, balance: 0 } });
+    payment.revision = 1;
+    rerender(tree(product));
+    await screen.findByText("Settled");
+
+    payment.isPaymentOpen = true;
+    rerender(tree(product));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    payment.isPaymentOpen = false;
+    rerender(tree(product));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    payment.revision = 0;
   });
 
   async function openNoteField(note: string | null) {

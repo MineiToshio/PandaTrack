@@ -180,14 +180,14 @@ describe("sortStoreGroups total-desc", () => {
     const groupA = makeGroup(
       makeStore("a", "Store A"),
       [makeProduct({ itemId: "a1" })],
-      [{ currencyCode: "PEN", debtMinor: 1000, openOrderDebtMinor: 1000 }],
+      [{ currencyCode: "PEN", debtMinor: 1000, openOrderDebtMinor: 1000, unrecordedPaymentsMinor: 0 }],
     );
     const groupB = makeGroup(
       makeStore("b", "Store B"),
       [makeProduct({ itemId: "b1" })],
       [
-        { currencyCode: "USD", debtMinor: 200, openOrderDebtMinor: 200 },
-        { currencyCode: "EUR", debtMinor: 5000, openOrderDebtMinor: 5000 },
+        { currencyCode: "USD", debtMinor: 200, openOrderDebtMinor: 200, unrecordedPaymentsMinor: 0 },
+        { currencyCode: "EUR", debtMinor: 5000, openOrderDebtMinor: 5000, unrecordedPaymentsMinor: 0 },
       ],
     );
 
@@ -205,12 +205,12 @@ describe("sortStoreGroups total-desc", () => {
     const registrationGap = makeGroup(
       makeStore("gap", "Registration Gap Store"),
       [makeProduct({ itemId: "gap-1" })],
-      [{ currencyCode: "PEN", debtMinor: 100000, openOrderDebtMinor: 0 }],
+      [{ currencyCode: "PEN", debtMinor: 100000, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 100000 }],
     );
     const genuinelyOwing = makeGroup(
       makeStore("owing", "Owing Store"),
       [makeProduct({ itemId: "owing-1" })],
-      [{ currencyCode: "PEN", debtMinor: 500, openOrderDebtMinor: 8000 }],
+      [{ currencyCode: "PEN", debtMinor: 500, openOrderDebtMinor: 8000, unrecordedPaymentsMinor: 0 }],
     );
 
     const sorted = sortStoreGroups([registrationGap, genuinelyOwing], "total-desc");

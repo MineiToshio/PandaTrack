@@ -136,17 +136,23 @@ describe("StorePaymentsSection", () => {
 });
 
 describe("StorePaymentsSection - what each row says the payment covers", () => {
-  it("names the order and the product without any expanding", () => {
+  it("names the one product it paid for, once, without any expanding", () => {
     renderSection({
       storePayments: [
-        paymentRow({ allocations: [allocationLine({ orderItemId: "item-1", orderItemName: "Figura Goku SSJ4" })] }),
+        paymentRow({
+          allocations: [
+            allocationLine({ orderHumanReadableId: "Figura Goku SSJ4", orderItemName: "Figura Goku SSJ4" }),
+          ],
+        }),
       ],
       storePaymentsTotalCount: 1,
     });
 
     const row = screen.getAllByRole("listitem")[0];
-    expect(within(row).getAllByText("ORD-20260805-07").length).toBeGreaterThan(0);
-    expect(within(row).getAllByText(/Figura Goku SSJ4/).length).toBeGreaterThan(0);
+    for (const link of within(row).getAllByRole("link", { name: "Figura Goku SSJ4" })) {
+      expect(link.parentElement).toHaveTextContent(/^Figura Goku SSJ4$/);
+      expect(link.closest("[title]")).toHaveAttribute("title", "Figura Goku SSJ4");
+    }
   });
 
   it("marks a payment declared against a cancelled order as lost money", () => {
@@ -155,7 +161,7 @@ describe("StorePaymentsSection - what each row says the payment covers", () => {
       storePaymentsTotalCount: 1,
     });
 
-    // Without this the row shows "ORD-20230130-01 · Todo el pedido" and reads as money that still
+    // Without this the row shows the product alone and reads as money that still
     // counts, while the block above has already netted it out of what is paid.
     expect(screen.getAllByText("stores.redesign.detail.payments.cancelledMarker").length).toBeGreaterThan(0);
   });
@@ -211,6 +217,7 @@ describe("StorePaymentsSection - what each row says the payment covers", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const panel = screen.getByRole("group", { name: "stores.redesign.detail.payments.breakdownHeading" });
     expect(within(panel).getByText("Figura Goku SSJ4")).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent("ORD-");
     expect(within(panel).getByText("Manga Vol. 1")).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-controls", panel.id);
   });

@@ -29,14 +29,19 @@ export function parseStoreViewSort(raw: string | string[] | undefined): StoreVie
 
 const NO_ARRIVAL_DATE = Number.POSITIVE_INFINITY;
 
+type ArrivalRow = Pick<PendingProductRow, "expectedDeliveryFrom" | "expectedDeliveryTo"> &
+  ({ itemId: string } | { id: string });
+
 /** A product with no arrival window sorts to the end, never to the top as if it were "soonest". */
-function arrivalKey(product: PendingProductRow): number {
+function arrivalKey(product: ArrivalRow): number {
   const date = product.expectedDeliveryTo ?? product.expectedDeliveryFrom;
   return date ? date.getTime() : NO_ARRIVAL_DATE;
 }
 
-function compareByArrivalAsc(a: PendingProductRow, b: PendingProductRow): number {
-  return arrivalKey(a) - arrivalKey(b) || a.itemId.localeCompare(b.itemId);
+export function compareByArrivalAsc(a: ArrivalRow, b: ArrivalRow): number {
+  const firstId = "itemId" in a ? a.itemId : a.id;
+  const secondId = "itemId" in b ? b.itemId : b.id;
+  return arrivalKey(a) - arrivalKey(b) || firstId.localeCompare(secondId);
 }
 
 function compareByOrderDate(direction: 1 | -1) {

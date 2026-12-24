@@ -68,6 +68,7 @@ const WALL_CLOCK_NOW = /const\s+now\s*=\s*new Date\(\s*\)/;
  * `getTodayStart` itself; it defaults to `"getTodayStart("`.
  */
 const RESOLVERS: Array<{ path: string; calls: number; anchors: string[]; needle?: string }> = [
+  { path: "src/lib/data/orders/productPaymentQueries.ts", calls: 1, anchors: ["getCollectorToday(", "timezone: true"] },
   { path: ORDERS_PAGE, calls: 1, anchors: ["getPendingProductsByStore(", "today,"] },
   { path: DELIVERIES_PAGE, calls: 1, anchors: ["getDeliveriesList("] },
   { path: DELIVERY_QUERIES, calls: 1, anchors: ["overdueOnly", "expectedArrivalTo"] },

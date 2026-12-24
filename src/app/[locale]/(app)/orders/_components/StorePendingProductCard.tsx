@@ -88,6 +88,7 @@ export default function StorePendingProductCard({
       ? calculatePaymentSummary(base, [{ amount: product.allocatedMinor }])
       : null;
   const isPaid = base !== null && product.allocatedMinor >= base;
+  const keepsAmountWhole = datesByPurchase || isPaid;
 
   return (
     <li
@@ -143,17 +144,18 @@ export default function StorePendingProductCard({
         {/* Line 2: money left, arrival right. Two slots, always the same two, never a wrap. A search
             result is the exception: its slots are the amount and the dated purchase, the two halves
             of the answer, so neither may be cut. They wrap onto a second line instead when a narrow
-            screen or enlarged text cannot hold both. */}
+            screen or enlarged text cannot hold both. So does a settled row, whose chip would
+            otherwise push the price into an ellipsis next to a dated arrival. */}
         <div
           className={cn(
             "flex min-w-0 items-center justify-between gap-2.5 [font-size:var(--text-caption)] [color:var(--text-secondary)] tabular-nums",
-            datesByPurchase && "flex-wrap gap-y-0.5",
+            keepsAmountWhole && "flex-wrap gap-y-0.5",
           )}
         >
           <span
             className={cn(
               "flex items-center gap-1.5",
-              datesByPurchase ? "shrink-0 whitespace-nowrap" : "min-w-0 truncate",
+              keepsAmountWhole ? "shrink-0 whitespace-nowrap" : "min-w-0 truncate",
             )}
           >
             {base == null ? (
@@ -164,7 +166,7 @@ export default function StorePendingProductCard({
               // One string rather than price + gap + percentage: "24% pagado" is 79px of a 275px
               // line, and the word repeats on every priced row. The figure keeps the precision a
               // 34px bar could not carry anyway.
-              <span className={cn(!datesByPurchase && "truncate")}>
+              <span className={cn(!keepsAmountWhole && "truncate")}>
                 {product.isEstimated && <EstimatedMark />}
                 {t("storeView.priceWithPaidPercent", {
                   price: money(base),
@@ -172,7 +174,7 @@ export default function StorePendingProductCard({
                 })}
               </span>
             ) : (
-              <span className={cn(!datesByPurchase && "truncate")}>
+              <span className={cn(!keepsAmountWhole && "truncate")}>
                 {product.isEstimated && <EstimatedMark />}
                 {money(base)}
               </span>

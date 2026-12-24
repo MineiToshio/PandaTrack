@@ -6,12 +6,14 @@ const {
   createStoreMock,
   findIntakeStoreRelationMock,
   transactionMock,
+  healthCheckMock,
 } = vi.hoisted(() => ({
   storeContactChannelFindManyMock: vi.fn(),
   storeContactChannelCreateMock: vi.fn(),
   createStoreMock: vi.fn(),
   findIntakeStoreRelationMock: vi.fn(),
   transactionMock: vi.fn(),
+  healthCheckMock: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -129,6 +131,7 @@ describe("createStoreFromIntake", () => {
 describe("recordConfirmedStoreMatch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    healthCheckMock.mockReset();
     findIntakeStoreRelationMock.mockResolvedValue("creator");
     storeContactChannelFindManyMock.mockResolvedValue([]);
     // The mutation now runs its whole read-decide-write sequence inside a Serializable transaction
@@ -137,6 +140,7 @@ describe("recordConfirmedStoreMatch", () => {
     // unchanged; only the call shape underneath it is different.
     transactionMock.mockImplementation((work: (tx: unknown) => unknown) =>
       work({
+        $queryRaw: healthCheckMock,
         storeContactChannel: { findMany: storeContactChannelFindManyMock, create: storeContactChannelCreateMock },
       }),
     );
@@ -258,6 +262,8 @@ describe("recordConfirmedStoreMatch", () => {
         clientVersion: "test",
       }),
     );
+    // PostgreSQL refuses every later statement of a transaction whose insert failed.
+    healthCheckMock.mockRejectedValueOnce(new Error("current transaction is aborted"));
 
     await expect(
       recordConfirmedStoreMatch({ userId: "user-1", storeId: "store-1", phone: "+51 987 654 321" }),

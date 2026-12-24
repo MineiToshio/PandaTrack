@@ -15,9 +15,8 @@ type StorePaymentsSectionProps = {
 
 /**
  * "Pagos a esta tienda": every `store_payment` the collector has made here, independent of which
- * order (if any) claims it. Both the order detail payments card and the store payment sheet work
- * through allocations, so a payment recorded "on account" (no allocation) or one whose remainder
- * was never declared has no other screen it can be seen or deleted from — this card is that door.
+ * product (if any) claims it. Keeping this list at the transfer level makes unassigned payments
+ * and remainders visible, even when there is no product history to display them.
  * Renders nothing when the viewer has never paid this store.
  *
  * This list stays in the MAIN column, and that is a measurement, not a preference: the sidebar is

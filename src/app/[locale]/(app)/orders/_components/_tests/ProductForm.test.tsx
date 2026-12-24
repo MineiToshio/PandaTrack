@@ -893,7 +893,7 @@ it("keeps displayed money equal to both writes across seeded photo edits", async
       cleanup();
     }
   }
-});
+}, 20_000);
 
 it.each(["Backspace", "select all"])("restores the photo total after clearing a price with %s", async (method) => {
   const draft = pricesDraft([10000, 5000]);

@@ -5,7 +5,7 @@ slug: dashboard
 title: Dashboard — Feature Design Document
 status: ACTIVE
 parent: FRD-06
-last_updated: 2026-12-19
+last_updated: 2026-12-23
 prototype: ./prototype/dashboard.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -20,6 +20,8 @@ demo_anchors:
 # FDD-06 · Dashboard — Feature Design Document
 
 > Current behavior, 2026-12-12. Dashboard activity links open the product list with the matching scope. Cash diagnostics open Cancelled or Received with a balance. Product names replace order references.
+>
+> **Payment figures.** Confirmed product payments reduce the relevant open obligation or received-balance diagnostic. The dashboard link still opens Orders with the received and balance filters. From that group, the collector can open [Pagar productos](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#pagar-productos), which includes received balances. Unassigned money does not move either dashboard figure until it is applied to a product. See [FRD-06 · FR-06-29](frd-06-dashboard.md#functional-requirements).
 
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-06, so the feature's design is

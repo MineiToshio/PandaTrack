@@ -39,33 +39,21 @@ vi.mock("../../_actions/orderItemActions", () => ({
   setOrderItemArrivedAction: vi.fn().mockResolvedValue({ ok: true }),
 }));
 const {
-  createStorePaymentActionMock,
   storeArrivalActionMock,
-  capturedSubmitRef,
-  getStorePaymentSheetOrdersActionMock,
   getSettlementContextActionMock,
   retrySettlementActionMock,
   writePendingSettlementMock,
   clearPendingSettlementMock,
 } = vi.hoisted(() => ({
-  createStorePaymentActionMock: vi
-    .fn()
-    .mockResolvedValue({ ok: true, paymentId: "payment-1", currencyCode: "PEN", affectedOrders: [] }),
   storeArrivalActionMock: vi
     .fn()
     .mockResolvedValue({ ok: true, deliveryId: "delivery-1", productCount: 1, orderCount: 1, moneyOutcomes: [] }),
-  capturedSubmitRef: { current: null as ((input: unknown) => Promise<unknown> | void) | null },
-  getStorePaymentSheetOrdersActionMock: vi.fn().mockResolvedValue({ ok: true, orders: [] }),
   getSettlementContextActionMock: vi.fn().mockResolvedValue({ ok: true, contexts: [] }),
   retrySettlementActionMock: vi.fn(),
   writePendingSettlementMock: vi.fn(),
   clearPendingSettlementMock: vi.fn(),
 }));
 
-vi.mock("@/app/[locale]/(app)/_actions/storePaymentActions", () => ({
-  getStorePaymentSheetOrdersAction: (...args: unknown[]) => getStorePaymentSheetOrdersActionMock(...args),
-  createStorePaymentAction: (...args: unknown[]) => createStorePaymentActionMock(...args),
-}));
 vi.mock("@/app/[locale]/(app)/_actions/storeArrivalAction", () => ({
   storeArrivalAction: (...args: unknown[]) => storeArrivalActionMock(...args),
 }));
@@ -86,14 +74,9 @@ vi.mock("@/lib/deliveries/pendingSettlementStore", async () => {
   };
 });
 
-// The sheet itself is not under test here; its submit handler is. The hook stays real so the
-// coordinator's own `invalidate` wiring keeps working.
-vi.mock("@/components/modules/StorePaymentSheet", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/components/modules/StorePaymentSheet")>()),
-  StorePaymentSheet: (props: { onSubmit: (input: unknown) => void }) => {
-    capturedSubmitRef.current = props.onSubmit;
-    return null;
-  },
+const openPayment = vi.hoisted(() => vi.fn());
+vi.mock("@/components/modules/PayProducts", () => ({
+  usePayProducts: () => ({ openPayment, isPaymentOpen: false, revision: 0 }),
 }));
 
 /**
@@ -215,7 +198,7 @@ function makeGroup(overrides: Partial<PendingProductsByStoreGroup> = {}): Pendin
         basePagableMinor: null,
       }),
     ],
-    debts: [{ currencyCode: "PEN", debtMinor: 5000, openOrderDebtMinor: 5000 }],
+    debts: [{ currencyCode: "PEN", debtMinor: 5000, openOrderDebtMinor: 5000, unrecordedPaymentsMinor: 0 }],
     undetailedByOrder: [],
     ...overrides,
   };
@@ -248,7 +231,7 @@ function storeHeadingOrder(): string[] {
 }
 
 /**
- * "Registrar pago" is mounted once per breakpoint (header from `md:` up, group body below it), the
+ * "Pagar productos" is mounted once per breakpoint (header from `md:` up, group body below it), the
  * same two-slot shape the "Sin desglosar" trigger has always used. Both are in the DOM and exactly
  * one is ever painted, so a test that only needs to press it takes the first.
  */
@@ -257,6 +240,8 @@ function registerPaymentButtons(): HTMLElement[] {
 }
 
 describe("StoreGroupedView", () => {
+  beforeEach(() => openPayment.mockClear());
+
   it("renders a group header with the store name and its products when expanded", () => {
     renderView({ groups: [makeGroup()] });
 
@@ -371,114 +356,14 @@ describe("StoreGroupedView", () => {
     expect(screen.getByText("Manga Corner")).toBeInTheDocument();
   });
 
-  it("forwards the sheet's parked amount to the action (WO-09)", async () => {
-    // Same gap as `StorePaymentStateProvider`: the sheet's own equality gate only guarantees
-    // `allocations + parkedAmountMinor === amount` inside its own draft. The server re-derives that
-    // same sum with `requireFullAllocation` and refuses `ALLOCATION_SUM_BELOW_PAYMENT` the instant a
-    // coordinator forwards the allocations but drops the parked slice on the way to the action.
+  it("opens the payment of the store from its header, with nothing chosen", () => {
     renderView({ groups: [makeGroup()] });
-
     fireEvent.click(registerPaymentButtons()[0]);
-
-    await act(async () => {
-      await capturedSubmitRef.current?.({
-        amount: 1000,
-        paymentDate: new Date("2026-01-05T00:00:00.000Z"),
-        currencyCode: "PEN",
-        note: null,
-        allocations: [{ orderId: "order-1", amountMinor: 400 }],
-
-        parkedAmountMinor: 600,
-      });
+    expect(openPayment).toHaveBeenCalledExactlyOnceWith({
+      storeId: "store-1",
+      storeName: "Akiba Books",
+      source: "orders",
     });
-
-    expect(createStorePaymentActionMock).toHaveBeenCalledWith(expect.objectContaining({ parkedAmountMinor: 600 }));
-  });
-
-  it("tells the sheet a rejected payment action was UNANSWERED, not a verdict (GRAVE 1)", async () => {
-    // The second of the two coordinators. It absorbs the rejection into a RESOLVED outcome on
-    // purpose (a `catch` chained after the success handler would roll a committed payment back off
-    // the screen), so this flag is the only thing that keeps a dropped connection from reading as a
-    // refusal the server described and shutting the CTA.
-    createStorePaymentActionMock.mockReturnValueOnce(Promise.reject(new Error("network down")));
-    renderView({ groups: [makeGroup()] });
-
-    // The handler refuses to do anything until a group has claimed the sheet.
-    fireEvent.click(registerPaymentButtons()[0]);
-
-    const outcome = capturedSubmitRef.current?.({
-      amount: 1000,
-      paymentDate: new Date("2026-01-05T00:00:00.000Z"),
-      currencyCode: "PEN",
-      note: null,
-      allocations: [{ orderId: "order-1", amountMinor: 1000 }],
-    });
-
-    await expect(outcome).resolves.toEqual({ ok: false, error: "server_error", unanswered: true });
-  });
-
-  it("updates the product share without attributing parked money", async () => {
-    const group = makeGroup({ pendingProducts: [makeProduct({ basePagableMinor: 10000 })] });
-    renderView({ groups: [group] });
-    fireEvent.click(registerPaymentButtons()[0]);
-
-    await act(async () => {
-      await capturedSubmitRef.current?.({
-        amount: 5000,
-        paymentDate: new Date("2026-01-05T00:00:00.000Z"),
-        currencyCode: "PEN",
-        note: null,
-        allocations: [{ orderId: "item-1", orderItemId: "item-1", amountMinor: 2000 }],
-        parkedAmountMinor: 3000,
-      });
-    });
-
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
-  });
-
-  it("moves the store chip's openOrderDebtMinor by the active-allocation sum on an optimistic submit (FIX A)", async () => {
-    // The chip renders `openOrderDebtMinor` (ADR 0033), so the optimistic patch has to move THAT
-    // figure, not merely the lifetime `debtMinor` the old patch touched. `order-1` is looked up in
-    // the sheet's own cached order list to decide whether it counts, exactly like
-    // `StorePaymentStateProvider`.
-    getStorePaymentSheetOrdersActionMock.mockResolvedValueOnce({
-      ok: true,
-      orders: [
-        {
-          orderId: "order-1",
-          humanReadableId: "PED-001",
-          orderDate: new Date("2026-01-05T00:00:00.000Z"),
-          currencyCode: "PEN",
-          totalCost: 5000,
-          isActive: true,
-          allocatedAmountMinor: 0,
-          assignableMinor: 5000,
-
-          items: [],
-        },
-      ],
-    });
-    renderView({
-      groups: [makeGroup({ debts: [{ currencyCode: "PEN", debtMinor: 5000, openOrderDebtMinor: 5000 }] })],
-    });
-
-    fireEvent.click(registerPaymentButtons()[0]);
-    // Lets the sheet's own order fetch resolve before the submit reads `sheet.orders`.
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    await act(async () => {
-      await capturedSubmitRef.current?.({
-        amount: 1000,
-        paymentDate: new Date("2026-01-05T00:00:00.000Z"),
-        currencyCode: "PEN",
-        note: null,
-        allocations: [{ orderId: "order-1", amountMinor: 1000 }],
-      });
-    });
-
-    expect(screen.getByText(formatAmountSymbolOnly(4000, "PEN", "es"))).toBeInTheDocument();
   });
 
   describe("store debt headline (ADR 0033, WO-09)", () => {
@@ -487,7 +372,11 @@ describe("StoreGroupedView", () => {
       // the lifetime `debtMinor` (500.00) still carries it, but `openOrderDebtMinor` (200.00)
       // excludes it. The chip must print the open figure.
       renderView({
-        groups: [makeGroup({ debts: [{ currencyCode: "PEN", debtMinor: 50000, openOrderDebtMinor: 20000 }] })],
+        groups: [
+          makeGroup({
+            debts: [{ currencyCode: "PEN", debtMinor: 50000, openOrderDebtMinor: 20000, unrecordedPaymentsMinor: 0 }],
+          }),
+        ],
       });
 
       // A single-currency group drops the redundant code: "S/" already IS PEN, and the suffix cost
@@ -501,7 +390,11 @@ describe("StoreGroupedView", () => {
       // In credit is a fact about the store's whole history: the credit chip must not switch to
       // `openOrderDebtMinor`, even when it differs from the lifetime figure.
       renderView({
-        groups: [makeGroup({ debts: [{ currencyCode: "PEN", debtMinor: -16000, openOrderDebtMinor: 5000 }] })],
+        groups: [
+          makeGroup({
+            debts: [{ currencyCode: "PEN", debtMinor: -16000, openOrderDebtMinor: 5000, unrecordedPaymentsMinor: 0 }],
+          }),
+        ],
       });
 
       expect(screen.getByText(formatAmountSymbolOnly(16000, "PEN", "es"))).toBeInTheDocument();
@@ -509,24 +402,53 @@ describe("StoreGroupedView", () => {
       expect(screen.queryByText("storeView.pendingLabel")).not.toBeInTheDocument();
     });
 
-    it("keeps 'Registrar pago' enabled off the lifetime debt even when the open-orders figure is zero", () => {
-      // The payment-validation ceiling is lifetime-wide (`FR-05-63`): a store whose only debt is an
-      // unregistered balance on a COMPLETED order must still offer the action, so the gate stays on
-      // `debtMinor`, deliberately not switched to `openOrderDebtMinor` alongside the displayed chip.
-      renderView({
-        groups: [
-          makeGroup({
-            debts: [{ currencyCode: "PEN", debtMinor: 30000, openOrderDebtMinor: 0 }],
-          }),
-        ],
-      });
-
+    it.each([
+      [
+        "only received products are unpaid",
+        { debtMinor: 30000, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 30000 },
+      ],
+      [
+        "money without a product covers the debt",
+        { debtMinor: 0, openOrderDebtMinor: 30000, unrecordedPaymentsMinor: 0 },
+      ],
+      [
+        "the store holds more than what is owed",
+        { debtMinor: -1000, openOrderDebtMinor: 30000, unrecordedPaymentsMinor: 0 },
+      ],
+    ])("keeps 'Pagar productos' enabled when %s", (_case, debt) => {
+      renderView({ groups: [makeGroup({ debts: [{ currencyCode: "PEN", ...debt }] })] });
       expect(registerPaymentButtons()[0]).not.toBeDisabled();
     });
 
-    it("disables 'Registrar pago' when the lifetime debt is zero, even with nothing open either", () => {
+    it("says nothing new in the header when only received products are unpaid", () => {
+      const debts = [{ currencyCode: "PEN", debtMinor: 30000, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 30000 }];
+      renderView({ groups: [makeGroup({ debts })] });
+      expect(screen.getByText("storeView.noDebtLabel")).toBeInTheDocument();
+      expect(screen.queryByText(formatAmountSymbolOnly(30000, "PEN", "es"))).toBeNull();
+    });
+
+    it("looks at every currency of the store", () => {
+      const settled = { currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 0 };
       renderView({
-        groups: [makeGroup({ debts: [{ currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0 }] })],
+        groups: [
+          makeGroup({
+            debts: [
+              settled,
+              { currencyCode: "USD", debtMinor: 100, openOrderDebtMinor: 100, unrecordedPaymentsMinor: 0 },
+            ],
+          }),
+        ],
+      });
+      expect(registerPaymentButtons()[0]).not.toBeDisabled();
+    });
+
+    it("disables 'Pagar productos' when no product has anything left to pay", () => {
+      renderView({
+        groups: [
+          makeGroup({
+            debts: [{ currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 0 }],
+          }),
+        ],
       });
 
       // Disabled swaps the accessible name to the hint (`aria-label`), so the disabled button is no
@@ -753,6 +675,28 @@ describe("StoreGroupedView", () => {
       ).toBeInTheDocument();
     });
 
+    it("pays for the selection on a computer, naming each product, and keeps it selected", () => {
+      renderView({ groups: [makeGroup()] });
+      selectProduct("One Piece Vol. 1");
+      selectProduct("One Piece Vol. 2");
+      const pay = screen.getByRole("button", {
+        name: `storeView.selection.payAriaLabel:${JSON.stringify({ store: "Akiba Books" })}`,
+      });
+      fireEvent.click(pay);
+      expect(openPayment).toHaveBeenCalledExactlyOnceWith({
+        storeId: "store-1",
+        storeName: "Akiba Books",
+        source: "selection",
+        products: [
+          { id: "item-1", name: "One Piece Vol. 1" },
+          { id: "item-2", name: "One Piece Vol. 2" },
+        ],
+      });
+      expect(tile("One Piece Vol. 1")).toBeChecked();
+      // jsdom applies no media query: the class is what keeps the button off a phone.
+      expect(pay).toHaveClass("max-lg:hidden");
+    });
+
     it("clears the selection on Escape inside the group", () => {
       renderView({ groups: [makeGroup()] });
 
@@ -975,7 +919,7 @@ describe("StoreGroupedView", () => {
         groups: [
           makeGroup({
             pendingProducts: [makeProduct({ itemId: "a", name: "Only one" })],
-            debts: [{ currencyCode: "PEN", debtMinor: 199000, openOrderDebtMinor: 199000 }],
+            debts: [{ currencyCode: "PEN", debtMinor: 199000, openOrderDebtMinor: 199000, unrecordedPaymentsMinor: 0 }],
           }),
         ],
       });
@@ -984,7 +928,7 @@ describe("StoreGroupedView", () => {
       await confirmArrival();
 
       // The group is a pending-product group, so it vanishes with its debt figure AND its
-      // "Registrar pago" button. Said once, where it happens.
+      // "Pagar productos" button. Said once, where it happens.
       await waitFor(() => expect(screen.getByText(/^toast\.successStoreLeft:/)).toBeInTheDocument());
     });
 
@@ -995,7 +939,7 @@ describe("StoreGroupedView", () => {
         groups: [
           makeGroup({
             pendingProducts: [makeProduct({ itemId: "a", name: "Only one" })],
-            debts: [{ currencyCode: "PEN", debtMinor: 50000, openOrderDebtMinor: 20000 }],
+            debts: [{ currencyCode: "PEN", debtMinor: 50000, openOrderDebtMinor: 20000, unrecordedPaymentsMinor: 0 }],
           }),
         ],
       });
@@ -1020,7 +964,7 @@ describe("StoreGroupedView", () => {
         groups: [
           makeGroup({
             pendingProducts: [makeProduct({ itemId: "a", name: "Only one" })],
-            debts: [{ currencyCode: "PEN", debtMinor: 199000, openOrderDebtMinor: 0 }],
+            debts: [{ currencyCode: "PEN", debtMinor: 199000, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 0 }],
           }),
         ],
       });

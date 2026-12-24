@@ -1,4 +1,10 @@
-import { expandProductStore, fillProductForm, openProductDetail, productsPath, saveProducts } from "./_helpers/purchasedProducts";
+import {
+  expandProductStore,
+  fillProductForm,
+  openProductDetail,
+  productsPath,
+  saveProducts,
+} from "./_helpers/purchasedProducts";
 import { setCheckbox } from "./_helpers/checkbox";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signInAsProgressionUser, skipUnlessProgressionEnv } from "./_helpers/auth";
@@ -240,6 +246,8 @@ function pickFixedOffsetTimezoneForLocalHour(targetLocalHour: number, now: Date 
  * delivery-range field), which is the whole of `PREORDER_WINDOW_RECORDED` — used by the first body
  * to unlock `first-preorder` alongside `first-order` in the very same request.
  *
+ * `beforeSave` runs right before the click on Save, for a body that has to be watching by then.
+ *
  * Nothing here tracks the created order (or its later delivery) for per-test cleanup, unlike
  * similar helpers elsewhere in this suite: those track ids because they run against the
  * collector's own real, shared account, where a leaked fixture pollutes real data. This spec's
@@ -247,7 +255,12 @@ function pickFixedOffsetTimezoneForLocalHour(targetLocalHour: number, now: Date 
  * wipes every order, delivery and store payment it owns wholesale in `beforeAll`/`afterAll` — a
  * coarser but simpler guarantee that needs no id bookkeeping to hold.
  */
-async function createCreditingOrder(page: Page, purchaseDaysAgo?: number, recordPreorderWindow = false) {
+async function createCreditingOrder(
+  page: Page,
+  purchaseDaysAgo?: number,
+  recordPreorderWindow = false,
+  beforeSave?: () => void,
+) {
   const name = `E2E progression product ${Date.now()}`;
   await fillProductForm(page, CREDITING_STORE_NAME, [name]);
   if (purchaseDaysAgo) {
@@ -257,9 +270,13 @@ async function createCreditingOrder(page: Page, purchaseDaysAgo?: number, record
     // The arrival window is one range picker; its preset rail fills both ends in one click. The
     // preset reads "7 days" on desktop and "Next 7 days" on a phone.
     await page.locator("#purchase-arrival").click();
-    await page.getByRole("dialog").getByRole("button", { name: /^(next )?7 days$/i }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^(next )?7 days$/i })
+      .click();
     await expect(page.locator("#purchase-arrival")).not.toHaveText("Select range");
   }
+  beforeSave?.();
   await saveProducts(page, [name], CREDITING_STORE_NAME);
   return name;
 }
@@ -268,12 +285,14 @@ async function recordFullPayment(page: Page, name: string, paymentDay: PastCivil
   await page.goto(productsPath(name));
   await expandProductStore(page, CREDITING_STORE_NAME);
   await openProductDetail(page, name);
-  await page.getByRole("button", { name: "I paid the balance" }).click();
-  const dialog = page.getByRole("dialog", { name: "I paid the balance" });
+  await page.getByRole("button", { name: "Pay", exact: true }).click();
+  const screen = page.getByRole("dialog", { name: "Pay for products" });
+  // Opened from its detail, so the product arrives ticked with everything it owes.
+  await expect(screen.getByRole("checkbox", { name, exact: true })).toBeChecked();
   // A `DatePickerInput`, not a typable field: the past day is picked on the calendar.
-  await pickPastCalendarDate(page, dialog.locator("#product-payment-date"), paymentDay);
-  await dialog.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByText("Payment recorded.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await pickPastCalendarDate(page, screen.getByRole("button", { name: /When did you pay\?/ }), paymentDay);
+  await screen.getByRole("button", { name: "Save payment", exact: true }).click();
+  await expect(page.getByText(/^You paid .* for 1 product\.$/)).toBeVisible({ timeout: 20_000 });
 }
 
 async function logArrival(page: Page, name: string, settleRemainingBalance = true) {
@@ -321,9 +340,14 @@ test.describe("Progression unlock surfaces", () => {
     // an estimated delivery window it has never recorded either: `first-order` (`ANY_ORDER`) and
     // `first-preorder` (`PREORDER_WINDOW_RECORDED`) both resolve true in the same Server Action
     // response, and both are `Tirada normal`, so both stay on the toast (`FR-12-47`).
-    await createCreditingOrder(page, undefined, true);
+    // The first toast is raised over the form while Orders is still loading, and it expires on its
+    // own: on a cold `next dev` it is gone before the list shows, so the watch starts at Save.
+    let watching: Promise<ToastObservation> | undefined;
+    await createCreditingOrder(page, undefined, true, () => {
+      watching = observeUnlockToasts(page, 2);
+    });
 
-    const observation = await observeUnlockToasts(page, 2);
+    const observation = await watching!;
     expect(observation.maxSimultaneous).toBe(1);
     expect(observation.names).toHaveLength(2);
     expect(observation.names.join(" ")).toContain(FIRST_ORDER_MEDAL_NAME);

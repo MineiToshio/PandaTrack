@@ -13,6 +13,8 @@ supersedes: none (extends the payment model frd-05-order-payment-shipment.md def
 
 > [ADR 0044](0044-direct-product-allocations.md) supersedes header assignments. The original decision below is historical for that scope.
 
+> **Update (2026-12-23):** [ADR 0045](0045-pay-products.md). The current payment screen derives the transfer total from explicit, direct product allocations. The allocation panel, distribution, new payment notes and the option to park new cash are retired. Payment history and existing unassigned money retain their meaning.
+
 ## Context
 
 The MVP payment model recorded every `OrderPayment` against exactly one `Order`: a transfer was

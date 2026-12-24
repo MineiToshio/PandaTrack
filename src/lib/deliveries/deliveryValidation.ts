@@ -295,10 +295,7 @@ export const settlementContextRequestSchema = z.object({
 export const retrySettlementSchema = z.object({
   deliveryId: z.string().cuid({ message: "INVALID_DELIVERY_ID" }),
   settleRemainder: z.boolean(),
-  // Mirrors `settlementFields.settlementDate` (MAJOR D-adjacent fix, 2026-08-20 review): Retry
-  // carries this date straight through to the same `createStorePaymentInTx` write the first attempt
-  // would have made, so it must refuse a future date exactly like every other settlement entry point,
-  // not only the one the collector types into fresh.
+  // Retries use the original settlement date, so they enforce the same date ceiling as the first attempt.
   settlementDate: domainDateSchema.refine((d) => d <= new Date(), { message: "SETTLEMENT_DATE_IN_FUTURE" }),
   settlementIntents: z.array(settlementOrderIntentSchema).max(MAX_SETTLEMENT_ORDERS).optional(),
 });

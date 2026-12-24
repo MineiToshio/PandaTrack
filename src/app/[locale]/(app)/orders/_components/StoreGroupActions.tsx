@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/core/Button/Button";
 import ViewTransitionLink from "@/components/core/ViewTransitionLink";
 import { ROUTES } from "@/lib/constants";
+import { hasProductsToPay } from "@/lib/orders/storePaymentPresentation";
 import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
 
 type StoreGroupActionsProps = {
@@ -23,7 +24,7 @@ export default function StoreGroupActions({
   className,
 }: StoreGroupActionsProps) {
   const t = useTranslations("orderListing");
-  const canRegisterPayment = Boolean(onRegisterPayment) && debts.some((debt) => debt.debtMinor > 0);
+  const canRegisterPayment = Boolean(onRegisterPayment) && hasProductsToPay(debts);
   const storeHref = `/${locale}${ROUTES.stores}/${store.slug}`;
 
   return (

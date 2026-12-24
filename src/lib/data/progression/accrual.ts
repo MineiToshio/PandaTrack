@@ -14,6 +14,7 @@ import { findMedal } from "./medalCatalogue";
 import type { MedalEvaluationContext } from "./medalEvaluation";
 import { awardPointsBatch, type AwardPointsInput } from "./progressionMutations";
 import { getUserProgressCache, resolveProgressionOccurredOn } from "./progressionQueries";
+import { withUserProgressLock } from "./progressLock";
 import { recomputeUserProgress } from "./recompute";
 import { isStoreCreditEligible, type StoreEligibilityRow } from "./storeCreditEligibility";
 
@@ -88,7 +89,6 @@ type PointCredit = {
 
 /** Reports a swallowed credit failure with progression-safe context: no amounts, no store names. */
 function captureCreditFailure(error: unknown, callSite: string, userId: string): null {
-  if (isSerializationFailure(error)) throw error;
   Sentry.withScope((scope) => {
     scope.setTag("feature", "progression");
     scope.setTag("severity", "low");
@@ -96,6 +96,32 @@ function captureCreditFailure(error: unknown, callSite: string, userId: string):
     Sentry.captureException(error);
   });
   return null;
+}
+
+/**
+ * Runs one credit step inside a savepoint of the host's transaction.
+ *
+ * Catching a failed statement is not enough to survive it: PostgreSQL refuses everything that follows
+ * in that transaction, so the payment or receipt would be lost with the points. Undoing only this
+ * step leaves the host able to commit.
+ */
+async function runCreditStep(
+  tx: Prisma.TransactionClient,
+  callSite: string,
+  userId: string,
+  step: () => Promise<number>,
+): Promise<CreditOutcome> {
+  await tx.$executeRaw`SAVEPOINT progression_credit`;
+  try {
+    const credited = await step();
+    await tx.$executeRaw`RELEASE SAVEPOINT progression_credit`;
+    return credited;
+  } catch (error) {
+    // The host has to replay as a whole.
+    if (isSerializationFailure(error)) throw error;
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT progression_credit`;
+    return captureCreditFailure(error, callSite, userId);
+  }
 }
 
 /** Appends the given credits, all stamped with the one civil day the call site resolved. */
@@ -148,11 +174,11 @@ export async function creditOrderCreation(
   tx: Prisma.TransactionClient,
   params: { userId: string; orderId: string; storeId: string; store: StoreEligibilityRow | null },
 ): Promise<CreditOutcome> {
-  try {
-    if (!isStoreCreditEligible(params.store)) {
-      return 0;
-    }
+  if (!isStoreCreditEligible(params.store)) {
+    return 0;
+  }
 
+  return runCreditStep(tx, "creditOrderCreation", params.userId, async () => {
     const occurredOn = await resolveProgressionOccurredOn(params.userId, new Date(), tx);
     const credits: PointCredit[] = [
       {
@@ -176,9 +202,7 @@ export async function creditOrderCreation(
     }
 
     return await appendCredits(tx, params.userId, occurredOn, credits);
-  } catch (error) {
-    return captureCreditFailure(error, "creditOrderCreation", params.userId);
-  }
+  });
 }
 
 /**
@@ -286,11 +310,11 @@ export async function creditOrderPayment(
   tx: Prisma.TransactionClient,
   params: { userId: string; storeId: string; orderIds: readonly string[]; storeCreditEligible: boolean },
 ): Promise<CreditOutcome> {
-  try {
-    if (!params.storeCreditEligible || params.orderIds.length === 0) {
-      return 0;
-    }
+  if (!params.storeCreditEligible || params.orderIds.length === 0) {
+    return 0;
+  }
 
+  return runCreditStep(tx, "creditOrderPayment", params.userId, async () => {
     const orderIds = [...new Set(params.orderIds)];
     const occurredOn = await resolveProgressionOccurredOn(params.userId, new Date(), tx);
     const positions = await resolveStoreMonthPositions(tx, params.userId, params.storeId, orderIds, occurredOn);
@@ -321,9 +345,7 @@ export async function creditOrderPayment(
     }
 
     return await appendCredits(tx, params.userId, occurredOn, credits);
-  } catch (error) {
-    return captureCreditFailure(error, "creditOrderPayment", params.userId);
-  }
+  });
 }
 
 /**
@@ -347,11 +369,11 @@ export async function creditDeliveryReceived(
     deliveredItemIds: readonly string[];
   },
 ): Promise<CreditOutcome> {
-  try {
-    if (!isStoreCreditEligible(params.store)) {
-      return 0;
-    }
+  if (!isStoreCreditEligible(params.store)) {
+    return 0;
+  }
 
+  return runCreditStep(tx, "creditDeliveryReceived", params.userId, async () => {
     const occurredOn = await resolveProgressionOccurredOn(params.userId, new Date(), tx);
     const credits: PointCredit[] = [
       {
@@ -388,9 +410,7 @@ export async function creditDeliveryReceived(
     }
 
     return await appendCredits(tx, params.userId, occurredOn, credits);
-  } catch (error) {
-    return captureCreditFailure(error, "creditDeliveryReceived", params.userId);
-  }
+  });
 }
 
 /**
@@ -406,11 +426,11 @@ export async function creditStoreReviewed(
   tx: Prisma.TransactionClient,
   params: { userId: string; storeId: string; store: StoreEligibilityRow | null },
 ): Promise<CreditOutcome> {
-  try {
-    if (!isStoreCreditEligible(params.store)) {
-      return 0;
-    }
+  if (!isStoreCreditEligible(params.store)) {
+    return 0;
+  }
 
+  return runCreditStep(tx, "creditStoreReviewed", params.userId, async () => {
     const received = await tx.purchasedProduct.findFirst({
       where: {
         userId: params.userId,
@@ -433,9 +453,7 @@ export async function creditStoreReviewed(
         points: 20,
       },
     ]);
-  } catch (error) {
-    return captureCreditFailure(error, "creditStoreReviewed", params.userId);
-  }
+  });
 }
 
 /**
@@ -449,14 +467,14 @@ export async function creditOrdersCompleted(
   tx: Prisma.TransactionClient,
   params: { userId: string; orders: ReadonlyArray<{ orderId: string; store: StoreEligibilityRow | null }> },
 ): Promise<CreditOutcome> {
-  try {
-    // The gate runs before the civil day is resolved, not after: a batch where no order's store can
-    // credit must cost nothing at all, not a user read for entries that will never be written.
-    const creditable = params.orders.filter((order) => isStoreCreditEligible(order.store));
-    if (creditable.length === 0) {
-      return 0;
-    }
+  // The gate runs before the civil day is resolved, not after: a batch where no order's store can
+  // credit must cost nothing at all, not a user read for entries that will never be written.
+  const creditable = params.orders.filter((order) => isStoreCreditEligible(order.store));
+  if (creditable.length === 0) {
+    return 0;
+  }
 
+  return runCreditStep(tx, "creditOrdersCompleted", params.userId, async () => {
     const occurredOn = await resolveProgressionOccurredOn(params.userId, new Date(), tx);
     const credits: PointCredit[] = creditable.map((order) => ({
       ruleKey: POINT_RULE_KEYS.ORDER_COMPLETED,
@@ -466,9 +484,7 @@ export async function creditOrdersCompleted(
     }));
 
     return await appendCredits(tx, params.userId, occurredOn, credits);
-  } catch (error) {
-    return captureCreditFailure(error, "creditOrdersCompleted", params.userId);
-  }
+  });
 }
 
 /**
@@ -518,9 +534,27 @@ export async function settleProgression(
     return { pointsDelta: 0, rankUp: null, medalsUnlocked: [], ...deferredOrderPoints };
   }
 
+  const delta = await measureProgression(userId, medalContext);
+  return delta && { ...delta, ...deferredOrderPoints };
+}
+
+/**
+ * Recomputes and reports what changed, whether or not the action appended a ledger entry.
+ *
+ * `settleProgression` skips this when nothing was appended. A payment cannot: paying again after an
+ * undo, or adding a second partial payment, appends nothing and can still reactivate points or
+ * complete a medal. A recompute that ran without reporting would unlock that medal in silence.
+ */
+export async function measureProgression(
+  userId: string,
+  medalContext?: MedalEvaluationContext,
+): Promise<ProgressionDelta | null> {
   try {
-    const before = await getUserProgressCache(userId);
-    const after = await recomputeUserProgress(userId, undefined, medalContext);
+    // Both ends are read under the same lock, or two simultaneous actions would each report the sum.
+    const { before, after } = await withUserProgressLock(userId, async (tx) => ({
+      before: await getUserProgressCache(userId, tx),
+      after: await recomputeUserProgress(userId, tx, medalContext),
+    }));
 
     // No previous cache means this is the collector's first ever credited action; there is no rank
     // they moved UP from, so nothing is announced as a promotion.
@@ -533,7 +567,6 @@ export async function settleProgression(
       pointsDelta: after.derivedTotal - (before?.maturedPoints ?? 0),
       rankUp,
       medalsUnlocked: toMedalUnlockSummaries(after.unlockedThisRun),
-      ...deferredOrderPoints,
     };
   } catch (error) {
     return captureCreditFailure(error, "settleProgression", userId);

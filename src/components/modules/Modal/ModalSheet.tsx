@@ -34,8 +34,10 @@ export default function ModalSheet({
   primaryAction,
   secondaryAction,
   tertiaryAction,
+  footer,
   role = "dialog",
   dismissible,
+  dragToDismiss = true,
   closeOnBackdropClick,
   className,
   bodyClassName,
@@ -62,6 +64,9 @@ export default function ModalSheet({
       open={isOpen}
       onOpenChange={handleOpenChange}
       dismissible={isDismissible}
+      // No `<Drawer.Handle>` is rendered, so "handle only" means the panel cannot be dragged at all
+      // while Vaul's close button, Esc and backdrop paths stay live.
+      handleOnly={!dragToDismiss}
       direction="bottom"
       repositionInputs={false}
     >
@@ -91,7 +96,9 @@ export default function ModalSheet({
               styles. */}
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
           {hasSubtitle && <Drawer.Description className="sr-only">{subtitleNode as ReactNode}</Drawer.Description>}
-          <div className="mx-auto mt-2 mb-1 h-1 w-9 flex-shrink-0 rounded-full [background:var(--border-strong)]" />
+          {dragToDismiss && (
+            <div className="mx-auto mt-2 mb-1 h-1 w-9 flex-shrink-0 rounded-full [background:var(--border-strong)]" />
+          )}
           <ModalHeader
             title={title}
             subtitle={subtitleNode}
@@ -110,7 +117,7 @@ export default function ModalSheet({
                 "min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-4",
                 // Without a footer the body is the last thing in the sheet, so it also inherits the
                 // footer's job of clearing the iOS home indicator.
-                hasModalFooter({ primaryAction, secondaryAction, tertiaryAction })
+                hasModalFooter({ primaryAction, secondaryAction, tertiaryAction, footer })
                   ? "pb-1"
                   : "[padding-bottom:calc(20px+env(safe-area-inset-bottom))]",
                 bodyClassName,
@@ -123,6 +130,7 @@ export default function ModalSheet({
             primaryAction={primaryAction}
             secondaryAction={secondaryAction}
             tertiaryAction={tertiaryAction}
+            footer={footer}
             sticky
           />
         </Drawer.Content>

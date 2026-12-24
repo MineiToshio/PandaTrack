@@ -49,8 +49,8 @@ import ModalSheet from "./ModalSheet";
  * - Required: `isOpen`, `onClose`, `title`.
  * - Visual: `icon` + `tone` (header), `size` (`md` 460px / `lg` 768px —
  *   desktop only), `subtitle` (or legacy `description`).
- * - Actions: `primaryAction`, `secondaryAction`, `tertiaryAction`.
- * - Behavior: `dismissible` (default `true`), `role` (`dialog` |
+ * - Actions: `primaryAction`, `secondaryAction`, `tertiaryAction`, or a custom `footer`.
+ * - Behavior: `dismissible` (default `true`), `dragToDismiss` (mobile sheet), `role` (`dialog` |
  *   `alertdialog`).
  * - Backward-compat aliases preserved: `description`,
  *   `closeOnBackdropClick`, `closeButtonLabel`.

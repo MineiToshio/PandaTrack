@@ -1,10 +1,10 @@
 import { OrderStatus } from "@/types/productStatus";
 import { DeliveryStatus } from "../../../../generated/prisma/client";
 import type { Prisma } from "../../../../generated/prisma/client";
-import { prisma } from "@/lib/prisma";
 import { batchCoverage } from "./moneyPredicateAdapter";
 import { getMeritLockDenominator } from "./medalCatalogue";
 import { evaluateUnlocks, type MedalEvaluationContext } from "./medalEvaluation";
+import { lockUserProgress, withUserProgressLock } from "./progressLock";
 import { deriveRank, FIRST_RANK_INDEX } from "./rankLadder";
 import {
   findPointRule,
@@ -91,6 +91,7 @@ export type RecomputeResult = {
   derivedTotal: number;
   currentRankIndex: number;
   highestRankIndex: number;
+  /** Medals THIS run inserted. One that a concurrent run inserted first belongs to that run's report. */
   unlockedThisRun: string[];
 };
 
@@ -446,13 +447,21 @@ export async function loadProgressionFacts(
  * It is never folded into a payment transaction: the cache is one row per user, and writing it from
  * the serializable money path would add a write-write conflict surface that domain does not have
  * today, for a figure that is rebuildable by definition.
+ *
+ * Recomputes of the same collector take turns, so the last one to write is the last one that read.
+ *
+ * A `null` medal context re-derives the points and leaves the album exactly as it is. It is for a
+ * caller with nowhere to announce an unlock, such as removing a payment: a medal that is due stays
+ * due, and the next action that can report it grants it.
  */
 export async function recomputeUserProgress(
   userId: string,
   tx?: Prisma.TransactionClient,
-  medalContext?: MedalEvaluationContext,
+  medalContext?: MedalEvaluationContext | null,
 ): Promise<RecomputeResult> {
-  const db = tx ?? prisma;
+  if (!tx) return withUserProgressLock(userId, (own) => recomputeUserProgress(userId, own, medalContext));
+  const db = tx;
+  await lockUserProgress(db, userId);
 
   const entries = await db.pointLedgerEntry.findMany({
     // A voided entry never re-enters the surviving set, whatever the state of the entity it names.
@@ -478,10 +487,12 @@ export async function recomputeUserProgress(
   ]);
   const alreadyUnlockedKeys = unlocks.map((unlock) => unlock.medalKey);
 
-  const candidates = await evaluateUnlocks({ userId, alreadyUnlockedKeys, context: medalContext, db });
+  const candidates =
+    medalContext === null ? [] : await evaluateUnlocks({ userId, alreadyUnlockedKeys, context: medalContext, db });
   const now = new Date();
+  const insertedKeys = new Set<string>();
   if (candidates.length > 0) {
-    await db.medalUnlock.createMany({
+    const inserted = await db.medalUnlock.createManyAndReturn({
       data: candidates.map((candidate) => ({
         userId,
         medalKey: candidate.medalKey,
@@ -492,7 +503,9 @@ export async function recomputeUserProgress(
       })),
       // The unique key is the idempotency guarantee; a concurrent run must not turn into a crash.
       skipDuplicates: true,
+      select: { medalKey: true },
     });
+    for (const { medalKey } of inserted) insertedKeys.add(medalKey);
   }
 
   const unlockedMedalKeys = [...alreadyUnlockedKeys, ...candidates.map((candidate) => candidate.medalKey)];
@@ -525,6 +538,7 @@ export async function recomputeUserProgress(
     derivedTotal,
     currentRankIndex,
     highestRankIndex,
-    unlockedThisRun: candidates.map((candidate) => candidate.medalKey),
+    // Filtered from the candidates, not read off the rows, to keep the catalogue order.
+    unlockedThisRun: candidates.map((candidate) => candidate.medalKey).filter((key) => insertedKeys.has(key)),
   };
 }

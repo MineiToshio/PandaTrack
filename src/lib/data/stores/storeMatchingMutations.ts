@@ -114,7 +114,7 @@ export async function recordConfirmedStoreMatch(input: {
   // loser and `runSerializableTransaction` replays it against fresh data), which a plain read
   // outside a transaction cannot. Every refusal here is decided before the single write, so
   // replaying the whole callback on a serialization conflict is safe (ADR 0022).
-  return runSerializableTransaction(async (tx) => {
+  return runSerializableTransaction<RecordConfirmedStoreMatchOutcome>(async (tx) => {
     const relation = await findIntakeStoreRelation(input.userId, input.storeId, tx);
     if (relation === "none") return "not-related";
 
@@ -130,27 +130,23 @@ export async function recordConfirmedStoreMatch(input: {
     const learnedChannelCount = existingChannels.filter((channel) => !channel.isPublic).length;
     if (learnedChannelCount >= MAX_LEARNED_PHONE_CHANNELS_PER_STORE) return "limit-reached";
 
-    try {
-      await tx.storeContactChannel.create({
-        data: {
-          storeId: input.storeId,
-          type: "PHONE",
-          value: digits,
-          isPrimary: relation === "creator" && existingChannels.length === 0,
-          isPublic: false,
-        },
-      });
-      return "recorded";
-    } catch (error) {
-      // The `@@unique([storeId, type, value])` DB backstop is the last line of defense against a
-      // duplicate learned channel; the dedupe check above should already make it unreachable under
-      // Serializable isolation, but if it ever fires, the create wrote nothing (Postgres rejected
-      // the statement), so mapping straight to the outcome the dedupe check itself would have
-      // produced is safe: no write to roll back, and the caller sees the same benign "already-known"
-      // result instead of a raw failure.
-      if (isUniqueConstraintViolation(error)) return "already-known";
-      throw error;
-    }
+    await tx.storeContactChannel.create({
+      data: {
+        storeId: input.storeId,
+        type: "PHONE",
+        value: digits,
+        isPrimary: relation === "creator" && existingChannels.length === 0,
+        isPublic: false,
+      },
+    });
+    return "recorded";
+  }).catch((error) => {
+    // The `@@unique([storeId, type, value])` DB backstop is the last line of defense against a
+    // duplicate learned channel; the dedupe check above should already make it unreachable under
+    // Serializable isolation. It is mapped out here, after the rollback, because PostgreSQL aborts
+    // the transaction of a failed insert: catching it inside would leave nothing able to commit.
+    if (isUniqueConstraintViolation(error)) return "already-known";
+    throw error;
   });
 }
 

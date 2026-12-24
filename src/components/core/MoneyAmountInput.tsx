@@ -45,10 +45,7 @@ export type MoneyAmountInputProps = {
  * className, so the prop would not reach them anyway. Same precedent as `OrderInlinePaymentForm`'s
  * local `inputClass`.
  *
- * It lives here rather than beside its first consumer because it now has two, on two different
- * surfaces (the store payment sheet's allocation rows and the order detail's breakdown rows), and a
- * route-level component reaching into `modules/StorePaymentSheet/` for a field is the import smell
- * PLAYBOOK §5.1 exists to prevent.
+ * It serves both the order payment breakdown and Pay Products, which share the same dense field.
  */
 const MoneyAmountInput = forwardRef<HTMLInputElement, MoneyAmountInputProps>(function MoneyAmountInput(
   {
@@ -94,7 +91,8 @@ const MoneyAmountInput = forwardRef<HTMLInputElement, MoneyAmountInputProps>(fun
         onBlur={onBlur}
         className={cn(
           "min-w-0 flex-1 border-0 bg-transparent p-0 text-right outline-none",
-          "[font-family:var(--font-sans)] [font-size:var(--text-body)] [color:var(--text-primary)] tabular-nums",
+          // iOS zooms the page into any focused field under 16px.
+          "[font-family:var(--font-sans)] [font-size:16px] [color:var(--text-primary)] tabular-nums md:[font-size:var(--text-body)]",
           "[caret-color:var(--accent)] placeholder:[color:var(--text-muted)]",
           "read-only:[color:var(--text-muted)] disabled:cursor-not-allowed",
         )}

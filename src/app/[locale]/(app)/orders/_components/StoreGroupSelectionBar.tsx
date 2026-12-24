@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { PackageCheck } from "lucide-react";
+import { HandCoins, PackageCheck } from "lucide-react";
 import Button from "@/components/core/Button/Button";
 
 export type StoreGroupSelectionBarProps = {
@@ -11,7 +11,10 @@ export type StoreGroupSelectionBarProps = {
   confirmLabel: string;
   confirmAriaLabel: string;
   clearLabel: string;
+  payLabel: string;
+  payAriaLabel: string;
   onConfirm: () => void;
+  onPay: () => void;
   onClear: () => void;
   onHeightChange: (height: number) => void;
 };
@@ -26,7 +29,10 @@ export default function StoreGroupSelectionBar({
   confirmLabel,
   confirmAriaLabel,
   clearLabel,
+  payLabel,
+  payAriaLabel,
   onConfirm,
+  onPay,
   onClear,
   onHeightChange,
 }: StoreGroupSelectionBarProps) {
@@ -63,6 +69,18 @@ export default function StoreGroupSelectionBar({
       <div className="ml-auto flex shrink-0 items-center gap-2">
         <Button type="button" variant="ghost" size="sm" className="max-lg:min-h-11" onClick={onClear}>
           {clearLabel}
+        </Button>
+        {/* Computer only: a phone selects for the arrival, and pays from the store or the product. */}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="max-lg:hidden"
+          leadingIcon={<HandCoins size={14} aria-hidden />}
+          onClick={onPay}
+          aria-label={payAriaLabel}
+        >
+          {payLabel}
         </Button>
         <Button
           type="button"

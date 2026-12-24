@@ -24,6 +24,17 @@ describe("Checkbox — checked states", () => {
   });
 });
 
+describe("Checkbox — box outline", () => {
+  const outline = (checkbox: HTMLElement) => checkbox.parentElement!.querySelector("[aria-hidden]")!.className;
+
+  it("is drawn stronger when it can be ticked than when it cannot", () => {
+    const { rerender } = render(<Checkbox checked={false} />);
+    expect(outline(screen.getByRole("checkbox"))).not.toContain("--border-strong");
+    rerender(<Checkbox checked={false} disabled />);
+    expect(outline(screen.getByRole("checkbox"))).toContain("--border-strong");
+  });
+});
+
 describe("Checkbox — label", () => {
   it("renders label text when provided", () => {
     render(<Checkbox checked={false} label="Accept terms" />);

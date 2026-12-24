@@ -35,9 +35,9 @@ function debtRow(overrides: Partial<StoreDebtRow> = {}): StoreDebtRow {
   };
 }
 
-function renderRows(rows: StoreDebtRow[], totalSpent: Array<{ currencyCode: string; totalMinorUnits: number }> = []) {
+function renderRows(rows: StoreDebtRow[], totalCancelled: Array<{ currencyCode: string; totalMinorUnits: number }> = []) {
   storeDebtByCurrency.rows = rows;
-  return render(<StorePaymentProgressRows totalSpentByCurrency={totalSpent} />);
+  return render(<StorePaymentProgressRows totalCancelledByCurrency={totalCancelled} activeOrdersByCurrency={{}} />);
 }
 
 describe("StorePaymentProgressRows", () => {
@@ -169,47 +169,68 @@ describe("StorePaymentProgressRows", () => {
     expect(screen.queryByText(/reconciliation\.nudge/)).not.toBeInTheDocument();
   });
 
-  it("names the cancelled slice only when it actually differs from what is committed", () => {
-    const { rerender } = renderRows(
-      [
-        debtRow({
-          committedMinor: 25000,
-          paidMinor: 25000,
-          debtMinor: 0,
-          activeCommittedMinor: 25000,
-          activePaidMinor: 25000,
-        }),
-      ],
-      [{ currencyCode: "PEN", totalMinorUnits: 219000 }],
-    );
+  it("does not report cancelled billing when a separate debt read has an older price", () => {
+    storeDebtByCurrency.rows = [debtRow({ committedMinor: 1000 })];
+    const activity = {
+      totalBilledByCurrency: [{ currencyCode: "PEN", totalMinorUnits: 1500 }],
+      totalCancelledByCurrency: [],
+      activeOrdersByCurrency: {},
+    };
 
-    // Baúl Jare again: "Total facturado" says 2,190.00 because it counts the cancelled order, while
-    // the debt the headline comes from does not. The gap gets a name rather than being left as a
-    // discrepancy.
-    expect(screen.getByText("stores.redesign.detail.aside.cancelledLabel")).toBeInTheDocument();
-    expect(screen.getByText("1,940.00 PEN")).toBeInTheDocument();
+    render(<StorePaymentProgressRows {...activity} />);
 
-    storeDebtByCurrency.rows = [
-      debtRow({
-        committedMinor: 219000,
-        paidMinor: 219000,
-        debtMinor: 0,
-        activeCommittedMinor: 219000,
-        activePaidMinor: 219000,
-      }),
-    ];
-    rerender(<StorePaymentProgressRows totalSpentByCurrency={[{ currencyCode: "PEN", totalMinorUnits: 219000 }]} />);
     expect(screen.queryByText("stores.redesign.detail.aside.cancelledLabel")).not.toBeInTheDocument();
   });
 
-  it("names the cancelled slice when it is the WHOLE of what was billed", () => {
-    // Every order in this currency was cancelled and nothing was ever paid there, so the debt query
-    // emits no row for it at all. Reading "no row" as "nothing cancelled" leaves "Total facturado
-    // $500.00" standing alone with no bar and no explanation.
-    renderRows([], [{ currencyCode: "USD", totalMinorUnits: 50000 }]);
+  it("omits the empty caption for a currency with an active product without an amount", () => {
+    storeDebtByCurrency.rows = [
+      debtRow({ committedMinor: 1000, paidMinor: 1000 }),
+      debtRow({ currencyCode: "USD", committedMinor: 2000, paidMinor: 2000 }),
+    ];
+    const activity = {
+      totalCancelledByCurrency: [],
+      activeOrdersByCurrency: { PEN: 1 },
+    };
+
+    render(<StorePaymentProgressRows {...activity} />);
+
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.getAllByText("stores.redesign.detail.aside.paymentProgress.noActiveOrders")).toHaveLength(1);
+  });
+
+  it("shows the cancelled amount independently of debt and hides zero amounts", () => {
+    renderRows(
+      [debtRow({ committedMinor: 219000, paidMinor: 219000 })],
+      [
+        { currencyCode: "PEN", totalMinorUnits: 194000 },
+        { currencyCode: "USD", totalMinorUnits: 0 },
+      ],
+    );
+
+    expect(screen.getAllByText("stores.redesign.detail.aside.cancelledLabel")).toHaveLength(1);
+    expect(screen.getByText("1,940.00 PEN")).toBeInTheDocument();
+    expect(screen.queryByText("0.00 USD")).not.toBeInTheDocument();
+  });
+
+  it("keeps cancelled billing separate from money lost on cancelled products", () => {
+    const { rerender } = renderRows(
+      [debtRow({ currencyCode: "USD", lostMinor: 10000 })],
+      [{ currencyCode: "USD", totalMinorUnits: 50000 }],
+    );
 
     expect(screen.getByText("stores.redesign.detail.aside.cancelledLabel")).toBeInTheDocument();
     expect(screen.getByText("500.00 USD")).toBeInTheDocument();
+    expect(screen.getByText(/lostOnCancelled.*100.00 USD/)).toBeInTheDocument();
+
+    storeDebtByCurrency.rows = [];
+    rerender(
+      <StorePaymentProgressRows
+        totalCancelledByCurrency={[{ currencyCode: "USD", totalMinorUnits: 50000 }]}
+        activeOrdersByCurrency={{}}
+      />,
+    );
+    expect(screen.getByText("500.00 USD")).toBeInTheDocument();
+    expect(screen.queryByText(/lostOnCancelled/)).not.toBeInTheDocument();
   });
 });
 

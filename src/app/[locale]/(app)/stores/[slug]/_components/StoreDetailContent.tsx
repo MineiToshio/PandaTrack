@@ -476,10 +476,10 @@ export default function StoreDetailContent({
                           label={tStores("redesign.detail.aside.ordersActiveLabel")}
                           value={String(viewerActivity.ordersActive)}
                         />
-                        {viewerActivity.totalSpentByCurrency.length > 0 && (
+                        {viewerActivity.totalBilledByCurrency.length > 0 && (
                           <SummaryStatRow
                             label={tStores("redesign.detail.aside.totalSpentLabel")}
-                            value={viewerActivity.totalSpentByCurrency
+                            value={viewerActivity.totalBilledByCurrency
                               .map(({ currencyCode, totalMinorUnits }) => formatAmount(totalMinorUnits, currencyCode))
                               .join(" · ")}
                           />
@@ -488,7 +488,10 @@ export default function StoreDetailContent({
                         old "Deuda pendiente" row: a bar plus the absolute paid/committed pair, and
                         the "Cancelados" line that reconciles it with "Total facturado" above. Reads
                         the live (optimistically patched) figures from `StorePaymentStateProvider`. */}
-                        <StorePaymentProgressRows totalSpentByCurrency={viewerActivity.totalSpentByCurrency} />
+                        <StorePaymentProgressRows
+                          totalCancelledByCurrency={viewerActivity.totalCancelledByCurrency}
+                          activeOrdersByCurrency={viewerActivity.activeOrdersByCurrency}
+                        />
                       </div>
                       {/* Inline hyperlink recipe (playbook §1, `link` variant is legacy) — matches
                       the "Ver entregas" link in OrderItemsReadOnlyList. */}
@@ -513,7 +516,7 @@ export default function StoreDetailContent({
                       storeId={store.id}
                       label={tStores("redesign.detail.actions.anotarPedido")}
                     />
-                    <StoreRegisterPaymentButton locale={locale} storeId={store.id} />
+                    <StoreRegisterPaymentButton storeId={store.id} storeName={store.name} />
                     {canAccessEditRoute && (
                       <Button
                         as="a"

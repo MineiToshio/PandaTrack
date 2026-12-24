@@ -3,7 +3,9 @@ import {
   applySplit,
   buildBreakdownAllocations,
   buildBreakdownLines,
+  computeFillableMinor,
   hasEligibleLines,
+  isItemOverRemainingBase,
   offersSplitModeChoice,
   resolveBreakdownFoot,
   resolveBreakdownLineState,
@@ -362,5 +364,35 @@ describe("resolveBreakdownFoot", () => {
 
     expect(settled).toMatchObject({ orderRemainingAfterMinor: 0, isOrderSettledAfter: true });
     expect(partial).toMatchObject({ orderRemainingAfterMinor: 2500, isOrderSettledAfter: false });
+  });
+});
+
+describe("breakdown line ceilings", () => {
+  it.each([
+    { overrides: { lineCeilingMinor: 800 }, expected: 800 },
+    { overrides: { orderAssignableMinor: 1200, sumOtherLinesOfOrderMinor: 400 }, expected: 800 },
+    { overrides: { paymentAmountMinor: 1000, sumOtherLinesOfPaymentMinor: 700 }, expected: 300 },
+    { overrides: { lineCeilingMinor: null }, expected: 5000 },
+    { overrides: { sumOtherLinesOfPaymentMinor: 5000 }, expected: 0 },
+    { overrides: { sumOtherLinesOfOrderMinor: 9000 }, expected: 0 },
+  ])("caps the fill amount by the product, order, and payment room %#", ({ overrides, expected }) => {
+    expect(
+      computeFillableMinor({
+        lineCeilingMinor: 1000,
+        orderAssignableMinor: 5000,
+        sumOtherLinesOfOrderMinor: 0,
+        paymentAmountMinor: 5000,
+        sumOtherLinesOfPaymentMinor: 0,
+        ...overrides,
+      }),
+    ).toBe(expected);
+  });
+
+  it.each([
+    { amountMinor: 500, remainingBaseMinor: 500, expected: false },
+    { amountMinor: 501, remainingBaseMinor: 500, expected: true },
+    { amountMinor: 999999, remainingBaseMinor: null, expected: false },
+  ])("refuses only amounts strictly above a known product base %#", ({ expected, ...line }) => {
+    expect(isItemOverRemainingBase(line)).toBe(expected);
   });
 });

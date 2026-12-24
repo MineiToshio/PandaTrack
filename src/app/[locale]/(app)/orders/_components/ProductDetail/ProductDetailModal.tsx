@@ -2,10 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { AlertCircle, Ban, CircleDollarSign, Package, RotateCcw, TriangleAlert } from "lucide-react";
+import { AlertCircle, Ban, HandCoins, Package, RotateCcw, TriangleAlert } from "lucide-react";
 import Button from "@/components/core/Button/Button";
 import Chip from "@/components/core/Chip";
-import DatePickerInput from "@/components/core/DatePickerInput";
 import Eyebrow from "@/components/core/Eyebrow";
 import FieldErrorMsg from "@/components/core/FieldErrorMsg";
 import ProgressBar from "@/components/core/ProgressBar";
@@ -16,8 +15,9 @@ import Textarea from "@/components/core/Textarea";
 import Modal from "@/components/modules/Modal/Modal";
 import type { ModalProps } from "@/components/modules/Modal/Modal.types";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import { keepTogether } from "@/components/modules/PayProducts/payProductsFormat";
 import { formatAmountSymbolOnly } from "@/lib/currency";
-import { formatDomainDate, toDomainDate, utcDomainDateToLocal } from "@/lib/domainDate";
+import { formatDomainDate } from "@/lib/domainDate";
 import { eligibleCredit } from "@/lib/deliveries/settlementOrder";
 import posthog from "posthog-js";
 import { calculatePaymentSummary } from "@/lib/orders/paymentSummary";
@@ -31,9 +31,7 @@ import ProductNoteField, { type ProductNoteFieldState } from "./ProductNoteField
 
 export type ProductCancelChoice = "lost" | "credit";
 
-export type ProductPayBalanceInput = { paymentDate: Date; cashMinor: number; creditMinor: number };
-
-type Mode = "detail" | "cancel" | "reopen" | "pay";
+type Mode = "detail" | "cancel" | "reopen" | "useUnassigned";
 
 export type ProductDetailModalProps = {
   isOpen: boolean;
@@ -49,7 +47,10 @@ export type ProductDetailModalProps = {
   onEdit: (product: ProductDetail) => void;
   onCancel: (product: ProductDetail, input: { reason: string; choice: ProductCancelChoice }) => void;
   onReopen: (product: ProductDetail) => void;
-  onPayBalance: (product: ProductDetail, input: ProductPayBalanceInput) => void;
+  /** Leaves for the payment screen with this product already chosen. */
+  onRegisterPayment: (product: ProductDetail) => void;
+  /** Covers part or all of the balance with money the store already holds. Records no payment. */
+  onUseUnassigned: (product: ProductDetail, amountMinor: number) => void;
   /** The inline private note, owned by the coordinator; `null` while it is not ready. */
   note: ProductNoteFieldState | null;
 };
@@ -68,8 +69,9 @@ const ITEM_STATE_BY_LEDGER: Record<ProductDetail["deliveryState"], ItemDeliveryS
  * The product detail, as a modal over the Orders list (bottom sheet on mobile, dialog on desktop).
  *
  * One `<Modal>` with four modes rather than modals stacked on modals: the detail, and the three
- * confirmations it leads to (cancel, reopen, pay the balance). Confirming closes the modal on the
- * spot; the parent coordinator owns the optimistic patch, the rollback and the toast.
+ * confirmations it leads to (cancel, reopen, use unassigned money). Paying is the payment screen's
+ * job. Confirming closes the modal on the spot; the parent coordinator owns the optimistic patch,
+ * the rollback and the toast.
  */
 export default function ProductDetailModal(props: ProductDetailModalProps) {
   // Remounting per product resets the mode and every draft field without an effect.
@@ -88,7 +90,8 @@ function ProductDetailModalContent({
   onEdit,
   onCancel,
   onReopen,
-  onPayBalance,
+  onRegisterPayment,
+  onUseUnassigned,
   note,
 }: ProductDetailModalProps) {
   const t = useTranslations("orders.products");
@@ -97,8 +100,18 @@ function ProductDetailModalContent({
   const [reason, setReason] = useState("");
   const [choice, setChoice] = useState<ProductCancelChoice | null>(null);
   const [choiceError, setChoiceError] = useState(false);
-  const [paymentDay, setPaymentDay] = useState<Date | null>(() => utcDomainDateToLocal(today));
-  const [paymentDateError, setPaymentDateError] = useState(false);
+  // The same product opened again starts over. Done on opening, so a question that closes with the
+  // modal does not turn into the detail while it leaves.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setMode("detail");
+      setReason("");
+      setChoice(null);
+      setChoiceError(false);
+    }
+  }
 
   const title = product?.name ?? preview?.name ?? t("detail.loading");
   const storeName = product?.store.name ?? preview?.storeName;
@@ -133,20 +146,20 @@ function ProductDetailModalContent({
   const canCancel = !isCancelled && !product.delivery;
   const canPay = !isCancelled && product.balance > 0;
 
-  const effectiveDate = paymentDay ? toDomainDate(paymentDay) : today;
-  const creditMinor = Math.min(
-    product.balance,
-    product.credits.reduce(
-      (sum, credit) => sum + (eligibleCredit(credit, product, effectiveDate) ? credit.remainderMinor : 0),
-      0,
-    ),
-  );
-  const cashMinor = product.balance - creditMinor;
+  // The most the server will take: it refuses any other amount.
+  const unassignedMinor = canPay
+    ? Math.min(
+        product.balance,
+        product.credits.reduce(
+          (sum, credit) => sum + (eligibleCredit(credit, product, today) ? credit.remainderMinor : 0),
+          0,
+        ),
+      )
+    : 0;
 
   function handleBackToDetail() {
     setMode("detail");
     setChoiceError(false);
-    setPaymentDateError(false);
   }
 
   function handleConfirmCancel() {
@@ -159,18 +172,10 @@ function ProductDetailModalContent({
     onCancel(product, { reason: reason.trim(), choice: resolved });
   }
 
-  function handleConfirmPay() {
+  function handleRegisterPayment() {
     if (!product) return;
-    if (!paymentDay || effectiveDate < product.purchaseDate || effectiveDate > today) {
-      setPaymentDateError(true);
-      return;
-    }
-    onPayBalance(product, { paymentDate: effectiveDate, cashMinor, creditMinor });
-  }
-
-  function handleOpenPayment() {
     posthog.capture(POSTHOG_EVENTS.ORDER.PRODUCT_PAYMENT_OPENED);
-    setMode("pay");
+    onRegisterPayment(product);
   }
   function handleOpenCancellation() {
     posthog.capture(POSTHOG_EVENTS.ORDER.PRODUCT_CANCEL_OPENED);
@@ -253,45 +258,30 @@ function ProductDetailModalContent({
     );
   }
 
-  if (mode === "pay") {
+  if (mode === "useUnassigned") {
+    const remainingMinor = product.balance - unassignedMinor;
+    const amount = money(unassignedMinor);
     return (
       <Modal
         {...shared}
         size="md"
-        icon={<CircleDollarSign aria-hidden />}
-        title={t("payBalance")}
+        icon={<HandCoins aria-hidden />}
+        title={t("useUnassigned", { amount })}
         subtitle={product.name}
-        primaryAction={{ label: t(cashMinor > 0 ? "registerPayment" : "applyCredit"), onClick: handleConfirmPay }}
+        primaryAction={{
+          label: t("detail.useUnassignedConfirm", { amount }),
+          onClick: () => onUseUnassigned(product, unassignedMinor),
+        }}
         secondaryAction={{ label: t("back"), onClick: handleBackToDetail }}
       >
-        <div className="space-y-4">
-          <p className="text-[13px] leading-snug [color:var(--text-secondary)]">
-            {t("detail.payBody", { store: product.store.name })}
-          </p>
-          <dl className="space-y-1.5 rounded-xl px-3 py-2.5 text-[13px] [background:var(--surface-elevated)] [border:1px_solid_var(--border)]">
-            <SummaryLine label={t("detail.payBalanceRow")} value={money(product.balance)} />
-            {creditMinor > 0 && <SummaryLine label={t("detail.payCreditRow")} value={`− ${money(creditMinor)}`} />}
-            <SummaryLine label={t("detail.payCashRow")} value={money(cashMinor)} strong />
-          </dl>
-          <div className="space-y-1.5">
-            <label htmlFor="product-payment-date" className={FIELD_LABEL_CLASS}>
-              {t("paymentDate")} <span className="[color:var(--destructive-chip-text)]">*</span>
-            </label>
-            <DatePickerInput
-              id="product-payment-date"
-              value={paymentDay}
-              error={paymentDateError}
-              onChange={(next) => {
-                setPaymentDay(next);
-                setPaymentDateError(false);
-              }}
-              placeholder={t("unspecified")}
-              locale={locale}
-              disableFuture
-            />
-            {paymentDateError && <FieldErrorMsg>{t("detail.paymentDateInvalid")}</FieldErrorMsg>}
-          </div>
-        </div>
+        <p className="pb-2 text-[13px] leading-snug [color:var(--text-secondary)]">
+          {remainingMinor > 0
+            ? t("detail.useUnassignedPartial", {
+                store: product.store.name,
+                amount: keepTogether(money(remainingMinor)),
+              })
+            : t("detail.useUnassignedFull", { store: product.store.name })}
+        </p>
       </Modal>
     );
   }
@@ -300,7 +290,7 @@ function ProductDetailModalContent({
   const primaryAction = isCancelled
     ? { label: t("reopen"), onClick: () => setMode("reopen") }
     : canPay
-      ? { label: t("payBalance"), onClick: handleOpenPayment }
+      ? { label: t("registerPayment"), onClick: handleRegisterPayment }
       : canEdit
         ? { label: t("detail.edit"), onClick: () => onEdit(product) }
         : undefined;
@@ -327,7 +317,14 @@ function ProductDetailModalContent({
         canCancel && !isMobile ? { label: t("cancelProduct"), onClick: handleOpenCancellation } : undefined
       }
     >
-      <ProductDetailBody product={product} locale={locale} today={today} note={note} />
+      <ProductDetailBody
+        product={product}
+        locale={locale}
+        today={today}
+        note={note}
+        unassignedMinor={unassignedMinor}
+        onUseUnassigned={() => setMode("useUnassigned")}
+      />
       {canCancel && isMobile && (
         <div className="pt-1 pb-2">
           <Button variant="ghost" size="sm" onClick={handleOpenCancellation}>
@@ -344,9 +341,12 @@ type ProductDetailBodyProps = {
   locale: string;
   today: Date;
   note: ProductNoteFieldState | null;
+  /** Money at the store that could cover this product; 0 hides the button. */
+  unassignedMinor: number;
+  onUseUnassigned: () => void;
 };
 
-function ProductDetailBody({ product, locale, today, note }: ProductDetailBodyProps) {
+function ProductDetailBody({ product, locale, today, note, unassignedMinor, onUseUnassigned }: ProductDetailBodyProps) {
   const t = useTranslations("orders.products");
   const money = (minor: number) => formatAmountSymbolOnly(minor, product.currencyCode, locale);
   const isCancelled = Boolean(product.cancelledAt);
@@ -411,6 +411,17 @@ function ProductDetailBody({ product, locale, today, note }: ProductDetailBodyPr
           <p className="numeric mt-3 text-[12px] [color:var(--text-muted)]">
             {t("detail.unitBreakdown", { quantity: product.quantity, price: money(product.unitPrice) })}
           </p>
+        )}
+        {unassignedMinor > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-4 max-md:min-h-11"
+            leadingIcon={<HandCoins size={14} aria-hidden />}
+            onClick={onUseUnassigned}
+          >
+            {t("useUnassigned", { amount: money(unassignedMinor) })}
+          </Button>
         )}
       </section>
 
@@ -566,29 +577,6 @@ function DetailLine({ label, value }: { label: string; value: ReactNode }) {
     <div className="min-w-0">
       <dt className="text-[11.5px] [color:var(--text-muted)]">{label}</dt>
       <dd className="mt-0.5 [color:var(--text-primary)]">{value}</dd>
-    </div>
-  );
-}
-
-function SummaryLine({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "flex items-baseline justify-between gap-3",
-        strong && "mt-1 pt-2 [border-top:1px_solid_var(--border)]",
-      )}
-    >
-      <dt className="[color:var(--text-muted)]">{label}</dt>
-      <dd
-        className={cn(
-          "numeric",
-          strong
-            ? "[font-weight:var(--font-weight-display)] [color:var(--text-primary)]"
-            : "[color:var(--text-secondary)]",
-        )}
-      >
-        {value}
-      </dd>
     </div>
   );
 }

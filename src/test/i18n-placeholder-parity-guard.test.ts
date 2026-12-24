@@ -15,12 +15,9 @@ import {
  *
  * `i18n-referenced-keys-guard` proves a literal key EXISTS in both catalogs. It says nothing about
  * whether the vars object the call site passes actually FEEDS the placeholders that key's copy asks
- * for. That gap shipped: `StorePaymentAllocationPanel.tsx` calls
- * `t("allocations.totalsAssigned", { assigned, payment })`, but the catalog text read
- * `"Asignado: {amount}"` — a placeholder name from an earlier draft of the copy that the batch which
- * added the other 48 keys never reconciled against the call site. next-intl has no static check for
- * this: it throws `FORMATTING_ERROR` at render time, and the component's own tests stayed green
- * because they mock `next-intl` and assert against the key text, never against real ICU formatting.
+ * for. A message like "Paid {amount} to {store}" needs both variables at the call site.
+ * Missing placeholders throw `FORMATTING_ERROR` at render time, which tests that mock next-intl
+ * do not exercise.
  *
  * The check: for every literal `t("key", { ... })` call whose second argument is an inline object
  * literal (see {@link LiteralCallSite}), extract the ICU `{placeholder}` names the resolved catalog
@@ -202,19 +199,20 @@ describe("i18n placeholder parity", () => {
 
   it("still recognizes the shapes it was written to catch", () => {
     const fixture = `
-      const t = useTranslations("orders.detail.storePayment");
+      const t = useTranslations("payProducts");
       function Panel() {
-        return t("allocations.totalsAssigned", {
-          assigned: formatAmountWithSymbol(x, y, z),
-          payment: formatAmountWithSymbol(a, b, c),
+        return t("toast", {
+          amount: formatAmountWithSymbol(x, y, z),
+          store: store.name,
+          count: lines.length,
         });
       }
     `;
     const masked = maskComments(fixture);
     const sites = checkableSites(masked);
-    const totalsAssigned = sites.find((site) => site.key === "allocations.totalsAssigned");
-    expect(totalsAssigned?.varNames?.sort()).toEqual(["assigned", "payment"]);
-    expect(totalsAssigned?.candidates).toEqual(["orders.detail.storePayment.allocations.totalsAssigned"]);
+    const toast = sites.find((site) => site.key === "toast");
+    expect(toast?.varNames?.sort()).toEqual(["amount", "count", "store"]);
+    expect(toast?.candidates).toEqual(["payProducts.toast"]);
 
     expect([...placeholdersIn("Asignado: {amount}")]).toEqual(["amount"]);
     expect([...placeholdersIn("{count, plural, one {# line} other {# lines}} · {amount}")]).toEqual([
@@ -226,9 +224,9 @@ describe("i18n placeholder parity", () => {
       const t = useTranslations("orders");
       function Row() {
         return [
-          t("detail.storePayment.title", vars),
+          t("detail.quickArrival.title", vars),
           t.rich("detail.items.title", { strong: (chunks) => chunks }),
-          t("detail.storePayment.title", { ...rest }),
+          t("detail.quickArrival.title", { ...rest }),
         ];
       }
     `;
