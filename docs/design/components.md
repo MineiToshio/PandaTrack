@@ -191,7 +191,7 @@ These live under a route's own `_components/` (per `project-structure.mdc`), not
 
 ### Store product selection actions
 
-`src/app/[locale]/(app)/orders/_components/StoreGroupSelectionBar.tsx` is the canonical selection action bar, reused by desktop rows and mobile cards in `StoreGroupedView` (Orders, By store). It floats in the mobile FAB slot and stays sticky inside the group on desktop. It consumes shared `Button` focus/interaction recipes, opaque `--surface-elevated`, `--border-strong` and `--elevation-2`; reports its measured height for the list's mobile bottom padding; and keeps the live summary separate from toolbar buttons. See `interface-patterns.md` §1 for safe area and FAB ownership. No duplicate bar is needed for each row presentation.
+`src/app/[locale]/(app)/orders/_components/StoreGroupSelectionBar.tsx` is the canonical selection action bar, reused by desktop rows and mobile cards in `StoreGroupedView` (Orders, By store). It floats in the mobile FAB slot and stays sticky inside the group on desktop. It consumes shared `Button` focus/interaction recipes, opaque `--surface-elevated`, `--border-strong` and `--elevation-2`; carries the same actions at every width, **Cancelar**, **Pagar** (secondary) and **Ya me llegó** (primary), without icons below `sm`; reports its measured height for the list's mobile bottom padding and for the mobile toast inset; and keeps the live summary separate from toolbar buttons. See `interface-patterns.md` §1 for safe area and FAB ownership. No duplicate bar is needed for each row presentation.
 
 
 ## Per-component deep specs

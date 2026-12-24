@@ -11,7 +11,8 @@ import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProdu
  * One live selection at a time, scoped to a single store. Starting one in another group replaces
  * the previous one, which mirrors the sheet's `activeStoreId` and makes the "one delivery, one
  * store" rule visible instead of only enforced server-side (`Delivery.storeId` is scalar, and
- * `createDelivery` refuses `PRODUCTS_FROM_DIFFERENT_STORE`).
+ * `createDelivery` refuses `PRODUCTS_FROM_DIFFERENT_STORE`). A payment is scoped to one store too,
+ * so the same selection serves both actions of the bar at every width.
  *
  * An EMPTY `itemIds` is meaningful, not the same as `null`: on touch there is no hover to reveal
  * the per-row tiles, so a group enters an explicit select mode with nothing marked yet.

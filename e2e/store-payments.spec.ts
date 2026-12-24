@@ -221,7 +221,7 @@ test("pays from the store page and renews its figures without a reload", async (
   expect(await payments(store)).toEqual([]);
 });
 
-test("offers Pay on the selection bar on a computer and not on a phone", async ({ page }) => {
+test("pays from the selection bar on a computer with the marked products already ticked", async ({ page }) => {
   const { store, names } = await seedStore(page, "Selection", 3);
   await page.setViewportSize({ width: 1280, height: 800 });
   await openOrders(page, store);
@@ -240,15 +240,55 @@ test("offers Pay on the selection bar on a computer and not on a phone", async (
   await page.getByRole("button", { name: "Leave", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
+  expect(await payments(store)).toEqual([]);
+});
+
+test("pays from the selection bar on a phone and undoes it", async ({ page }) => {
+  const { store, names } = await seedStore(page, "Phone selection", 3);
   await page.setViewportSize(PHONE);
   await openOrders(page, store);
+
   await storeGroup(page, store).getByRole("button", { name: "Select", exact: true }).click();
   await setCheckbox(page.getByRole("checkbox", { name: `Select ${names[0]}`, exact: true }), true);
+  // Both ways out are on screen from the first product marked.
+  const toolbar = page.getByRole("toolbar", { name: `Actions for the selected products from ${store}` });
+  const pay = toolbar.getByRole("button", { name: `Pay for the selected products from ${store}`, exact: true });
+  const arrival = toolbar.getByRole("button", { name: `Log the arrival of the selected products from ${store}` });
+  for (const button of [pay, arrival]) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await setCheckbox(page.getByRole("checkbox", { name: `Select ${names[1]}`, exact: true }), true);
+  await expect(toolbar).toContainText("2 products selected");
+  await pay.click();
+
+  const screen = paymentScreen(page);
+  await expect(productCheckbox(screen, names[0])).toBeChecked();
+  await expect(productCheckbox(screen, names[1])).toBeChecked();
+  await expect(productCheckbox(screen, names[2])).not.toBeChecked();
+  await expect(total(screen)).toHaveText(/20\.00/);
+  await screen.getByRole("button", { name: "Save payment", exact: true }).click();
+  await expect(paymentNotice(page, "20.00", "2 products")).toBeVisible();
+  await expect(screen).toBeHidden();
+  // The bar is still up, so the notice sits above it instead of covering its summary.
   await expect(toolbar).toBeVisible();
-  await expect(toolbar.getByRole("button", { name: /log the arrival of the selected products/i })).toBeVisible();
-  await expect(toolbar.getByRole("button", { name: /^pay/i })).toHaveCount(0);
-  await expect(toolbar.getByText("Pay", { exact: true })).toBeHidden();
+  const notice = (await paymentNotice(page, "20.00", "2 products").boundingBox())!;
+  expect(notice.y + notice.height).toBeLessThanOrEqual((await toolbar.boundingBox())!.y);
+  await expect(headerToggle(page, store)).toContainText(/10\.00/);
+  expect(await payments(store)).toEqual([{ amount: 2000, lines: [1000, 1000] }]);
+
+  await page.waitForTimeout(UNDO_GUARD_WAIT_MS);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(screen.getByText("Payment undone.", { exact: true })).toBeVisible();
+  await expect(productCheckbox(screen, names[0])).toBeChecked();
+  await expect(productCheckbox(screen, names[1])).toBeChecked();
   expect(await payments(store)).toEqual([]);
+
+  // On a phone the screen has no Cancel in its footer; it closes from the header.
+  await screen.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(headerToggle(page, store)).toContainText(/30\.00/);
 });
 
 // The open screen covers the filter controls, so the only way to change a filter under it is the

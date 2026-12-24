@@ -4,6 +4,15 @@ import { useLayoutEffect, useRef } from "react";
 import { HandCoins, PackageCheck } from "lucide-react";
 import Button from "@/components/core/Button/Button";
 
+/**
+ * 44px on touch. Phones drop the icons because the three labels need the width: with them the group
+ * takes the whole bar at 360px and breaks at 320px, and an icon says nothing its label does not.
+ */
+const ACTION_BUTTON = "max-lg:min-h-11 max-sm:[&>span]:hidden";
+
+/** Height of whatever occupies the mobile bottom action slot. Only read below `lg`. */
+const ACTION_SLOT_HEIGHT = "--fab-h";
+
 export type StoreGroupSelectionBarProps = {
   /** "3 productos de 2 pedidos". Never an amount: 43% of the pending products have no price. */
   summary: string;
@@ -40,12 +49,21 @@ export default function StoreGroupSelectionBar({
   useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
-    const measure = () => onHeightChange(bar.getBoundingClientRect().height);
+    // The bar stands in for the floating button, so it takes over the height notices are raised by:
+    // the confirmation of a payment lands while the bar is still up and would cover its summary.
+    const root = document.documentElement;
+    const measure = () => {
+      const { height } = bar.getBoundingClientRect();
+      onHeightChange(height);
+      root.style.setProperty(ACTION_SLOT_HEIGHT, `${height}px`);
+    };
     measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(bar);
-    return () => observer.disconnect();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(bar);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty(ACTION_SLOT_HEIGHT);
+    };
   }, [onHeightChange]);
 
   return (
@@ -66,16 +84,16 @@ export default function StoreGroupSelectionBar({
       <p className="min-w-0 flex-[1_1_13rem] [font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [color:var(--text-secondary)]">
         {summary}
       </p>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      {/* The cap plus the wrap only act under enlarged text: the buttons break instead of leaving the bar. */}
+      <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" className="max-lg:min-h-11" onClick={onClear}>
           {clearLabel}
         </Button>
-        {/* Computer only: a phone selects for the arrival, and pays from the store or the product. */}
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className="max-lg:hidden"
+          className={ACTION_BUTTON}
           leadingIcon={<HandCoins size={14} aria-hidden />}
           onClick={onPay}
           aria-label={payAriaLabel}
@@ -86,7 +104,7 @@ export default function StoreGroupSelectionBar({
           type="button"
           variant="primary"
           size="sm"
-          className="max-lg:min-h-11"
+          className={ACTION_BUTTON}
           leadingIcon={<PackageCheck size={14} aria-hidden />}
           onClick={onConfirm}
           aria-label={confirmAriaLabel}

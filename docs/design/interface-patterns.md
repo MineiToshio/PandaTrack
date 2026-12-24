@@ -147,9 +147,9 @@ When secondary actions on this card sit on a tinted hero, gradient band, or illu
    - **It declares the quantity, never asks "¿confirmar?"** — "3 productos de 2 pedidos". If a monetary total cannot be computed for every row (43% of pending products have no derivable price), it shows **no** total rather than a blank or a lie.
    - **It does not mount at zero.** No permanent chrome for a feature most groups never use.
    - **The declaration is never truncated, so the row wraps instead.** The count is the bar's only
-     information, and it competes with two `shrink-0` buttons in a single flex row: on a phone the
-     buttons alone are wider than what a count needs beside them ("Cancelar" 82px + "Ya me llegó"
-     121px + gap = 210px of the 228px a 320px viewport leaves inside the card, 283px at 375px), so
+     information, and it competes with three buttons in a single flex row: on a phone they leave no
+     room for a count beside them ("Cancelar" 82px + "Pagar" 62px + "Ya me llegó" 98px + gaps =
+     258px of the 262px inside the bar at 320px, 302px at 360px), so
      `truncate` on the text renders even the SHORTEST message, "1 producto seleccionado", as
      "1 produ…". There is no copy short enough to rescue that row, so the row is the thing that
      gives: `flex-wrap` on the bar plus `flex-[1_1_13rem]` on the count. Flex line-breaking measures
@@ -158,12 +158,16 @@ When secondary actions on this card sit on a tinted hero, gradient band, or illu
      keeps the primary trailing) and the count takes the bar's full width. Size the basis off the
      WIDEST string the ICU message can produce, not the one on screen — 208px against the 196px of
      "1024 productos de 999 pedidos" at `--text-caption`. This costs ~24px of bar height on phones
-     and nothing from ~507px up, where the single row already fits; a viewport breakpoint would
+     and nothing on wide viewports, where the single row already fits; a viewport breakpoint would
      have cost that height at widths where the text fits fine, and would go stale the moment the
      copy or a locale changes.
+   - **Every action the selection serves is named from the first item marked, at every width.** On
+     Orders: **Pagar** (`secondary`) and **Ya me llegó** (`primary`), after **Cancelar**. Below `sm`
+     the buttons drop their icons and keep their labels, because the icons would take the whole row
+     at 360px. Targets stay at 44px below `lg`. Under enlarged text the buttons wrap inside the bar.
    - **Selection owns the bottom action slot.** `FabVisibilityProvider` wraps the app shell. `useStoreProductSelection` calls `useSelectionFabSuppression` for the entire active mode, including zero marked products. The creation FAB consumes that state and unmounts until cancellation, completion, pruning, collapse, view change or route unmount releases it. There is no second route-local FAB gate.
    - **Opaque elevated chrome:** `--surface-elevated`, `--border-strong`, `--elevation-2`. Never a translucent fill over the group's identical surface. Summary text uses `--text-secondary`: real OKLCH tokens converted to linear sRGB with channel clipping give **6.73:1 light** and **9.02:1 dark** against the opaque fill (WCAG `(Lmax + 0.05) / (Lmin + 0.05)`, minimum 4.5:1). The border and theme-aware elevation distinguish the chrome from the canvas.
-   - **Reserve the actual height.** `ResizeObserver` measures the toolbar including wrapped text. While it is visible, the list container reserves that height + `--fab-offset` + `env(safe-area-inset-bottom,0px)`, only below `lg`. Clear the padding when the bar disappears. Fixed heights cannot account for zoom, locale or long summaries.
+   - **Reserve the actual height.** `ResizeObserver` measures the toolbar including wrapped text. While it is visible, the list container reserves that height + `--fab-offset` + `env(safe-area-inset-bottom,0px)`, only below `lg`. The bar also publishes it as `--fab-h` on the document root, the height mobile toasts are raised by, so a confirmation that arrives while the selection is live (a payment and its **Deshacer**) sits above the bar. Clear both when the bar disappears. Fixed heights cannot account for zoom, locale or long summaries.
    - **The card must not clip.** `overflow-hidden` on any ancestor turns the card into a scrollport and `sticky` stops working. Remove it and verify the corners in both themes; if children paint to the corners and the clip is load-bearing, the acceptable fallback is the bar in flow without `sticky`.
    - **The live count goes in its own `sr-only role="status"` node**, never on the toolbar container: `role="status"` implies `aria-atomic`, so the button labels would be re-read on every change.
    - `role="toolbar"` with an `aria-label` naming the group.

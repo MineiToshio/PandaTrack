@@ -205,6 +205,7 @@ function makeGroup(overrides: Partial<PendingProductsByStoreGroup> = {}): Pendin
 }
 
 const tileName = (name: string) => `storeView.selection.itemAriaLabel:${JSON.stringify({ name })}`;
+const payName = (store: string) => `storeView.selection.payAriaLabel:${JSON.stringify({ store })}`;
 const masterName = (store: string) => `storeView.selection.selectAllAriaLabel:${JSON.stringify({ store })}`;
 
 /**
@@ -575,9 +576,12 @@ describe("StoreGroupedView", () => {
         bounds.mockReturnValue({ height: 140 } as DOMRect);
         act(() => measure?.());
         expect(list.style.getPropertyValue("--selection-bar-height")).toBe("140px");
+        // Notices are raised by the slot's height: a payment is confirmed while the bar is still up.
+        expect(document.documentElement.style.getPropertyValue("--fab-h")).toBe("140px");
         expect(screen.getByRole("status")).toHaveTextContent("storeView.selection.liveStatus");
         fireEvent.click(screen.getByRole("button", { name: "storeView.selection.clear" }));
         expect(list.className).not.toContain("--selection-bar-height");
+        expect(document.documentElement.style.getPropertyValue("--fab-h")).toBe("");
         expect(disconnect).toHaveBeenCalled();
       } finally {
         bounds.mockRestore();
@@ -675,14 +679,11 @@ describe("StoreGroupedView", () => {
       ).toBeInTheDocument();
     });
 
-    it("pays for the selection on a computer, naming each product, and keeps it selected", () => {
+    it("pays for the selection, naming each product, and keeps it selected", () => {
       renderView({ groups: [makeGroup()] });
       selectProduct("One Piece Vol. 1");
       selectProduct("One Piece Vol. 2");
-      const pay = screen.getByRole("button", {
-        name: `storeView.selection.payAriaLabel:${JSON.stringify({ store: "Akiba Books" })}`,
-      });
-      fireEvent.click(pay);
+      fireEvent.click(screen.getByRole("button", { name: payName("Akiba Books") }));
       expect(openPayment).toHaveBeenCalledExactlyOnceWith({
         storeId: "store-1",
         storeName: "Akiba Books",
@@ -693,8 +694,36 @@ describe("StoreGroupedView", () => {
         ],
       });
       expect(tile("One Piece Vol. 1")).toBeChecked();
-      // jsdom applies no media query: the class is what keeps the button off a phone.
-      expect(pay).toHaveClass("max-lg:hidden");
+    });
+
+    it("offers both named ways out from the first tap in the phone's select mode", () => {
+      renderView({ groups: [makeGroup()] });
+      fireEvent.click(screen.getByRole("button", { name: "storeView.selection.enter" }));
+      // Select mode mounts the phone card's tile after the desktop row's one.
+      fireEvent.click(screen.getAllByRole("checkbox", { name: tileName("One Piece Vol. 1") })[1]);
+
+      const toolbar = screen.getByRole("toolbar");
+      const pay = within(toolbar).getByRole("button", { name: payName("Akiba Books") });
+      const arrival = within(toolbar).getByRole("button", {
+        name: `storeView.selection.storeArrivalAriaLabel:${JSON.stringify({ store: "Akiba Books" })}`,
+      });
+      for (const button of [pay, arrival]) {
+        // jsdom applies no media query, so the classes are what say a phone paints the button, at 44px.
+        for (let node: Element = button; node !== toolbar; node = node.parentElement as Element) {
+          expect([...node.classList].filter((name) => /^(?:[\w-]+:)*(?:hidden|invisible|sr-only)$/.test(name))).toEqual(
+            [],
+          );
+        }
+        expect(button).toHaveClass("max-lg:min-h-11");
+      }
+
+      fireEvent.click(pay);
+      expect(openPayment).toHaveBeenCalledExactlyOnceWith({
+        storeId: "store-1",
+        storeName: "Akiba Books",
+        source: "selection",
+        products: [{ id: "item-1", name: "One Piece Vol. 1" }],
+      });
     });
 
     it("clears the selection on Escape inside the group", () => {
