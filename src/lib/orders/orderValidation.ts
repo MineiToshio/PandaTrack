@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isAllowedCollectorBaseCurrency } from "@/lib/catalog/collectorCountries";
 import { isWholeMajorAmount, isZeroDecimalCurrency } from "@/lib/currency";
 import { allocateProducts } from "./productAllocation";
-import { findUncoveredLines } from "./productPricing";
+import { findUncoveredLines, isZeroTotalWithPrices } from "./productPricing";
 import { domainDateSchema } from "@/lib/domainDateSchema";
 
 /**
@@ -69,6 +69,7 @@ const MAX_EXCHANGE_RATE = 99_999.99;
 const EXCHANGE_RATE_MAX_DECIMALS = 6;
 export const MAX_CANCELLATION_REASON_LENGTH = 500;
 const UNIT_PRICE_REQUIRED = "UNIT_PRICE_REQUIRED";
+const TOTAL_COST_ZERO = "TOTAL_COST_ZERO";
 
 /** A product's private note: the same ceiling the stores and deliveries notes use. */
 export const MAX_PRODUCT_NOTE_LENGTH = 2000;
@@ -245,12 +246,17 @@ export const orderCreateSchema = z
         message: "DATE_BEFORE_ORDER",
       });
     }
-    for (const index of findUncoveredLines(data.totalCost, data.currencyCode, data.items)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["items", index, "unitPrice"],
-        message: UNIT_PRICE_REQUIRED,
-      });
+    if (isZeroTotalWithPrices(data.totalCost, data.items)) {
+      // The total is what is wrong here, so it is named alone, before any price it fails to cover.
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["totalCost"], message: TOTAL_COST_ZERO });
+    } else {
+      for (const index of findUncoveredLines(data.totalCost, data.currencyCode, data.items)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["items", index, "unitPrice"],
+          message: UNIT_PRICE_REQUIRED,
+        });
+      }
     }
     initialPaymentLinesRefinement(data, ctx);
     zeroDecimalAmountRefinement(data, ctx);
@@ -259,6 +265,11 @@ export const orderCreateSchema = z
 /** Whether a create payload was refused over a product the total leaves nothing for. */
 export function isUnitPriceRequired(error: z.ZodError): boolean {
   return error.issues.some((issue) => issue.message === UNIT_PRICE_REQUIRED);
+}
+
+/** Whether a create payload was refused over a total of zero beside a product with a price. */
+export function isTotalCostZero(error: z.ZodError): boolean {
+  return error.issues.some((issue) => issue.message === TOTAL_COST_ZERO);
 }
 
 export const orderItemEditRowSchema = orderItemRowSchema.extend({

@@ -846,9 +846,10 @@ The word is always **foto**. Never "extracción", "crédito", or "token".
 | Products' sum, matching      | Los productos suman S/ 150.00 · Coincide con el total (`FR-11-58d`)                                                                                                                                                                            |
 | Products' sum, partial       | Los productos con precio suman S/ 60.00 · 1 sin precio (no action, `FR-11-105`) |
 | Products' sum, none priced   | Ningún producto tiene precio todavía (no action) |
-| Unpriced share               | Los S/ 20.00 restantes irán al producto sin precio, marcado con ≈. · Repartiremos S/ 40.00 entre los 2 productos sin precio, marcados con ≈. |
+| Unpriced share               | El producto sin precio recibirá S/ 20.00, marcado con ≈. · Repartiremos S/ 40.00 entre los 2 productos sin precio, marcados con ≈. |
 | Missing price, row           | Ponle un precio. Si es un regalo, escribe 0. |
 | Missing price, total         | El total no alcanza para los productos sin precio. Ponles precio o corrige el total. |
+| Total of zero beside a price | El total no puede ser 0 si hay productos con precio. Corrige el total o, si son regalos, pon sus precios en 0. |
 | Shipping cost, positive      | Costo de envío · Lo leímos de las fotos, pero se guarda recién cuando registres la entrega.                                                                                                                                                |
 | Breakdown cleared            | Cambiaste los productos, así que quitamos el desglose de los pagos. Vuelve a marcarlos.                                                                                                                                                |
 | Breakdown, missing amount    | Ponle importe a este pago para poder guardar su desglose.                                                                                                                                                                              |

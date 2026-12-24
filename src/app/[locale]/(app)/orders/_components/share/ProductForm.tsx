@@ -44,7 +44,7 @@ import {
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { exchangeRateSchema } from "@/lib/orders/orderValidation";
 import { defaultEditedTotal } from "@/lib/orders/productAllocation";
-import { describeUnpricedShare, findUncoveredLines } from "@/lib/orders/productPricing";
+import { describeUnpricedShare, findUncoveredLines, isZeroTotalWithPrices } from "@/lib/orders/productPricing";
 import { cn } from "@/lib/styles";
 import { createStoreFromIntakeAction } from "../../_actions/imageIntakeStoreActions";
 import type { OrderActionResult } from "../../_actions/orderActions";
@@ -179,7 +179,7 @@ export default function ProductForm({
   const [paymentDate, setPaymentDate] = useState<Date | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [rowErrors, setRowErrors] = useState<RowErrors>({});
-  /** A save was refused over prices the total does not cover. Which ones is derived live below. */
+  /** A save was refused over a total that does not fit the prices. What to mark is derived live below. */
   const [showUncovered, setShowUncovered] = useState(false);
   const [pricesApproximate, setPricesApproximate] = useState(false);
   /** Counts refused saves, so the focus moves once the errors they raised are on screen. */
@@ -298,9 +298,12 @@ export default function ProductForm({
   const splitProducts = products.filter((item) => item.name);
   // Only a photo brings a total of its own, so only there can a product be left without a price.
   const allowsUnpriced = !isEdit && photo?.totalCostMinorUnits != null && Boolean(intakeUsageId);
+  const hasReadableTotal = parseDecimalToMinorUnits(lineCost, currency) !== null;
+  const hasZeroTotal = !isEdit && hasReadableTotal && isZeroTotalWithPrices(total, splitProducts);
   const canShareTotal =
     allowsUnpriced &&
-    parseDecimalToMinorUnits(lineCost, currency) !== null &&
+    hasReadableTotal &&
+    !hasZeroTotal &&
     splitProducts.every((item) => isPriced(item) || (item.isBlank && isCounted(item)));
   const uncoveredKeys = canShareTotal
     ? findUncoveredLines(total, currency, splitProducts).map((index) => splitProducts[index].key)
@@ -397,11 +400,10 @@ export default function ProductForm({
 
     setFieldErrors(nextErrors);
     setRowErrors(nextRowErrors);
-    setShowUncovered(uncoveredKeys.length > 0);
+    const isTotalUnfit = hasZeroTotal || uncoveredKeys.length > 0;
+    setShowUncovered(isTotalUnfit);
     return (
-      Object.values(nextErrors).every((value) => !value) &&
-      Object.keys(nextRowErrors).length === 0 &&
-      uncoveredKeys.length === 0
+      Object.values(nextErrors).every((value) => !value) && Object.keys(nextRowErrors).length === 0 && !isTotalUnfit
     );
   }
 
@@ -452,7 +454,9 @@ export default function ProductForm({
       : photo &&
         // With a price missing the difference is the share it receives, already stated under the total.
         splitProducts.every((item) => item.unitPrice !== null) &&
-        (photo.pricesChanged ||
+        // Prices that are all zero say nothing about a real total, so it is confirmed even untouched.
+        (calculatedTotal === 0 ||
+          photo.pricesChanged ||
           photo.totalCostMinorUnits !== total ||
           photo.items.length !== splitProducts.length ||
           splitProducts.some(
@@ -598,7 +602,13 @@ export default function ProductForm({
   const shownRowErrors: RowErrors = { ...rowErrors };
   for (const key of shownUncoveredKeys)
     shownRowErrors[key] = { ...shownRowErrors[key], unitPrice: tValidation("unitPriceRequired") };
-  const totalError = fieldErrors.total ?? (shownUncoveredKeys.length ? tValidation("unpricedNotCovered") : undefined);
+  const totalError =
+    fieldErrors.total ??
+    (showUncovered && hasZeroTotal
+      ? tValidation("totalCostZeroWithPrices")
+      : shownUncoveredKeys.length
+        ? tValidation("unpricedNotCovered")
+        : undefined);
   const submitLabel = busy ? t("form.saving") : t("save");
 
   return (

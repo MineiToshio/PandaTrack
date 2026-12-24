@@ -15,6 +15,7 @@ import {
 } from "@/lib/imageIntake/mapDraftToOrderCreate";
 import {
   exchangeRateSchema,
+  isTotalCostZero,
   isUnitPriceRequired,
   orderCreateSchema,
   orderPaymentCreateSchema,
@@ -88,6 +89,7 @@ export async function saveOrderFromDraftAction(
   });
 
   if (!parsedOrder.success) {
+    if (isTotalCostZero(parsedOrder.error)) return { ok: false, code: "total-zero" };
     return { ok: false, code: isUnitPriceRequired(parsedOrder.error) ? "price-required" : "invalid-draft" };
   }
 
@@ -113,6 +115,7 @@ export async function saveOrderFromDraftAction(
     if (!order.ok) {
       if (order.error === "IMAGE_INTAKE_FOREIGN_ATTEMPT") return { ok: false, code: "account-changed" };
       if (order.error === "STORE_NOT_FOUND") return { ok: false, code: "store-not-found" };
+      if (order.error === "TOTAL_COST_ZERO") return { ok: false, code: "total-zero" };
       if (order.error === "UNIT_PRICE_REQUIRED") return { ok: false, code: "price-required" };
       return { ok: false, code: order.error === "INVALID_PRODUCT_TYPE" ? "invalid-product-type" : "invalid-draft" };
     }

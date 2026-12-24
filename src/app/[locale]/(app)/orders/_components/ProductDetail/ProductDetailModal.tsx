@@ -350,7 +350,9 @@ function ProductDetailBody({ product, locale, today, note, unassignedMinor, onUs
   const t = useTranslations("orders.products");
   const money = (minor: number) => formatAmountSymbolOnly(minor, product.currencyCode, locale);
   const isCancelled = Boolean(product.cancelledAt);
-  const isSettled = !isCancelled && product.lineTotal > 0 && product.balance <= 0;
+  // Same reading as the list: a gift owes nothing, a historical product with an unknown price might.
+  const isPriceUnknown = product.unitPrice === null && product.isEstimated && product.lineTotal === 0;
+  const isSettled = !isCancelled && !isPriceUnknown && product.balance <= 0;
   const summary = product.lineTotal > 0 ? calculatePaymentSummary(product.lineTotal, [{ amount: product.paid }]) : null;
 
   return (

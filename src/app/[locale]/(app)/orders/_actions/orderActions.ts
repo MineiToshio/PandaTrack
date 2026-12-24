@@ -9,7 +9,7 @@ import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { createOrder, editOrder } from "@/lib/data/orders/orderMutations";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
-import { isUnitPriceRequired, orderCreateSchema, orderEditSchema } from "@/lib/orders/orderValidation";
+import { isTotalCostZero, isUnitPriceRequired, orderCreateSchema, orderEditSchema } from "@/lib/orders/orderValidation";
 import { parseRateInput } from "@/lib/decimalInput";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 
@@ -148,6 +148,8 @@ export async function createOrderAction(
 
   const parsed = orderCreateSchema.safeParse(raw);
   if (!parsed.success) {
+    if (isTotalCostZero(parsed.error))
+      return { success: false, error: "validation", fieldErrors: { totalCost: ["totalCostZeroWithPrices"] } };
     if (isUnitPriceRequired(parsed.error))
       return { success: false, error: "validation", fieldErrors: { items: ["unpricedNotCovered"] } };
     const fieldErrors = flattenError(parsed.error).fieldErrors as Record<string, string[]>;

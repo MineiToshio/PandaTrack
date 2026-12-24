@@ -935,7 +935,7 @@ it.each(["Backspace", "select all"])("restores the photo total after clearing a 
 
   review.manual();
   expect(screen.getByLabelText(/^Total /)).toHaveValue("150.00");
-  expect(screen.getByText(/The remaining S\/\s?100\.00 will go to the product without a price/)).toBeVisible();
+  expect(screen.getByText(/The product without a price will get S\/\s?100\.00/)).toBeVisible();
   editPrice(0, "120");
   expect(screen.getByLabelText(/^Total /)).toHaveValue("170.00");
   save();
@@ -1085,7 +1085,7 @@ it("does not offer the approximate mark while editing", () => {
 
 it("says what a product without a price will receive, then saves without asking about the difference", async () => {
   renderPhoto(unpricedPhoto(10000, [8000, null]));
-  expect(screen.getByText(/The remaining S\/\s?20\.00 will go to the product without a price/)).toBeVisible();
+  expect(screen.getByText(/The product without a price will get S\/\s?20\.00/)).toBeVisible();
   save();
   expect(screen.queryByRole("button", { name: orders.discrepancyModal.saveAnyway })).toBeNull();
   expect(await savedProducts()).toMatchObject([
@@ -1171,4 +1171,35 @@ it("names the missing price on its row in the mobile list", ({ onTestFinished })
   expect(row).toHaveFocus();
   expect(screen.queryByText(orders.products.formInvalid)).toBeNull();
   expect(action).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "refuses a photo total of zero beside a price before asking about it (edited: %s)",
+  async (edited) => {
+    const action = renderPhoto(unpricedPhoto(edited ? 10000 : 0, [10000, 0]));
+    const total = screen.getByLabelText(/^Total /);
+    if (edited) change(/^Total /, "0");
+    save();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(total).toHaveAccessibleDescription(orders.validation.totalCostZeroWithPrices);
+    expect(total).toHaveAttribute("aria-invalid", "true");
+    expect(total).toHaveFocus();
+    expect(action).not.toHaveBeenCalled();
+    editPrice(0, "0");
+    expect(total).not.toHaveAttribute("aria-invalid", "true");
+    save();
+    expect(await savedProducts()).toMatchObject([
+      { unitPrice: 0, lineTotal: 0, isEstimated: false },
+      { unitPrice: 0, lineTotal: 0, isEstimated: false },
+    ]);
+  },
+);
+
+it("asks before splitting an untouched photo total across prices that are all zero", async () => {
+  const action = renderPhoto(unpricedPhoto(10000, [0, 0]));
+  save();
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  expect(action).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: orders.discrepancyModal.saveAnyway }));
+  expect(await savedProducts()).toMatchObject([{ lineTotal: 5000 }, { lineTotal: 5000 }]);
 });

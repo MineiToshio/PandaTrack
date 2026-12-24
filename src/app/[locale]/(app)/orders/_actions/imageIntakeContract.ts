@@ -104,6 +104,8 @@ export type ImageIntakeSaveErrorCode =
   | "total-required"
   // A product without a price that the total leaves nothing for. Saving it would store a zero.
   | "price-required"
+  // A total of zero beside a product that does have a price. Saving it would store that price as a gift.
+  | "total-zero"
   | "store-not-found"
   | "invalid-product-type"
   | "server-error";

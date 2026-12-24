@@ -54,7 +54,7 @@ The former store payment sheet started from a transfer total and then asked the 
 - The `store_payment_attempt` migration is additive. The rollout couples the new entry points, receipt ceiling change and retirement of the old sheet. The document describes the branch's final state before publication.
 - Rolling back to the previous code brings back the net debt ceiling on receipt. While it runs, a collector who paid in full while holding ineligible unassigned cash can be refused when settling the rest of another product on arrival. No data is lost, and the refusal ends when this version is deployed again.
 - The implementation adds product versions and a received-state snapshot to the stored receipt beyond the initial plan. The controller rebuilds a draft from that receipt after undo and preserves another active payment screen. A recovered payment can appear as a notice inside the next screen while it waits. The store detail hides its entry point when no product has a balance. The Orders group keeps a disabled action with an explanation.
-- The payment date uses the collector's civil day with a UTC fallback. The receipt flow keeps its existing date validation. Making prices mandatory at intake is a later delivery.
+- The payment date uses the collector's civil day with a UTC fallback. The receipt flow keeps its existing date validation. [ADR 0046](0046-price-required-on-entry.md) makes prices mandatory at intake.
 
 ## References
 

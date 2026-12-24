@@ -152,6 +152,7 @@ const SAVE_ERROR_KEYS: Record<ReviewSaveErrorCode, string> = {
   "store-required": "saveStoreRequired",
   "total-required": "saveTotalRequired",
   "price-required": "savePriceRequired",
+  "total-zero": "saveTotalZero",
   // A store that vanished between review and save leaves the user with the same next step as a
   // store that was never picked: choose one from the list.
   "store-not-found": "saveStoreRequired",

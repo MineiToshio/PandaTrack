@@ -24,7 +24,9 @@ A purchase total is split across its products. When a price was missing and the 
 
 - **One rule, shared by the screens and the server.** A product without a price is accepted only when the total minus the known prices leaves at least one currency step for each such product. `src/lib/orders/productPricing.ts` owns the rule. The forms, `orderCreateSchema` and `createOrder` all call it, and `createOrder` refuses before its first write ([ADR 0022](0022-transaction-refusal-rollback-contract.md)).
 - **By hand, every product needs a price.** The total there is the sum of those prices, so nothing could cover a missing one. A photo brings its own total, so a price may stay empty while that total covers it. The product then stores `unitPrice` null, its share in `lineTotal` and the ≈ mark, and the screen states the share before saving.
-- **A gift is a price of zero that someone typed.** A purchase made only of gifts, with a total of zero, is valid on every path.
+- **A gift is a price of zero that someone typed.** A purchase made only of gifts, with a total of zero, is valid on every path. A gift is never marked ≈, even when an automatic deposit split marks the products beside it.
+- **On creation, a total of zero with any price above zero is refused.** It would store the priced product as free. The screens mark the total before the total mismatch confirmation can open, and `orderCreateSchema` and `createOrder` apply the same check. Editing is unchanged: a stored product can still be corrected to a total of zero.
+- **Prices that are all zero never explain a real total.** The form asks for confirmation before splitting that total across them, even when the photo's figures were left untouched.
 - **Approximate prices are a mark on the purchase, chosen by the collector.** An optional box on creation stores the typed prices with `isEstimated`, except the zeros. It never changes an amount, and correcting the price later clears it.
 - **No migration.** Existing products without a unit price keep their money and stay editable. Only a product that already has a price cannot lose it.
 

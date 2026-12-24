@@ -93,7 +93,8 @@
     "saveStoreRequired": "Pick the store before saving.",
     "saveOrderDateRequired": "Enter the purchase date before saving.",
     "saveTotalRequired": "Enter the purchase total before saving.",
-    "savePriceRequired": "The total doesn't cover the products without a price. Add their prices or correct the total."
+    "savePriceRequired": "The total doesn't cover the products without a price. Add their prices or correct the total.",
+    "saveTotalZero": "The total can't be 0 when products have a price. Correct the total, or set the prices to 0 if they're gifts."
   },
   "review": {
     "title": "Review and confirm",
@@ -213,6 +214,7 @@
       "total": "Purchase total",
       "mismatchTitle": "The products do not add up to the total",
       "mismatchBody": "The products add up to {products} and the purchase total says {total}. We save the total as it is: check which of the two is right.",
+      "mismatchBodyZero": "The products add up to {products} and the purchase total says {total}. Check which of the two is right.",
       "calculated": "The products add up to {total}",
       "calculatedPartial": "The priced products add up to {total} · {count, plural, one {# without a price} other {# without a price}}",
       "calculatedNone": "No product has a price yet",

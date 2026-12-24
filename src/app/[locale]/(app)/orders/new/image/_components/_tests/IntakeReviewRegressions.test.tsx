@@ -407,3 +407,30 @@ describe("review regression: a product the total leaves nothing for", () => {
     expect(onManualClick).toHaveBeenCalledOnce();
   });
 });
+
+describe("review regression: a total of zero beside a product with a price", () => {
+  it.each([false, true])("marks and focuses the total before the mismatch dialog when mobile is %s", (mobile) => {
+    viewport.mobile = mobile;
+    const onSave = mount({ ...draft(), totalCost: field(0) });
+    expect(screen.getByText(/^totals.mismatchBodyZero/)).toBeTruthy();
+    save();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    const total = screen.getByLabelText(/fields.total/);
+    expect(screen.getAllByText("validation.totalCostZeroWithPrices")).toHaveLength(1);
+    expect(total.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(total);
+    fireEvent.change(total, { target: { value: "50" } });
+    expect(screen.queryByText("validation.totalCostZeroWithPrices")).toBeNull();
+    save();
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it("saves a purchase made only of gifts", () => {
+    const value = { ...draft(), totalCost: field(0) };
+    value.groups[0].products[0].unitPrice = 0;
+    const onSave = mount(value);
+    save();
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+});

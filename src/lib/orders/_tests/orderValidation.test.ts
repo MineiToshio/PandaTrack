@@ -436,6 +436,16 @@ describe("orderCreateSchema · every product carries a price or a real share of 
     expect(purchase(0, [0]).success).toBe(true);
   });
 
+  it.each<[label: string, prices: (number | null)[]]>([
+    ["a price", [10000]],
+    ["a price and a gift", [0, 10000]],
+    ["a price and a missing one", [10000, null]],
+  ])("names only the total when it is zero beside %s", (_label, prices) => {
+    expect(purchase(0, prices).error?.issues).toEqual([
+      expect.objectContaining({ message: "TOTAL_COST_ZERO", path: ["totalCost"] }),
+    ]);
+  });
+
   it("names the product whose price the total cannot cover", () => {
     const result = purchase(10000, [10000, null]);
     expect(result.error?.issues).toEqual([

@@ -57,7 +57,7 @@ import {
   type BreakdownPanelState,
 } from "@/lib/orders/orderPaymentBreakdown";
 import { exchangeRateSchema, MAX_PAYMENT_AMOUNT } from "@/lib/orders/orderValidation";
-import { describeUnpricedShare, findUncoveredLines } from "@/lib/orders/productPricing";
+import { describeUnpricedShare, findUncoveredLines, isZeroTotalWithPrices } from "@/lib/orders/productPricing";
 import { cn } from "@/lib/styles";
 import DiscrepancyModal from "../../../_components/share/DiscrepancyModal";
 import { focusFirstInvalidField } from "../../../_components/share/focusFirstInvalidField";
@@ -174,11 +174,11 @@ function sumProductPrices(draft: ImageIntakeDraft): number | null {
 }
 
 /**
- * What the products that DO carry a price add up to, for the "use this total" action.
+ * What the products that DO carry a price add up to, with how many are left out.
  *
- * Unlike `sumProductPrices`, a partial sum is allowed here, because it is offered rather than
- * stated: the collector sees how many products are left out before choosing to use it, the same
- * trade the manual form makes. `null` only when no product has a price at all.
+ * Unlike `sumProductPrices`, a partial sum is allowed here, because the line that states it also
+ * says how many products have no price. "Use this total" is offered only once none is missing: a
+ * partial sum would leave nothing for the others. `null` only when no product has a price at all.
  */
 function sumPricedProducts(draft: ImageIntakeDraft): { sum: number; unpricedCount: number } | null {
   let sum = 0;
@@ -449,7 +449,7 @@ export default function IntakeReviewScreen({
     () => new Map(),
   );
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
-  /** A save was refused over prices the total does not cover. Which ones is derived live below. */
+  /** A save was refused over a total that does not fit the prices. What to mark is derived live below. */
   const [showPriceErrors, setShowPriceErrors] = useState(false);
   /** Counts those refusals, so the focus moves once their groups are open and their rows marked. */
   const [refusedPriceSaves, setRefusedPriceSaves] = useState(0);
@@ -578,8 +578,9 @@ export default function IntakeReviewScreen({
     groupsWithInvalidPrice.size === 0 && parseDecimalToMinorUnits(totalInput, currencyCode) !== null
       ? statedTotal
       : null;
+  const hasZeroTotal = shareableTotal !== null && isZeroTotalWithPrices(shareableTotal, flatProducts);
   const uncoveredProducts =
-    shareableTotal === null
+    shareableTotal === null || hasZeroTotal
       ? []
       : findUncoveredLines(shareableTotal, currencyCode, flatProducts).map((index) => flatProducts[index]);
   const unpricedShare =
@@ -589,7 +590,12 @@ export default function IntakeReviewScreen({
     for (const { groupIndex, productIndex } of uncoveredProducts)
       uncoveredByGroup.set(groupIndex, (uncoveredByGroup.get(groupIndex) ?? new Set()).add(productIndex));
   const totalError =
-    fieldErrors.get("total") ?? (uncoveredByGroup.size ? tOrders("validation.unpricedNotCovered") : undefined);
+    fieldErrors.get("total") ??
+    (showPriceErrors && hasZeroTotal
+      ? tOrders("validation.totalCostZeroWithPrices")
+      : uncoveredByGroup.size
+        ? tOrders("validation.unpricedNotCovered")
+        : undefined);
 
   useEffect(() => {
     if (refusedPriceSaves) focusFirstInvalidField(productsRef.current);
@@ -989,7 +995,13 @@ export default function IntakeReviewScreen({
     const errors = new Map<RequiredIntakeFieldKey, string>();
     if (totalInput.trim() && parseDecimalToMinorUnits(totalInput, currencyCode) === null)
       errors.set("total", tOrders("validation.totalCostInvalid"));
-    // Completing by hand stays open: that form asks for the same prices with the same rule.
+    // Completing by hand stays open: that form asks for the same total and prices with the same rules.
+    if (!manual && hasZeroTotal) {
+      setFieldErrors(errors);
+      setShowPriceErrors(true);
+      scrollToFirstIntakeError("total");
+      return;
+    }
     if (!manual && uncoveredProducts.length) {
       setFieldErrors(errors);
       setShowPriceErrors(true);
@@ -1543,7 +1555,8 @@ export default function IntakeReviewScreen({
             {totalMismatch !== null && (
               <AlertBanner tone="warning" icon={<Scale size={16} />} title={t("totals.mismatchTitle")}>
                 <p>
-                  {t("totals.mismatchBody", {
+                  {/* A total of zero beside a price is refused on save, so it must not promise to be kept. */}
+                  {t(hasZeroTotal ? "totals.mismatchBodyZero" : "totals.mismatchBody", {
                     products: formatPrice(totalMismatch.productsTotal),
                     total: formatPrice(totalMismatch.statedTotal),
                   })}

@@ -5,7 +5,7 @@ import type { OrderItemDeliveryState } from "@/types/productStatus";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { resolveExchangeRateBaseCode, resolveFxPair } from "@/lib/fx/reconciliation";
 import { allocateProducts, defaultEditedTotal } from "@/lib/orders/productAllocation";
-import { findUncoveredLines } from "@/lib/orders/productPricing";
+import { findUncoveredLines, isZeroTotalWithPrices } from "@/lib/orders/productPricing";
 import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
 import { readProducts } from "./productQueries";
 import { recordPayment, releaseAllocations } from "./storePaymentMutations";
@@ -78,7 +78,12 @@ type CreateOrderResult =
   | IntakeSuccess
   | {
       ok: false;
-      error: "INITIAL_PAYMENT_INVALID" | "INVALID_PRODUCT_TYPE" | "STORE_NOT_FOUND" | "UNIT_PRICE_REQUIRED";
+      error:
+        | "INITIAL_PAYMENT_INVALID"
+        | "INVALID_PRODUCT_TYPE"
+        | "STORE_NOT_FOUND"
+        | "TOTAL_COST_ZERO"
+        | "UNIT_PRICE_REQUIRED";
     };
 type IntakeFailure =
   | Extract<CreateOrderResult, { ok: false }>
@@ -129,6 +134,7 @@ export async function createOrder(
     )
       return { ok: false, error: "INVALID_PRODUCT_TYPE" };
     const { currencyCode, storeId } = input;
+    if (isZeroTotalWithPrices(input.totalCost, items)) return { ok: false, error: "TOTAL_COST_ZERO" };
     if (findUncoveredLines(input.totalCost, currencyCode, items).length)
       return { ok: false, error: "UNIT_PRICE_REQUIRED" };
     const step = resolveSplitStep(currencyCode);
@@ -175,11 +181,13 @@ export async function createOrder(
         expectedDeliveryTo: input.expectedDeliveryTo,
         note: input.note,
         lineTotal: plan.totals[index],
+        // A gift costs exactly nothing, however the rest of the purchase or its deposit was split.
         isEstimated:
-          item.unitPrice === null ||
-          item.unitPrice * item.quantity !== plan.totals[index] ||
-          (input.pricesApproximate === true && item.unitPrice > 0) ||
-          (items.length > 1 && targets.some((a) => !a.orderItemId)),
+          !(item.unitPrice === 0 && plan.totals[index] === 0) &&
+          (item.unitPrice === null ||
+            item.unitPrice * item.quantity !== plan.totals[index] ||
+            input.pricesApproximate === true ||
+            (items.length > 1 && targets.some((a) => !a.orderItemId))),
       })),
     });
     const paymentIds: string[] = [];

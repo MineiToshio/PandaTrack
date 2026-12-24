@@ -351,6 +351,37 @@ describe("a product is never stored without a price for lack of data", () => {
     expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
   });
 
+  it.each([[[10000]], [[0, 10000]], [[10000, null]]])(
+    "refuses a total of zero beside a price before writing, even when called directly %#",
+    async (prices) => {
+      const items = prices.map((price, index) => line(index + 1, price));
+      expect(await createOrder("u", { ...intake, totalCost: 0, items }, "photo")).toEqual({
+        ok: false,
+        error: "TOTAL_COST_ZERO",
+      });
+      expect(tx.purchasedProduct.createMany).not.toHaveBeenCalled();
+      expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps a gift exact when a deposit is split automatically across the purchase", async () => {
+    const items = [line(1, 10000), line(2, 0)];
+    const initialPayment = { amount: 2000, paymentDate: day };
+    expect(await createOrder("u", { ...intake, totalCost: 10000, items, initialPayment })).toMatchObject({ ok: true });
+    expect(created()).toMatchObject([
+      { lineTotal: 10000, isEstimated: true },
+      { unitPrice: 0, lineTotal: 0, isEstimated: false },
+    ]);
+  });
+
+  it("still marks a zero price that received part of the total", async () => {
+    await createOrder("u", { ...intake, totalCost: 10000, items: [line(1, 0), line(2, 0)] });
+    expect(created()).toMatchObject([
+      { unitPrice: 0, lineTotal: 5000, isEstimated: true },
+      { unitPrice: 0, lineTotal: 5000, isEstimated: true },
+    ]);
+  });
+
   it("stores the share of an unpriced product as an estimate without inventing its unit price", async () => {
     const items = [line(1, 8000), line(2, null)];
     expect(await createOrder("u", { ...intake, totalCost: 10000, items }, "photo")).toMatchObject({ ok: true });

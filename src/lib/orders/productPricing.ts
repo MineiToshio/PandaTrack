@@ -25,6 +25,14 @@ export function findUncoveredLines(totalMinor: number, currencyCode: string, lin
   return isCovered ? [] : missing;
 }
 
+/**
+ * Whether a purchase total of zero contradicts its own lines. Zero is what a purchase made only of
+ * gifts costs, so beside a line priced above zero it would store that product as if it were free.
+ */
+export function isZeroTotalWithPrices(totalMinor: number, lines: PricedLine[]): boolean {
+  return totalMinor === 0 && lines.some((line) => (line.unitPrice ?? 0) > 0);
+}
+
 /** What the unpriced lines will share, or null when none is missing or the total falls short. */
 export function describeUnpricedShare(
   totalMinor: number,

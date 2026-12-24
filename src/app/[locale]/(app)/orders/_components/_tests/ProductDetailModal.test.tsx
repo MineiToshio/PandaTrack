@@ -131,6 +131,25 @@ describe("ProductDetailModal", () => {
     expect(dialog.textContent).not.toMatch(/orders\.products\.|components\.statusChip\./);
   });
 
+  const gift = { lineTotal: 0, unitPrice: 0, paid: 0, balance: 0, payments: [] };
+
+  it("reads a gift as settled, the way the list does", () => {
+    renderModal({ product: buildProduct(gift) });
+    expect(screen.getByText("Settled")).toBeInTheDocument();
+    // The status chip and the label of the paid figure.
+    expect(screen.getAllByText("Paid")).toHaveLength(2);
+  });
+
+  it.each([
+    ["a cancelled gift", { cancelledAt: new Date("2026-09-01T00:00:00.000Z") }],
+    ["a historical product whose price is unknown", { unitPrice: null, isEstimated: true }],
+  ])("does not read %s as settled", (_case, overrides) => {
+    renderModal({ product: buildProduct({ ...gift, ...overrides }) });
+    expect(screen.queryByText("Settled")).toBeNull();
+    // Only the label of the paid figure is left, without the status chip.
+    expect(screen.getAllByText("Paid")).toHaveLength(1);
+  });
+
   it("asks what to do with the money before cancelling a paid product, then hands the choice up", () => {
     const props = renderModal();
     fireEvent.click(screen.getByRole("button", { name: "Cancel product" }));

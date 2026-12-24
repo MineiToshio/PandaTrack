@@ -297,6 +297,14 @@ describe("saveOrderFromDraftAction · products without a price", () => {
     expect(createOrderMock.mock.calls[0][1].totalCost).toBe(0);
   });
 
+  it("refuses a total of zero beside a price, before writing", async () => {
+    expect(await saveOrderFromDraftAction(draftWithPrices(0, [10000, 0]), null, undefined, USAGE_ID)).toEqual({
+      ok: false,
+      code: "total-zero",
+    });
+    expect(createOrderMock).not.toHaveBeenCalled();
+  });
+
   it("maps the mutation's own refusal to the same code", async () => {
     createOrderMock.mockResolvedValue({ ok: false, error: "UNIT_PRICE_REQUIRED" });
     expect(await saveOrderFromDraftAction(buildDraft(), null, undefined, USAGE_ID)).toEqual({

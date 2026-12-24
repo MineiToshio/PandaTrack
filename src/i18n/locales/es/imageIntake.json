@@ -93,7 +93,8 @@
     "saveStoreRequired": "Elige la tienda antes de guardar.",
     "saveOrderDateRequired": "Escribe la fecha de la compra antes de guardar.",
     "saveTotalRequired": "Escribe el total de la compra antes de guardar.",
-    "savePriceRequired": "El total no alcanza para los productos sin precio. Ponles precio o corrige el total."
+    "savePriceRequired": "El total no alcanza para los productos sin precio. Ponles precio o corrige el total.",
+    "saveTotalZero": "El total no puede ser 0 si hay productos con precio. Corrige el total o, si son regalos, pon sus precios en 0."
   },
   "review": {
     "title": "Revisa y confirma",
@@ -213,6 +214,7 @@
       "total": "Total de la compra",
       "mismatchTitle": "Los productos no suman el total",
       "mismatchBody": "Los productos suman {products} y el total de la compra dice {total}. Guardamos el total tal como está: revisa cuál de los dos es el correcto.",
+      "mismatchBodyZero": "Los productos suman {products} y el total de la compra dice {total}. Revisa cuál de los dos es el correcto.",
       "calculated": "Los productos suman {total}",
       "calculatedPartial": "Los productos con precio suman {total} · {count, plural, one {# sin precio} other {# sin precio}}",
       "calculatedNone": "Ningún producto tiene precio todavía",

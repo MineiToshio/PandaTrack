@@ -150,14 +150,11 @@ it.each([
   expect(createOrder).not.toHaveBeenCalled();
 });
 
-it.each([
-  ["8.00", 800],
-  ["0", 0],
-])("keeps the photo total %s even with priced lines", async (total, minor) => {
+it("keeps the photo total even with priced lines", async () => {
   const data = submittedOrder(USAGE_ID);
-  data.set("totalCost", total);
+  data.set("totalCost", "8.00");
   expect(await createOrderAction(null, data)).toMatchObject({ success: true });
-  expect(createOrder.mock.calls[0][1].totalCost).toBe(minor);
+  expect(createOrder.mock.calls[0][1].totalCost).toBe(800);
 });
 
 it.each([
@@ -263,6 +260,17 @@ it("refuses a photo purchase whose total leaves nothing for the missing price", 
     success: false,
     error: "validation",
     fieldErrors: { items: ["unpricedNotCovered"] },
+  });
+  expect(createOrder).not.toHaveBeenCalled();
+});
+
+it("refuses a photo purchase whose total is zero beside a price", async () => {
+  const data = withPrices(submittedOrder(USAGE_ID), ["100", "0"]);
+  data.set("totalCost", "0");
+  expect(await createOrderAction(null, data)).toEqual({
+    success: false,
+    error: "validation",
+    fieldErrors: { totalCost: ["totalCostZeroWithPrices"] },
   });
   expect(createOrder).not.toHaveBeenCalled();
 });
