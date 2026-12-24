@@ -108,7 +108,7 @@ type SaveSpy = ReturnType<
   typeof vi.fn<(draft: ImageIntakeDraft, rate: number | null, breakdown: IntakeBreakdownPayload | undefined) => void>
 >;
 
-function renderScreen(draft: ImageIntakeDraft, onSave: SaveSpy = vi.fn()) {
+function renderScreen(draft: ImageIntakeDraft, onSave: SaveSpy = vi.fn(), onManualClick = vi.fn()) {
   render(
     <IntakeReviewScreen
       initialDraft={draft}
@@ -117,7 +117,7 @@ function renderScreen(draft: ImageIntakeDraft, onSave: SaveSpy = vi.fn()) {
       productTypeKeys={PRODUCT_TYPE_KEYS}
       isSaving={false}
       onSave={onSave}
-      onManualClick={vi.fn()}
+      onManualClick={onManualClick}
       spentPhotoCount={2}
       remainingPhotos={null}
       onAddProductSheet={vi.fn()}
@@ -659,6 +659,7 @@ describe("untouched intake defaults after structural edits", () => {
     const onSave = renderScreen(
       buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments: [{ amount: 15000, paidAt: "2026-07-21" }] }),
     );
+    setInput("intake-total", "150"); // Pin the agreed total before changing the product list.
     openBreakdown(0);
     fireEvent.click(screen.getByRole("button", { name: "Agregar producto" }));
     const sheet = screen.getByRole("dialog", { name: "Agregar producto" });
@@ -692,6 +693,7 @@ describe("untouched intake defaults after structural edits", () => {
         payments: [{ amount: 18000, paidAt: "2026-07-21" }],
       }),
     );
+    setInput("intake-total", "180"); // Pin the agreed total before changing the product list.
     openBreakdown(0);
     fireEvent.click(screen.getAllByRole("button", { name: "Eliminar producto 1" })[0]);
     expect(screen.queryByText(/Cambiaste los productos/)).toBeNull();
@@ -761,4 +763,212 @@ describe("untouched intake defaults after structural edits", () => {
     submit();
     expect(onSave.mock.calls[0][2]?.[0].lines.reduce((sum, line) => sum + line.amountMinor, 0)).toBe(18000);
   });
+});
+
+it("passes the reviewed rate and manual allocation to the handoff", async () => {
+  const draft = buildDraft({
+    groups: [TWO_PRICED],
+    totalCost: 15000,
+    payments: [{ amount: 5000, paidAt: "2026-07-21" }],
+  });
+  draft.currency = field("USD");
+  const manual = vi.fn();
+  renderScreen(draft, vi.fn(), manual);
+  await screen.findByText(/No pudimos consultar la tasa/);
+  fireEvent.change(document.getElementById("intake-exchange-rate")!, { target: { value: "3,75" } });
+  openBreakdown(0);
+  fireEvent.change(fieldFor(0, "Kingdom 23"), { target: { value: "50" } });
+  fireEvent.click(screen.getAllByRole("button", { name: "Completar a mano" })[0]);
+  expect(manual.mock.calls[0][0].groups[0].products[1].name).toBe("Kingdom 23");
+  expect(manual.mock.calls[0][1]).toMatchObject({
+    exchangeRate: 3.75,
+    breakdown: [{ paymentIndex: 0, lines: [{ position: 2, amountMinor: 5000 }] }],
+  });
+});
+
+function useManualForm() {
+  fireEvent.click(screen.getAllByRole("button", { name: "Completar a mano" })[0]);
+}
+
+function setInput(id: string, value: string) {
+  fireEvent.change(document.getElementById(id)!, { target: { value } });
+}
+
+function chooseCurrency(code: string) {
+  fireEvent.click(document.getElementById("intake-currency")!);
+  fireEvent.click(screen.getByRole("option", { name: code }));
+}
+
+const PAID_FIFTY = { amount: 5000, paidAt: "2026-07-21" };
+
+it.each(["", "25"])("keeps a split on its own payment when the amount changes to %s", (amount) => {
+  const manual = vi.fn();
+  const save = renderScreen(
+    buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments: [PAID_FIFTY, PAID_FIFTY] }),
+    vi.fn(),
+    manual,
+  );
+  openBreakdown(0);
+  fireEvent.change(fieldFor(0, "Kingdom 23"), { target: { value: "50" } });
+  setInput("intake-payment-amount-0", amount);
+  useManualForm();
+  expect(manual).not.toHaveBeenCalled();
+  expect(document.activeElement?.id).toBe("intake-payment-amount-0");
+  if (!amount) expect(within(paymentRow(0)).getByText(/Ponle importe a este pago/)).toBeInTheDocument();
+  submit();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("does not merge an unfinished split into another payment", () => {
+  const manual = vi.fn();
+  renderScreen(
+    buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments: [PAID_FIFTY, PAID_FIFTY] }),
+    vi.fn(),
+    manual,
+  );
+  openBreakdown(0);
+  fireEvent.change(fieldFor(0, "Kingdom 23"), { target: { value: "25" } });
+  useManualForm();
+  expect(manual).not.toHaveBeenCalled();
+  expect(within(paymentRow(0)).getByRole("alert")).toBeInTheDocument();
+});
+
+it.each([
+  [15000, 17000],
+  [13000, 13000],
+])("hands off a corrected price with the right total from %i", (original, total) => {
+  const manual = vi.fn();
+  renderScreen(buildDraft({ groups: [TWO_PRICED], totalCost: original }), vi.fn(), manual);
+  fireEvent.change(screen.getAllByLabelText("Precio unit.")[0], { target: { value: "120" } });
+  useManualForm();
+  expect(manual.mock.calls[0][0].totalCost.value).toBe(total);
+  expect(manual.mock.calls[0][1]).toMatchObject({ pricesChanged: true, fixedTotal: original !== 15000 });
+});
+
+it("still allows manual completion with missing store, name and price", () => {
+  const draft = buildDraft({ groups: [[{ name: "", unitPrice: null }]], totalCost: null });
+  draft.store.matchedStoreId = null;
+  const manual = vi.fn();
+  renderScreen(draft, vi.fn(), manual);
+  useManualForm();
+  expect(manual).toHaveBeenCalledOnce();
+});
+
+it.each(["amount", "date"])("checks each payment %s before consolidation and direct save", (fieldName) => {
+  const payments =
+    fieldName === "amount"
+      ? [2550, 2450].map((amount) => ({ ...PAID_FIFTY, amount }))
+      : [{ ...PAID_FIFTY, paidAt: "2026-02-30" }, PAID_FIFTY];
+  const draft = buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments, orderDate: "2026-02-01" });
+  if (fieldName === "amount") draft.currency = field("JPY");
+  const manual = vi.fn();
+  const save = renderScreen(draft, vi.fn(), manual);
+  useManualForm();
+  expect(manual).not.toHaveBeenCalled();
+  expect(document.activeElement?.id).toBe(`intake-payment-${fieldName}-0`);
+  expect(within(paymentRow(0)).getByRole("alert")).toBeInTheDocument();
+  submit();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("reformats exact amounts and rechecks invalid text on currency changes", () => {
+  const manual = vi.fn();
+  const save = renderScreen(
+    buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments: [PAID_FIFTY] }),
+    vi.fn(),
+    manual,
+  );
+  setInput("intake-payment-amount-0", "50.00");
+  chooseCurrency("JPY");
+  expect(document.getElementById("intake-payment-amount-0")).toHaveValue("50");
+  expect(screen.getAllByLabelText("Precio unit.")[0]).toHaveValue("100");
+  useManualForm();
+  expect(manual).toHaveBeenCalledOnce();
+  submit();
+  expect(save).toHaveBeenCalledOnce();
+  fireEvent.change(screen.getAllByLabelText("Precio unit.")[0], { target: { value: "100.50" } });
+  setInput("intake-payment-amount-0", "50.50");
+  setInput("intake-total", "150.50");
+  useManualForm();
+  expect(manual).toHaveBeenCalledOnce();
+  expect(screen.getAllByLabelText("Precio unit.")[0]).toHaveAttribute("aria-invalid", "true");
+  chooseCurrency("PEN");
+  useManualForm();
+  submit();
+  for (const action of [manual, save]) {
+    expect(action).toHaveBeenCalledTimes(2);
+    const draft = action.mock.calls[1][0];
+    expect(draft.totalCost).toEqual(field(15050));
+    expect(draft.groups[0].products[0].unitPrice).toBe(10050);
+    expect(draft.payments[0].amount).toEqual(field(5050));
+  }
+});
+
+it.each([
+  [".5", 0.5],
+  ["10.", 10],
+  ["1.0000000", 1],
+])("keeps the exact rate %s on direct save", async (raw, rate) => {
+  const draft = buildDraft({ groups: [TWO_PRICED], totalCost: 15000 });
+  draft.currency = field("USD");
+  const save = renderScreen(draft);
+  await screen.findByText(/No pudimos consultar la tasa/);
+  setInput("intake-exchange-rate", String(raw));
+  submit();
+  expect(save).toHaveBeenCalledWith(expect.anything(), rate, undefined);
+});
+
+it("flags an out-of-window payment even without a split on both exits", () => {
+  const manual = vi.fn();
+  const save = renderScreen(
+    buildDraft({
+      groups: [TWO_PRICED],
+      totalCost: 15000,
+      payments: [{ amount: 5000, paidAt: "2026-07-19" }, PAID_FIFTY],
+    }),
+    vi.fn(),
+    manual,
+  );
+  useManualForm();
+  expect(manual).not.toHaveBeenCalled();
+  submit();
+  expect(save).not.toHaveBeenCalled();
+  expect(document.activeElement?.id).toBe("intake-payment-date-0");
+});
+
+it.each([
+  [1, 0],
+  [0, 1],
+])("rejects over-allocation when payment %i is edited before %i", (first, second) => {
+  const manual = vi.fn();
+  const payments = [{ ...PAID_FIFTY, amount: first === 1 ? 5000 : 4000 }, PAID_FIFTY];
+  const save = renderScreen(buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments }), vi.fn(), manual);
+  openBreakdown(first);
+  openBreakdown(second);
+  const target = fieldFor(second, "Kingdom 23");
+  fireEvent.change(fieldFor(first, "Kingdom 23"), { target: { value: first === 1 ? "50" : "40" } });
+  fireEvent.change(target, { target: { value: "50" } });
+  useManualForm();
+  expect(manual).not.toHaveBeenCalled();
+  expect(within(paymentRow(1)).getByRole("alert")).toBeInTheDocument();
+  submit();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("uses the current 170 total for the 110 allocation after a price correction", () => {
+  const manual = vi.fn();
+  const save = renderScreen(
+    buildDraft({ groups: [TWO_PRICED], totalCost: 15000, payments: [{ ...PAID_FIFTY, amount: 11000 }] }),
+    vi.fn(),
+    manual,
+  );
+  fireEvent.change(screen.getAllByLabelText("Precio unit.")[0], { target: { value: "120" } });
+  openBreakdown(0);
+  fireEvent.change(fieldFor(0, "Berserk deluxe"), { target: { value: "110" } });
+  useManualForm();
+  expect(manual).toHaveBeenCalledOnce();
+  expect(document.getElementById("intake-total")).toHaveValue("170.00");
+  submit();
+  for (const action of [manual, save]) expect(action.mock.calls[0][0].totalCost.value).toBe(17000);
+  expect(manual.mock.calls[0][1].breakdown[0].lines).toEqual([{ position: 1, amountMinor: 11000 }]);
 });

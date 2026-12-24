@@ -8,6 +8,7 @@ import Button from "@/components/core/Button/Button";
 import Modal from "@/components/modules/Modal/Modal";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { formatAmountWithSymbol, getCurrencyDecimals, MINOR_UNITS_PER_MAJOR } from "@/lib/currency";
+import FieldErrorMsg from "@/components/core/FieldErrorMsg";
 import { sanitizeDecimalInput } from "@/lib/decimalInput";
 import { toDomainDate } from "@/lib/domainDate";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
@@ -231,23 +232,25 @@ export default function StorePaymentSheet({
    * discarded and nothing said. So it is derived from the DRAFT, not from `ordersStatus`, which
    * stays `ready` throughout and therefore cannot see this at all.
    *
-   * Keyed on a POSITIVE typed amount: a line left at "0" is not money and must not raise an alarm
+   * Include unreadable text so it can be dismissed too. A line left at "0" must not raise an alarm
    * or shut the CTA. `typedMinor` is the whole draft's typed total, which is what tells a submission
    * carrying nothing declared apart from one whose declarations were all dropped.
    */
   const droppedDraftLines = useMemo(() => {
     const keys: string[] = [];
     let droppedMinor = 0;
+    let unreadable = false;
     let typedMinor = 0;
     for (const [key, raw] of Object.entries(lineAmounts)) {
-      const typed = Math.max(0, parseDecimalToMinorUnits(raw, currencyCode) ?? 0);
-      if (typed <= 0) continue;
-      typedMinor += typed;
+      const typed = parseDecimalToMinorUnits(raw, currencyCode);
+      if (!raw.trim() || typed === 0) continue;
+      typedMinor += typed ?? 0;
       if (renderableKeys.has(key)) continue;
       keys.push(key);
-      droppedMinor += typed;
+      if (typed === null) unreadable = true;
+      else droppedMinor += typed;
     }
-    return { keys, droppedMinor, typedMinor };
+    return { keys, droppedMinor, typedMinor, unreadable };
   }, [lineAmounts, renderableKeys, currencyCode]);
 
   const hasDroppedDraftLines = droppedDraftLines.keys.length > 0;
@@ -301,9 +304,17 @@ export default function StorePaymentSheet({
   const validation = useMemo(() => validateStorePaymentSheetDraft(draft), [draft]);
   const allocations = useMemo(() => buildAllocationInputs(draft.orders), [draft.orders]);
   const amountTouched = amount.trim() !== "";
+  const malformedAmount = amountTouched && parseDecimalToMinorUnits(amount, currencyCode) === null;
+  const malformedKeys = new Set(
+    Object.keys(lineAmounts).filter(
+      (key) => renderableKeys.has(key) && parseDecimalToMinorUnits(lineAmounts[key], currencyCode) === null,
+    ),
+  );
+  const malformedLine = malformedKeys.size > 0;
   // `dateErrors` belongs here too: a payment dated before one of the orders it declares is an
   // ALLOCATION problem with a named culprit line, not only a date-field problem.
   const hasAllocationError =
+    malformedLine ||
     validation.allocationExceedsAmount ||
     validation.orderErrors.size > 0 ||
     validation.itemErrors.size > 0 ||
@@ -445,7 +456,7 @@ export default function StorePaymentSheet({
     // The CTA is already disabled on this, but the check is repeated here on purpose: this is the
     // branch that spends money, and the cost of the two states disagreeing for one render is a
     // payment registered "on account" with the collector's declarations dropped in silence.
-    if (hasDroppedDraftLines) return;
+    if (hasDroppedDraftLines || malformedAmount || malformedLine) return;
 
     const input: StorePaymentSheetSubmitInput = {
       amount: draft.paymentAmountMinor,
@@ -530,6 +541,8 @@ export default function StorePaymentSheet({
     droppedDraftLines.typedMinor,
     handleClose,
     hasDroppedDraftLines,
+    malformedAmount,
+    malformedLine,
     isSubmitting,
     lines,
     note,
@@ -560,11 +573,13 @@ export default function StorePaymentSheet({
    * That one is {@link droppedDraftLines}.
    */
   const isDraftWaitingOnOrders = ordersStatus !== "ready" && Object.keys(lineAmounts).length > 0;
-  const droppedDraftLinesMessage = hasDroppedDraftLines
-    ? t("droppedDraftLines", {
-        amount: formatAmountWithSymbol(droppedDraftLines.droppedMinor, currencyCode || "USD", locale),
-      })
-    : null;
+  const droppedDraftLinesMessage = droppedDraftLines.unreadable
+    ? t("droppedInvalidLines")
+    : hasDroppedDraftLines
+      ? t("droppedDraftLines", {
+          amount: formatAmountWithSymbol(droppedDraftLines.droppedMinor, currencyCode || "USD", locale),
+        })
+      : null;
 
   return (
     <Modal
@@ -588,6 +603,8 @@ export default function StorePaymentSheet({
         // draft can only earn the same refusal, and the CTA must not invite that loop.
         disabled:
           !amountTouched ||
+          malformedAmount ||
+          malformedLine ||
           !validation.canSubmit ||
           isSubmitting ||
           (submitError?.blocksResend ?? false) ||
@@ -671,6 +688,7 @@ export default function StorePaymentSheet({
             draft={draft}
             validation={validation}
             values={lineAmounts}
+            malformedKeys={malformedKeys}
             currencyCode={currencyCode}
             locale={locale}
             paymentAmountMinor={draft.paymentAmountMinor}
@@ -691,6 +709,11 @@ export default function StorePaymentSheet({
             onRevealHandled={handleRevealHandled}
           />
         </div>
+      )}
+      {(malformedAmount || malformedLine) && (
+        <FieldErrorMsg className="sticky bottom-0 py-2 [background:var(--surface)]">
+          {malformedAmount ? t("error.AMOUNT_INVALID") : t("error.ALLOCATION_AMOUNT_INVALID")}
+        </FieldErrorMsg>
       )}
     </Modal>
   );

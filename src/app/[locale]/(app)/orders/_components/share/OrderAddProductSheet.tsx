@@ -8,7 +8,8 @@ import { MobilePicker } from "@/components/modules/MobilePicker";
 import Button from "@/components/core/Button/Button";
 import { cn } from "@/lib/styles";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
-import { sanitizeDecimalInput } from "@/lib/decimalInput";
+import FieldErrorMsg from "@/components/core/FieldErrorMsg";
+import { isValidNonNegativeDecimal, sanitizeDecimalInput } from "@/lib/decimalInput";
 
 export type ProductFormValue = {
   name: string;
@@ -53,6 +54,7 @@ export default function OrderAddProductSheet({
   onCategoryConfirmed,
 }: OrderAddProductSheetProps) {
   const t = useTranslations("orders.create.addProduct");
+  const tValidation = useTranslations("orders.validation");
   const tPicker = useTranslations("orders.picker");
 
   const [value, setValue] = useState<ProductFormValue>(initial ?? EMPTY);
@@ -72,10 +74,12 @@ export default function OrderAddProductSheet({
     }
   }, [open, initial]);
 
+  const priceInvalid =
+    Boolean(value.unitPrice.trim()) && !isValidNonNegativeDecimal(value.unitPrice.trim(), currencyCode);
   const nameInvalid = value.name.trim().length === 0;
 
   const handleSubmit = () => {
-    if (nameInvalid) return;
+    if (nameInvalid || priceInvalid) return;
     if (categoryWasPicked) onCategoryConfirmed?.();
     onSubmit({
       ...value,
@@ -139,7 +143,7 @@ export default function OrderAddProductSheet({
             variant="primary"
             size="md"
             onClick={handleSubmit}
-            disabled={nameInvalid}
+            disabled={nameInvalid || priceInvalid}
             leadingIcon={mode === "edit" ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
             className="w-full [justify-content:center] sm:w-auto sm:flex-1"
           >
@@ -234,6 +238,7 @@ export default function OrderAddProductSheet({
             </label>
             <input
               id={priceId}
+              aria-invalid={priceInvalid}
               type="text"
               inputMode="decimal"
               value={value.unitPrice}
@@ -242,13 +247,18 @@ export default function OrderAddProductSheet({
               className={cn(
                 "w-full rounded-[10px] px-3 py-2 text-[14px]",
                 "[color:var(--text-primary)] [background:var(--surface)] [border:1px_solid_var(--border)]",
+                priceInvalid && "[border-color:var(--destructive)]",
                 "placeholder:[color:var(--text-muted)] focus:outline-none",
                 "focus:[box-shadow:0_0_0_3px_color-mix(in_oklch,var(--accent)_18%,transparent)]",
               )}
             />
           </div>
         </div>
-        <p className="text-[11.5px] [color:var(--text-muted)]">{t("unitPriceHelper")}</p>
+        {priceInvalid ? (
+          <FieldErrorMsg>{tValidation("unitPriceInvalid")}</FieldErrorMsg>
+        ) : (
+          <p className="text-[11.5px] [color:var(--text-muted)]">{t("unitPriceHelper")}</p>
+        )}
       </div>
 
       <MobilePicker

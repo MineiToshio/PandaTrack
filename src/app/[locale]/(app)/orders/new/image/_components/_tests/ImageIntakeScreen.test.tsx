@@ -133,7 +133,7 @@ vi.mock("../IntakeReviewScreen", () => ({
     spentPhotoCount,
   }: {
     initialDraft: ImageIntakeDraft;
-    onManualClick: (draft: ImageIntakeDraft) => void;
+    onManualClick: (draft: ImageIntakeDraft, review: { exchangeRate: number }) => void;
     onAddProductSheet: () => void;
     spentPhotoCount: number;
   }) => {
@@ -141,7 +141,7 @@ vi.mock("../IntakeReviewScreen", () => ({
     reviewScreenReceivedSpentPhotoCount = spentPhotoCount;
     return (
       <div>
-        <button type="button" onClick={() => onManualClick(initialDraft)}>
+        <button type="button" onClick={() => onManualClick(initialDraft, { exchangeRate: 3.75 })}>
           review-manual
         </button>
         <button type="button" onClick={() => onAddProductSheet()}>
@@ -221,7 +221,9 @@ describe("ImageIntakeScreen manual hand-off", () => {
     await user.click(manualButton);
 
     expect(writeManualPrefillStashMock).toHaveBeenCalledTimes(1);
-    expect(writeManualPrefillStashMock).toHaveBeenCalledWith("user-1", draft, "clh1234567890abcdefghijklm");
+    expect(writeManualPrefillStashMock).toHaveBeenCalledWith("user-1", draft, "clh1234567890abcdefghijklm", {
+      exchangeRate: 3.75,
+    });
     expect(pushMock).toHaveBeenCalledTimes(1);
     expect(pushMock).toHaveBeenCalledWith("/es/orders/new");
     // No product name, amount, or any other draft data ever rides along in the destination path.

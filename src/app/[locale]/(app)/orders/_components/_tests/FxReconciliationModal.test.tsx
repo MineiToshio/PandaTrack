@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { updateExchangeRatesAction } from "../../_actions/orderFxActions";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { FxPendingOrder } from "../FxReconciliationModal";
 import FxReconciliationModal from "../FxReconciliationModal";
@@ -13,7 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/contexts/ToastContext", () => ({
-  useToast: () => ({ showToast: vi.fn() }),
+  useToast: () => ({ addToast: vi.fn() }),
 }));
 
 // The provider call is what the "today" button triggers; the layout assertions below never reach it,
@@ -22,7 +23,7 @@ vi.mock("@/lib/fx/exchangeRates", () => ({
   fetchTodayRate: vi.fn(async () => ({ ok: false, reason: "network" as const })),
 }));
 
-vi.mock("../_actions/orderFxActions", () => ({
+vi.mock("../../_actions/orderFxActions", () => ({
   updateExchangeRatesAction: vi.fn(),
 }));
 
@@ -34,8 +35,23 @@ vi.mock("../share/FxRateAttribution", () => ({
 
 // Renders the modal inline so the rate rows are queryable without a portal target.
 vi.mock("@/components/modules/Modal", () => ({
-  Modal: ({ children, isOpen }: { children?: React.ReactNode; isOpen: boolean }) =>
-    isOpen ? <div>{children}</div> : null,
+  Modal: ({
+    children,
+    isOpen,
+    primaryAction,
+  }: {
+    children?: React.ReactNode;
+    isOpen: boolean;
+    primaryAction: { disabled: boolean; onClick: () => void };
+  }) =>
+    isOpen ? (
+      <div>
+        {children}
+        <button disabled={primaryAction.disabled} onClick={primaryAction.onClick}>
+          Apply
+        </button>
+      </div>
+    ) : null,
 }));
 
 function buildOrder(overrides: Partial<FxPendingOrder> = {}): FxPendingOrder {
@@ -79,4 +95,18 @@ describe("FxReconciliationModal rate field", () => {
     expect(row).not.toBeNull();
     expect(row?.className).toContain("items-stretch");
   });
+});
+
+it("rejects trailing junk and submits a complete grouped rate", async () => {
+  vi.mocked(updateExchangeRatesAction).mockResolvedValue({ success: true, updatedCount: 1 });
+  render(<FxReconciliationModal isOpen onClose={vi.fn()} baseCurrencyCode="PEN" orders={[buildOrder()]} />);
+  const input = screen.getByLabelText(/fx\.modal\.rateLabel/);
+  const button = screen.getByRole("button", { name: "Apply" });
+  fireEvent.change(input, { target: { value: "3,75abc" } });
+  expect(button).toBeDisabled();
+  fireEvent.change(input, { target: { value: "1,234.50" } });
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(updateExchangeRatesAction).toHaveBeenCalledWith({ updates: [{ orderId: "o1", exchangeRate: 1234.5 }] }),
+  );
 });

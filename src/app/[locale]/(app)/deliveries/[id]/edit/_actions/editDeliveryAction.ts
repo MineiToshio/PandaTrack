@@ -7,6 +7,7 @@ import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { editDelivery } from "@/lib/data/deliveries/deliveryMutations";
 import { deliveryEditSchema } from "@/lib/deliveries/deliveryValidation";
+import { parseRateInput } from "@/lib/decimalInput";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { getUserCurrencyContext } from "@/lib/data/user-settings/userSettingsQueries";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
@@ -41,7 +42,7 @@ export async function editDeliveryAction(
   const currencyCode = typeof currencyCodeRaw === "string" ? currencyCodeRaw : undefined;
   const user = await getUserCurrencyContext(userId);
   const exchangeRate =
-    typeof exchangeRateRaw === "string" && exchangeRateRaw.trim() !== "" ? parseFloat(exchangeRateRaw) : null;
+    typeof exchangeRateRaw === "string" && exchangeRateRaw.trim() !== "" ? parseRateInput(exchangeRateRaw) : null;
 
   const raw = {
     deliveryId: formData.get("deliveryId") ?? undefined,

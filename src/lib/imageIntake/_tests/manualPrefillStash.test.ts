@@ -206,3 +206,25 @@ describe("deriveManualFormPrefill", () => {
     expect(deriveManualFormPrefill(buildDraft({ groups: [] }), [VALID_CUID]).items).toEqual([]);
   });
 });
+
+it("keeps an owned legacy draft with no payments field, once", () => {
+  const draft = buildDraft();
+  window.sessionStorage.setItem(
+    MANUAL_PREFILL_STORAGE_KEY,
+    JSON.stringify({
+      userId: "u",
+      createdAt: Date.now(),
+      draft: { ...draft, payments: undefined },
+    }),
+  );
+  expect(readAndClearManualPrefillStash("u")?.draft).toEqual(draft);
+  expect(readAndClearManualPrefillStash("u")).toBeNull();
+});
+
+it("discards impossible days without rolling into the next month", () => {
+  const date = { value: "2026-02-30", source: "read" as const };
+  const draft = buildDraft({ orderDate: date, payments: [{ amount: { value: 500, source: "read" }, paidAt: date }] });
+  const prefill = deriveManualFormPrefill(draft, []);
+  expect(prefill.orderDateIso).toBeNull();
+  expect(prefill.payment?.dateIso).toBeNull();
+});

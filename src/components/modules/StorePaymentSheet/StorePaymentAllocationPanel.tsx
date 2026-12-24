@@ -38,6 +38,7 @@ export type StorePaymentAllocationPanelProps = {
   draft: StorePaymentSheetDraft;
   validation: StorePaymentSheetValidation;
   values: Record<string, string>;
+  malformedKeys: ReadonlySet<string>;
   currencyCode: string;
   locale: string;
   paymentAmountMinor: number;
@@ -76,6 +77,7 @@ export default function StorePaymentAllocationPanel({
   draft,
   validation,
   values,
+  malformedKeys,
   currencyCode,
   locale,
   paymentAmountMinor,
@@ -413,7 +415,8 @@ export default function StorePaymentAllocationPanel({
 
             let message: string | null = null;
             let messageTone: "error" | "neutral" = "error";
-            if (isServerRejection) message = t("allocations.serverRejectedLine");
+            if (malformedKeys.has(line.key)) message = t("error.ALLOCATION_AMOUNT_INVALID");
+            else if (isServerRejection) message = t("allocations.serverRejectedLine");
             else if (blockingReason === "overItemBase") message = t("allocations.lineOverBase");
             else if (isOrderMessageAnchor && blockingReason === "overOrderBalance")
               message = t("allocations.lineOverOrder");
@@ -456,7 +459,7 @@ export default function StorePaymentAllocationPanel({
                 messageTone={messageTone}
                 groupMessageId={groupMessageId}
                 isServerRejection={isServerRejection}
-                isInvalid={blockingReason !== null || isServerRejection}
+                isInvalid={malformedKeys.has(line.key) || blockingReason !== null || isServerRejection}
                 query={query}
                 onChange={onChange}
                 onFill={(target) => onFill(target, lineFigures.get(target.key)?.fillableMinor ?? 0)}

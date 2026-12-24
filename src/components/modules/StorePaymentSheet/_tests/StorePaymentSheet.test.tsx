@@ -1117,6 +1117,7 @@ describe("StorePaymentSheet — el pedido que todavía no volvió", () => {
         draft={draft}
         validation={validateStorePaymentSheetDraft(draft)}
         values={{}}
+        malformedKeys={new Set()}
         currencyCode="PEN"
         locale="es"
         paymentAmountMinor={10000}
@@ -1659,4 +1660,33 @@ describe("StorePaymentSheet — no sé todavía (WO-09)", () => {
     expect(onSubmit.mock.calls[0][0].parkedAmountMinor).toBe(10000);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
+
+it("accepts a decimal comma and blocks malformed allocation text", async () => {
+  renderSheet();
+  await typeAmount("50,50");
+  await openAllocationPanel();
+  await userEvent.click(fillButtons("Nendoroid Miku")[0]);
+  expect(amountFieldFor("Nendoroid Miku")).toHaveValue("50.50");
+  expect(screen.getByRole("button", { name: "submit" })).toBeEnabled();
+  await userEvent.type(amountFieldFor("Nendoroid Miku"), "x");
+  expect(screen.getByRole("button", { name: "submit" })).toBeDisabled();
+  expect(screen.getByRole("alert")).toHaveTextContent("ALLOCATION_AMOUNT_INVALID");
+});
+
+it("marks the malformed line and lets the collector dismiss it after a refresh", async () => {
+  const view = renderSheet();
+  await typeAmount("30");
+  await openAllocationPanel();
+  await userEvent.type(amountFieldFor("Figma Rem"), "30");
+  await userEvent.type(amountFieldFor("Nendoroid Miku"), "1,234");
+  expect(amountFieldFor("Nendoroid Miku")).toHaveAttribute("aria-invalid", "true");
+  expect(amountFieldFor("Nendoroid Miku")).toHaveAccessibleDescription(/ALLOCATION_AMOUNT_INVALID/);
+  const [order] = view.props.orders;
+  view.rerender({ ...view.props, orders: [{ ...order, items: [order.items[1]] }] });
+  await userEvent.click(screen.getByRole("button", { name: "droppedDraftLinesDismiss" }));
+  await userEvent.click(screen.getByRole("button", { name: "submit" }));
+  expect(view.onSubmit.mock.calls[0][0].allocations).toEqual([
+    { orderId: "order-1", orderItemId: "item-2", amountMinor: 3000 },
+  ]);
 });

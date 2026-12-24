@@ -21,7 +21,7 @@ import { MAX_IMAGE_HEIGHT, MAX_IMAGE_WIDTH, MIN_IMAGE_DIMENSION } from "@/lib/im
 import { computePhotoOverflow, type ImageIntakeQuotaSnapshot } from "@/lib/imageIntake/quota";
 import type { ImageIntakeDraft } from "@/lib/imageIntake/draftSchema";
 import OrderDraftAccountBoundary from "../../../_components/share/OrderDraftAccountBoundary";
-import { writeManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
+import { writeManualPrefillStash, type ManualReview } from "@/lib/imageIntake/manualPrefillStash";
 import { authClient } from "@/lib/auth/auth-client";
 import {
   readAndClearShareStash,
@@ -732,9 +732,9 @@ function ImageIntakeScreenContent({
    * form's own mount effect is the only other place this hand-off is ever touched.
    */
   const handleManualClick = useCallback(
-    (confirmedDraft?: ImageIntakeDraft) => {
+    (confirmedDraft?: ImageIntakeDraft, review?: ManualReview) => {
       if (confirmedDraft) {
-        writeManualPrefillStash(userId, confirmedDraft, usageIdRef.current ?? undefined);
+        writeManualPrefillStash(userId, confirmedDraft, usageIdRef.current ?? undefined, review);
       }
       router.push(`/${locale}${ROUTES.ordersNew}`);
     },

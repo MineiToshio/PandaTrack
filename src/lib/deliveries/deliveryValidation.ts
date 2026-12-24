@@ -72,7 +72,7 @@ const currencyCodeSchema = z
   .length(3)
   .refine((code) => isAllowedCollectorBaseCurrency(code), { message: "INVALID_CURRENCY" });
 
-const deliveryCostSchema = z
+export const deliveryCostSchema = z
   .number()
   .int({ message: "COST_MUST_BE_INTEGER" })
   .min(0, { message: "COST_TOO_LOW" })

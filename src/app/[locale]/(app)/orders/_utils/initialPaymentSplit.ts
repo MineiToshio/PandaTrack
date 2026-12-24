@@ -25,13 +25,14 @@ export type InitialPaymentSplitPlan = {
  */
 export function planInitialPaymentSplit(input: {
   products: SplitProduct[];
+  totalMinor?: number;
   advanceMinor: number;
   currencyCode: string;
 }): InitialPaymentSplitPlan | null {
   const { products, advanceMinor, currencyCode } = input;
   if (!products.length || advanceMinor <= 0) return null;
   const items = products.map(({ key, unitPrice, quantity }) => ({ id: key, unitPrice, quantity }));
-  const total = products.reduce((sum, product) => sum + product.unitPrice * product.quantity, 0);
+  const total = input.totalMinor ?? products.reduce((sum, product) => sum + product.unitPrice * product.quantity, 0);
   try {
     const plan = allocateProducts(total, currencyCode, items, [
       { id: "advance", orderItemId: null, amountMinor: advanceMinor },

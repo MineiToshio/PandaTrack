@@ -15,6 +15,7 @@ import Input from "@/components/core/Input";
 import Select from "@/components/core/Select";
 import Textarea from "@/components/core/Textarea";
 import ToggleChoiceGroup from "@/components/core/ToggleChoiceGroup";
+import AlertBanner from "@/components/modules/AlertBanner";
 import { AsideSummary, AsideSummaryRow } from "@/components/modules/AsideSummary";
 import Modal from "@/components/modules/Modal/Modal";
 import SectionTitleWithAccent from "@/components/modules/SectionTitleWithAccent";
@@ -24,13 +25,29 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { ALLOWED_COLLECTOR_BASE_CURRENCY_CODES } from "@/lib/catalog/collectorCountries";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { formatAmountSymbolOnly, formatCentsForInput } from "@/lib/currency";
-import { sanitizeDecimalInput } from "@/lib/decimalInput";
-import { domainDateToIsoString, formatDomainDate, toDomainDate, utcDomainDateToLocal } from "@/lib/domainDate";
-import { deriveManualFormPrefill, readAndClearManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
+import { parseRateInput, sanitizeDecimalInput, sanitizeRateInput } from "@/lib/decimalInput";
+import {
+  domainDateToIsoString,
+  formatDomainDate,
+  toDomainDate,
+  toLocalIsoDateString,
+  utcDomainDateToLocal,
+} from "@/lib/domainDate";
+import {
+  deriveManualFormPrefill,
+  formatPhotoAmount,
+  reformatPhotoInput,
+  readAndClearManualPrefillStash,
+  type ManualFormPrefill,
+} from "@/lib/imageIntake/manualPrefillStash";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
+import { exchangeRateSchema } from "@/lib/orders/orderValidation";
+import { defaultEditedTotal } from "@/lib/orders/productAllocation";
+import { cn } from "@/lib/styles";
 import { createStoreFromIntakeAction } from "../../_actions/imageIntakeStoreActions";
 import type { OrderActionResult } from "../../_actions/orderActions";
 import { checkManualSplit, planInitialPaymentSplit, toInitialPaymentLines } from "../../_utils/initialPaymentSplit";
+import DiscrepancyModal from "./DiscrepancyModal";
 import InitialPaymentSplit from "./InitialPaymentSplit";
 import OrderDeliveryRangeField from "./OrderDeliveryRangeField";
 import OrderItemsGrid, { createEmptyRow, type ItemRow } from "./OrderItemsGrid";
@@ -76,11 +93,13 @@ type RowErrors = Record<string, { name?: string; quantity?: string; unitPrice?: 
 type FieldErrors = {
   store?: string;
   currency?: string;
+  rate?: string;
   date?: string;
   range?: string;
   items?: string;
   total?: string;
   advance?: string;
+  paymentDate?: string;
   split?: string;
 };
 
@@ -144,13 +163,16 @@ export default function ProductForm({
         ]
       : [createEmptyRow("row-1")],
   );
-  const [hasPhotoTotal, setHasPhotoTotal] = useState(false);
   const [intakeUsageId, setIntakeUsageId] = useState<string>();
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("none");
   const [advance, setAdvance] = useState("");
   const [splitManual, setSplitManual] = useState(false);
   const [splitValues, setSplitValues] = useState<Record<string, string>>({});
-  const [lineCost, setLineCost] = useState(product ? formatCentsForInput(product.lineTotal, product.currencyCode) : "");
+  const [enteredTotal, setEnteredTotal] = useState<string | null>(null);
+  const [pendingEdit, setPendingEdit] = useState<FormData | null>(null);
+  const [photo, setPhoto] = useState<ManualFormPrefill & { fixedTotal: boolean }>();
+  const photoPaymentCount = photo?.payment?.count ?? 0;
+  const [paymentDate, setPaymentDate] = useState<Date | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [rowErrors, setRowErrors] = useState<RowErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -173,12 +195,41 @@ export default function ProductForm({
       stores.map(({ id }) => id),
     );
     const prefillCurrency = prefill.currencyCode ?? baseCurrencyCode ?? "";
+    if (handoff.review?.exchangeRate) setExchangeRate(String(handoff.review.exchangeRate));
     if (prefill.storeId) setStoreId(prefill.storeId);
     if (prefill.currencyCode) setCurrency(prefill.currencyCode);
     if (prefill.orderDateIso) setPurchaseDate(utcDomainDateToLocal(new Date(`${prefill.orderDateIso}T00:00:00.000Z`)));
-    if (prefill.totalCostMinorUnits !== null) {
-      setLineCost(formatCentsForInput(prefill.totalCostMinorUnits, prefillCurrency));
-      setHasPhotoTotal(true);
+    else if (handoff.draft.orderDate.value) setPurchaseDate(null);
+    const pricesKnown = prefill.items.every(({ unitPriceMinorUnits }) => unitPriceMinorUnits !== null);
+    const originalSum = prefill.items.reduce((sum, item) => sum + (item.unitPriceMinorUnits ?? 0), 0);
+    setPhoto({
+      ...prefill,
+      totalCostMinorUnits: handoff.review?.originalTotalMinor ?? prefill.totalCostMinorUnits,
+      fixedTotal: handoff.review?.fixedTotal ?? (!pricesKnown || originalSum !== prefill.totalCostMinorUnits),
+      pricesChanged: handoff.review?.pricesChanged,
+    });
+    if (prefill.payment) {
+      setPaymentMode("advance");
+      if (prefill.payment.amountMinor !== null)
+        setAdvance(formatPhotoAmount(prefill.payment.amountMinor, prefillCurrency));
+      const amounts = new Map<number, number>();
+      for (const entry of handoff.review?.breakdown ?? []) {
+        if (entry.isAutomatic) continue;
+        for (const { position, amountMinor } of entry.lines)
+          amounts.set(position, (amounts.get(position) ?? 0) + amountMinor);
+      }
+      if (amounts.size) {
+        setSplitManual(true);
+        setSplitValues(
+          Object.fromEntries(
+            prefill.items.map((_, index) => [
+              `row-${index + 1}`,
+              formatPhotoAmount(amounts.get(index + 1) ?? 0, prefillCurrency),
+            ]),
+          ),
+        );
+      }
+      if (prefill.payment.dateIso) setPaymentDate(utcDomainDateToLocal(new Date(prefill.payment.dateIso)));
     }
     if (prefill.items.length) {
       rowCounter.current = prefill.items.length;
@@ -188,20 +239,35 @@ export default function ProductForm({
           name: item.name,
           productTypeKey: item.productTypeKey ?? "",
           unitPrice:
-            item.unitPriceMinorUnits == null ? "" : formatCentsForInput(item.unitPriceMinorUnits, prefillCurrency),
+            item.unitPriceMinorUnits == null ? "" : formatPhotoAmount(item.unitPriceMinorUnits, prefillCurrency),
         })),
       );
     }
-    setIntakeUsageId(handoff.usageId);
+    setIntakeUsageId(handoff.usageId ?? "");
   }, [baseCurrencyCode, product, stores, userId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const explicitTotal = isEdit || hasPhotoTotal;
-  const calculatedTotal = rows.reduce(
-    (sum, row) => sum + (Number(row.quantity) || 0) * (parseDecimalToMinorUnits(row.unitPrice, currency) ?? 0),
-    0,
-  );
-  const total = explicitTotal ? (parseDecimalToMinorUnits(lineCost, currency) ?? 0) : calculatedTotal;
+  const editRow = rows[0];
+  const products = rows.map((row) => ({
+    key: row.rowId,
+    name: row.name.trim(),
+    unitPrice: parseDecimalToMinorUnits(row.unitPrice, currency),
+    quantity: Number(row.quantity),
+  }));
+  const editPrice = products[0]?.unitPrice ?? null;
+  const editQuantity = products[0]?.quantity;
+  const isPriced = (item: (typeof products)[number]) =>
+    item.unitPrice !== null && Number.isSafeInteger(item.quantity) && item.quantity >= 1;
+  const allPricesValid = products.length > 0 && products.every(isPriced);
+  const calculatedTotal = products.reduce((sum, item) => sum + (item.quantity || 0) * (item.unitPrice ?? 0), 0);
+  const explicitTotal = isEdit || photo?.totalCostMinorUnits != null;
+  const defaultTotal = product
+    ? defaultEditedTotal(product, editPrice, editQuantity)
+    : photo?.totalCostMinorUnits != null && (photo.fixedTotal || !allPricesValid)
+      ? photo.totalCostMinorUnits
+      : calculatedTotal;
+  const lineCost = enteredTotal ?? formatPhotoAmount(defaultTotal, currency);
+  const total = enteredTotal === null ? defaultTotal : (parseDecimalToMinorUnits(enteredTotal, currency) ?? 0);
   const advanceMinor = parseDecimalToMinorUnits(advance, currency);
   const paidAtPurchase = paymentMode === "full" ? total : paymentMode === "advance" ? (advanceMinor ?? 0) : 0;
   const currencyOptions = [
@@ -214,28 +280,26 @@ export default function ProductForm({
   const productTypeName = (key: string) => productTypes.find(({ value }) => value === key)?.label ?? key;
   const namedRows = rows.filter((row) => row.name.trim());
 
-  // The per-product split of an advance only exists on create, with two or more products that all
-  // carry a price, and an advance the purchase can hold. Anything else stores the advance exactly as
-  // before (one product takes it whole), so there is nothing to show.
-  const splitProducts = namedRows.map((row) => ({
-    key: row.rowId,
-    name: row.name.trim(),
-    unitPrice: parseDecimalToMinorUnits(row.unitPrice, currency),
-    quantity: Number(row.quantity),
-  }));
-  const splitPricesComplete = splitProducts.every(
-    (item) => item.unitPrice !== null && Number.isSafeInteger(item.quantity) && item.quantity >= 1,
-  );
+  // If a manual split loses its destination, require a decision before falling back to automatic.
+  const splitProducts = products.filter((item) => item.name);
+  const splitPricesComplete = splitProducts.every(isPriced);
   const offersSplit = !isEdit && paymentMode === "advance" && Boolean(currency) && splitProducts.length > 1;
   const splitPlan =
-    offersSplit && splitPricesComplete && advanceMinor !== null && advanceMinor > 0 && advanceMinor < total
+    offersSplit &&
+    splitPricesComplete &&
+    advanceMinor !== null &&
+    advanceMinor > 0 &&
+    (advanceMinor < total || (splitManual && advanceMinor === total))
       ? planInitialPaymentSplit({
           products: splitProducts.map(({ key, unitPrice, quantity }) => ({ key, unitPrice: unitPrice ?? 0, quantity })),
           advanceMinor,
+          totalMinor: total,
           currencyCode: currency,
         })
       : null;
   const manualSplitActive = Boolean(splitPlan) && splitManual;
+  const needsSplitReview = paymentMode === "advance" && splitManual && !splitPlan;
+  const needsPhotoRecovery = intakeUsageId === "" && (paymentMode !== "none" || total !== calculatedTotal);
   const manualAmounts = splitProducts.map(({ key }) => {
     const raw = splitValues[key]?.trim() ?? "";
     return raw === "" ? 0 : parseDecimalToMinorUnits(raw, currency);
@@ -253,6 +317,9 @@ export default function ProductForm({
     const nextErrors: FieldErrors = {};
     const nextRowErrors: RowErrors = {};
     if (!storeId) nextErrors.store = tValidation("storeRequired");
+    const rate = parseRateInput(exchangeRate);
+    if (showsRate && exchangeRate.trim() && !exchangeRateSchema.safeParse(rate).success)
+      nextErrors.rate = t("form.rateInvalid");
     if (!currency) nextErrors.currency = tValidation("currencyRequired");
     if (!purchaseDate) nextErrors.date = tValidation("orderDateRequired");
     if (from && to && from > to) nextErrors.range = tValidation("deliveryToBeforeFrom");
@@ -260,10 +327,11 @@ export default function ProductForm({
     for (const row of rows) {
       const errors: RowErrors[string] = {};
       const quantity = Number(row.quantity);
-      if (!row.name.trim() && (rows.length === 1 || row.unitPrice.trim())) errors.name = tValidation("itemNameRequired");
+      if (!row.name.trim() && (photo || rows.length === 1 || row.unitPrice.trim()))
+        errors.name = tValidation("itemNameRequired");
       if (row.name.trim() && (!Number.isSafeInteger(quantity) || quantity < 1))
         errors.quantity = tValidation("itemQuantityTooLow");
-      const priceRequired = !explicitTotal && row.name.trim();
+      const priceRequired = !isEdit && row.name.trim();
       if ((priceRequired || row.unitPrice.trim()) && parseDecimalToMinorUnits(row.unitPrice, currency) === null)
         errors.unitPrice = tValidation("unitPriceInvalid");
       if (Object.keys(errors).length) nextRowErrors[row.rowId] = errors;
@@ -277,15 +345,26 @@ export default function ProductForm({
       else if (product && parsed < product.paid)
         nextErrors.total = tValidation("totalBelowPaid", { paid: money(product.paid) });
     }
+    if (paymentMode !== "none" && photo?.payment?.invalidDate && !paymentDate)
+      nextErrors.paymentDate = t("detail.paymentDateInvalid");
     if (paymentMode === "advance") {
       if (advanceMinor === null || advanceMinor <= 0) nextErrors.advance = tValidation("initialPaymentInvalid");
-      else if (advanceMinor >= total) nextErrors.advance = tValidation("initialPaymentExceedsTotal");
+      else if (advanceMinor > total || (advanceMinor === total && !photoPaymentCount))
+        nextErrors.advance = tValidation("initialPaymentExceedsTotal");
       else if (manualSplitActive && manualCheck && !manualCheck.isValid)
         nextErrors.split =
           !manualCheck.allParsed || manualCheck.overIndexes.length
             ? tValidation("initialPaymentSplitLineOver")
             : tValidation("initialPaymentSplitMismatch", { amount: money(advanceMinor) });
     }
+
+    if (
+      paymentMode !== "none" &&
+      paymentDate &&
+      purchaseDate &&
+      (paymentDate < purchaseDate || toDomainDate(paymentDate) > today)
+    )
+      nextErrors.paymentDate = t("detail.paymentDateInvalid");
 
     setFieldErrors(nextErrors);
     setRowErrors(nextRowErrors);
@@ -294,16 +373,18 @@ export default function ProductForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!validate() || !storeId || !purchaseDate) return;
+    if (busy || pendingEdit || needsPhotoRecovery) return;
+    if (!validate() || !storeId || !purchaseDate || needsSplitReview) return;
     const lines = isEdit ? rows : namedRows;
     const data = new FormData(event.currentTarget);
     data.set("expectedUserId", userId);
-    if (intakeUsageId) data.set("imageIntakeUsageId", intakeUsageId);
+    if (intakeUsageId !== undefined) data.set("imageIntakeUsageId", intakeUsageId);
     data.set("storeId", storeId);
     data.set("orderDate", domainDateToIsoString(toDomainDate(purchaseDate)) ?? "");
     data.set("expectedDeliveryFrom", from ? (domainDateToIsoString(toDomainDate(from)) ?? "") : "");
     data.set("expectedDeliveryTo", to ? (domainDateToIsoString(toDomainDate(to)) ?? "") : "");
     data.set("currencyCode", currency);
+    if (isEdit && enteredTotal !== null) data.set("totalConfirmed", "true");
     data.set("totalCost", formatCentsForInput(total, currency));
     if (showsRate && exchangeRate.trim()) data.set("exchangeRate", exchangeRate.trim());
     data.set(
@@ -319,10 +400,40 @@ export default function ProductForm({
         })),
       ),
     );
-    if (paidAtPurchase > 0) data.set("initialPaymentAmount", formatCentsForInput(paidAtPurchase, currency));
+    if (paidAtPurchase > 0) {
+      data.set("initialPaymentAmount", formatCentsForInput(paidAtPurchase, currency));
+      if (paymentDate) data.set("initialPaymentDate", toLocalIsoDateString(paymentDate));
+    }
     if (paymentMode === "advance" && manualSplitActive)
       data.set("initialPaymentLines", JSON.stringify(toInitialPaymentLines(manualAmounts)));
     setServerError(null);
+    const pricingChanged = product
+      ? editPrice !== null &&
+        (editPrice !== product.unitPrice || editQuantity !== product.quantity || total !== product.lineTotal)
+      : photo &&
+        (photo.pricesChanged ||
+          photo.totalCostMinorUnits !== total ||
+          photo.items.length !== splitProducts.length ||
+          splitProducts.some(
+            (item, index) => item.quantity !== 1 || item.unitPrice !== photo.items[index].unitPriceMinorUnits,
+          ));
+    if (pricingChanged && total !== calculatedTotal) {
+      posthog.capture(POSTHOG_EVENTS.ORDER.DISCREPANCY_MODAL_OPENED);
+      setPendingEdit(data);
+      return;
+    }
+    savePurchase(data);
+  }
+
+  function handleDiscrepancy(confirmed: boolean) {
+    setPendingEdit(null);
+    posthog.capture(POSTHOG_EVENTS.ORDER.DISCREPANCY_RESOLVED, {
+      resolution: confirmed ? "kept_entered" : "cancelled",
+    });
+    if (confirmed && pendingEdit) savePurchase(pendingEdit);
+  }
+
+  function savePurchase(data: FormData) {
     startTransition(async () => {
       try {
         const result = await action(null, data);
@@ -344,7 +455,7 @@ export default function ProductForm({
         }
         // A new purchase lands on the whole list, never one narrowed to its store: the collector
         // came to add something, not to change what the list shows. The toast says where it went.
-        addToast(t("created", { count: lines.length }), { variant: "success" });
+        addToast(t("created", { count: namedRows.length }), { variant: "success" });
         router.replace(`/${locale}${ROUTES.ordersPending}`);
       } catch {
         setServerError(t("error"));
@@ -362,7 +473,43 @@ export default function ProductForm({
     clearFieldError("items");
   }
 
+  function handleCurrencyChange(next: string) {
+    if (next === currency) return;
+    const reformat = (raw: string) => reformatPhotoInput(raw, next);
+    setRows(rows.map((row) => ({ ...row, unitPrice: reformat(row.unitPrice) })));
+    if (enteredTotal !== null) setEnteredTotal(reformat(enteredTotal));
+    setAdvance(reformat(advance));
+    setSplitValues(Object.fromEntries(Object.entries(splitValues).map(([key, raw]) => [key, reformat(raw)])));
+    setCurrency(next);
+    setExchangeRate("");
+    setFieldErrors({});
+    setRowErrors({});
+  }
+
+  function handleRateChange(value: string) {
+    setExchangeRate(sanitizeRateInput(value));
+    clearFieldError("rate");
+  }
+
+  function handlePurchaseDateChange(next: Date | null) {
+    setPurchaseDate(next);
+    clearFieldError("date");
+    clearFieldError("paymentDate");
+  }
+
+  function handleTotalChange(next: string) {
+    setEnteredTotal(next);
+    clearFieldError("total");
+  }
+
+  function handlePaymentDateChange(next: Date | null) {
+    setPaymentDate(next);
+    clearFieldError("paymentDate");
+  }
+
   function handleEditRowChange(patch: Partial<ItemRow>) {
+    if (enteredTotal === null && (patch.unitPrice !== undefined || patch.quantity !== undefined))
+      clearFieldError("total");
     setRows((previous) => previous.map((row, index) => (index === 0 ? { ...row, ...patch } : row)));
     setRowErrors({});
   }
@@ -391,13 +538,14 @@ export default function ProductForm({
   }
 
   function handleStoreCreated(store: StoreOption) {
-    setStoreOptions((previous) => (previous.some((option) => option.id === store.id) ? previous : [...previous, store]));
+    setStoreOptions((previous) =>
+      previous.some((option) => option.id === store.id) ? previous : [...previous, store],
+    );
     setStoreId(store.id);
     clearFieldError("store");
     setCreatingStore(false);
   }
 
-  const editRow = rows[0];
   const editRowErrors = editRow ? rowErrors[editRow.rowId] : undefined;
   const submitLabel = busy ? t("form.saving") : t("save");
 
@@ -475,10 +623,7 @@ export default function ProductForm({
                     <Select
                       id="purchase-currency"
                       value={currency}
-                      onChange={(next: string) => {
-                        setCurrency(next);
-                        clearFieldError("currency");
-                      }}
+                      onChange={handleCurrencyChange}
                       options={currencyOptions.map((code) => ({ value: code, label: code }))}
                       error={Boolean(fieldErrors.currency)}
                     />
@@ -491,10 +636,7 @@ export default function ProductForm({
                     id="purchase-date"
                     value={purchaseDate}
                     error={Boolean(fieldErrors.date)}
-                    onChange={(next) => {
-                      setPurchaseDate(next);
-                      clearFieldError("date");
-                    }}
+                    onChange={handlePurchaseDateChange}
                     placeholder={t("unspecified")}
                     locale={locale}
                     disableFuture
@@ -519,13 +661,15 @@ export default function ProductForm({
                   <Field
                     htmlFor="purchase-rate"
                     label={t("rate", { currency, base: baseCurrencyCode ?? "" })}
+                    error={fieldErrors.rate}
                     helper={t("form.rateHelper", { base: baseCurrencyCode ?? "" })}
                   >
                     <Input
                       id="purchase-rate"
                       inputMode="decimal"
                       value={exchangeRate}
-                      onChange={(event) => setExchangeRate(event.target.value)}
+                      error={Boolean(fieldErrors.rate)}
+                      onChange={(event) => handleRateChange(event.target.value)}
                     />
                   </Field>
                 </div>
@@ -599,19 +743,17 @@ export default function ProductForm({
                       value={lineCost}
                       error={fieldErrors.total}
                       helper={t("form.totalHelper")}
-                      onChange={(next) => {
-                        setLineCost(next);
-                        clearFieldError("total");
-                      }}
+                      onChange={handleTotalChange}
                     />
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="text-[12px] [color:var(--text-muted)]">{t("form.productsHint")}</p>
+                  {!explicitTotal && <p className="text-[12px] [color:var(--text-muted)]">{t("form.productsHint")}</p>}
                   {isMobile ? (
                     <OrderItemsMobileList
                       rows={rows}
+                      keepEmptyRow={!photo?.items.length}
                       onChange={handleRowsChange}
                       currencyCode={currency}
                       productTypeKeys={productTypeKeys}
@@ -643,22 +785,24 @@ export default function ProductForm({
                       </div>
                     </>
                   )}
+                  {isMobile && Object.keys(rowErrors).length > 0 && <FieldErrorMsg>{t("formInvalid")}</FieldErrorMsg>}
                   {fieldErrors.items && <FieldErrorMsg>{fieldErrors.items}</FieldErrorMsg>}
                   {rows.some((row) => Number(row.quantity) > 1) && (
                     <p className={FIELD_HELPER_CLASS}>{t("quantityHint")}</p>
                   )}
                   <div className="pt-3.5 [border-top:1px_solid_var(--border)]">
-                    {hasPhotoTotal ? (
+                    {explicitTotal ? (
                       <div className="grid items-start gap-4 md:grid-cols-2">
                         <TotalField
                           currency={currency}
                           value={lineCost}
                           error={fieldErrors.total}
-                          helper={t("form.photoTotalHelper")}
-                          onChange={(next) => {
-                            setLineCost(next);
-                            clearFieldError("total");
-                          }}
+                          helper={
+                            enteredTotal === null && !photo?.fixedTotal
+                              ? t("form.liveTotalHelper")
+                              : t("form.photoTotalHelper")
+                          }
+                          onChange={handleTotalChange}
                         />
                       </div>
                     ) : (
@@ -708,6 +852,15 @@ export default function ProductForm({
                     ]}
                   />
                 </div>
+                {photoPaymentCount > 1 && paymentMode !== "none" && (
+                  <AlertBanner tone="info" role="status" icon={<Info size={16} />}>
+                    <span id="combined-payments">
+                      {photo?.payment?.uncombined
+                        ? t("form.reviewPayments", { amounts: photo.payment.uncombined })
+                        : t("form.combinedPayments", { count: photoPaymentCount })}
+                    </span>
+                  </AlertBanner>
+                )}
                 {paymentMode === "advance" && (
                   <div className="grid items-start gap-4 md:grid-cols-2">
                     <Field
@@ -723,6 +876,7 @@ export default function ProductForm({
                     >
                       <Input
                         id="initial-payment"
+                        aria-describedby={photoPaymentCount > 1 ? "combined-payments" : undefined}
                         inputMode="decimal"
                         value={advance}
                         error={Boolean(fieldErrors.advance)}
@@ -730,6 +884,21 @@ export default function ProductForm({
                           setAdvance(sanitizeDecimalInput(event.target.value, currency));
                           clearFieldError("advance");
                         }}
+                      />
+                    </Field>
+                  </div>
+                )}
+                {photoPaymentCount > 0 && paymentMode !== "none" && (
+                  <div className="grid items-start gap-4 md:grid-cols-2">
+                    <Field htmlFor="initial-payment-date" label={t("paymentDate")} error={fieldErrors.paymentDate}>
+                      <DatePickerInput
+                        id="initial-payment-date"
+                        value={paymentDate ?? (photo?.payment?.invalidDate ? null : purchaseDate)}
+                        error={Boolean(fieldErrors.paymentDate)}
+                        onChange={handlePaymentDateChange}
+                        placeholder={t("unspecified")}
+                        locale={locale}
+                        disableFuture
                       />
                     </Field>
                   </div>
@@ -753,6 +922,15 @@ export default function ProductForm({
                     error={fieldErrors.split}
                     disabled={busy}
                   />
+                )}
+                {needsPhotoRecovery && <FieldErrorMsg>{t("form.recoverPhoto")}</FieldErrorMsg>}
+                {needsSplitReview && (
+                  <div className="space-y-2">
+                    <FieldErrorMsg>{t("form.reviewSplit")}</FieldErrorMsg>
+                    <Button type="button" variant="tonal" size="sm" onClick={() => handleSplitManualChange(false)}>
+                      {t("form.useAutomaticSplit")}
+                    </Button>
+                  </div>
                 )}
                 {offersSplit && !splitPricesComplete && (
                   <p className={FIELD_HELPER_CLASS}>{t("form.splitNeedsPrices")}</p>
@@ -805,7 +983,12 @@ export default function ProductForm({
         className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-2 px-4 pt-3 [box-shadow:0_-4px_18px_color-mix(in_oklch,var(--text-primary)_8%,transparent)] [background:var(--surface-elevated)] [border-top:1px_solid_var(--border)] md:hidden"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + var(--space-3))" }}
       >
-        <Button as="a" href={returnTo} variant="ghost" className="[min-width:96px] flex-shrink-0 [justify-content:center]">
+        <Button
+          as="a"
+          href={returnTo}
+          variant="ghost"
+          className="[min-width:96px] flex-shrink-0 [justify-content:center]"
+        >
           {t("back")}
         </Button>
         <Button
@@ -820,6 +1003,16 @@ export default function ProductForm({
         </Button>
       </div>
 
+      {pendingEdit && (
+        <DiscrepancyModal
+          isOpen
+          enteredTotal={total}
+          calculatedTotal={calculatedTotal}
+          formatAmount={money}
+          onGoBack={() => handleDiscrepancy(false)}
+          onSaveAnyway={() => handleDiscrepancy(true)}
+        />
+      )}
       {creatingStore && (
         <InlineStoreDialog userId={userId} onClose={() => setCreatingStore(false)} onCreated={handleStoreCreated} />
       )}
@@ -867,7 +1060,7 @@ function Field({
 }) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <label htmlFor={htmlFor} className={FIELD_LABEL_CLASS}>
+      <label htmlFor={htmlFor} className={cn(FIELD_LABEL_CLASS, error && "[color:var(--destructive-chip-text)]")}>
         {label}
         {required && <span className="[color:var(--destructive-chip-text)]"> *</span>}
       </label>
@@ -892,7 +1085,13 @@ function TotalField({
 }) {
   const t = useTranslations("orders.products");
   return (
-    <Field htmlFor="product-total" label={`${t("total")}${currency ? ` (${currency})` : ""}`} required error={error} helper={helper}>
+    <Field
+      htmlFor="product-total"
+      label={`${t("total")}${currency ? ` (${currency})` : ""}`}
+      required
+      error={error}
+      helper={helper}
+    >
       <Input
         id="product-total"
         inputMode="decimal"

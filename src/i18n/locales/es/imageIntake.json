@@ -196,8 +196,10 @@
       "add": "Agregar pago",
       "removeLabel": "Quitar pago {position}",
       "breakdownCleared": "Cambiaste los productos, así que quitamos el desglose de los pagos. Vuelve a marcarlos.",
-      "breakdownNeedsAmount": "Ponle importe a este pago para poder guardar su desglose.",
-      "breakdownNeedsDate": "Ponle fecha a este pago para poder guardar su desglose.",
+      "invalidAmount": "Revisa el importe de este pago. Usa un monto válido en {currency}.",
+      "reviewSplit": "Revisa el desglose de este pago. Los importes deben sumar el pago sin superar el precio de cada producto.",
+      "breakdownNeedsAmount": "Ponle importe a este pago o quítalo para continuar.",
+      "breakdownNeedsDate": "Ponle fecha a este pago para continuar.",
       "breakdownDateTooEarly": "La fecha del pago no puede ser anterior a la de la compra.",
       "breakdownDateInFuture": "La fecha del pago no puede ser futura.",
       "breakdownExceedsBalance": "Con los pagos anteriores, este pago supera el total de la compra. Ajusta los importes."

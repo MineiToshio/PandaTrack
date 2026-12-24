@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import type { OrderItemDeliveryState } from "@/types/productStatus";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { resolveExchangeRateBaseCode, resolveFxPair } from "@/lib/fx/reconciliation";
-import { allocateProducts } from "@/lib/orders/productAllocation";
+import { allocateProducts, defaultEditedTotal } from "@/lib/orders/productAllocation";
 import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
 import { readProducts } from "./productQueries";
 import { recordPayment, releaseAllocations } from "./storePaymentMutations";
@@ -19,7 +19,12 @@ import {
 } from "../progression/accrual";
 import { isStoreCreditEligible, STORE_CREDIT_ELIGIBILITY_SELECT } from "../progression/storeCreditEligibility";
 import { resolveProgressionOccurredOn } from "../progression/progressionQueries";
-import type { CancelPaymentsChoice, OrderCreateInput, OrderEditInput } from "@/lib/orders/orderValidation";
+import {
+  MAX_TOTAL_COST,
+  type CancelPaymentsChoice,
+  type OrderCreateInput,
+  type OrderEditInput,
+} from "@/lib/orders/orderValidation";
 export async function findInvalidProductTypeKey(tx: Prisma.TransactionClient, keys: string[]): Promise<string | null> {
   const uniqueKeys = [...new Set(keys)];
   if (uniqueKeys.length === 0) return null;
@@ -219,20 +224,28 @@ export async function editOrder(orderId: string, userId: string, input: OrderEdi
     const item = input.items?.[0];
     if (input.items && (input.items.length !== 1 || (item?.id && item.id !== p.id)))
       return { ok: false, error: "ORDER_NOT_EDITABLE" };
+    const unitPrice = item ? (item.unitPrice ?? null) : p.unitPrice;
+    const quantity = item?.quantity ?? p.quantity;
     const storeId = input.storeId ?? p.storeId,
       currencyCode = input.currencyCode ?? p.currencyCode,
-      lineTotal = input.totalCost ?? p.lineTotal,
+      lineTotal = input.totalCost ?? defaultEditedTotal(p, unitPrice, quantity),
       purchaseDate = input.orderDate ?? p.purchaseDate;
     if (p.paid && storeId !== p.storeId) return { ok: false, error: "STORE_CHANGE_BLOCKED" };
     if (p.paid && currencyCode !== p.currencyCode) return { ok: false, error: "CURRENCY_CHANGE_BLOCKED" };
     if (p.paid > lineTotal) return { ok: false, error: "TOTAL_BELOW_PAID" };
-    const unitPrice = item ? (item.unitPrice ?? null) : p.unitPrice;
+    // The form posts every field even on a rename. A total-only patch is an explicit confirmation.
+    const confirmsPricing =
+      lineTotal !== p.lineTotal ||
+      (unitPrice !== null && unitPrice !== p.unitPrice) ||
+      ((!item || input.totalConfirmed) && input.totalCost !== undefined);
     const step = resolveSplitStep(currencyCode);
     const from = input.expectedDeliveryFrom === undefined ? p.expectedDeliveryFrom : input.expectedDeliveryFrom;
     const to = input.expectedDeliveryTo === undefined ? p.expectedDeliveryTo : input.expectedDeliveryTo;
     if (
       (from && to && from > to) ||
       p.allocations.some((a) => a.payment.paymentDate < purchaseDate) ||
+      !Number.isSafeInteger(lineTotal) ||
+      lineTotal > MAX_TOTAL_COST ||
       lineTotal % step ||
       (unitPrice ?? 0) % step
     )
@@ -271,10 +284,7 @@ export async function editOrder(orderId: string, userId: string, input: OrderEdi
         quantity: item?.quantity,
         unitPrice,
         productTypeKey: item?.productTypeKey,
-        isEstimated:
-          input.totalCost !== undefined || item?.unitPrice != null
-            ? false
-            : p.isEstimated || unitPrice === null || unitPrice * (item?.quantity ?? p.quantity) !== lineTotal,
+        isEstimated: confirmsPricing ? false : p.isEstimated,
       },
     });
     return { ok: true };

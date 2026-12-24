@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isAllowedCollectorBaseCurrency } from "@/lib/catalog/collectorCountries";
 import { isWholeMajorAmount, isZeroDecimalCurrency } from "@/lib/currency";
+import { allocateProducts } from "./productAllocation";
 import { domainDateSchema } from "@/lib/domainDateSchema";
 
 /**
@@ -56,7 +57,7 @@ function zeroDecimalAmountRefinement(
 }
 
 const MIN_TOTAL_COST = 1;
-const MAX_TOTAL_COST = 999_999_999;
+export const MAX_TOTAL_COST = 999_999_999;
 const MIN_PAYMENT_AMOUNT = 1;
 /** Shared ceiling for any money amount recorded as paid, in minor units. */
 export const MAX_PAYMENT_AMOUNT = 999_999_999;
@@ -79,11 +80,13 @@ const currencyCodeSchema = z
   .length(3)
   .refine((code) => isAllowedCollectorBaseCurrency(code), { message: "INVALID_CURRENCY" });
 
-const totalCostSchema = z
+const nonNegativeTotalSchema = z
   .number()
   .int({ message: "TOTAL_COST_MUST_BE_INTEGER" })
-  .min(MIN_TOTAL_COST, { message: "TOTAL_COST_TOO_LOW" })
+  .min(0, { message: "TOTAL_COST_TOO_LOW" })
   .max(MAX_TOTAL_COST, { message: "TOTAL_COST_TOO_HIGH" });
+
+const totalCostSchema = nonNegativeTotalSchema.min(MIN_TOTAL_COST, { message: "TOTAL_COST_TOO_LOW" });
 
 const paymentAmountSchema = z
   .number()
@@ -151,6 +154,8 @@ const initialPaymentSchema = z.object({
  */
 function initialPaymentLinesRefinement(
   data: {
+    currencyCode: string;
+    totalCost: number;
     items: { position: number; quantity: number; unitPrice?: number | null }[];
     initialPayment?: { amount: number; lines?: { position: number; amountMinor: number }[] };
   },
@@ -158,17 +163,31 @@ function initialPaymentLinesRefinement(
 ) {
   const lines = data.initialPayment?.lines;
   if (!data.initialPayment || !lines) return;
-  const itemByPosition = new Map(data.items.map((item) => [item.position, item]));
+  // A discount or surcharge changes the capacity of each line. Use the write path's rounding.
+  const items = [...data.items].sort((a, b) => a.position - b.position);
+  let totals: number[];
+  try {
+    totals = allocateProducts(
+      data.totalCost,
+      data.currencyCode,
+      items.map((item) => ({ ...item, id: String(item.position), unitPrice: item.unitPrice ?? null })),
+      [],
+    ).totals;
+  } catch {
+    ctx.addIssue({ code: "custom", path: ["initialPayment", "lines"], message: "INITIAL_PAYMENT_LINE_INVALID" });
+    return;
+  }
+  const totalByPosition = new Map(items.map((item, index) => [item.position, totals[index]]));
   const seen = new Set<number>();
   lines.forEach((line, index) => {
-    const item = itemByPosition.get(line.position);
-    if (!item || seen.has(line.position)) {
+    const total = totalByPosition.get(line.position);
+    if (total === undefined || seen.has(line.position)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["initialPayment", "lines", index, "position"],
         message: "INITIAL_PAYMENT_LINE_INVALID",
       });
-    } else if (typeof item.unitPrice === "number" && line.amountMinor > item.unitPrice * item.quantity) {
+    } else if (line.amountMinor > total) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["initialPayment", "lines", index, "amountMinor"],
@@ -228,6 +247,8 @@ export const orderCreateSchema = z
     zeroDecimalAmountRefinement(data, ctx);
   });
 
+export const photoOrderCreateSchema = orderCreateSchema.safeExtend({ totalCost: nonNegativeTotalSchema });
+
 export const orderItemEditRowSchema = orderItemRowSchema.extend({
   id: z.string().cuid().optional(),
 });
@@ -240,7 +261,8 @@ export const orderEditSchema = z
     expectedDeliveryTo: domainDateSchema.nullable().optional(),
     currencyCode: currencyCodeSchema.optional(),
     exchangeRate: exchangeRateSchema.nullable().optional(),
-    totalCost: totalCostSchema.optional(),
+    totalCost: nonNegativeTotalSchema.optional(),
+    totalConfirmed: z.boolean().optional(),
     note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable().optional(),
     items: z.array(orderItemEditRowSchema).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }).optional(),
   })

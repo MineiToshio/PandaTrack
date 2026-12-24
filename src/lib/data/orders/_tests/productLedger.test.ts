@@ -401,3 +401,33 @@ it("applies full credit without recording zero cash", async () => {
     { paymentId: "old", userId: "u", amountMinor: 1000, purchasedProductId: "p" },
   ]);
 });
+
+it("keeps the estimate on a full form submission without pricing changes", async () => {
+  tx.purchasedProduct.findMany.mockResolvedValue([product({ isEstimated: true, lineTotal: 900 })]);
+  const items = [{ id: "p", name: "Renamed", quantity: 1, position: 1, unitPrice: 1000 }];
+  expect(await editOrder("p", "u", { totalCost: 900, items })).toEqual({ ok: true });
+  expect(tx.purchasedProduct.update.mock.calls[0][0].data).toMatchObject({ lineTotal: 900, isEstimated: true });
+});
+
+it.each([
+  [1000, 2200],
+  [900, 900],
+])("derives only a previously matching total when omitted (%i)", async (lineTotal, expected) => {
+  tx.purchasedProduct.findMany.mockResolvedValue([product({ lineTotal })]);
+  const items = [{ id: "p", name: "Kit", quantity: 2, position: 1, unitPrice: 1100 }];
+  expect(await editOrder("p", "u", { items })).toEqual({ ok: true });
+  expect(tx.purchasedProduct.update.mock.calls[0][0].data.lineTotal).toBe(expected);
+});
+
+it.each([0, 7000])("keeps an unpriced estimate of %i on quantity-only edits", async (lineTotal) => {
+  tx.purchasedProduct.findMany.mockResolvedValue([product({ lineTotal, unitPrice: null, isEstimated: true })]);
+  const items = [{ name: "Kit", quantity: 2, unitPrice: null, position: 1 }];
+  expect(await editOrder("p", "u", { items, totalCost: lineTotal })).toEqual({ ok: true });
+  expect(tx.purchasedProduct.update.mock.calls[0][0].data.isEstimated).toBe(true);
+});
+
+it("refuses an oversized derived total before writing", async () => {
+  const items = [{ name: "Kit", quantity: 2, unitPrice: 500000000, position: 1 }];
+  expect(await editOrder("p", "u", { items })).toMatchObject({ ok: false });
+  expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
+});

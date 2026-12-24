@@ -9,6 +9,7 @@ import Input from "@/components/core/Input";
 import { Modal } from "@/components/modules/Modal";
 import { useToast } from "@/contexts/ToastContext";
 import { formatAmount } from "@/lib/currency";
+import { parseRateInput } from "@/lib/decimalInput";
 import { fetchTodayRate } from "@/lib/fx/exchangeRates";
 import { cn } from "@/lib/styles";
 import { updateExchangeRatesAction } from "../_actions/orderFxActions";
@@ -63,14 +64,6 @@ function buildInitialGroups(orders: FxPendingOrder[], baseCurrencyCode: string |
   return Array.from(byPair.values());
 }
 
-function parseRate(input: string): number | null {
-  const normalized = input.trim().replace(",", ".");
-  if (!normalized) return null;
-  const parsed = Number.parseFloat(normalized);
-  if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return parsed;
-}
-
 export default function FxReconciliationModal({
   isOpen,
   onClose,
@@ -123,8 +116,8 @@ export default function FxReconciliationModal({
   const updatesToApply = useMemo(() => {
     const updates: Array<{ orderId: string; exchangeRate: number }> = [];
     for (const group of groups) {
-      const rate = parseRate(group.draftRate);
-      if (rate == null) continue;
+      const rate = parseRateInput(group.draftRate);
+      if (!(rate > 0)) continue;
       for (const order of group.orders) {
         updates.push({ orderId: order.id, exchangeRate: rate });
       }
@@ -173,7 +166,7 @@ export default function FxReconciliationModal({
       <p className="mb-4 [font-size:var(--text-body)] [color:var(--text-secondary)]">{t("fx.modal.instruction")}</p>
       <ul className="flex flex-col gap-3" role="list">
         {groups.map((group) => {
-          const hasValidRate = parseRate(group.draftRate) != null;
+          const hasValidRate = parseRateInput(group.draftRate) > 0;
           return (
             <li
               key={group.pairKey}

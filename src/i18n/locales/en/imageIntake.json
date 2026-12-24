@@ -196,8 +196,10 @@
       "add": "Add payment",
       "removeLabel": "Remove payment {position}",
       "breakdownCleared": "You changed the products, so we cleared the payment breakdown. Tick them again.",
-      "breakdownNeedsAmount": "Give this payment an amount to save its breakdown.",
-      "breakdownNeedsDate": "Give this payment a date to save its breakdown.",
+      "invalidAmount": "Check this payment amount. Enter a valid amount in {currency}.",
+      "reviewSplit": "Check this payment’s breakdown. The amounts must add up to the payment without exceeding each product’s price.",
+      "breakdownNeedsAmount": "Enter the payment amount or remove this payment to continue.",
+      "breakdownNeedsDate": "Enter the payment date to continue.",
       "breakdownDateTooEarly": "The payment date cannot be earlier than the purchase date.",
       "breakdownDateInFuture": "The payment date cannot be in the future.",
       "breakdownExceedsBalance": "With the earlier payments, this one goes over the purchase total. Adjust the amounts."

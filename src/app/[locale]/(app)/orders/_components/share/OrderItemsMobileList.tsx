@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import Button from "@/components/core/Button/Button";
 import { cn } from "@/lib/styles";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
+import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { formatAmount } from "@/lib/currency";
 import { type ItemRow, createEmptyRow } from "./OrderItemsGrid";
 import OrderAddProductSheet, { type ProductFormValue } from "./OrderAddProductSheet";
@@ -31,12 +32,6 @@ type Props = {
   formatPrice?: (minorUnits: number) => string;
 };
 
-function parseCentsFromDecimal(value: string): number | null {
-  const n = parseFloat(value);
-  if (isNaN(n)) return null;
-  return Math.round(n * 100);
-}
-
 export default function OrderItemsMobileList({
   rows,
   onChange,
@@ -58,7 +53,9 @@ export default function OrderItemsMobileList({
 
   const [sheet, setSheet] = useState<{ open: boolean; rowId: string | null }>({ open: false, rowId: null });
 
-  const visibleRows = rows.filter((r) => compact || r.name.trim().length > 0);
+  // A blank form starts with a placeholder. Every imported row is an actual product.
+  const placeholder = keepEmptyRow ? rows.find((row) => !row.name.trim() && !row.unitPrice.trim()) : undefined;
+  const visibleRows = rows.filter((row) => row !== placeholder);
 
   const handleAdd = (val: ProductFormValue) => {
     const newRow: ItemRow = {
@@ -68,15 +65,11 @@ export default function OrderItemsMobileList({
       unitPrice: val.unitPrice,
       productTypeKey: val.productTypeKey,
     };
-    // Replace the first empty row if present; otherwise append.
-    const emptyIdx = rows.findIndex((r) => r.name.trim().length === 0);
-    if (emptyIdx >= 0) {
-      const next = [...rows];
-      next[emptyIdx] = { ...newRow, rowId: rows[emptyIdx]!.rowId };
-      onChange(next);
-    } else {
-      onChange([...rows, newRow]);
-    }
+    onChange(
+      placeholder
+        ? rows.map((row) => (row === placeholder ? { ...newRow, rowId: row.rowId } : row))
+        : [...rows, newRow],
+    );
   };
 
   const handleEdit = (rowId: string, val: ProductFormValue) => {
@@ -121,7 +114,7 @@ export default function OrderItemsMobileList({
           {visibleRows.map((row) => {
             const Icon = row.productTypeKey ? getStoreProductTypeIcon(row.productTypeKey) : null;
             const qty = parseInt(row.quantity, 10) || 1;
-            const priceCents = parseCentsFromDecimal(row.unitPrice);
+            const priceCents = parseDecimalToMinorUnits(row.unitPrice, currencyCode);
             const priceLabel =
               priceCents != null ? (formatPrice?.(priceCents) ?? formatAmount(priceCents, currencyCode)) : null;
             const rowBody = (
@@ -137,7 +130,7 @@ export default function OrderItemsMobileList({
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-primary)]">
-                    {row.name || tAdd("namePlaceholder")}
+                    {row.name.trim() || (compact ? tAdd("namePlaceholder") : tAdd("unnamed"))}
                   </span>
                   <span className="text-[11px] [color:var(--text-muted)]">
                     {/* "×1" on every row is noise where quantity is fixed at one by construction. */}

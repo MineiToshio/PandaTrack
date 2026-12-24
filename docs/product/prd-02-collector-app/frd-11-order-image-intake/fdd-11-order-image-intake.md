@@ -5,7 +5,7 @@ slug: order-image-intake
 title: Order Image Intake - Feature Design Document
 status: ACTIVE
 parent: FRD-11
-last_updated: 2026-10-29
+last_updated: 2026-12-22
 prototype: ./prototype/order-image-intake.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -28,6 +28,8 @@ implementation_status: IMPLEMENTED
 ---
 
 # FDD-11 · Order Image Intake - Feature Design Document
+
+Both exits mark invalid payments individually and focus the first affected field. Currency changes display the exact extracted or edited amounts in the new currency. Keep unsupported fractions visible for correction and recheck each field. A matching photo total tracks valid edits immediately, including the amount available to allocate per product. While a price is missing or invalid, both screens show the original photo total. Backspacing and clearing a selection give the same result. An explicitly entered total stays in the field. Before combining payments, ask the collector to complete any partial split on its own row. **Completar a mano** opens the manual form with the reviewed **Total**, unit prices, exchange rate and manual split. The help text explains when the total updates or stays fixed. On phones, an unnamed product appears as **Sin nombre** or **Unnamed** and opens the edit sheet. Adding another product preserves this row. Show the shared discrepancy dialog when changes leave a mismatch. A split that can no longer be applied requires review or explicit approval of automatic allocation. In **Pago inicial**, a detected payment selects **Adelanto** and fills the editable amount and date. For several payments a status message linked to the amount field announces that the sum will be saved as one payment. The date picker shows the latest known payment day, using the purchase day for an older handoff without a date. One impossible day leaves the date blank for correction even when another day is valid. If a legacy draft contains amounts that cannot be combined, the notice lists them and the collector enters the corrected payment. Keep invalid fractions visible and explain how to recover an unlinked draft. The collector can change the amount, date or total, or choose **Nada** to omit the payment. The breakdown reflects the corrected total, including discounts and charges.
 
 > Current behavior, 2026-12-12. The method selector opens photo review or the single-screen manual form. Successful photo review returns to the store group after the atomic save.
 
@@ -443,7 +445,7 @@ stated shipping, reconcile with the order total, a check and "Coincide con el to
 redundant action. When they disagree, the existing "Los productos no suman el total" warning owns
 the tonal `sm` "Usar este total" button below its explanation. With an unknown total or partial
 prices, the action remains beside the subtotal and names how many prices are missing; with none
-priced it is disabled. The subtotal follows every price edit, but Total only changes on request.
+priced it is disabled. The subtotal follows every price edit. An adjusted or manually entered total stays fixed.
 Pressing the button writes the priced products' sum (excluding shipping) as the collector's own
 figure and fires `image_intake_calculated_total_used`.
 

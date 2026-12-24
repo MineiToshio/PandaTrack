@@ -1,6 +1,22 @@
 import { resolveSplitStep } from "./splitPaymentAmount";
 
 type ProductWeight = { id: string; unitPrice: number | null; quantity: number };
+
+/** A discount or an unknown original price makes the stored cost independent of the unit price. */
+export function defaultEditedTotal(
+  original: { lineTotal: number; unitPrice: number | null; quantity: number },
+  unitPrice: number | null,
+  quantity: number,
+): number {
+  return original.unitPrice !== null &&
+    original.unitPrice * original.quantity === original.lineTotal &&
+    unitPrice !== null &&
+    Number.isSafeInteger(quantity) &&
+    quantity > 0
+    ? unitPrice * quantity
+    : original.lineTotal;
+}
+
 type SourceAllocation = {
   id: string;
   orderItemId: string | null;

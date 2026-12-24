@@ -256,6 +256,17 @@ export const imageIntakeDraftSchema = z
     }
   });
 
+// The manual form can finish an unnamed product. Extraction and direct save still require names.
+export const manualDraftSchema = imageIntakeDraftSchema.safeExtend({
+  groups: z
+    .array(
+      extractedGroupSchema.extend({
+        products: z.array(extractedProductSchema.extend({ name: z.string() })).max(MAX_PRODUCTS_PER_GROUP),
+      }),
+    )
+    .max(MAX_GROUPS_PER_ORDER),
+});
+
 export type StoreCandidate = z.infer<typeof storeCandidateSchema>;
 export type ExtractedProduct = z.infer<typeof extractedProductSchema>;
 export type ExtractedGroup = z.infer<typeof extractedGroupSchema>;

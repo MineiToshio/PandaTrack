@@ -1,15 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { createOrderAction } from "../orderActions";
+import { createOrderAction, editOrderAction } from "../orderActions";
 
-const { createOrder, capture } = vi.hoisted(() => ({
+const { createOrder, editOrder, capture } = vi.hoisted(() => ({
   createOrder: vi.fn(),
+  editOrder: vi.fn(),
   capture: vi.fn(),
 }));
 vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({ revalidateCollectionSurfaces: vi.fn() }));
 
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: async () => ({ user: { id: "user-1" } }) }));
 vi.mock("@/lib/analytics/posthog-server", () => ({ getPostHogClient: () => ({ capture, shutdown: vi.fn() }) }));
-vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder }));
+vi.mock("@/lib/data/orders/orderMutations", () => ({ createOrder, editOrder }));
 // The analytics flush is deferred past the response; outside a request it simply runs here.
 vi.mock("next/server", () => ({ after: (task: () => unknown) => void task() }));
 
@@ -29,6 +30,7 @@ function submittedOrder(usageId: string) {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  editOrder.mockResolvedValue({ ok: true });
   createOrder.mockResolvedValue({ ok: true, orderId: "order-1" });
 });
 
@@ -124,5 +126,88 @@ it.each([
     success: false,
     error: "validation",
   });
+  expect(createOrder).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["8.00", 800],
+  ["0", 0],
+])("keeps the photo total %s even with priced lines", async (total, minor) => {
+  const data = submittedOrder(USAGE_ID);
+  data.set("totalCost", total);
+  expect(await createOrderAction(null, data)).toMatchObject({ success: true });
+  expect(createOrder.mock.calls[0][1].totalCost).toBe(minor);
+});
+
+it.each([
+  ["-1", "PEN", ""],
+  ["8", "PEN", "9"],
+  ["8.10", "JPY", ""],
+  ["8", "JPY", "5.25"],
+  ["8", "XYZ", "5"],
+  ["bad", "PEN", ""],
+])("rejects photo total %s in %s with deposit %s before writing", async (total, currency, payment) => {
+  const data = submittedOrder(USAGE_ID);
+  data.set("currencyCode", currency);
+  data.set("items", JSON.stringify([{ name: "Figure", quantity: 1, unitPrice: "10", position: 1 }]));
+  data.set("totalCost", total);
+  data.set("initialPaymentAmount", payment);
+  expect(await createOrderAction(null, data)).toMatchObject({ success: false, error: "validation" });
+  expect(createOrder).not.toHaveBeenCalled();
+});
+
+it("still computes a fresh manual purchase from prices and quantities", async () => {
+  const data = orderWithAdvance();
+  data.set("totalCost", "125");
+  expect(await createOrderAction(null, data)).toMatchObject({ success: true });
+  expect(createOrder.mock.calls[0][1].totalCost).toBe(15000);
+});
+
+it("checks the manual payment lines against discounted totals", async () => {
+  const data = orderWithAdvance([
+    { position: 1, amountMinor: 1500 },
+    { position: 2, amountMinor: 4500 },
+  ]);
+  data.set("imageIntakeUsageId", USAGE_ID);
+  data.set("totalCost", "120");
+  expect(await createOrderAction(null, data)).toMatchObject({ success: false, error: "validation" });
+  expect(createOrder).not.toHaveBeenCalled();
+});
+
+it("refuses to write a photo payment without a usable attempt for retries", async () => {
+  const data = submittedOrder("bad-id");
+  data.set("initialPaymentAmount", "5");
+  expect(await createOrderAction(null, data)).toMatchObject({ success: false, error: "validation" });
+  expect(createOrder).not.toHaveBeenCalled();
+});
+
+it.each(["", "invalid"])("ignores independent totals without a valid attempt %s", async (id) => {
+  const data = submittedOrder(id);
+  data.set("totalCost", "0.01");
+  expect(await createOrderAction(null, data)).toMatchObject({ success: true });
+  expect(createOrder.mock.calls[0][1].totalCost).toBe(1000);
+});
+
+it.each(["create", "edit"])("parses whole rate and price strings on %s", async (mode) => {
+  const data = submittedOrder(USAGE_ID);
+  const submit = () => (mode === "create" ? createOrderAction(null, data) : editOrderAction(USAGE_ID, null, data));
+  const write = mode === "create" ? createOrder : editOrder;
+  data.set("exchangeRate", "3,75");
+  expect(await submit()).toMatchObject({ success: true });
+  expect(write.mock.calls[0][mode === "create" ? 1 : 2].exchangeRate).toBe(3.75);
+  for (const rate of ["3.7x", "1e2", "1,2,3", "0.1234567"]) {
+    data.set("exchangeRate", rate);
+    expect(await submit()).toMatchObject({ success: false, error: "validation" });
+  }
+  data.delete("exchangeRate");
+  data.set("items", JSON.stringify([{ name: "A", quantity: 1, unitPrice: "10x", position: 1 }]));
+  expect(await submit()).toMatchObject({ success: false });
+  expect(write).toHaveBeenCalledOnce();
+});
+
+it("refuses a missing price even when a photo supplies a total", async () => {
+  const data = submittedOrder(USAGE_ID);
+  data.set("items", JSON.stringify([{ name: "A", quantity: 1, unitPrice: "", position: 1 }]));
+  expect(await createOrderAction(null, data)).toMatchObject({ success: false });
   expect(createOrder).not.toHaveBeenCalled();
 });

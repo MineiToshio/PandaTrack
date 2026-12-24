@@ -662,3 +662,12 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("detail.quickArrival.settlement.loading");
   });
 });
+
+it.each(["90071992547410", "10000000"])("refuses an out-of-range shipping cost %s", async (value) => {
+  const { onSubmit } = renderModal();
+  await userEvent.click(screen.getByRole("button", { name: "detail.quickArrival.shipping.show" }));
+  await userEvent.type(screen.getByPlaceholderText("detail.quickArrival.costPlaceholder"), value);
+  await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirmCount/ }));
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(screen.getByText("detail.quickArrival.validation.costInvalid")).toBeInTheDocument();
+});

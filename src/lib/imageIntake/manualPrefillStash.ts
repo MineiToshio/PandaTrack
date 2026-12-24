@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { parseImageIntakeDraft, type ImageIntakeDraft } from "./draftSchema";
+import { formatCentsForInput, isWholeMajorAmount, isZeroDecimalCurrency } from "@/lib/currency";
+import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
+import { MAX_PAYMENT_AMOUNT } from "@/lib/orders/orderValidation";
+import { manualDraftSchema, type ImageIntakeDraft } from "./draftSchema";
+import { resolveTodayUtcIso } from "./intakeBreakdown";
+import { intakeBreakdownSchema } from "./intakeBreakdownContract";
 
 /**
  * Hands the intake review screen's draft, as the collector left it, to the manual order form when
@@ -25,10 +30,31 @@ const MANUAL_PREFILL_STORAGE_KEY = "pandatrack:imageIntake:manualPrefill";
  */
 const MANUAL_PREFILL_TTL_MS = 15 * 60 * 1000;
 
+const reviewSchema = z.object({
+  exchangeRate: z.number().positive().nullable(),
+  breakdown: intakeBreakdownSchema.optional(),
+  fixedTotal: z.boolean().optional(),
+  originalTotalMinor: z.number().int().nonnegative().optional(),
+  pricesChanged: z.boolean().optional(),
+});
+export type ManualReview = z.infer<typeof reviewSchema>;
+
+/** Keep a fractional extraction visible for correction even in a whole-unit currency. */
+export function formatPhotoAmount(minor: number, currency: string): string {
+  return formatCentsForInput(minor, isWholeMajorAmount(minor) ? currency : "");
+}
+
+/** Reformat exact amounts on currency changes, keeping unsupported fractions available for correction. */
+export function reformatPhotoInput(raw: string, currency: string): string {
+  const minor = parseDecimalToMinorUnits(raw);
+  return minor === null ? raw : formatPhotoAmount(minor, currency);
+}
+
 const manualPrefillEnvelopeSchema = z.object({
   userId: z.string().min(1),
   createdAt: z.number(),
   draft: z.unknown(),
+  review: reviewSchema.optional(),
   usageId: z.unknown().optional(),
 });
 
@@ -45,9 +71,14 @@ export function clearManualPrefillStash(): void {
  * (private browsing, storage disabled, quota exceeded) just means the manual form opens empty,
  * the same outcome as before this hand-off existed, so nothing here needs to surface as an error.
  */
-export function writeManualPrefillStash(userId: string, draft: ImageIntakeDraft, usageId?: string): void {
+export function writeManualPrefillStash(
+  userId: string,
+  draft: ImageIntakeDraft,
+  usageId?: string,
+  review?: ManualReview,
+): void {
   try {
-    const envelope = { userId, createdAt: Date.now(), draft, usageId };
+    const envelope = { userId, createdAt: Date.now(), draft, usageId, review };
     window.sessionStorage.setItem(MANUAL_PREFILL_STORAGE_KEY, JSON.stringify(envelope));
   } catch {
     // See above: a failed write degrades to "no prefill", never a thrown error on the review screen.
@@ -59,11 +90,12 @@ export function writeManualPrefillStash(userId: string, draft: ImageIntakeDraft,
  * validation below even runs: a second mount of the manual form (back button, a bookmark, a form
  * reset) must never resurface a hand-off that was already consumed, whether or not it turns out to
  * be valid. Nothing here is trusted: the JSON shape, its age, and the draft it carries are all
- * re-validated against the same schema the review screen's data crossed originally, so a stale
- * shape from a previous release, a tampered value, or an expired entry is silently treated as "no
- * prefill" rather than surfaced to the user or allowed to seed a malformed form.
+ * re-validated against the draft contract, allowing product names still to be completed.
+ * An expired or malformed envelope never seeds the form.
  */
-export function readAndClearManualPrefillStash(userId: string): { draft: ImageIntakeDraft; usageId?: string } | null {
+export function readAndClearManualPrefillStash(
+  userId: string,
+): { draft: ImageIntakeDraft; usageId?: string; review?: ManualReview } | null {
   try {
     const raw = window.sessionStorage.getItem(MANUAL_PREFILL_STORAGE_KEY);
     if (raw === null) return null;
@@ -73,11 +105,17 @@ export function readAndClearManualPrefillStash(userId: string): { draft: ImageIn
     if (!parsed.success || parsed.data.userId !== userId) return null;
     if (Date.now() - parsed.data.createdAt > MANUAL_PREFILL_TTL_MS) return null;
 
-    const result = parseImageIntakeDraft(parsed.data.draft);
-    if (!result.ok) return null;
+    const { draft, review } = parsed.data;
+    // Older clients stashed the owned draft before payments were part of the contract.
+    const result = manualDraftSchema.safeParse(
+      draft && typeof draft === "object" && !Array.isArray(draft) && !("payments" in draft)
+        ? { ...draft, payments: [] }
+        : draft,
+    );
+    if (!result.success) return null;
 
     const usageId = z.cuid().safeParse(parsed.data.usageId);
-    return { draft: result.draft, usageId: usageId.data };
+    return { draft: result.data, usageId: usageId.data, review };
   } catch {
     return null;
   }
@@ -105,13 +143,21 @@ export type ManualFormPrefill = {
   orderDateIso: string | null;
   currencyCode: string | null;
   totalCostMinorUnits: number | null;
+  payment: {
+    amountMinor: number | null;
+    uncombined?: string;
+    dateIso: string | null;
+    count: number;
+    invalidDate: boolean;
+  } | null;
+  pricesChanged?: boolean;
   items: ManualPrefillItem[];
 };
 
 /**
  * Shapes a confirmed draft into the fields the manual order form actually has controls for.
- * Everything else the draft carries (payments, delivery, per-group provenance) has no matching
- * field on that form and is silently dropped here rather than invented a place to go.
+ * The form records one payment. Keep the full amount and the latest known day, and pass the
+ * count so the form explains the consolidation before saving.
  *
  * `availableStoreIds` gates the store hand-off: the draft's `matchedStoreId` is only honoured when
  * it names a store the manual form's own `stores` prop actually lists, so a stale match against a
@@ -137,9 +183,40 @@ export function deriveManualFormPrefill(
     })),
   );
 
+  const { payments } = draft;
+  const orderDateIso = z.iso.date().safeParse(draft.orderDate.value).data ?? null;
+  const today = resolveTodayUtcIso();
+  const currency = draft.currency.value ?? "";
+  // Older handoffs bypassed review validation. Never let one row hide another's bad day or fraction.
+  const dates = payments.flatMap(({ paidAt }) => paidAt.value ?? []);
+  const invalidDate = dates.some(
+    (day) => !z.iso.date().safeParse(day).success || day > today || (orderDateIso !== null && day < orderDateIso),
+  );
+  const amounts = payments.map(({ amount }) => amount.value);
+  const canCombine = amounts.every(
+    (amount): amount is number =>
+      amount !== null &&
+      amount > 0 &&
+      amount <= MAX_PAYMENT_AMOUNT &&
+      (!isZeroDecimalCurrency(currency) || isWholeMajorAmount(amount)),
+  );
+  const amountMinor =
+    amounts.length === 1 ? amounts[0] : canCombine ? amounts.reduce((sum, amount) => sum + amount, 0) : null;
   return {
     storeId,
-    orderDateIso: draft.orderDate.value,
+    payment: payments.length
+      ? {
+          amountMinor,
+          uncombined:
+            amountMinor === null && amounts.length > 1
+              ? amounts.map((amount) => (amount === null ? "?" : formatPhotoAmount(amount, currency))).join(" + ")
+              : undefined,
+          dateIso: invalidDate ? null : (dates.sort().at(-1) ?? null),
+          count: payments.length,
+          invalidDate,
+        }
+      : null,
+    orderDateIso,
     currencyCode: draft.currency.value,
     totalCostMinorUnits: draft.totalCost.value,
     items,

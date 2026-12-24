@@ -24,6 +24,7 @@ import { POSTHOG_EVENTS } from "@/lib/constants";
 import { formatAmountWithSymbol, formatCentsForInput } from "@/lib/currency";
 import { toLocalIsoDateString, utcDomainDateToLocal } from "@/lib/domainDate";
 import { isValidNonNegativeDecimal, isValidRate } from "@/lib/decimalInput";
+import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import type { EligibleProductsResult } from "@/lib/data/deliveries/deliveryQueries";
 import type { DeliveryEditActionResult } from "../../[id]/edit/_actions/editDeliveryAction";
 import DeliveryDataFields, { type DeliveryDataErrors, type DeliveryDataValues } from "./DeliveryDataFields";
@@ -254,9 +255,7 @@ export default function DeliveryEditForm({
     [fmtShort],
   );
 
-  const costMinor = isValidNonNegativeDecimal(data.cost, data.currencyCode)
-    ? Math.round(parseFloat(data.cost) * 100)
-    : null;
+  const costMinor = parseDecimalToMinorUnits(data.cost, data.currencyCode);
   const costLabel =
     costMinor != null && data.currencyCode ? formatAmountWithSymbol(costMinor, data.currencyCode, locale) : "—";
 

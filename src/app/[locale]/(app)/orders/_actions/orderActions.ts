@@ -9,7 +9,8 @@ import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { createOrder, editOrder } from "@/lib/data/orders/orderMutations";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
-import { orderCreateSchema, orderEditSchema } from "@/lib/orders/orderValidation";
+import { orderCreateSchema, orderEditSchema, photoOrderCreateSchema } from "@/lib/orders/orderValidation";
+import { parseRateInput } from "@/lib/decimalInput";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 
 type OrderActionError =
@@ -107,13 +108,19 @@ export async function createOrderAction(
       quantity: typeof row.quantity === "string" ? parseInt(row.quantity, 10) : row.quantity,
       unitPrice:
         row.unitPrice != null && row.unitPrice !== ""
-          ? parseDecimalToMinorUnits(String(row.unitPrice), currencyCode)
+          ? (parseDecimalToMinorUnits(String(row.unitPrice), currencyCode) ?? NaN)
           : null,
       productTypeKey: row.productTypeKey || null,
       position: typeof row.position === "number" ? row.position : 1,
     };
   });
 
+  if (items.some((item) => item?.unitPrice == null))
+    return { success: false, error: "validation", fieldErrors: { items: ["unitPriceInvalid"] } };
+
+  const usageId = z.cuid().safeParse(formData.get("imageIntakeUsageId"));
+  const fromPhoto = usageId.success;
+  const totalRaw = formData.get("totalCost");
   const lineTotal = items.reduce((sum, row) => {
     if (!row || typeof row.quantity !== "number" || row.unitPrice === null) return NaN;
     return sum + row.quantity * row.unitPrice;
@@ -128,20 +135,24 @@ export async function createOrderAction(
     currencyCode: currencyCode ?? undefined,
     exchangeRate:
       exchangeRateRaw && typeof exchangeRateRaw === "string" && exchangeRateRaw !== ""
-        ? parseFloat(exchangeRateRaw)
+        ? parseRateInput(exchangeRateRaw)
         : null,
-    totalCost: lineTotal,
+    totalCost: fromPhoto
+      ? parseDecimalToMinorUnits(typeof totalRaw === "string" ? totalRaw : null, currencyCode)
+      : lineTotal,
     items,
     initialPayment: parseInitialPayment(formData, currencyCode),
   };
 
-  const parsed = orderCreateSchema.safeParse(raw);
+  const parsed = (fromPhoto ? photoOrderCreateSchema : orderCreateSchema).safeParse(raw);
   if (!parsed.success) {
     const fieldErrors = flattenError(parsed.error).fieldErrors as Record<string, string[]>;
     return { success: false, error: "validation", fieldErrors };
   }
 
-  const usageId = z.cuid().safeParse(formData.get("imageIntakeUsageId"));
+  // A photo payment needs the attempt lock and receipt to make retries idempotent.
+  if (formData.has("imageIntakeUsageId") && parsed.data.initialPayment && !usageId.success)
+    return { success: false, error: "validation" };
 
   try {
     const result = await createOrder(userId, parsed.data, usageId.success ? usageId.data : undefined);
@@ -210,7 +221,7 @@ export async function editOrderAction(
       quantity: typeof row.quantity === "string" ? parseInt(row.quantity, 10) : row.quantity,
       unitPrice:
         row.unitPrice != null && row.unitPrice !== ""
-          ? parseDecimalToMinorUnits(String(row.unitPrice), currencyCode)
+          ? (parseDecimalToMinorUnits(String(row.unitPrice), currencyCode) ?? NaN)
           : null,
       productTypeKey: row.productTypeKey || null,
       position: typeof row.position === "number" ? row.position : 1,
@@ -229,8 +240,9 @@ export async function editOrderAction(
     currencyCode: currencyCode ?? undefined,
     exchangeRate:
       exchangeRateRaw && typeof exchangeRateRaw === "string" && exchangeRateRaw !== ""
-        ? parseFloat(exchangeRateRaw)
+        ? parseRateInput(exchangeRateRaw)
         : undefined,
+    totalConfirmed: formData.get("totalConfirmed") === "true",
     totalCost:
       totalCostRaw && typeof totalCostRaw === "string"
         ? parseDecimalToMinorUnits(totalCostRaw, currencyCode)

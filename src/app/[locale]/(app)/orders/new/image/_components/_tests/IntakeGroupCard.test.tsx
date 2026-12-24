@@ -313,20 +313,20 @@ describe("IntakeGroupCard: editing a row", () => {
     expect(priceCells()[0].value).toBe("11.");
   });
 
-  it("cannot be given a price the money parser refuses, because the cell sanitises as you type", () => {
+  it("keeps ambiguous prices visible and accepts explicit thousands grouping", () => {
     const onApply = vi.fn();
     const onPriceValidityChange = vi.fn();
     renderCard({ onApply, onPriceValidityChange });
 
-    // A thousands separator is exactly what a person pastes out of a chat. The grid's own
-    // `sanitizeDecimalInput` drops it on the keystroke, so the whole class of "typed text the
-    // parser rejects, saved silently as no price" cannot occur through this surface at all.
     fireEvent.change(priceCells()[0], { target: { value: "1,500" } });
+    expect(priceCells()[0].value).toBe("1,500");
+    expect(screen.getByRole("alert")).toHaveTextContent("unitPriceInvalid");
+    expect(onPriceValidityChange).toHaveBeenLastCalledWith(true);
 
-    expect(priceCells()[0].value).toBe("1500");
+    fireEvent.change(priceCells()[0], { target: { value: "1,500.50" } });
     expect(onPriceValidityChange).toHaveBeenLastCalledWith(false);
     const [updated] = onApply.mock.calls.at(-1) as [ExtractedGroup];
-    expect(updated.products[0].unitPrice).toBe(150000);
+    expect(updated.products[0].unitPrice).toBe(150050);
   });
 
   it("keeps a captured link on its own row across an edit to that row", () => {

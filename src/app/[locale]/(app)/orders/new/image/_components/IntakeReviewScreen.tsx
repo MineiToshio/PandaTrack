@@ -1,6 +1,7 @@
 "use client";
 
 import { Calculator, Check, ImagePlus, Info, Plus, Scale, ShoppingCart, Sparkles, Wallet, X } from "lucide-react";
+import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
 import posthog from "posthog-js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -21,7 +22,7 @@ import AlertBanner from "@/components/modules/AlertBanner";
 import type { StoreComboboxOption } from "@/components/modules/StoreCombobox";
 import { ALLOWED_COLLECTOR_BASE_CURRENCY_CODES } from "@/lib/catalog/collectorCountries";
 import { POSTHOG_EVENTS } from "@/lib/constants";
-import { formatAmountSymbolOnly, formatCentsForInput } from "@/lib/currency";
+import { formatAmountSymbolOnly } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { fetchTodayRate } from "@/lib/fx/exchangeRates";
 import { MAX_PAYMENTS_PER_ORDER } from "@/lib/imageIntake/constants";
@@ -42,6 +43,8 @@ import {
 import { sortDraftProductsNaturally } from "@/lib/imageIntake/naturalSort";
 import type { IntakeBreakdownPayload } from "@/lib/imageIntake/intakeBreakdownContract";
 import { findProductsNeedingReferenceSheet, formatReferenceHost } from "@/lib/imageIntake/referenceProductNaming";
+import { parseRateInput } from "@/lib/decimalInput";
+import { formatPhotoAmount, reformatPhotoInput, type ManualReview } from "@/lib/imageIntake/manualPrefillStash";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import {
   createBreakdownState,
@@ -53,7 +56,7 @@ import {
   type BreakdownItem,
   type BreakdownPanelState,
 } from "@/lib/orders/orderPaymentBreakdown";
-import { exchangeRateSchema } from "@/lib/orders/orderValidation";
+import { exchangeRateSchema, MAX_PAYMENT_AMOUNT } from "@/lib/orders/orderValidation";
 import { cn } from "@/lib/styles";
 import DiscrepancyModal from "../../../_components/share/DiscrepancyModal";
 import FxRateAttribution from "../../../_components/share/FxRateAttribution";
@@ -80,7 +83,7 @@ export type IntakeReviewScreenProps = {
    * confirmed or corrected here (store match, dates, amounts, group splits) is what the manual
    * form should open with, not the raw extraction it started from.
    */
-  onManualClick: (draft: ImageIntakeDraft) => void;
+  onManualClick: (draft: ImageIntakeDraft, review: ManualReview) => void;
   /**
    * How many photos the read that produced this draft actually cost. Counted in uploaded photos,
    * not in attached files, because one tall screenshot can be segmented into several uploads and it
@@ -120,7 +123,7 @@ const NO_CURRENCY_CODE = "";
 /** A calendar-day ISO string renders through the UTC-forcing formatter, never through local getters. */
 /** `YYYY-MM-DD` to a local-midnight Date, the shape every date picker in the app works with. */
 function isoToLocalDate(isoDate: string | null): Date | null {
-  if (!isoDate) return null;
+  if (!isoDate || !z.iso.date().safeParse(isoDate).success) return null;
   const [year, month, day] = isoDate.split("-").map(Number);
   if (!year || !month || !day) return null;
   return new Date(year, month - 1, day);
@@ -136,6 +139,11 @@ function localDateToIso(date: Date | null): string | null {
 
 function formatIsoCalendarDay(isoDate: string, locale: string): string {
   return formatDomainDate(new Date(`${isoDate}T00:00:00.000Z`), locale);
+}
+
+function amountField(raw: string): ImageIntakeDraft["totalCost"] {
+  const value = parseDecimalToMinorUnits(raw);
+  return value === null ? { value, source: null } : { value, source: "read" };
 }
 
 function countProducts(draft: ImageIntakeDraft): number {
@@ -354,9 +362,9 @@ function formatRateForInput(rate: number): string {
  * legitimate answer (`null`): the order is then saved without a rate and waits for reconciliation.
  */
 function parseExchangeRateInput(raw: string): { ok: true; value: number | null } | { ok: false } {
-  const normalized = raw.trim().replace(",", ".");
+  const normalized = raw.trim();
   if (normalized === "") return { ok: true, value: null };
-  const numeric = Number(normalized);
+  const numeric = parseRateInput(normalized);
   if (!Number.isFinite(numeric)) return { ok: false };
   const parsed = exchangeRateSchema.safeParse(numeric);
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false };
@@ -425,16 +433,10 @@ export default function IntakeReviewScreen({
   const tErrors = useTranslations("imageIntake.errors");
   const locale = useLocale();
 
-  // Not memoized: cheap to recompute (one pass over the products), and only ever consulted by the
-  // two lazy state initializers below, which React only calls once, on mount. `initialDraft` itself
-  // is left untouched, so `provenance` below can still tell a genuinely derived total apart from one
-  // the chat actually stated.
-  const seededInitialDraft = withDerivedTotal(initialDraft);
-
-  const [draft, setDraft] = useState<ImageIntakeDraft>(() => sortDraftProductsNaturally(seededInitialDraft));
+  const [original] = useState(() => sortDraftProductsNaturally(initialDraft));
+  const [inputs, setInputs] = useState(() => withDerivedTotal(original));
   /** The row a blocked save is about, so the screen can open its group and name it. */
   const [blankNameAt, setBlankNameAt] = useState<{ groupIndex: number; position: number } | null>(null);
-  /** Groups reporting a price field whose text the money parser cannot read. */
   const [groupKeys, setGroupKeys] = useState(() => initialDraft.groups.map((_, index) => `g${index}`));
   const nextGroupKey = useRef(initialDraft.groups.length);
   const [collectorAddedGroupKeys, setCollectorAddedGroupKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -445,6 +447,7 @@ export default function IntakeReviewScreen({
     () => new Map(),
   );
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  /** Groups reporting a price field whose text the money parser cannot read. */
   const [groupsWithInvalidPrice, setGroupsWithInvalidPrice] = useState<ReadonlySet<number>>(() => new Set());
   /**
    * Field-level save-blocking errors, keyed by `RequiredIntakeFieldKey`. Follows the repository's
@@ -462,11 +465,16 @@ export default function IntakeReviewScreen({
     exchangeRate: number | null;
     breakdown: IntakeBreakdownPayload | undefined;
   } | null>(null);
-  const [totalInput, setTotalInput] = useState(() =>
-    seededInitialDraft.totalCost.value !== null
-      ? formatCentsForInput(seededInitialDraft.totalCost.value, seededInitialDraft.currency.value ?? NO_CURRENCY_CODE)
-      : "",
-  );
+  const [enteredTotal, setEnteredTotal] = useState<string | null>(null);
+  const originalSum = sumProductPrices(original);
+  const followsPrices = enteredTotal === null && originalSum !== null && originalSum === original.totalCost.value;
+  const productsTotal = groupsWithInvalidPrice.size ? null : sumProductPrices(inputs);
+  // All consumers, including the split preview and both exits, see the same snapshot.
+  const draft = useMemo(() => {
+    if (enteredTotal !== null) return { ...inputs, totalCost: amountField(enteredTotal) };
+    if (!followsPrices || productsTotal === null) return inputs;
+    return { ...inputs, totalCost: { ...inputs.totalCost, value: productsTotal } };
+  }, [enteredTotal, followsPrices, inputs, productsTotal]);
 
   const clearFieldError = (key: RequiredIntakeFieldKey) => {
     setFieldErrors((current) => {
@@ -545,8 +553,8 @@ export default function IntakeReviewScreen({
    * not acceptable is saving it without having been told. A stated shipping cost counts toward the
    * total, because a chat that quotes one usually quotes a total with it in.
    */
-  const productsTotal = sumProductPrices(draft);
   const statedTotal = draft.totalCost.value;
+  const totalInput = enteredTotal ?? (statedTotal === null ? "" : formatPhotoAmount(statedTotal, currencyCode));
   const totalMismatch =
     productsTotal !== null &&
     statedTotal !== null &&
@@ -617,21 +625,21 @@ export default function IntakeReviewScreen({
   );
 
   const handleStoreChange = (storeId: string | null) => {
-    setDraft((current) => ({ ...current, store: { ...current.store, matchedStoreId: storeId } }));
+    setInputs((current) => ({ ...current, store: { ...current.store, matchedStoreId: storeId } }));
     clearFieldError("store");
   };
 
   const handleGroupApply = (groupIndex: number, updatedGroup: ImageIntakeDraft["groups"][number]) => {
     // The alert must not outlive the problem: it goes as soon as every row has a name again.
-    setBlankNameAt((current) => (current === null ? null : null));
+    setBlankNameAt(null);
     const nextDraft = {
-      ...draft,
+      ...inputs,
       groups: (groupIndex === draft.groups.length
         ? [...draft.groups, updatedGroup]
         : draft.groups.map((group, index) => (index === groupIndex ? updatedGroup : group))
       ).filter((group) => group.products.length > 0),
     };
-    setDraft(nextDraft);
+    setInputs(nextDraft);
     if (groupIndex === draft.groups.length) {
       const key = `g${nextGroupKey.current++}`;
       setGroupKeys((current) => [...current, key]);
@@ -703,7 +711,7 @@ export default function IntakeReviewScreen({
   const handleOrderDateChange = (value: string) => {
     // A value the user typed is no longer the system's assumption, so it is recorded as read. The
     // control itself stays a control, because `provenance` above is frozen at arrival.
-    setDraft((current) => ({
+    setInputs((current) => ({
       ...current,
       orderDate: value ? { value, source: "read" } : { value: null, source: null },
     }));
@@ -711,26 +719,41 @@ export default function IntakeReviewScreen({
   };
 
   const handleCurrencyChange = (value: string) => {
-    setDraft((current) => ({ ...current, currency: { value, source: "read" } }));
+    if (enteredTotal !== null) setEnteredTotal(reformatPhotoInput(enteredTotal, value));
+    // Valid amounts already live in the draft. Keep only unfinished inputs.
+    setPaymentAmountInputs(
+      Object.fromEntries(
+        Object.entries(paymentAmountInputs).filter(([index]) => draft.payments[Number(index)].amount.value === null),
+      ),
+    );
+    setInputs({ ...inputs, currency: { value, source: "read" } });
+    const splits = { ...breakdownStates };
+    for (const index of draft.payments.keys()) {
+      const state = splits[index];
+      if (!state) continue;
+      const rawByItemId = { ...state.rawByItemId };
+      const lines = state.draft.map((line) => {
+        if (rawByItemId[line.itemId] === undefined) return line;
+        const raw = reformatPhotoInput(rawByItemId[line.itemId], value);
+        rawByItemId[line.itemId] = raw;
+        return { ...line, amountMinor: parseDecimalToMinorUnits(raw, value) ?? 0 };
+      });
+      splits[index] = { ...state, rawByItemId, draft: lines };
+    }
+    setBreakdownStates(splits);
+    setFieldErrors(new Map());
   };
 
   const handleTotalChange = (value: string) => {
-    setTotalInput(value);
-    const minorUnits = parseDecimalToMinorUnits(value, currencyCode);
-    setDraft((current) => ({
-      ...current,
-      totalCost: minorUnits === null ? { value: null, source: null } : { value: minorUnits, source: "read" },
-    }));
+    setEnteredTotal(value);
     clearFieldError("total");
   };
 
-  // Recomputed on every render from the draft being edited, so a price the collector corrects in a
-  // row moves the offered sum immediately; the total itself only changes when they ask for it.
   const pricedProducts = sumPricedProducts(draft);
 
   const handleUseCalculatedTotal = () => {
     if (pricedProducts === null) return;
-    handleTotalChange(formatCentsForInput(pricedProducts.sum, currencyCode));
+    handleTotalChange(formatPhotoAmount(pricedProducts.sum, currencyCode));
     posthog.capture(POSTHOG_EVENTS.IMAGE_INTAKE.CALCULATED_TOTAL_USED, {
       product_count: productCount,
       unpriced_count: pricedProducts.unpricedCount,
@@ -741,7 +764,7 @@ export default function IntakeReviewScreen({
   const handleDeliveryRangeChange = (from: Date | null, to: Date | null) => {
     const fromIso = localDateToIso(from);
     const toIso = localDateToIso(to);
-    setDraft((current) => ({
+    setInputs((current) => ({
       ...current,
       // The draft's `delivery` block is nullable, so a window the collector supplies has to
       // materialise it. `cost` stays empty: it is read-only on this screen and is not saved anyway.
@@ -826,11 +849,11 @@ export default function IntakeReviewScreen({
   function paymentAmountInput(index: number, amount: number | null): string {
     const typed = paymentAmountInputs[index];
     if (typed !== undefined) return typed;
-    return amount !== null ? formatCentsForInput(amount, currencyCode) : "";
+    return amount !== null ? formatPhotoAmount(amount, currencyCode) : "";
   }
 
   function patchPayment(index: number, patch: Partial<ImageIntakeDraft["payments"][number]>) {
-    setDraft((current) => ({
+    setInputs((current) => ({
       ...current,
       payments: current.payments.map((payment, paymentIndex) =>
         paymentIndex === index ? { ...payment, ...patch } : payment,
@@ -840,10 +863,7 @@ export default function IntakeReviewScreen({
 
   const handlePaymentAmountChange = (index: number, value: string) => {
     setPaymentAmountInputs((current) => ({ ...current, [index]: value }));
-    const minorUnits = parseDecimalToMinorUnits(value, currencyCode);
-    patchPayment(index, {
-      amount: minorUnits === null ? { value: null, source: null } : { value: minorUnits, source: "read" },
-    });
+    patchPayment(index, { amount: amountField(value) });
     clearFieldError(paymentFieldKey("amount", index));
   };
 
@@ -860,7 +880,7 @@ export default function IntakeReviewScreen({
    * already falls back to "missing" with no extra bookkeeping needed here.
    */
   const handleAddPayment = () => {
-    setDraft((current) => ({
+    setInputs((current) => ({
       ...current,
       payments: [...current.payments, { amount: { value: null, source: null }, paidAt: { value: null, source: null } }],
     }));
@@ -868,7 +888,7 @@ export default function IntakeReviewScreen({
 
   /** Undoes an accidental "add", or drops a row the collector decided not to record after all. */
   const handleRemovePayment = (index: number) => {
-    setDraft((current) => ({
+    setInputs((current) => ({
       ...current,
       payments: current.payments.filter((_, paymentIndex) => paymentIndex !== index),
     }));
@@ -895,7 +915,7 @@ export default function IntakeReviewScreen({
     });
   };
 
-  const handleSave = () => {
+  function validateRequiredFields() {
     // Store, order date, and total are the fields `saveOrderFromDraftAction` refuses to save
     // without; catching them here, before the round trip, is what turns a server error the
     // collector only ever saw as a top-level banner into a marked field they can fix in place. All
@@ -916,7 +936,7 @@ export default function IntakeReviewScreen({
       }
       setFieldErrors(nextFieldErrors);
       scrollToFirstIntakeError(missingRequired[0]);
-      return;
+      return false;
     }
     setFieldErrors(new Map());
 
@@ -926,54 +946,92 @@ export default function IntakeReviewScreen({
     const blankName = findBlankProductName(draft);
     if (blankName !== null) {
       setBlankNameAt(blankName);
-      return;
+      return false;
     }
     setBlankNameAt(null);
-    // A price the parser cannot read is held rather than written as "no price", so the save waits
-    // for it. The field carries its own error; this only keeps the draft from leaving without it.
-    if (groupsWithInvalidPrice.size > 0) {
-      return;
+    return true;
+  }
+
+  function finishReview(manual: boolean) {
+    if (!manual && !validateRequiredFields()) return;
+    const errors = new Map<RequiredIntakeFieldKey, string>();
+    if (totalInput.trim() && parseDecimalToMinorUnits(totalInput, currencyCode) === null)
+      errors.set("total", tOrders("validation.totalCostInvalid"));
+
+    for (const [index, payment] of draft.payments.entries()) {
+      const row = breakdownRows[index];
+      const amount = paymentAmountInput(index, payment.amount.value);
+      const amountKey = paymentFieldKey("amount", index);
+      if (!amount.trim() || payment.amount.value === 0) {
+        errors.set(amountKey, t("payments.breakdownNeedsAmount"));
+      } else if (
+        parseDecimalToMinorUnits(amount, currencyCode) === null ||
+        (payment.amount.value ?? 0) > MAX_PAYMENT_AMOUNT
+      ) {
+        errors.set(amountKey, t("payments.invalidAmount", { currency: currencyCode }));
+      } else if (payment.paidAt.value && !isoToLocalDate(payment.paidAt.value)) {
+        errors.set(paymentFieldKey("date", index), tOrders("products.detail.paymentDateInvalid"));
+      } else if (
+        row &&
+        (row.derived.blocked ||
+          row.derived.entries.some(({ line, draft }) => !line.eligible && draft.selected && draft.amountMinor > 0) ||
+          Object.values(row.state.rawByItemId).some(
+            (raw) => raw.trim() && parseDecimalToMinorUnits(raw, currencyCode) === null,
+          ) ||
+          (manual && hasBreakdownDraft(row.state) && row.derived.foot.residualMinor > 0))
+      ) {
+        errors.set(amountKey, t("payments.reviewSplit"));
+      }
     }
-
-    /*
-      The one gate a breakdown buys, and it is deliberately narrow (`FR-11-104`).
-
-      A payment row the server refuses is normally dropped in silence and mentioned in a toast after
-      the navigation, which is the right trade for two fields the collector can retype. It stops
-      being the right trade once the row carries up to N hand-typed lines, so a row WITH a breakdown
-      has to be complete and legal before anything is written; a row without one keeps `FR-11-52b`
-      untouched and is still dropped server-side.
-    */
+    // Check every dated payment. Only direct save can defer an undated row without a split.
     const saveBlock = resolveIntakeBreakdownSaveBlock({
       rows: draft.payments.map((payment, index) => ({
         amountMinor: payment.amount.value ?? 0,
         paidAtIso: payment.paidAt.value,
-        hasBreakdown: breakdownRows[index] !== undefined && hasBreakdownDraft(breakdownRows[index].state),
+        hasBreakdown:
+          manual ||
+          payment.paidAt.value !== null ||
+          (breakdownRows[index] !== undefined && hasBreakdownDraft(breakdownRows[index].state)),
       })),
-      totalCostMinor: draft.totalCost.value,
+      totalCostMinor: statedTotal,
       orderDateIso: draft.orderDate.value,
       todayIso: resolveTodayUtcIso(),
     });
-    if (saveBlock !== null) {
+    if (saveBlock && !errors.size) {
       const control = saveBlock.reason === "needsAmount" || saveBlock.reason === "exceedsBalance" ? "amount" : "date";
-      const key = paymentFieldKey(control, saveBlock.paymentIndex);
-      setFieldErrors(new Map([[key, breakdownBlockMessage(saveBlock.reason)]]));
-      scrollToFirstIntakeError(key);
+      errors.set(paymentFieldKey(control, saveBlock.paymentIndex), breakdownBlockMessage(saveBlock.reason));
+    }
+    setFieldErrors(errors);
+    const firstError = errors.keys().next().value;
+    if (firstError) {
+      scrollToFirstIntakeError(firstError);
       return;
     }
 
-    const breakdown = buildIntakeBreakdownPayload(breakdownRows.map((entry) => entry.row));
-    if (!needsExchangeRate) {
-      commitSave(null, breakdown);
-      return;
-    }
-    const parsed = parseExchangeRateInput(exchangeRateInput);
+    if (groupsWithInvalidPrice.size) return;
+    const parsed = parseExchangeRateInput(needsExchangeRate ? exchangeRateInput : "");
     if (!parsed.ok) {
       setExchangeRateError(t("fx.invalid"));
       return;
     }
-    commitSave(parsed.value, breakdown);
-  };
+    const breakdown = buildIntakeBreakdownPayload(breakdownRows.map((entry) => entry.row));
+    if (!manual) {
+      commitSave(parsed.value, breakdown);
+      return;
+    }
+    const prices = original.groups.flatMap((group) => group.products.map((product) => product.unitPrice));
+    const pricesChanged =
+      statedTotal !== inputs.totalCost.value ||
+      prices.length !== productCount ||
+      draft.groups.flatMap((group) => group.products).some((product, index) => product.unitPrice !== prices[index]);
+    onManualClick(draft, {
+      exchangeRate: parsed.value,
+      breakdown,
+      fixedTotal: !followsPrices,
+      originalTotalMinor: followsPrices ? originalSum : undefined,
+      pricesChanged,
+    });
+  }
 
   /**
    * Last gate before the write: rows that are all priced and do not add up to the stated total stop
@@ -1012,7 +1070,8 @@ export default function IntakeReviewScreen({
   // Both action bars below call these, never their own copy of the logic: the two are one control
   // rendered at two widths, so a divergence between them would be a bug nobody sees on their own
   // screen size.
-  const handleManualClick = () => onManualClick(draft);
+  const handleManualClick = () => finishReview(true);
+  const handleSave = () => finishReview(false);
 
   /**
    * The re-read offer, derived from the draft as it stands rather than from the one that arrived: a

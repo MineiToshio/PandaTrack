@@ -3,7 +3,7 @@
 import { AlertTriangle, ChevronDown, CircleHelp, ExternalLink, Layers, Scissors } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import posthog from "posthog-js";
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Button from "@/components/core/Button/Button";
 import IconButton from "@/components/core/IconButton";
 import { useStoreProductTypeName } from "@/app/[locale]/(app)/_components/StoreProductTypeNamesProvider";
@@ -15,6 +15,7 @@ import {
   groupToItemRows,
   itemRowsToProducts,
 } from "@/lib/imageIntake/draftItemRows";
+import { formatPhotoAmount } from "@/lib/imageIntake/manualPrefillStash";
 import { compareNaturally } from "@/lib/imageIntake/naturalSort";
 import { formatReferenceHost } from "@/lib/imageIntake/referenceProductNaming";
 import { formatAmountSymbolOnly } from "@/lib/currency";
@@ -88,6 +89,7 @@ export default function IntakeGroupCard({
   onApply,
 }: IntakeGroupCardProps) {
   const t = useTranslations("imageIntake.review.group");
+  const tValidation = useTranslations("orders.validation");
   const locale = useLocale();
   const formatPrice = (minorUnits: number) => formatAmountSymbolOnly(minorUnits, currencyCode, locale);
   const productTypeName = useStoreProductTypeName();
@@ -95,19 +97,20 @@ export default function IntakeGroupCard({
   const [isExpanded, setIsExpanded] = useState(() => shouldArriveExpanded(group));
   const [isSplitMergeOpen, setIsSplitMergeOpen] = useState(false);
   const [splitRowId, setSplitRowId] = useState<string | null>(null);
-  /**
-   * The rows are the edit surface; the draft is derived from them, never the other way round.
-   *
-   * A price cell holds text, and text is what has to survive a keystroke: rebuilding the rows from
-   * the draft on every render would round-trip "11." through an integer and delete the dot as the
-   * collector typed it. The draft is updated on every change so nothing is lost, and the rows are
-   * rebuilt only by the two operations that genuinely replace the product list.
-   */
-  const [rows, setRows] = useState<ItemRow[]>(() => groupToItemRows(group, currencyCode, groupKey));
+  // Preserve unfinished text while typing. Currency changes only render the exact draft prices.
+  const [edit, setEdit] = useState<{ rows: ItemRow[]; currency: string }>();
+  const rows = useMemo(() => {
+    if (edit?.currency === currencyCode) return edit.rows;
+    const current = edit?.rows ?? groupToItemRows(group, currencyCode, groupKey);
+    return current.map((row, index) => {
+      const price = group.products[index]?.unitPrice;
+      return price == null ? row : { ...row, unitPrice: formatPhotoAmount(price, currencyCode) };
+    });
+  }, [currencyCode, edit, group, groupKey]);
   const [ownedCategoryRowIds, setOwnedCategoryRowIds] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        groupToItemRows(group, currencyCode, groupKey)
+        rows
           .filter((_, index) => !categoriesAreSuggestions || ownedCategoryIndexes?.has(index))
           .map((row) => row.rowId),
       ),
@@ -125,19 +128,15 @@ export default function IntakeGroupCard({
   }, [hasUntouchedSuggestion, onSuggestionPresenceChange, onCategoryOwnershipChange, ownedCategoryRowIds, rows]);
 
   const carried = useMemo(() => buildCarriedProductData(group, groupKey), [group, groupKey]);
-  const showRows = isExpanded || forceExpanded;
+  const unreadablePrices = findUnreadablePriceRowIds(rows, currencyCode);
+  const showRows = isExpanded || forceExpanded || unreadablePrices.length > 0;
   const showProvenance =
     rows.length > 1 || group.doubtful || hasWarning || group.reason === "sealed" || group.reason === "not-nameable";
   const productCount = rows.length;
 
-  const applyRows = useCallback(
-    (nextRows: ItemRow[]) => {
-      setRows(nextRows);
-      onPriceValidityChange?.(findUnreadablePriceRowIds(nextRows, currencyCode).length > 0);
-      onApply({ ...group, products: itemRowsToProducts(nextRows, currencyCode, carried) });
-    },
-    [carried, currencyCode, group, onApply, onPriceValidityChange],
-  );
+  useEffect(() => {
+    onPriceValidityChange?.(unreadablePrices.length > 0);
+  }, [onPriceValidityChange, unreadablePrices.length]);
 
   function handleCategoryPicked(rowId: string) {
     setOwnedCategoryRowIds((current) => new Set([...current, rowId]));
@@ -158,15 +157,16 @@ export default function IntakeGroupCard({
         product_count: newlyOwned.length,
       });
     }
-    applyRows(nextRows);
+    setEdit({ rows: nextRows, currency: currencyCode });
+    // Keep fractions even while the selected currency rejects them.
+    onApply({ ...group, products: itemRowsToProducts(nextRows, "", carried) });
   };
 
   /** Rebuilds both the rows and the draft after an operation that replaces the product list. */
   const applyRebuiltGroup = (nextGroup: ExtractedGroup, ownedIndexes: number[] = []) => {
     const nextRows = groupToItemRows(nextGroup, currencyCode, groupKey);
-    setRows(nextRows);
+    setEdit({ rows: nextRows, currency: currencyCode });
     setOwnedCategoryRowIds(new Set(ownedIndexes.map((index) => nextRows[index].rowId)));
-    onPriceValidityChange?.(false);
     onApply(nextGroup);
   };
 
@@ -420,6 +420,9 @@ export default function IntakeGroupCard({
   const grid = (
     <OrderItemsGrid
       rows={showRows ? rows : []}
+      itemErrors={Object.fromEntries(
+        unreadablePrices.map((id) => [id, { unitPrice: tValidation("unitPriceInvalid") }]),
+      )}
       onChange={handleRowsChange}
       productTypeKeys={productTypeKeys}
       tProductTypes={productTypeName}

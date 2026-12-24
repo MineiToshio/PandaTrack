@@ -11,7 +11,9 @@ import Select from "@/components/core/Select";
 import Modal from "@/components/modules/Modal/Modal";
 import { ALLOWED_COLLECTOR_BASE_CURRENCY_CODES } from "@/lib/catalog/collectorCountries";
 import { formatAmountWithSymbol } from "@/lib/currency";
-import { isValidNonNegativeDecimal, isValidRate, sanitizeDecimalInput, sanitizeRateInput } from "@/lib/decimalInput";
+import { isValidRate, parseRateInput, sanitizeDecimalInput, sanitizeRateInput } from "@/lib/decimalInput";
+import { deliveryCostSchema } from "@/lib/deliveries/deliveryValidation";
+import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { toDomainDate } from "@/lib/domainDate";
 import { cn } from "@/lib/styles";
 import {
@@ -285,6 +287,9 @@ export default function QuickArrivalModal({
     [relevantSettlementContexts],
   );
 
+  const hasCost = showShippingDetails && cost.trim() !== "";
+  const costMinor = hasCost ? parseDecimalToMinorUnits(cost, currencyCode) : 0;
+
   const validate = useCallback((): boolean => {
     const next: Record<string, string | null> = {};
     if (selectedIds.length === 0) next.items = t("detail.quickArrival.validation.itemsRequired");
@@ -293,7 +298,7 @@ export default function QuickArrivalModal({
       next.shippedDate = t("detail.quickArrival.validation.shippedAfterReceived");
     }
     if (showShippingDetails) {
-      if (cost.trim() !== "" && !isValidNonNegativeDecimal(cost, currencyCode)) {
+      if (!deliveryCostSchema.safeParse(costMinor).success) {
         next.cost = t("detail.quickArrival.validation.costInvalid");
       }
       if (cost.trim() !== "" && !currencyCode) {
@@ -309,7 +314,7 @@ export default function QuickArrivalModal({
       if (!settlementDate) next.settlementDate = t("detail.quickArrival.validation.settlementDateRequired");
       for (const context of manualSettlementContexts) {
         const raw = manualAmounts[context.orderId] ?? "";
-        if (raw.trim() === "" || !isValidNonNegativeDecimal(raw, context.currencyCode) || parseFloat(raw) <= 0) {
+        if ((parseDecimalToMinorUnits(raw, context.currencyCode) ?? 0) <= 0) {
           next[`manualAmount-${context.orderId}`] = t("detail.quickArrival.settlement.validation.amountRequired");
         }
       }
@@ -318,6 +323,7 @@ export default function QuickArrivalModal({
     return Object.values(next).every((value) => !value);
   }, [
     cost,
+    costMinor,
     currencyCode,
     exchangeRate,
     manualAmounts,
@@ -333,19 +339,18 @@ export default function QuickArrivalModal({
   ]);
 
   const handleConfirm = useCallback(() => {
-    if (!validate() || !receivedDate) return;
+    if (!validate() || !receivedDate || costMinor === null) return;
 
     if (isLoadingSettlement || needsFreshPreview) return;
-    const hasCost = showShippingDetails && cost.trim() !== "" && isValidNonNegativeDecimal(cost, currencyCode);
     const effectiveSettlementDate = settlementDate ?? receivedDate;
     const submission = onSubmit({
       productIds: selectedIds,
       receivedDate: toDomainDate(receivedDate),
       shippedDate: showShippingDetails && shippedDate ? toDomainDate(shippedDate) : null,
-      cost: hasCost ? Math.round(parseFloat(cost) * 100) : 0,
+      cost: costMinor,
       // A delivery row always needs a currency; with no cost recorded it is only a unit label.
       currencyCode: currencyCode || baseCurrencyCode || "USD",
-      exchangeRate: hasCost && showExchangeRate && isValidRate(exchangeRate) ? parseFloat(exchangeRate) : null,
+      exchangeRate: hasCost && showExchangeRate && isValidRate(exchangeRate) ? parseRateInput(exchangeRate) : null,
       settleRemainder: showSettlementBlock && settleRemainder,
       settlementDate: showSettlementBlock && settleRemainder ? toDomainDate(effectiveSettlementDate) : undefined,
       settlementIntents:
@@ -355,7 +360,7 @@ export default function QuickArrivalModal({
               orderId: context.orderId,
               manualAmountMinor:
                 context.plan.kind === "manual"
-                  ? Math.round(parseFloat(manualAmounts[context.orderId] || "0") * 100)
+                  ? (parseDecimalToMinorUnits(manualAmounts[context.orderId] ?? "", context.currencyCode) ?? undefined)
                   : undefined,
               branchHint:
                 context.plan.kind === "computedFull"
@@ -395,7 +400,8 @@ export default function QuickArrivalModal({
     );
   }, [
     baseCurrencyCode,
-    cost,
+    costMinor,
+    hasCost,
     currencyCode,
     exchangeRate,
     handleClose,
