@@ -45,6 +45,8 @@ export type IntakeGroupCardProps = {
   hasWarning: boolean;
   /** Opens the group whatever its size, so the screen can point at a row inside a collapsed one. */
   forceExpanded?: boolean;
+  /** Positions, inside this group, of the products without a price that the total does not cover. */
+  uncoveredProductIndexes?: ReadonlySet<number>;
   /** Compose this group as table bodies under the order-wide column header. */
   withinTable?: boolean;
   categoriesAreSuggestions?: boolean;
@@ -80,6 +82,7 @@ export default function IntakeGroupCard({
   productTypeKeys,
   hasWarning,
   forceExpanded = false,
+  uncoveredProductIndexes,
   withinTable = false,
   categoriesAreSuggestions = true,
   ownedCategoryIndexes,
@@ -95,6 +98,8 @@ export default function IntakeGroupCard({
   const productTypeName = useStoreProductTypeName();
   const isMobile = useIsMobile();
   const [isExpanded, setIsExpanded] = useState(() => shouldArriveExpanded(group));
+  // Once opened to show a problem it stays open: fixing the row must not fold it away mid-keystroke.
+  if (forceExpanded && !isExpanded) setIsExpanded(true);
   const [isSplitMergeOpen, setIsSplitMergeOpen] = useState(false);
   const [splitRowId, setSplitRowId] = useState<string | null>(null);
   // Preserve unfinished text while typing. Currency changes only render the exact draft prices.
@@ -417,12 +422,18 @@ export default function IntakeGroupCard({
       </p>
     ) : null;
 
+  const itemErrors = Object.fromEntries(
+    rows.flatMap((row, index) => {
+      if (unreadablePrices.includes(row.rowId)) return [[row.rowId, { unitPrice: tValidation("unitPriceInvalid") }]];
+      if (uncoveredProductIndexes?.has(index)) return [[row.rowId, { unitPrice: tValidation("unitPriceRequired") }]];
+      return [];
+    }),
+  );
+
   const grid = (
     <OrderItemsGrid
       rows={showRows ? rows : []}
-      itemErrors={Object.fromEntries(
-        unreadablePrices.map((id) => [id, { unitPrice: tValidation("unitPriceInvalid") }]),
-      )}
+      itemErrors={itemErrors}
       onChange={handleRowsChange}
       productTypeKeys={productTypeKeys}
       tProductTypes={productTypeName}
@@ -519,6 +530,7 @@ export default function IntakeGroupCard({
               currencyCode={currencyCode}
               productTypeKeys={productTypeKeys}
               tProductTypes={productTypeName}
+              itemErrors={itemErrors}
               nextRowId={() => `${groupKey}-added-${rows.length}`}
               showQuantity={false}
               compact

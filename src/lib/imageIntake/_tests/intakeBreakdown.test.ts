@@ -534,3 +534,13 @@ it("caps a PEN 100 declaration at PEN 90 after the batch discount", () => {
   expect(ctx.lines.map((line) => line.remainingBaseMinor)).toEqual([9000, 9000]);
   expect(deriveBreakdown(typedState(items, { "1": 10000 }), ctx, CURRENCY).blocked).toBe(true);
 });
+
+it("shows no invented ceilings while the total leaves nothing for a missing price", () => {
+  const items = flattenDraftToBreakdownItems(buildDraft([[10000, null]], 10000));
+  expect(items.map((item) => item.basePagableMinor)).toEqual([10000, null]);
+});
+
+it("uses the real share of a missing price as its ceiling once the total covers it", () => {
+  const items = flattenDraftToBreakdownItems(buildDraft([[8000, null]], 10000));
+  expect(items.map((item) => item.basePagableMinor)).toEqual([8000, 2000]);
+});

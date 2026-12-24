@@ -236,7 +236,7 @@ Reference for what each table and attribute is for, where it is used, and why it
 - **name / quantity / productTypeKey** describe one indivisible fulfillment line.
 - **purchaseDate / expectedDeliveryFrom / expectedDeliveryTo / note** preserve the original calendar days, window and private note.
 - **currencyCode / exchangeRate / exchangeRateBaseCode** preserve the source currency and conversion context.
-- **lineTotal / unitPrice / isEstimated** distinguish the allocated cost in minor units from the optional original price and indicate inferred amounts.
+- **lineTotal / unitPrice / isEstimated** distinguish the allocated cost in minor units from the optional original price and indicate inferred amounts. `unitPrice` is null only for historical products and for photo purchases whose total covered the missing price. `isEstimated` also marks prices the collector called approximate on creation.
 - **readyAtStore** records store arrival independently of delivery. **cancelledAt / cancellationReason / cancellationDisposition** record cancellation evidence and the fate of assigned money.
 - **createdAt / updatedAt** track the live product, including later edits.
 

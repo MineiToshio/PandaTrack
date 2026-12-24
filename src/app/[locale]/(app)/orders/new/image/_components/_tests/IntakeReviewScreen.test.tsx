@@ -822,7 +822,7 @@ describe("IntakeReviewScreen totals reconciliation", () => {
     expect((screen.getByLabelText(/fields.total/) as HTMLInputElement).value).toBe("175.00");
   });
 
-  it("offers a partial sum while naming how many products have no price", () => {
+  it("shows a partial sum as information, never as a total to adopt", () => {
     renderScreen(
       buildDraft({
         totalCost: field(null, null),
@@ -842,11 +842,10 @@ describe("IntakeReviewScreen totals reconciliation", () => {
     );
 
     expect(screen.getByText(/totals.calculatedPartial.*"count":1/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "totals.useCalculated" }));
-    expect((screen.getByLabelText(/fields.total/) as HTMLInputElement).value).toBe("60.00");
+    expect(screen.queryByRole("button", { name: "totals.useCalculated" })).toBeNull();
   });
 
-  it("keeps the sum action disabled while no product has a price", () => {
+  it("offers no sum to adopt while no product has a price", () => {
     renderScreen(
       buildDraft({
         totalCost: field(null, null),
@@ -863,7 +862,7 @@ describe("IntakeReviewScreen totals reconciliation", () => {
     );
 
     expect(screen.getByText("totals.calculatedNone")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "totals.useCalculated" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "totals.useCalculated" })).toBeNull();
   });
 
   it("asks before saving a mismatch, then saves the stated total as is once confirmed", () => {

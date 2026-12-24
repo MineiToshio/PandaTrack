@@ -92,7 +92,8 @@
     "saveInvalidDraft": "Faltan datos para crear la compra. Revisa la tienda, la fecha, la moneda y el total.",
     "saveStoreRequired": "Elige la tienda antes de guardar.",
     "saveOrderDateRequired": "Escribe la fecha de la compra antes de guardar.",
-    "saveTotalRequired": "Escribe el total de la compra antes de guardar."
+    "saveTotalRequired": "Escribe el total de la compra antes de guardar.",
+    "savePriceRequired": "El total no alcanza para los productos sin precio. Ponles precio o corrige el total."
   },
   "review": {
     "title": "Revisa y confirma",

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { isAllowedCollectorBaseCurrency } from "@/lib/catalog/collectorCountries";
 import { isWholeMajorAmount, isZeroDecimalCurrency } from "@/lib/currency";
 import { allocateProducts } from "./productAllocation";
+import { findUncoveredLines } from "./productPricing";
 import { domainDateSchema } from "@/lib/domainDateSchema";
 
 /**
@@ -56,7 +57,6 @@ function zeroDecimalAmountRefinement(
   });
 }
 
-const MIN_TOTAL_COST = 1;
 export const MAX_TOTAL_COST = 999_999_999;
 const MIN_PAYMENT_AMOUNT = 1;
 /** Shared ceiling for any money amount recorded as paid, in minor units. */
@@ -68,6 +68,7 @@ const MIN_EXCHANGE_RATE = 0.000001;
 const MAX_EXCHANGE_RATE = 99_999.99;
 const EXCHANGE_RATE_MAX_DECIMALS = 6;
 export const MAX_CANCELLATION_REASON_LENGTH = 500;
+const UNIT_PRICE_REQUIRED = "UNIT_PRICE_REQUIRED";
 
 /** A product's private note: the same ceiling the stores and deliveries notes use. */
 export const MAX_PRODUCT_NOTE_LENGTH = 2000;
@@ -85,8 +86,6 @@ const nonNegativeTotalSchema = z
   .int({ message: "TOTAL_COST_MUST_BE_INTEGER" })
   .min(0, { message: "TOTAL_COST_TOO_LOW" })
   .max(MAX_TOTAL_COST, { message: "TOTAL_COST_TOO_HIGH" });
-
-const totalCostSchema = nonNegativeTotalSchema.min(MIN_TOTAL_COST, { message: "TOTAL_COST_TOO_LOW" });
 
 const paymentAmountSchema = z
   .number()
@@ -214,7 +213,10 @@ export const orderCreateSchema = z
     expectedDeliveryTo: domainDateSchema.nullable().optional(),
     currencyCode: currencyCodeSchema,
     exchangeRate: exchangeRateSchema.nullable().optional(),
-    totalCost: totalCostSchema,
+    // Zero is legal: a purchase made only of gifts costs nothing.
+    totalCost: nonNegativeTotalSchema,
+    /** The collector says these prices are not final yet. Stored as an estimate, never as a new amount. */
+    pricesApproximate: z.boolean().optional(),
     note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable().optional(),
     items: z.array(orderItemRowSchema).min(1).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }),
     initialPayment: initialPaymentSchema.optional(),
@@ -243,11 +245,21 @@ export const orderCreateSchema = z
         message: "DATE_BEFORE_ORDER",
       });
     }
+    for (const index of findUncoveredLines(data.totalCost, data.currencyCode, data.items)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["items", index, "unitPrice"],
+        message: UNIT_PRICE_REQUIRED,
+      });
+    }
     initialPaymentLinesRefinement(data, ctx);
     zeroDecimalAmountRefinement(data, ctx);
   });
 
-export const photoOrderCreateSchema = orderCreateSchema.safeExtend({ totalCost: nonNegativeTotalSchema });
+/** Whether a create payload was refused over a product the total leaves nothing for. */
+export function isUnitPriceRequired(error: z.ZodError): boolean {
+  return error.issues.some((issue) => issue.message === UNIT_PRICE_REQUIRED);
+}
 
 export const orderItemEditRowSchema = orderItemRowSchema.extend({
   id: z.string().cuid().optional(),

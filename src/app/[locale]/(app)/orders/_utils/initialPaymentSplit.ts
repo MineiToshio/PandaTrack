@@ -1,7 +1,10 @@
 import { allocateProducts } from "@/lib/orders/productAllocation";
 
-/** One product of the manual form as the split sees it: priced, counted, keyed by its form row. */
-export type SplitProduct = { key: string; unitPrice: number; quantity: number };
+/**
+ * One product of the manual form as the split sees it: counted, keyed by its form row, and priced
+ * unless the purchase total covers it (`null`).
+ */
+export type SplitProduct = { key: string; unitPrice: number | null; quantity: number };
 
 /** One line of the advance as the create action receives it: the product's 1-based position. */
 export type InitialPaymentLine = { position: number; amountMinor: number };
@@ -20,8 +23,8 @@ export type InitialPaymentSplitPlan = {
  * the form previews is therefore exactly what the write path stores when the collector leaves the
  * split alone.
  *
- * `null` when there is nothing honest to preview: no products, or an advance the products cannot
- * absorb (the form's own validation names that case).
+ * `null` when there is nothing honest to preview: no products, a missing price with no total to cover
+ * it, or an advance the products cannot absorb (the form's own validation names that case).
  */
 export function planInitialPaymentSplit(input: {
   products: SplitProduct[];
@@ -32,14 +35,23 @@ export function planInitialPaymentSplit(input: {
   const { products, advanceMinor, currencyCode } = input;
   if (!products.length || advanceMinor <= 0) return null;
   const items = products.map(({ key, unitPrice, quantity }) => ({ id: key, unitPrice, quantity }));
-  const total = input.totalMinor ?? products.reduce((sum, product) => sum + product.unitPrice * product.quantity, 0);
+  const total =
+    input.totalMinor ??
+    products.reduce<number | null>(
+      (sum, { unitPrice, quantity }) => (sum === null || unitPrice === null ? null : sum + unitPrice * quantity),
+      0,
+    );
+  if (total === null) return null;
   try {
     const plan = allocateProducts(total, currencyCode, items, [
       { id: "advance", orderItemId: null, amountMinor: advanceMinor },
     ]);
     const byKey = new Map<string, number>();
     for (const destination of plan.destinations) {
-      byKey.set(destination.purchasedProductId, (byKey.get(destination.purchasedProductId) ?? 0) + destination.amountMinor);
+      byKey.set(
+        destination.purchasedProductId,
+        (byKey.get(destination.purchasedProductId) ?? 0) + destination.amountMinor,
+      );
     }
     return { capacities: plan.totals, automatic: products.map(({ key }) => byKey.get(key) ?? 0) };
   } catch {

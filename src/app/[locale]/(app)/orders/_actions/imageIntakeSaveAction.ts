@@ -13,7 +13,12 @@ import {
   mapDraftToOrderCreateInput,
   mapDraftToOrderPaymentCreateInputs,
 } from "@/lib/imageIntake/mapDraftToOrderCreate";
-import { exchangeRateSchema, orderCreateSchema, orderPaymentCreateSchema } from "@/lib/orders/orderValidation";
+import {
+  exchangeRateSchema,
+  isUnitPriceRequired,
+  orderCreateSchema,
+  orderPaymentCreateSchema,
+} from "@/lib/orders/orderValidation";
 import type { ImageIntakeSaveResult } from "./imageIntakeContract";
 
 function resolveExchangeRate(raw: unknown): { ok: true; value: number | null } | { ok: false } {
@@ -83,7 +88,7 @@ export async function saveOrderFromDraftAction(
   });
 
   if (!parsedOrder.success) {
-    return { ok: false, code: "invalid-draft" };
+    return { ok: false, code: isUnitPriceRequired(parsedOrder.error) ? "price-required" : "invalid-draft" };
   }
 
   try {
@@ -108,6 +113,7 @@ export async function saveOrderFromDraftAction(
     if (!order.ok) {
       if (order.error === "IMAGE_INTAKE_FOREIGN_ATTEMPT") return { ok: false, code: "account-changed" };
       if (order.error === "STORE_NOT_FOUND") return { ok: false, code: "store-not-found" };
+      if (order.error === "UNIT_PRICE_REQUIRED") return { ok: false, code: "price-required" };
       return { ok: false, code: order.error === "INVALID_PRODUCT_TYPE" ? "invalid-product-type" : "invalid-draft" };
     }
     const recorded = order.paymentIds.length;

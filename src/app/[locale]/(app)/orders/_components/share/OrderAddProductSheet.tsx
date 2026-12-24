@@ -2,7 +2,7 @@
 
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { createElement, useEffect, useId, useState } from "react";
+import { createElement, useEffect, useId, useRef, useState } from "react";
 import Sheet from "@/components/modules/Sheet/Sheet";
 import { MobilePicker } from "@/components/modules/MobilePicker";
 import Button from "@/components/core/Button/Button";
@@ -34,6 +34,8 @@ type OrderAddProductSheetProps = {
    * offer a second, conflicting way to say the same thing.
    */
   showQuantity?: boolean;
+  /** Refuses to add a product without a price. Off where the purchase total can cover a missing one. */
+  priceRequired?: boolean;
   /** Reports an explicit category choice only when the edit is committed. */
   onCategoryConfirmed?: () => void;
 };
@@ -51,6 +53,7 @@ export default function OrderAddProductSheet({
   onDelete,
   currencyCode,
   showQuantity = true,
+  priceRequired = false,
   onCategoryConfirmed,
 }: OrderAddProductSheetProps) {
   const t = useTranslations("orders.create.addProduct");
@@ -60,10 +63,13 @@ export default function OrderAddProductSheet({
   const [value, setValue] = useState<ProductFormValue>(initial ?? EMPTY);
   const [categoryWasPicked, setCategoryWasPicked] = useState(false);
   const [typePickerOpen, setTypePickerOpen] = useState(false);
+  const [showPriceMissing, setShowPriceMissing] = useState(false);
+  const priceRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
   const qtyId = useId();
   const priceId = useId();
   const typeId = useId();
+  const priceMessageId = useId();
 
   // Reset form value when the sheet transitions to open with new initial data.
   useEffect(() => {
@@ -71,15 +77,27 @@ export default function OrderAddProductSheet({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setValue(initial ?? EMPTY);
       setCategoryWasPicked(false);
+      setShowPriceMissing(false);
     }
   }, [open, initial]);
 
   const priceInvalid =
     Boolean(value.unitPrice.trim()) && !isValidNonNegativeDecimal(value.unitPrice.trim(), currencyCode);
   const nameInvalid = value.name.trim().length === 0;
+  const priceMissing = priceRequired && !value.unitPrice.trim();
+  const priceError = priceInvalid
+    ? tValidation("unitPriceInvalid")
+    : priceMissing && showPriceMissing
+      ? tValidation("unitPriceRequired")
+      : null;
 
   const handleSubmit = () => {
     if (nameInvalid || priceInvalid) return;
+    if (priceMissing) {
+      setShowPriceMissing(true);
+      priceRef.current?.focus();
+      return;
+    }
     if (categoryWasPicked) onCategoryConfirmed?.();
     onSubmit({
       ...value,
@@ -154,7 +172,10 @@ export default function OrderAddProductSheet({
     >
       <div className="space-y-3.5">
         <div className="space-y-1.5">
-          <label htmlFor={nameId} className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+          <label
+            htmlFor={nameId}
+            className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+          >
             {t("nameLabel")}
           </label>
           <input
@@ -175,7 +196,10 @@ export default function OrderAddProductSheet({
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor={typeId} className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+          <label
+            htmlFor={typeId}
+            className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+          >
             {t("typeLabel")}
           </label>
           <button
@@ -213,7 +237,10 @@ export default function OrderAddProductSheet({
         <div className={cn("grid gap-3", showQuantity ? "grid-cols-2 items-end" : "grid-cols-1")}>
           {showQuantity && (
             <div className="space-y-1.5">
-              <label htmlFor={qtyId} className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+              <label
+                htmlFor={qtyId}
+                className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+              >
                 {t("quantityLabel")}
               </label>
               <input
@@ -232,32 +259,39 @@ export default function OrderAddProductSheet({
             </div>
           )}
           <div className="space-y-1.5">
-            <label htmlFor={priceId} className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
+            <label
+              htmlFor={priceId}
+              className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+            >
               <span>{t("unitPriceLabel")}</span>{" "}
               {currencyCode && <span className="[color:var(--text-muted)]">({currencyCode})</span>}
             </label>
             <input
+              ref={priceRef}
               id={priceId}
-              aria-invalid={priceInvalid}
+              aria-invalid={priceError !== null}
+              aria-describedby={priceMessageId}
               type="text"
               inputMode="decimal"
               value={value.unitPrice}
-              placeholder={t("unitPricePlaceholder")}
               onChange={(e) => setValue({ ...value, unitPrice: sanitizeDecimalInput(e.target.value, currencyCode) })}
               className={cn(
                 "w-full rounded-[10px] px-3 py-2 text-[14px]",
-                "[color:var(--text-primary)] [background:var(--surface)] [border:1px_solid_var(--border)]",
-                priceInvalid && "[border-color:var(--destructive)]",
-                "placeholder:[color:var(--text-muted)] focus:outline-none",
+                "[color:var(--text-primary)] [background:var(--surface)]",
+                // One border rule per state: the shorthand would win over a separate color.
+                priceError !== null ? "[border:1px_solid_var(--destructive)]" : "[border:1px_solid_var(--border)]",
+                "focus:outline-none",
                 "focus:[box-shadow:0_0_0_3px_color-mix(in_oklch,var(--accent)_18%,transparent)]",
               )}
             />
           </div>
         </div>
-        {priceInvalid ? (
-          <FieldErrorMsg>{tValidation("unitPriceInvalid")}</FieldErrorMsg>
+        {priceError !== null ? (
+          <FieldErrorMsg id={priceMessageId}>{priceError}</FieldErrorMsg>
         ) : (
-          <p className="text-[11.5px] [color:var(--text-muted)]">{t("unitPriceHelper")}</p>
+          <p id={priceMessageId} className="text-[11.5px] [color:var(--text-muted)]">
+            {priceRequired ? t("unitPriceHelperRequired") : t("unitPriceHelper")}
+          </p>
         )}
       </div>
 

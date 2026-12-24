@@ -326,3 +326,103 @@ it("refuses an oversized derived total before writing", async () => {
   expect(await editOrder("p", "u", { items })).toMatchObject({ ok: false });
   expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
 });
+
+describe("a product is never stored without a price for lack of data", () => {
+  const line = (position: number, unitPrice: number | null) => ({
+    position,
+    name: `Product ${position}`,
+    quantity: 1,
+    unitPrice,
+  });
+  const created = () => tx.purchasedProduct.createMany.mock.calls[0][0].data;
+
+  it.each<[label: string, currencyCode: string, totalCost: number, prices: (number | null)[]]>([
+    ["a total the known price already uses up", "PEN", 10000, [10000, null]],
+    ["a total below the known price", "PEN", 10000, [12000, null]],
+    ["a total of zero", "PEN", 0, [null]],
+    ["one yen between two products", "JPY", 100, [null, null]],
+  ])("refuses %s before writing, even when called directly", async (_label, currencyCode, totalCost, prices) => {
+    const items = prices.map((price, index) => line(index + 1, price));
+    expect(await createOrder("u", { ...intake, currencyCode, totalCost, items }, "photo")).toEqual({
+      ok: false,
+      error: "UNIT_PRICE_REQUIRED",
+    });
+    expect(tx.purchasedProduct.createMany).not.toHaveBeenCalled();
+    expect(tx.imageIntakeUsage.update).not.toHaveBeenCalled();
+  });
+
+  it("stores the share of an unpriced product as an estimate without inventing its unit price", async () => {
+    const items = [line(1, 8000), line(2, null)];
+    expect(await createOrder("u", { ...intake, totalCost: 10000, items }, "photo")).toMatchObject({ ok: true });
+    expect(created()).toMatchObject([
+      { unitPrice: 8000, lineTotal: 8000, isEstimated: false },
+      { unitPrice: null, lineTotal: 2000, isEstimated: true },
+    ]);
+  });
+
+  it("marks approximate prices as estimates, except the gifts", async () => {
+    const items = [line(1, 10000), line(2, 0)];
+    await createOrder("u", { ...intake, totalCost: 10000, items, pricesApproximate: true });
+    expect(created()).toMatchObject([
+      { lineTotal: 10000, isEstimated: true },
+      { lineTotal: 0, isEstimated: false },
+    ]);
+  });
+
+  it("keeps an approximate pre-order at its price with the deposit recorded against it", async () => {
+    await createOrder("u", {
+      ...intake,
+      totalCost: 10000,
+      items: [line(1, 10000)],
+      pricesApproximate: true,
+      initialPayment: { amount: 2000, paymentDate: day },
+    });
+    expect(created()).toMatchObject([{ unitPrice: 10000, lineTotal: 10000, isEstimated: true }]);
+    expect(tx.storePayment.create.mock.calls[0][0].data.amount).toBe(2000);
+    expect(tx.paymentAllocation.createMany.mock.calls[0][0].data).toMatchObject([{ amountMinor: 2000 }]);
+  });
+
+  it("stores a purchase made only of gifts at zero and as exact", async () => {
+    expect(await createOrder("u", { ...intake, totalCost: 0, items: [line(1, 0)] })).toMatchObject({ ok: true });
+    expect(created()).toMatchObject([{ unitPrice: 0, lineTotal: 0, isEstimated: false }]);
+    expect(tx.storePayment.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses to erase the price of a product that has one", async () => {
+    tx.purchasedProduct.findMany.mockResolvedValue([product({ unitPrice: 10000, lineTotal: 10000 })]);
+    const items = [{ id: "p", ...line(1, null) }];
+    expect(await editOrder("p", "u", { items, totalCost: 10000 })).toEqual({ ok: false, error: "UNIT_PRICE_REQUIRED" });
+    expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
+  });
+
+  it("lets a product stored without a unit price change its name and keep its money", async () => {
+    tx.purchasedProduct.findMany.mockResolvedValue([product({ unitPrice: null, lineTotal: 5000, isEstimated: true })]);
+    const items = [{ id: "p", ...line(1, null), name: "Renamed" }];
+    expect(await editOrder("p", "u", { items, totalCost: 5000 })).toEqual({ ok: true });
+    expect(tx.purchasedProduct.update.mock.calls[0][0].data).toMatchObject({
+      name: "Renamed",
+      unitPrice: null,
+      lineTotal: 5000,
+      isEstimated: true,
+    });
+  });
+
+  it("drops the estimate when an approximate price is replaced", async () => {
+    tx.purchasedProduct.findMany.mockResolvedValue([
+      product({ unitPrice: 10000, lineTotal: 10000, isEstimated: true }),
+    ]);
+    expect(await editOrder("p", "u", { items: [{ id: "p", ...line(1, 12000) }] })).toEqual({ ok: true });
+    expect(tx.purchasedProduct.update.mock.calls[0][0].data).toMatchObject({
+      unitPrice: 12000,
+      lineTotal: 12000,
+      isEstimated: false,
+    });
+  });
+
+  it("refuses to turn a partly paid product into a gift", async () => {
+    tx.purchasedProduct.findMany.mockResolvedValue([product({ paymentAllocations: [allocation("a", 400)] })]);
+    const items = [{ id: "p", ...line(1, 0) }];
+    expect(await editOrder("p", "u", { items, totalCost: 0 })).toEqual({ ok: false, error: "TOTAL_BELOW_PAID" });
+    expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
+  });
+});

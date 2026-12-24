@@ -22,7 +22,7 @@ This file is the source of truth for shared app-level utilities in `src/lib/`.
 
 `src/lib/data/orders/productPaymentQueries.ts` reads payable products and store figures in one snapshot and supplies the collector's civil day. `src/lib/data/orders/productPaymentMutations.ts` owns recording, resolving and undoing payment attempts. `src/lib/orders/payProductsDraft.ts` owns selection, amount and total calculations in the payment screen. `src/lib/orders/payProductsValidation.ts` validates the shared input, attempt keys and stored receipts. `src/lib/orders/storePaymentPresentation.ts` exposes the gross-balance gate shared by the Orders and store entry points.
 
-`src/lib/orders/productAllocation.ts` apportions costs, shared transfers and rounded FX totals by stable largest remainders, reserving explicit destinations first. Its `defaultEditedTotal` keeps the form and partial edits aligned on when a product cost follows its unit price.
+`src/lib/orders/productAllocation.ts` apportions costs, shared transfers and rounded FX totals by stable largest remainders, reserving explicit destinations first. Its `defaultEditedTotal` keeps the form and partial edits aligned on when a product cost follows its unit price. `src/lib/orders/productPricing.ts` decides whether a purchase total covers its products without a price, for the forms, the schema and the create mutation alike.
 
 `src/lib/imageIntake/manualPrefillStash.ts` transfers a one-time photo draft to the manual form, including the reviewed total, whether it follows product prices and whether prices changed, the rate, manual payment lines and the combined amount, count and latest valid date of positive payments. Older owned drafts may omit payments or review metadata.
 

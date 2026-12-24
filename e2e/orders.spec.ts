@@ -51,6 +51,14 @@ test("searches by store or product and edits one product", async ({ page }) => {
   await waitForProductFormHydration(page);
   // The edit form marks the field required, so its accessible name is "Name *".
   await page.getByRole("textbox", { name: /^Name\b/ }).fill("E2E Search Edited");
+  // A product that has a price cannot lose it; putting it back lets the rest of the edit through.
+  const unitPrice = page.getByRole("textbox", { name: /^Unit price/ });
+  await unitPrice.fill("");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Add a price. If it's a gift, enter 0.")).toBeVisible();
+  await expect(unitPrice).toBeFocused();
+  await expect(page).toHaveURL(/\/edit/);
+  await unitPrice.fill("10");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   // Saving is not optimistic: leaving before the redirect would abort the Server Action.
   await expect(page).not.toHaveURL(/\/edit/);

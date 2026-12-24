@@ -183,7 +183,8 @@ describe("review polish: totals and payment status", () => {
 describe("review regression: product recovery", () => {
   it.each([false, true])("adds a missed product with one section action when mobile is %s", (mobile) => {
     viewport.mobile = mobile;
-    const onSave = mount();
+    // The missed product arrives without a price, so the total has to leave something for it.
+    const onSave = mount({ ...draft(), totalCost: field(8000) });
     expect(screen.getAllByRole("button", { name: "create.addProductButton" })).toHaveLength(1);
     addProduct("Manga 2");
     save();
@@ -341,5 +342,68 @@ describe("review regression: keyboard and date controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pick August 1" }));
     save();
     expect(onSave.mock.calls[0][0].orderDate.value).toBe("2026-08-01");
+  });
+});
+
+describe("review regression: a product the total leaves nothing for", () => {
+  function unpricedDraft(total: number, price: number) {
+    const value = draft();
+    value.totalCost = field(total);
+    value.groups.push({
+      ...value.groups[0],
+      sourcePhrase: "second",
+      products: [
+        { ...value.groups[0].products[0], name: "Manga 2", unitPrice: null as unknown as number },
+        { ...value.groups[0].products[0], name: "Manga 3", unitPrice: 0 },
+      ],
+    });
+    value.groups[0].products[0].unitPrice = price;
+    return value;
+  }
+
+  it.each([false, true])("marks its row and moves the focus there when mobile is %s", (mobile) => {
+    viewport.mobile = mobile;
+    const onSave = mount(unpricedDraft(10000, 10000));
+    save();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getAllByText("validation.unpricedNotCovered")).toHaveLength(1);
+    expect(screen.getAllByText("unitPriceRequired")).toHaveLength(1);
+    if (mobile) expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Manga 2/ }));
+    else {
+      const price = screen.getAllByLabelText("itemUnitPriceLabel")[1];
+      expect(price.getAttribute("aria-invalid")).toBe("true");
+      expect(document.activeElement).toBe(price);
+    }
+    fireEvent.change(screen.getByLabelText(/fields.total/), { target: { value: "120" } });
+    expect(screen.queryByText("unitPriceRequired")).toBeNull();
+    save();
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it("saves in one tap when the total covers it, after saying how much it receives", () => {
+    const onSave = mount(unpricedDraft(10000, 8000));
+    expect(screen.getByText(/products.form.unpricedShare.*"count":1.*20/)).toBeTruthy();
+    save();
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it("never blocks leaving to complete the purchase by hand", () => {
+    const onManualClick = vi.fn();
+    render(
+      <IntakeReviewScreen
+        initialDraft={unpricedDraft(10000, 10000)}
+        baseCurrencyCode="PEN"
+        storeOptions={[{ id: "store-1", name: "Store" }]}
+        productTypeKeys={["figures", "manga"]}
+        isSaving={false}
+        onSave={vi.fn()}
+        onManualClick={onManualClick}
+        spentPhotoCount={1}
+        remainingPhotos={null}
+        onAddProductSheet={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "manual" })[0]);
+    expect(onManualClick).toHaveBeenCalledOnce();
   });
 });

@@ -193,7 +193,7 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 
 1. User creates an order linked to a store.
 2. User sets order currency, exchange-rate context when needed, key dates, and expected delivery window.
-3. User adds items with quantity, optional unit price, and optional product type.
+3. User adds items with quantity, unit price (0 for a gift), and optional product type.
 4. User records payment progress over time from the order detail view.
 
 ### Record and correct deliveries

@@ -89,7 +89,8 @@ function orderWithAdvance(lines?: unknown) {
     ]),
   );
   formData.set("initialPaymentAmount", "60.00");
-  if (lines !== undefined) formData.set("initialPaymentLines", typeof lines === "string" ? lines : JSON.stringify(lines));
+  if (lines !== undefined)
+    formData.set("initialPaymentLines", typeof lines === "string" ? lines : JSON.stringify(lines));
   return formData;
 }
 
@@ -104,7 +105,9 @@ it("forwards the collector's per-product split of the advance as explicit lines"
     expect.objectContaining({ initialPayment: expect.objectContaining({ amount: 6000, lines }) }),
     undefined,
   );
-  expect(capture).toHaveBeenCalledWith(expect.objectContaining({ properties: expect.objectContaining({ split: "manual" }) }));
+  expect(capture).toHaveBeenCalledWith(
+    expect.objectContaining({ properties: expect.objectContaining({ split: "manual" }) }),
+  );
 });
 
 it("leaves the advance unsplit when no lines are sent, so the write path splits it automatically", async () => {
@@ -116,10 +119,28 @@ it("leaves the advance unsplit when no lines are sent, so the write path splits 
 
 it.each([
   ["lines that do not add up to the advance", [{ position: 1, amountMinor: 1000 }]],
-  ["a line above its product's price", [{ position: 2, amountMinor: 5001 }, { position: 1, amountMinor: 999 }]],
+  [
+    "a line above its product's price",
+    [
+      { position: 2, amountMinor: 5001 },
+      { position: 1, amountMinor: 999 },
+    ],
+  ],
   ["a line naming no product", [{ position: 3, amountMinor: 6000 }]],
-  ["two lines for one product", [{ position: 1, amountMinor: 3000 }, { position: 1, amountMinor: 3000 }]],
-  ["a zero line", [{ position: 1, amountMinor: 6000 }, { position: 2, amountMinor: 0 }]],
+  [
+    "two lines for one product",
+    [
+      { position: 1, amountMinor: 3000 },
+      { position: 1, amountMinor: 3000 },
+    ],
+  ],
+  [
+    "a zero line",
+    [
+      { position: 1, amountMinor: 6000 },
+      { position: 2, amountMinor: 0 },
+    ],
+  ],
   ["malformed JSON", "[{"],
 ])("refuses %s before reaching the write path", async (_label, lines) => {
   await expect(createOrderAction(null, orderWithAdvance(lines))).resolves.toMatchObject({
@@ -205,9 +226,57 @@ it.each(["create", "edit"])("parses whole rate and price strings on %s", async (
   expect(write).toHaveBeenCalledOnce();
 });
 
-it("refuses a missing price even when a photo supplies a total", async () => {
-  const data = submittedOrder(USAGE_ID);
-  data.set("items", JSON.stringify([{ name: "A", quantity: 1, unitPrice: "", position: 1 }]));
-  expect(await createOrderAction(null, data)).toMatchObject({ success: false });
+function withPrices(data: FormData, prices: string[]) {
+  data.set(
+    "items",
+    JSON.stringify(
+      prices.map((unitPrice, index) => ({ name: `P${index}`, quantity: 1, unitPrice, position: index + 1 })),
+    ),
+  );
+  return data;
+}
+
+it.each(["", "bad-id"])("requires every price when there is no photo attempt to back the total (%j)", async (id) => {
+  const data = withPrices(submittedOrder(id), [""]);
+  expect(await createOrderAction(null, data)).toEqual({
+    success: false,
+    error: "validation",
+    fieldErrors: { items: ["unitPriceRequired"] },
+  });
   expect(createOrder).not.toHaveBeenCalled();
+});
+
+it("saves a photo purchase with a missing price its total covers", async () => {
+  const data = withPrices(submittedOrder(USAGE_ID), ["80", ""]);
+  data.set("totalCost", "100");
+  expect(await createOrderAction(null, data)).toMatchObject({ success: true });
+  expect(createOrder.mock.calls[0][1]).toMatchObject({
+    totalCost: 10000,
+    items: [{ unitPrice: 8000 }, { unitPrice: null }],
+  });
+});
+
+it("refuses a photo purchase whose total leaves nothing for the missing price", async () => {
+  const data = withPrices(submittedOrder(USAGE_ID), ["100", ""]);
+  data.set("totalCost", "100");
+  expect(await createOrderAction(null, data)).toEqual({
+    success: false,
+    error: "validation",
+    fieldErrors: { items: ["unpricedNotCovered"] },
+  });
+  expect(createOrder).not.toHaveBeenCalled();
+});
+
+it("creates a hand-entered purchase made only of gifts", async () => {
+  expect(await createOrderAction(null, withPrices(submittedOrder(""), ["0"]))).toMatchObject({ success: true });
+  expect(createOrder.mock.calls[0][1]).toMatchObject({ totalCost: 0, items: [{ unitPrice: 0 }] });
+});
+
+it("passes the approximate mark only when the collector ticked it", async () => {
+  const data = submittedOrder("");
+  await createOrderAction(null, data);
+  expect(createOrder.mock.calls[0][1].pricesApproximate).toBe(false);
+  data.set("pricesApproximate", "true");
+  await createOrderAction(null, data);
+  expect(createOrder.mock.calls[1][1].pricesApproximate).toBe(true);
 });

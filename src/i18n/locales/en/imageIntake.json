@@ -92,7 +92,8 @@
     "saveInvalidDraft": "Some data is missing to create the purchase. Check the store, the date, the currency and the total.",
     "saveStoreRequired": "Pick the store before saving.",
     "saveOrderDateRequired": "Enter the purchase date before saving.",
-    "saveTotalRequired": "Enter the purchase total before saving."
+    "saveTotalRequired": "Enter the purchase total before saving.",
+    "savePriceRequired": "The total doesn't cover the products without a price. Add their prices or correct the total."
   },
   "review": {
     "title": "Review and confirm",

@@ -468,16 +468,32 @@ it.each([false, true])("confirms a retained photo total after removal, typed: %s
   expect(await savedProducts()).toMatchObject([{ lineTotal: typed ? 18050 : 18000 }]);
 });
 
-it.each(["remove", "clear price"])("requires a decision on a manual deposit after %s", (mode) => {
+it("requires a decision on a manual deposit after removing one of its products", () => {
   renderPhoto(buildDraft({ payments: [photoPayment(5000)] }));
   fireEvent.click(screen.getByRole("switch", { name: "Split manually" }));
   change(/Deposit amount for Gojo$/, "50");
   change(/Deposit amount for Gojo \(chase\)/, "0");
-  if (mode === "remove") removeFirst();
-  else fireEvent.change(screen.getAllByLabelText("Unit price")[0], { target: { value: "" } });
+  removeFirst();
   save();
   expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
   expect(db.$transaction).not.toHaveBeenCalled();
+});
+
+it("keeps a manual deposit when the price it was split over is cleared but the total still covers it", async () => {
+  renderPhoto(buildDraft({ payments: [photoPayment(5000)] }));
+  fireEvent.click(screen.getByRole("switch", { name: "Split manually" }));
+  change(/Deposit amount for Gojo$/, "50");
+  change(/Deposit amount for Gojo \(chase\)/, "0");
+  editPrice(0, "");
+  save();
+  const products = await savedProducts();
+  expect(products).toMatchObject([
+    { unitPrice: null, lineTotal: 8000, isEstimated: true },
+    { unitPrice: 10000, lineTotal: 10000 },
+  ]);
+  expect(tx.paymentAllocation.createMany.mock.calls[0][0].data).toMatchObject([
+    { purchasedProductId: products[0].id, amountMinor: 5000 },
+  ]);
 });
 
 it("commits the rate and product split reviewed before switching to manual", async () => {
@@ -919,9 +935,7 @@ it.each(["Backspace", "select all"])("restores the photo total after clearing a 
 
   review.manual();
   expect(screen.getByLabelText(/^Total /)).toHaveValue("150.00");
-  save();
-  expect(screen.getAllByLabelText("Unit price")[0]).toHaveAttribute("aria-invalid", "true");
-  expect(tx.purchasedProduct.createMany).not.toHaveBeenCalled();
+  expect(screen.getByText(/The remaining S\/\s?100\.00 will go to the product without a price/)).toBeVisible();
   editPrice(0, "120");
   expect(screen.getByLabelText(/^Total /)).toHaveValue("170.00");
   save();
@@ -993,4 +1007,168 @@ it("keeps unnamed photo products editable at 375px, including after adding anoth
       expect.objectContaining({ name: "Extra", lineTotal: 2000 }),
     ]),
   );
+});
+
+function stubPhone(onTestFinished: (fn: () => void) => void) {
+  vi.stubGlobal("innerWidth", 375);
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: window.innerWidth <= Number(/max-width: (\d+)px/.exec(query)?.[1]),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+}
+
+function fillProduct(index: number, name: string, price: string) {
+  if (index > 0) fireEvent.click(screen.getByRole("button", { name: "Add product" }));
+  fireEvent.change(screen.getAllByLabelText("Name")[index], { target: { value: name } });
+  editPrice(index, price);
+}
+
+function unpricedPhoto(totalCost: number, prices: (number | null)[], overrides: Partial<ImageIntakeDraft> = {}) {
+  const draft = buildDraft({ totalCost: { value: totalCost, source: "read" }, ...overrides });
+  const group = draft.groups[0];
+  group.products = prices.map((unitPrice, index) => ({ ...group.products[0], name: `Product ${index}`, unitPrice }));
+  return draft;
+}
+
+it("asks for the price of a hand-entered product on its own row and moves the focus there", () => {
+  const action = renderManualForm();
+  fillProduct(0, "Kingdom 23", "100");
+  fillProduct(1, "Kingdom 24", "");
+  save();
+  const price = screen.getAllByLabelText("Unit price")[1];
+  expect(price).toHaveAccessibleDescription(orders.validation.unitPriceRequired);
+  expect(price).toHaveAttribute("aria-invalid", "true");
+  expect(price).toHaveFocus();
+  expect(action).not.toHaveBeenCalled();
+});
+
+it("saves a purchase made only of gifts", async () => {
+  const action = renderManualForm();
+  fillProduct(0, "Sticker sheet", "0");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  save();
+  expect(await savedProducts()).toMatchObject([{ unitPrice: 0, lineTotal: 0, isEstimated: false }]);
+  expect(Number(action.mock.calls[0][1].get("totalCost"))).toBe(0);
+});
+
+it("stores approximate prices with their mark only while the box is ticked", async () => {
+  const action = renderManualForm();
+  fillProduct(0, "Kingdom 23", "100");
+  const box = screen.getByRole("checkbox", { name: "The price is approximate" });
+  expect(box).not.toBeChecked();
+  expect(box).toHaveAccessibleDescription(orders.products.form.approximateHelper);
+  fireEvent.click(box);
+  save();
+  expect(await savedProducts()).toMatchObject([{ unitPrice: 10000, lineTotal: 10000, isEstimated: true }]);
+  expect(action.mock.calls[0][1].get("pricesApproximate")).toBe("true");
+});
+
+it("sends no approximate mark when the box was left alone, and counts the prices it is about", async () => {
+  const action = renderManualForm();
+  fillProduct(0, "Kingdom 23", "100");
+  fillProduct(1, "Kingdom 24", "50");
+  fillProduct(2, "Sticker sheet", "0");
+  expect(screen.getByRole("checkbox", { name: "The prices are approximate" })).toBeInTheDocument();
+  save();
+  await savedProducts();
+  expect(action.mock.calls[0][1].get("pricesApproximate")).toBeNull();
+});
+
+it("does not offer the approximate mark while editing", () => {
+  renderEdit();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+it("says what a product without a price will receive, then saves without asking about the difference", async () => {
+  renderPhoto(unpricedPhoto(10000, [8000, null]));
+  expect(screen.getByText(/The remaining S\/\s?20\.00 will go to the product without a price/)).toBeVisible();
+  save();
+  expect(screen.queryByRole("button", { name: orders.discrepancyModal.saveAnyway })).toBeNull();
+  expect(await savedProducts()).toMatchObject([
+    { unitPrice: 8000, lineTotal: 8000, isEstimated: false },
+    { unitPrice: null, lineTotal: 2000, isEstimated: true },
+  ]);
+});
+
+it("refuses a photo total that leaves nothing for a missing price until the total is corrected", async () => {
+  const action = renderPhoto(unpricedPhoto(10000, [10000, null]));
+  save();
+  expect(action).not.toHaveBeenCalled();
+  expect(screen.getByText(orders.validation.unpricedNotCovered)).toBeVisible();
+  expect(screen.getAllByLabelText("Unit price")[1]).toHaveAccessibleDescription(orders.validation.unitPriceRequired);
+  expect(screen.getAllByLabelText("Unit price")[1]).toHaveFocus();
+  change(/^Total /, "120");
+  expect(screen.queryByText(orders.validation.unpricedNotCovered)).toBeNull();
+  expect(screen.getAllByLabelText("Unit price")[1]).not.toHaveAttribute("aria-invalid", "true");
+  save();
+  expect(await savedProducts()).toMatchObject([{ lineTotal: 10000 }, { unitPrice: null, lineTotal: 2000 }]);
+});
+
+it("splits a deposit by hand over a product whose price the total covers", async () => {
+  renderPhoto(unpricedPhoto(10000, [8000, null], { payments: [photoPayment(3000)] }));
+  fireEvent.click(screen.getByRole("switch", { name: "Split manually" }));
+  change(/Deposit amount for Product 0/, "10");
+  change(/Deposit amount for Product 1/, "20");
+  save();
+  await savedProducts();
+  expect(tx.paymentAllocation.createMany.mock.calls[0][0].data).toMatchObject([
+    { amountMinor: 1000 },
+    { amountMinor: 2000 },
+  ]);
+});
+
+it("does not let an edit erase the price of a product", () => {
+  renderEdit({ price: 10000 });
+  change(/Unit price/, "");
+  save();
+  expect(screen.getByLabelText(/Unit price/)).toHaveAccessibleDescription(orders.validation.unitPriceRequired);
+  expect(screen.getByLabelText(/Unit price/)).toHaveFocus();
+  expect(tx.purchasedProduct.update).not.toHaveBeenCalled();
+});
+
+it("lets a product stored without a unit price change another field and keep its money", async () => {
+  const row = product({ id: VALID_CUID, storeId: VALID_CUID, unitPrice: null, lineTotal: 5000, isEstimated: true });
+  tx.purchasedProduct.findMany.mockResolvedValue([row]);
+  renderManualForm(vi.fn(editOrderAction.bind(null, VALID_CUID)), { ...projectProduct(row), exchangeRate: null });
+  change(/^Name/, "Renamed");
+  save();
+  await waitFor(() => expect(tx.purchasedProduct.update).toHaveBeenCalledOnce());
+  expect(tx.purchasedProduct.update.mock.calls[0][0].data).toMatchObject({
+    name: "Renamed",
+    unitPrice: null,
+    lineTotal: 5000,
+    isEstimated: true,
+  });
+});
+
+it("requires the price inside the mobile sheet and keeps it open with the focus on the field", ({ onTestFinished }) => {
+  stubPhone(onTestFinished);
+  renderManualForm();
+  fireEvent.click(screen.getByText(orders.create.addProductButton));
+  const sheet = within(screen.getByRole("dialog"));
+  const price = sheet.getByLabelText(/Unit price/);
+  expect(price).toHaveAccessibleDescription(orders.create.addProduct.unitPriceHelperRequired);
+  fireEvent.change(sheet.getByLabelText("Name"), { target: { value: "Kingdom 23" } });
+  fireEvent.click(sheet.getByText(orders.create.addProduct.add));
+  expect(price).toHaveAccessibleDescription(orders.validation.unitPriceRequired);
+  expect(price).toHaveFocus();
+  fireEvent.change(price, { target: { value: "0" } });
+  fireEvent.click(sheet.getByText(orders.create.addProduct.add));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: /Kingdom 23/ })).toBeVisible();
+});
+
+it("names the missing price on its row in the mobile list", ({ onTestFinished }) => {
+  stubPhone(onTestFinished);
+  const action = renderPhoto(unpricedPhoto(10000, [10000, null]));
+  save();
+  const row = screen.getByRole("button", { name: /Product 1/ });
+  expect(row).toHaveAccessibleDescription(orders.validation.unitPriceRequired);
+  expect(row).toHaveFocus();
+  expect(screen.queryByText(orders.products.formInvalid)).toBeNull();
+  expect(action).not.toHaveBeenCalled();
 });

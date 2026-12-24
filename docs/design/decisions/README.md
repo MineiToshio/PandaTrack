@@ -61,6 +61,7 @@ These decisions originated in the redesign subproject (historical context) and w
 | [0044](0044-direct-product-allocations.md) | Direct product allocations | accepted | Supersedes the transitional rollout in 0043. Convert once in A and remove retired storage in B while A remains compatible. |
 
 | [0045](0045-pay-products.md) | Pay products with explicit amounts and recoverable attempts | accepted | Dedicated payment screen, per-product ceilings, durable attempt closure and guarded undo. |
+| [0046](0046-price-required-on-entry.md) | Require a price for every new product, or a real share of the total | accepted | One coverage rule shared by screens and server, gifts at zero, an optional approximate mark and no migration. |
 
 ## Status legend
 
