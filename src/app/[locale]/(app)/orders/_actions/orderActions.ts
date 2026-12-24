@@ -9,7 +9,7 @@ import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { createOrder, editOrder } from "@/lib/data/orders/orderMutations";
 import type { ProgressionDelta } from "@/lib/data/progression/accrual";
-import { orderCreateSchema, orderEditSchema, photoOrderCreateSchema } from "@/lib/orders/orderValidation";
+import { isUnitPriceRequired, orderCreateSchema, orderEditSchema } from "@/lib/orders/orderValidation";
 import { parseRateInput } from "@/lib/decimalInput";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 
@@ -115,11 +115,12 @@ export async function createOrderAction(
     };
   });
 
-  if (items.some((item) => item?.unitPrice == null))
-    return { success: false, error: "validation", fieldErrors: { items: ["unitPriceInvalid"] } };
-
   const usageId = z.cuid().safeParse(formData.get("imageIntakeUsageId"));
   const fromPhoto = usageId.success;
+  // Only a photo brings a total of its own. A hand-entered total is the sum of these very prices.
+  if (!fromPhoto && items.some((item) => item?.unitPrice == null))
+    return { success: false, error: "validation", fieldErrors: { items: ["unitPriceRequired"] } };
+
   const totalRaw = formData.get("totalCost");
   const lineTotal = items.reduce((sum, row) => {
     if (!row || typeof row.quantity !== "number" || row.unitPrice === null) return NaN;
@@ -141,11 +142,14 @@ export async function createOrderAction(
       ? parseDecimalToMinorUnits(typeof totalRaw === "string" ? totalRaw : null, currencyCode)
       : lineTotal,
     items,
+    pricesApproximate: formData.get("pricesApproximate") === "true",
     initialPayment: parseInitialPayment(formData, currencyCode),
   };
 
-  const parsed = (fromPhoto ? photoOrderCreateSchema : orderCreateSchema).safeParse(raw);
+  const parsed = orderCreateSchema.safeParse(raw);
   if (!parsed.success) {
+    if (isUnitPriceRequired(parsed.error))
+      return { success: false, error: "validation", fieldErrors: { items: ["unpricedNotCovered"] } };
     const fieldErrors = flattenError(parsed.error).fieldErrors as Record<string, string[]>;
     return { success: false, error: "validation", fieldErrors };
   }

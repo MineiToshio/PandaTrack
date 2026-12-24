@@ -4,6 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/core/Button/Button";
+import FieldErrorMsg from "@/components/core/FieldErrorMsg";
 import { cn } from "@/lib/styles";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
@@ -20,6 +21,10 @@ type Props = {
   nextRowId: () => string;
   /** Forwarded to the edit sheet; see `OrderAddProductSheet`. */
   showQuantity?: boolean;
+  /** Forwarded to the sheet; see `OrderAddProductSheet`. */
+  priceRequired?: boolean;
+  /** Same shape as `OrderItemsGrid`. The compact row names its price error, the one a list can point at. */
+  itemErrors?: Record<string, { name?: string; quantity?: string; unitPrice?: string }>;
   /** Compact intake composition; manual forms keep their card rows and add button. */
   compact?: boolean;
   showAddButton?: boolean;
@@ -40,6 +45,8 @@ export default function OrderItemsMobileList({
   tProductTypes,
   nextRowId,
   showQuantity = true,
+  priceRequired = false,
+  itemErrors = {},
   compact = false,
   showAddButton = true,
   keepEmptyRow = true,
@@ -117,6 +124,8 @@ export default function OrderItemsMobileList({
             const priceCents = parseDecimalToMinorUnits(row.unitPrice, currencyCode);
             const priceLabel =
               priceCents != null ? (formatPrice?.(priceCents) ?? formatAmount(priceCents, currencyCode)) : null;
+            const priceError = itemErrors[row.rowId]?.unitPrice;
+            const priceErrorId = `item-price-error-${row.rowId}`;
             const rowBody = (
               <>
                 <span
@@ -144,27 +153,39 @@ export default function OrderItemsMobileList({
               <li
                 key={row.rowId}
                 className={cn(
-                  "flex items-stretch gap-1.5",
-                  containRowActions && "border-border items-center rounded-[var(--radius-lg)] border pr-1",
+                  "flex flex-wrap items-stretch gap-1.5",
+                  containRowActions && "items-center rounded-[var(--radius-lg)] border pr-1",
+                  containRowActions && (priceError ? "border-destructive" : "border-border"),
                 )}
               >
                 <button
                   type="button"
                   onClick={() => setSheet({ open: true, rowId: row.rowId })}
+                  aria-describedby={priceError ? priceErrorId : undefined}
+                  data-invalid={priceError ? "true" : undefined}
                   className={cn(
                     "flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left",
                     containRowActions
                       ? "min-h-11"
                       : compact
                         ? "[border-bottom:1px_solid_var(--border)]"
-                        : "[background:var(--surface)] [border:1px_solid_var(--border)]",
+                        : cn(
+                            "[background:var(--surface)]",
+                            priceError ? "[border:1px_solid_var(--destructive)]" : "[border:1px_solid_var(--border)]",
+                          ),
                     "hover:[background:color-mix(in_oklch,var(--text-primary)_3%,transparent)]",
+                    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
                   )}
                 >
                   {rowBody}
                   <Pencil size={14} className="shrink-0 [color:var(--text-muted)]" aria-label={tAdd("editAria")} />
                 </button>
                 {renderRowAction?.(row)}
+                {priceError && (
+                  <FieldErrorMsg id={priceErrorId} className={cn("basis-full px-2.5", containRowActions && "pb-2")}>
+                    {priceError}
+                  </FieldErrorMsg>
+                )}
               </li>
             );
           })}
@@ -186,6 +207,7 @@ export default function OrderItemsMobileList({
 
       <OrderAddProductSheet
         showQuantity={showQuantity}
+        priceRequired={priceRequired}
         open={sheet.open}
         onOpenChange={(o) => setSheet({ open: o, rowId: o ? sheet.rowId : null })}
         mode={editingRow ? "edit" : "create"}

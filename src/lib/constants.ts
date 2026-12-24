@@ -225,6 +225,7 @@ export const POSTHOG_EVENTS = {
     LIST_COLLAPSED_ALL: "orders_list_collapsed_all",
     CREATED_WITH_ADVANCE: "order_created_with_advance",
     INITIAL_PAYMENT_SPLIT_TOGGLED: "order_initial_payment_split_toggled",
+    PRICES_APPROXIMATE_TOGGLED: "order_prices_approximate_toggled",
   },
   IMAGE_INTAKE: {
     EXTRACTION_STARTED: "image_intake_submitted",

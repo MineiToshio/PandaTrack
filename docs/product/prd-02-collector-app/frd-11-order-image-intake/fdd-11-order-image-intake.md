@@ -443,9 +443,10 @@ edit, since it recomputes the products' live sum on every render while the total
 field in the flat Products footer. When all prices are known and products alone, or products plus
 stated shipping, reconcile with the order total, a check and "Coincide con el total" replace the
 redundant action. When they disagree, the existing "Los productos no suman el total" warning owns
-the tonal `sm` "Usar este total" button below its explanation. With an unknown total or partial
-prices, the action remains beside the subtotal and names how many prices are missing; with none
-priced it is disabled. The subtotal follows every price edit. An adjusted or manually entered total stays fixed.
+the tonal `sm` "Usar este total" button below its explanation. With an unknown total and
+every price known, the action remains beside the subtotal. While any price is missing the line only
+informs, without the action. A quiet line under Total then states the share the unpriced products
+will receive, or the total turns to its error state if it falls short on save (`FR-11-105`). The subtotal follows every price edit. An adjusted or manually entered total stays fixed.
 Pressing the button writes the priced products' sum (excluding shipping) as the collector's own
 figure and fires `image_intake_calculated_total_used`.
 
@@ -843,8 +844,11 @@ The word is always **foto**. Never "extracción", "crédito", or "token".
 | Blank product name           | El producto 3 se quedó sin nombre. Escríbele uno para poder guardar el pedido.                                                                                                                                                         |
 | Totals mismatch              | Los productos no suman el total · Los productos suman S/ 480.00 y el total del pedido dice S/ 110.00. Guardamos el total tal como está: revisa cuál de los dos es el correcto. Pressing save then raises the shared `DiscrepancyModal` (`FR-11-58a`).                                                         |
 | Products' sum, matching      | Los productos suman S/ 150.00 · Coincide con el total (`FR-11-58d`)                                                                                                                                                                            |
-| Products' sum, partial       | Los productos con precio suman S/ 60.00 · 1 sin precio · [Usar este total]                                                                                                                                                                 |
-| Products' sum, none priced   | Ningún producto tiene precio todavía · [Usar este total] disabled                                                                                                                                                                          |
+| Products' sum, partial       | Los productos con precio suman S/ 60.00 · 1 sin precio (no action, `FR-11-105`) |
+| Products' sum, none priced   | Ningún producto tiene precio todavía (no action) |
+| Unpriced share               | Los S/ 20.00 restantes irán al producto sin precio, marcado con ≈. · Repartiremos S/ 40.00 entre los 2 productos sin precio, marcados con ≈. |
+| Missing price, row           | Ponle un precio. Si es un regalo, escribe 0. |
+| Missing price, total         | El total no alcanza para los productos sin precio. Ponles precio o corrige el total. |
 | Shipping cost, positive      | Costo de envío · Lo leímos de las fotos, pero se guarda recién cuando registres la entrega.                                                                                                                                                |
 | Breakdown cleared            | Cambiaste los productos, así que quitamos el desglose de los pagos. Vuelve a marcarlos.                                                                                                                                                |
 | Breakdown, missing amount    | Ponle importe a este pago para poder guardar su desglose.                                                                                                                                                                              |

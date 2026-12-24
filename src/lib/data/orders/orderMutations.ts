@@ -5,6 +5,7 @@ import type { OrderItemDeliveryState } from "@/types/productStatus";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { resolveExchangeRateBaseCode, resolveFxPair } from "@/lib/fx/reconciliation";
 import { allocateProducts, defaultEditedTotal } from "@/lib/orders/productAllocation";
+import { findUncoveredLines } from "@/lib/orders/productPricing";
 import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
 import { readProducts } from "./productQueries";
 import { recordPayment, releaseAllocations } from "./storePaymentMutations";
@@ -52,7 +53,8 @@ type EditOrderResult =
         | "CURRENCY_CHANGE_BLOCKED"
         | "ITEM_HAS_ALLOCATION"
         | "ITEM_PRICE_BELOW_ALLOCATED"
-        | "TOTAL_BELOW_PAID";
+        | "TOTAL_BELOW_PAID"
+        | "UNIT_PRICE_REQUIRED";
     };
 
 type CancelOrderResult =
@@ -73,7 +75,11 @@ const receiptSchema = z.object({
 type Receipt = z.infer<typeof receiptSchema>;
 export type IntakePayment = { amount: number; paymentDate: Date; lines?: { position: number; amountMinor: number }[] };
 type CreateOrderResult =
-  IntakeSuccess | { ok: false; error: "INITIAL_PAYMENT_INVALID" | "INVALID_PRODUCT_TYPE" | "STORE_NOT_FOUND" };
+  | IntakeSuccess
+  | {
+      ok: false;
+      error: "INITIAL_PAYMENT_INVALID" | "INVALID_PRODUCT_TYPE" | "STORE_NOT_FOUND" | "UNIT_PRICE_REQUIRED";
+    };
 type IntakeFailure =
   | Extract<CreateOrderResult, { ok: false }>
   | { ok: false; error: "IMAGE_INTAKE_FOREIGN_ATTEMPT" | "IMAGE_INTAKE_NOT_LINKABLE" };
@@ -123,6 +129,8 @@ export async function createOrder(
     )
       return { ok: false, error: "INVALID_PRODUCT_TYPE" };
     const { currencyCode, storeId } = input;
+    if (findUncoveredLines(input.totalCost, currencyCode, items).length)
+      return { ok: false, error: "UNIT_PRICE_REQUIRED" };
     const step = resolveSplitStep(currencyCode);
     const targets: Parameters<typeof allocateProducts>[3] = [];
     for (const [index, payment] of payments.entries()) {
@@ -170,6 +178,7 @@ export async function createOrder(
         isEstimated:
           item.unitPrice === null ||
           item.unitPrice * item.quantity !== plan.totals[index] ||
+          (input.pricesApproximate === true && item.unitPrice > 0) ||
           (items.length > 1 && targets.some((a) => !a.orderItemId)),
       })),
     });
@@ -225,6 +234,7 @@ export async function editOrder(orderId: string, userId: string, input: OrderEdi
     if (input.items && (input.items.length !== 1 || (item?.id && item.id !== p.id)))
       return { ok: false, error: "ORDER_NOT_EDITABLE" };
     const unitPrice = item ? (item.unitPrice ?? null) : p.unitPrice;
+    if (p.unitPrice !== null && unitPrice === null) return { ok: false, error: "UNIT_PRICE_REQUIRED" };
     const quantity = item?.quantity ?? p.quantity;
     const storeId = input.storeId ?? p.storeId,
       currencyCode = input.currencyCode ?? p.currencyCode,

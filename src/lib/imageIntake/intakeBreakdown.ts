@@ -9,6 +9,7 @@ import {
   type BreakdownPanelState,
 } from "@/lib/orders/orderPaymentBreakdown";
 import { allocateProducts } from "@/lib/orders/productAllocation";
+import { findUncoveredLines } from "@/lib/orders/productPricing";
 import { resolveSplitDenominator, resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
 import type { ImageIntakeDraft } from "./draftSchema";
 import type { IntakeBreakdownPayload } from "./intakeBreakdownContract";
@@ -48,12 +49,14 @@ export function flattenDraftToBreakdownItems(draft: ImageIntakeDraft): Breakdown
   if (!items.length) return [];
   const currency = currencyCode ?? "";
   const step = resolveSplitStep(currency);
-  // An incomplete draft may not yet have a representable total in the selected currency.
+  // An incomplete draft may not yet have a representable total in the selected currency, and a total
+  // that leaves nothing for a missing price cannot be split without inventing amounts.
   const ready =
     totalCost !== null &&
     totalCost >= 0 &&
     totalCost % step === 0 &&
-    items.every((i) => i.unitPrice === null || (i.unitPrice >= 0 && i.unitPrice % step === 0));
+    items.every((i) => i.unitPrice === null || (i.unitPrice >= 0 && i.unitPrice % step === 0)) &&
+    findUncoveredLines(totalCost, currency, items).length === 0;
   const totals = ready
     ? allocateProducts(
         totalCost,

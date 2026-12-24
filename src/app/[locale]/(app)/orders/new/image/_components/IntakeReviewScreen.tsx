@@ -57,8 +57,10 @@ import {
   type BreakdownPanelState,
 } from "@/lib/orders/orderPaymentBreakdown";
 import { exchangeRateSchema, MAX_PAYMENT_AMOUNT } from "@/lib/orders/orderValidation";
+import { describeUnpricedShare, findUncoveredLines } from "@/lib/orders/productPricing";
 import { cn } from "@/lib/styles";
 import DiscrepancyModal from "../../../_components/share/DiscrepancyModal";
+import { focusFirstInvalidField } from "../../../_components/share/focusFirstInvalidField";
 import FxRateAttribution from "../../../_components/share/FxRateAttribution";
 import OrderPaymentBreakdownPanel from "../../../_components/share/OrderPaymentBreakdownPanel";
 import IntakeGroupCard from "./IntakeGroupCard";
@@ -447,6 +449,11 @@ export default function IntakeReviewScreen({
     () => new Map(),
   );
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
+  /** A save was refused over prices the total does not cover. Which ones is derived live below. */
+  const [showPriceErrors, setShowPriceErrors] = useState(false);
+  /** Counts those refusals, so the focus moves once their groups are open and their rows marked. */
+  const [refusedPriceSaves, setRefusedPriceSaves] = useState(0);
+  const productsRef = useRef<HTMLDivElement>(null);
   /** Groups reporting a price field whose text the money parser cannot read. */
   const [groupsWithInvalidPrice, setGroupsWithInvalidPrice] = useState<ReadonlySet<number>>(() => new Set());
   /**
@@ -562,6 +569,31 @@ export default function IntakeReviewScreen({
     productsTotal + (shippingCost ?? 0) !== statedTotal
       ? { productsTotal, statedTotal }
       : null;
+
+  const flatProducts = draft.groups.flatMap((group, groupIndex) =>
+    group.products.map(({ unitPrice }, productIndex) => ({ unitPrice, quantity: 1, groupIndex, productIndex })),
+  );
+  // An unreadable price is not a missing one, and it already carries its own error.
+  const shareableTotal =
+    groupsWithInvalidPrice.size === 0 && parseDecimalToMinorUnits(totalInput, currencyCode) !== null
+      ? statedTotal
+      : null;
+  const uncoveredProducts =
+    shareableTotal === null
+      ? []
+      : findUncoveredLines(shareableTotal, currencyCode, flatProducts).map((index) => flatProducts[index]);
+  const unpricedShare =
+    shareableTotal === null ? null : describeUnpricedShare(shareableTotal, currencyCode, flatProducts);
+  const uncoveredByGroup = new Map<number, Set<number>>();
+  if (showPriceErrors)
+    for (const { groupIndex, productIndex } of uncoveredProducts)
+      uncoveredByGroup.set(groupIndex, (uncoveredByGroup.get(groupIndex) ?? new Set()).add(productIndex));
+  const totalError =
+    fieldErrors.get("total") ?? (uncoveredByGroup.size ? tOrders("validation.unpricedNotCovered") : undefined);
+
+  useEffect(() => {
+    if (refusedPriceSaves) focusFirstInvalidField(productsRef.current);
+  }, [refusedPriceSaves]);
 
   const totalsMatch = productsTotal !== null && statedTotal !== null && totalMismatch === null;
   const isFullyPaid = statedTotal !== null && statedTotal > 0 && paidTotal >= statedTotal;
@@ -957,6 +989,13 @@ export default function IntakeReviewScreen({
     const errors = new Map<RequiredIntakeFieldKey, string>();
     if (totalInput.trim() && parseDecimalToMinorUnits(totalInput, currencyCode) === null)
       errors.set("total", tOrders("validation.totalCostInvalid"));
+    // Completing by hand stays open: that form asks for the same prices with the same rule.
+    if (!manual && uncoveredProducts.length) {
+      setFieldErrors(errors);
+      setShowPriceErrors(true);
+      setRefusedPriceSaves((count) => count + 1);
+      return;
+    }
 
     for (const [index, payment] of draft.payments.entries()) {
       const row = breakdownRows[index];
@@ -1124,7 +1163,8 @@ export default function IntakeReviewScreen({
       currencyCode={currencyCode}
       productTypeKeys={productTypeKeys}
       hasWarning={warningPhrases.has(group.sourcePhrase)}
-      forceExpanded={blankNameAt?.groupIndex === index}
+      forceExpanded={blankNameAt?.groupIndex === index || uncoveredByGroup.has(index)}
+      uncoveredProductIndexes={uncoveredByGroup.get(index)}
       onPriceValidityChange={(hasInvalidPrice) => handleGroupPriceValidity(index, hasInvalidPrice)}
       onApply={(updatedGroup) => handleGroupApply(index, updatedGroup)}
     />
@@ -1374,9 +1414,11 @@ export default function IntakeReviewScreen({
           )}
 
           {isMobile ? (
-            <div className="flex min-w-0 flex-col gap-1">{groupRows}</div>
+            <div ref={productsRef} className="flex min-w-0 flex-col gap-1">
+              {groupRows}
+            </div>
           ) : (
-            <div className="min-w-0 overflow-x-auto">
+            <div ref={productsRef} className="min-w-0 overflow-x-auto">
               <OrderItemsTable currencyCode={currencyCode} showQuantity={false} sortable={false} hasRowAction>
                 {groupRows}
               </OrderItemsTable>
@@ -1428,13 +1470,12 @@ export default function IntakeReviewScreen({
                     <Check size={14} aria-hidden />
                     {t("totals.matches")}
                   </p>
-                ) : totalMismatch === null ? (
+                ) : totalMismatch === null && pricedProducts?.unpricedCount === 0 ? (
                   <Button
                     type="button"
                     variant="tonal"
                     size="sm"
                     onClick={handleUseCalculatedTotal}
-                    disabled={pricedProducts === null}
                     leadingIcon={<Calculator size={14} aria-hidden />}
                     className="min-h-11 w-full md:w-auto lg:min-h-8"
                   >
@@ -1456,10 +1497,10 @@ export default function IntakeReviewScreen({
                     ? t("provenance.derived")
                     : t("provenance.missing")
               }
-              error={Boolean(fieldErrors.get("total"))}
+              error={Boolean(totalError)}
               // Input renders its own field error in the hint slot.
               hint={
-                fieldErrors.get("total")
+                totalError
                   ? undefined
                   : provenance.totalCost === "read"
                     ? undefined
@@ -1474,11 +1515,20 @@ export default function IntakeReviewScreen({
                   inputMode="decimal"
                   value={totalInput}
                   suffix={currencyCode}
-                  error={fieldErrors.get("total")}
+                  error={totalError}
                   onChange={(event) => handleTotalChange(event.target.value)}
                 />
               )}
             />
+
+            {unpricedShare && (
+              <p role="status" className="text-[12px] [color:var(--text-secondary)]">
+                {tOrders("products.form.unpricedShare", {
+                  count: unpricedShare.count,
+                  amount: formatPrice(unpricedShare.amountMinor),
+                })}
+              </p>
+            )}
 
             {shippingCost !== null && shippingCost > 0 && (
               <div className="flex flex-col gap-[var(--space-1)]">

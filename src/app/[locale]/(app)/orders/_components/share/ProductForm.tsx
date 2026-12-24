@@ -9,6 +9,7 @@ import { Check, CircleDollarSign, Info, NotebookPen, Plus, ShoppingCart, Store }
 import BackNavLink from "@/components/core/BackNavLink";
 import Button from "@/components/core/Button/Button";
 import Card from "@/components/core/Card";
+import Checkbox from "@/components/core/Checkbox";
 import DatePickerInput from "@/components/core/DatePickerInput";
 import FieldErrorMsg from "@/components/core/FieldErrorMsg";
 import Input from "@/components/core/Input";
@@ -43,11 +44,13 @@ import {
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { exchangeRateSchema } from "@/lib/orders/orderValidation";
 import { defaultEditedTotal } from "@/lib/orders/productAllocation";
+import { describeUnpricedShare, findUncoveredLines } from "@/lib/orders/productPricing";
 import { cn } from "@/lib/styles";
 import { createStoreFromIntakeAction } from "../../_actions/imageIntakeStoreActions";
 import type { OrderActionResult } from "../../_actions/orderActions";
 import { checkManualSplit, planInitialPaymentSplit, toInitialPaymentLines } from "../../_utils/initialPaymentSplit";
 import DiscrepancyModal from "./DiscrepancyModal";
+import { focusFirstInvalidField } from "./focusFirstInvalidField";
 import InitialPaymentSplit from "./InitialPaymentSplit";
 import OrderDeliveryRangeField from "./OrderDeliveryRangeField";
 import OrderItemsGrid, { createEmptyRow, type ItemRow } from "./OrderItemsGrid";
@@ -106,6 +109,7 @@ type FieldErrors = {
 /** Label recipe every form in the Orders module uses. */
 const FIELD_LABEL_CLASS = "text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]";
 const FIELD_HELPER_CLASS = "text-[11.5px] [color:var(--text-muted)]";
+const APPROXIMATE_HELPER_ID = "prices-approximate-helper";
 
 /**
  * The one-screen manual purchase form (create) and the single-product edit form, built from the
@@ -175,6 +179,11 @@ export default function ProductForm({
   const [paymentDate, setPaymentDate] = useState<Date | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [rowErrors, setRowErrors] = useState<RowErrors>({});
+  /** A save was refused over prices the total does not cover. Which ones is derived live below. */
+  const [showUncovered, setShowUncovered] = useState(false);
+  const [pricesApproximate, setPricesApproximate] = useState(false);
+  /** Counts refused saves, so the focus moves once the errors they raised are on screen. */
+  const [refusedSaves, setRefusedSaves] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
   const [creatingStore, setCreatingStore] = useState(false);
   const [busy, startTransition] = useTransition();
@@ -247,17 +256,22 @@ export default function ProductForm({
   }, [baseCurrencyCode, product, stores, userId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  useEffect(() => {
+    if (refusedSaves) focusFirstInvalidField(formRef.current);
+  }, [refusedSaves]);
+
   const editRow = rows[0];
   const products = rows.map((row) => ({
     key: row.rowId,
     name: row.name.trim(),
     unitPrice: parseDecimalToMinorUnits(row.unitPrice, currency),
+    isBlank: !row.unitPrice.trim(),
     quantity: Number(row.quantity),
   }));
   const editPrice = products[0]?.unitPrice ?? null;
   const editQuantity = products[0]?.quantity;
-  const isPriced = (item: (typeof products)[number]) =>
-    item.unitPrice !== null && Number.isSafeInteger(item.quantity) && item.quantity >= 1;
+  const isCounted = (item: (typeof products)[number]) => Number.isSafeInteger(item.quantity) && item.quantity >= 1;
+  const isPriced = (item: (typeof products)[number]) => item.unitPrice !== null && isCounted(item);
   const allPricesValid = products.length > 0 && products.every(isPriced);
   const calculatedTotal = products.reduce((sum, item) => sum + (item.quantity || 0) * (item.unitPrice ?? 0), 0);
   const explicitTotal = isEdit || photo?.totalCostMinorUnits != null;
@@ -282,7 +296,19 @@ export default function ProductForm({
 
   // If a manual split loses its destination, require a decision before falling back to automatic.
   const splitProducts = products.filter((item) => item.name);
-  const splitPricesComplete = splitProducts.every(isPriced);
+  // Only a photo brings a total of its own, so only there can a product be left without a price.
+  const allowsUnpriced = !isEdit && photo?.totalCostMinorUnits != null && Boolean(intakeUsageId);
+  const canShareTotal =
+    allowsUnpriced &&
+    parseDecimalToMinorUnits(lineCost, currency) !== null &&
+    splitProducts.every((item) => isPriced(item) || (item.isBlank && isCounted(item)));
+  const uncoveredKeys = canShareTotal
+    ? findUncoveredLines(total, currency, splitProducts).map((index) => splitProducts[index].key)
+    : [];
+  const unpricedShare = canShareTotal ? describeUnpricedShare(total, currency, splitProducts) : null;
+  const splitPricesComplete = splitProducts.every(isPriced) || unpricedShare !== null;
+  const aboveZeroCount = splitProducts.filter((item) => item.unitPrice !== null && item.unitPrice > 0).length;
+  const offersApproximate = !isEdit && aboveZeroCount > 0;
   const offersSplit = !isEdit && paymentMode === "advance" && Boolean(currency) && splitProducts.length > 1;
   const splitPlan =
     offersSplit &&
@@ -291,7 +317,7 @@ export default function ProductForm({
     advanceMinor > 0 &&
     (advanceMinor < total || (splitManual && advanceMinor === total))
       ? planInitialPaymentSplit({
-          products: splitProducts.map(({ key, unitPrice, quantity }) => ({ key, unitPrice: unitPrice ?? 0, quantity })),
+          products: splitProducts.map(({ key, unitPrice, quantity }) => ({ key, unitPrice, quantity })),
           advanceMinor,
           totalMinor: total,
           currencyCode: currency,
@@ -331,8 +357,11 @@ export default function ProductForm({
         errors.name = tValidation("itemNameRequired");
       if (row.name.trim() && (!Number.isSafeInteger(quantity) || quantity < 1))
         errors.quantity = tValidation("itemQuantityTooLow");
-      const priceRequired = !isEdit && row.name.trim();
-      if ((priceRequired || row.unitPrice.trim()) && parseDecimalToMinorUnits(row.unitPrice, currency) === null)
+      // A stored price cannot be erased, but a product that never had one keeps its other fields editable.
+      const priceRequired = product ? product.unitPrice !== null : Boolean(row.name.trim()) && !allowsUnpriced;
+      if (!row.unitPrice.trim()) {
+        if (priceRequired) errors.unitPrice = tValidation("unitPriceRequired");
+      } else if (parseDecimalToMinorUnits(row.unitPrice, currency) === null)
         errors.unitPrice = tValidation("unitPriceInvalid");
       if (Object.keys(errors).length) nextRowErrors[row.rowId] = errors;
     }
@@ -368,13 +397,22 @@ export default function ProductForm({
 
     setFieldErrors(nextErrors);
     setRowErrors(nextRowErrors);
-    return Object.values(nextErrors).every((value) => !value) && Object.keys(nextRowErrors).length === 0;
+    setShowUncovered(uncoveredKeys.length > 0);
+    return (
+      Object.values(nextErrors).every((value) => !value) &&
+      Object.keys(nextRowErrors).length === 0 &&
+      uncoveredKeys.length === 0
+    );
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || pendingEdit || needsPhotoRecovery) return;
-    if (!validate() || !storeId || !purchaseDate || needsSplitReview) return;
+    if (busy || pendingEdit) return;
+    if (!validate()) {
+      setRefusedSaves((count) => count + 1);
+      return;
+    }
+    if (!storeId || !purchaseDate || needsPhotoRecovery || needsSplitReview) return;
     const lines = isEdit ? rows : namedRows;
     const data = new FormData(event.currentTarget);
     data.set("expectedUserId", userId);
@@ -400,6 +438,7 @@ export default function ProductForm({
         })),
       ),
     );
+    if (offersApproximate && pricesApproximate) data.set("pricesApproximate", "true");
     if (paidAtPurchase > 0) {
       data.set("initialPaymentAmount", formatCentsForInput(paidAtPurchase, currency));
       if (paymentDate) data.set("initialPaymentDate", toLocalIsoDateString(paymentDate));
@@ -411,6 +450,8 @@ export default function ProductForm({
       ? editPrice !== null &&
         (editPrice !== product.unitPrice || editQuantity !== product.quantity || total !== product.lineTotal)
       : photo &&
+        // With a price missing the difference is the share it receives, already stated under the total.
+        splitProducts.every((item) => item.unitPrice !== null) &&
         (photo.pricesChanged ||
           photo.totalCostMinorUnits !== total ||
           photo.items.length !== splitProducts.length ||
@@ -484,6 +525,7 @@ export default function ProductForm({
     setExchangeRate("");
     setFieldErrors({});
     setRowErrors({});
+    setShowUncovered(false);
   }
 
   function handleRateChange(value: string) {
@@ -512,6 +554,11 @@ export default function ProductForm({
       clearFieldError("total");
     setRows((previous) => previous.map((row, index) => (index === 0 ? { ...row, ...patch } : row)));
     setRowErrors({});
+  }
+
+  function handleApproximateChange(checked: boolean) {
+    setPricesApproximate(checked);
+    posthog.capture(POSTHOG_EVENTS.ORDER.PRICES_APPROXIMATE_TOGGLED, { checked });
   }
 
   function handleSplitManualChange(next: boolean) {
@@ -547,6 +594,11 @@ export default function ProductForm({
   }
 
   const editRowErrors = editRow ? rowErrors[editRow.rowId] : undefined;
+  const shownUncoveredKeys = showUncovered ? uncoveredKeys : [];
+  const shownRowErrors: RowErrors = { ...rowErrors };
+  for (const key of shownUncoveredKeys)
+    shownRowErrors[key] = { ...shownRowErrors[key], unitPrice: tValidation("unitPriceRequired") };
+  const totalError = fieldErrors.total ?? (shownUncoveredKeys.length ? tValidation("unpricedNotCovered") : undefined);
   const submitLabel = busy ? t("form.saving") : t("save");
 
   return (
@@ -726,10 +778,12 @@ export default function ProductForm({
                     <Field
                       htmlFor="product-unit-price"
                       label={`${t("unitPrice")} (${currency})`}
+                      required={product?.unitPrice !== null}
                       error={editRowErrors?.unitPrice}
                     >
                       <Input
                         id="product-unit-price"
+                        aria-describedby={editRowErrors?.unitPrice ? fieldErrorId("product-unit-price") : undefined}
                         inputMode="decimal"
                         value={editRow.unitPrice}
                         error={Boolean(editRowErrors?.unitPrice)}
@@ -759,6 +813,8 @@ export default function ProductForm({
                       productTypeKeys={productTypeKeys}
                       tProductTypes={productTypeName}
                       nextRowId={nextRowId}
+                      priceRequired={!allowsUnpriced}
+                      itemErrors={shownRowErrors}
                     />
                   ) : (
                     <>
@@ -767,7 +823,7 @@ export default function ProductForm({
                         onChange={handleRowsChange}
                         productTypeKeys={productTypeKeys}
                         tProductTypes={productTypeName}
-                        itemErrors={rowErrors}
+                        itemErrors={shownRowErrors}
                         createNewRow={() => createEmptyRow(nextRowId())}
                         currencyCode={currency || undefined}
                       />
@@ -785,18 +841,37 @@ export default function ProductForm({
                       </div>
                     </>
                   )}
-                  {isMobile && Object.keys(rowErrors).length > 0 && <FieldErrorMsg>{t("formInvalid")}</FieldErrorMsg>}
+                  {/* A price error is named on its own row. The rest has no place in the compact list. */}
+                  {isMobile && Object.values(rowErrors).some((errors) => errors.name || errors.quantity) && (
+                    <FieldErrorMsg>{t("formInvalid")}</FieldErrorMsg>
+                  )}
                   {fieldErrors.items && <FieldErrorMsg>{fieldErrors.items}</FieldErrorMsg>}
                   {rows.some((row) => Number(row.quantity) > 1) && (
                     <p className={FIELD_HELPER_CLASS}>{t("quantityHint")}</p>
                   )}
-                  <div className="pt-3.5 [border-top:1px_solid_var(--border)]">
+                  {offersApproximate && (
+                    <div>
+                      <Checkbox
+                        id="prices-approximate"
+                        checked={pricesApproximate}
+                        disabled={busy}
+                        onChange={handleApproximateChange}
+                        label={t("form.approximate", { count: aboveZeroCount })}
+                        ariaDescribedById={APPROXIMATE_HELPER_ID}
+                        className="min-h-11 rounded-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:[outline-color:var(--focus-ring)] lg:min-h-0"
+                      />
+                      <p id={APPROXIMATE_HELPER_ID} className={cn(FIELD_HELPER_CLASS, "mt-1.5 pl-7")}>
+                        {t("form.approximateHelper")}
+                      </p>
+                    </div>
+                  )}
+                  <div className="space-y-2 pt-3.5 [border-top:1px_solid_var(--border)]">
                     {explicitTotal ? (
                       <div className="grid items-start gap-4 md:grid-cols-2">
                         <TotalField
                           currency={currency}
                           value={lineCost}
-                          error={fieldErrors.total}
+                          error={totalError}
                           helper={
                             enteredTotal === null && !photo?.fixedTotal
                               ? t("form.liveTotalHelper")
@@ -814,6 +889,14 @@ export default function ProductForm({
                         <span className="numeric text-[17px] [font-weight:var(--font-weight-display)] [color:var(--text-primary)]">
                           {money(total)}
                         </span>
+                      </p>
+                    )}
+                    {unpricedShare && (
+                      <p role="status" className="text-[12px] [color:var(--text-secondary)]">
+                        {t("form.unpricedShare", {
+                          count: unpricedShare.count,
+                          amount: money(unpricedShare.amountMinor),
+                        })}
                       </p>
                     )}
                   </div>
@@ -1043,6 +1126,8 @@ function FormSection({
   );
 }
 
+const fieldErrorId = (fieldId: string) => `${fieldId}-error`;
+
 function Field({
   htmlFor,
   label,
@@ -1065,7 +1150,11 @@ function Field({
         {required && <span className="[color:var(--destructive-chip-text)]"> *</span>}
       </label>
       {children}
-      {error ? <FieldErrorMsg>{error}</FieldErrorMsg> : helper ? <p className={FIELD_HELPER_CLASS}>{helper}</p> : null}
+      {error ? (
+        <FieldErrorMsg id={fieldErrorId(htmlFor)}>{error}</FieldErrorMsg>
+      ) : helper ? (
+        <p className={FIELD_HELPER_CLASS}>{helper}</p>
+      ) : null}
     </div>
   );
 }
@@ -1094,6 +1183,7 @@ function TotalField({
     >
       <Input
         id="product-total"
+        aria-describedby={error ? fieldErrorId("product-total") : undefined}
         inputMode="decimal"
         value={value}
         error={Boolean(error)}

@@ -415,3 +415,35 @@ describe("orderCreateSchema initial payment lines", () => {
     ).toContain("AMOUNT_FRACTIONAL_SUBUNITS");
   });
 });
+
+describe("orderCreateSchema · every product carries a price or a real share of the total", () => {
+  function purchase(totalCost: number, prices: (number | null)[]) {
+    return orderCreateSchema.safeParse({
+      storeId: VALID_CUID,
+      orderDate: "2026-01-10",
+      currencyCode: "PEN",
+      totalCost,
+      items: prices.map((unitPrice, index) => ({
+        name: `Product ${index + 1}`,
+        quantity: 1,
+        unitPrice,
+        position: index + 1,
+      })),
+    });
+  }
+
+  it("accepts a purchase made only of gifts", () => {
+    expect(purchase(0, [0]).success).toBe(true);
+  });
+
+  it("names the product whose price the total cannot cover", () => {
+    const result = purchase(10000, [10000, null]);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ message: "UNIT_PRICE_REQUIRED", path: ["items", 1, "unitPrice"] }),
+    ]);
+  });
+
+  it("accepts a missing price the total does cover", () => {
+    expect(purchase(10000, [8000, null]).success).toBe(true);
+  });
+});

@@ -265,3 +265,43 @@ describe("saveOrderFromDraftAction", () => {
     expect(serialized).not.toContain("pack chase");
   });
 });
+
+describe("saveOrderFromDraftAction · products without a price", () => {
+  function draftWithPrices(total: number, prices: (number | null)[]) {
+    const base = buildDraft();
+    return buildDraft({
+      totalCost: field(total, "read"),
+      groups: [{ ...base.groups[0], products: prices.map((unitPrice, index) => ({ name: `P${index}`, unitPrice })) }],
+    });
+  }
+
+  it("refuses a total that leaves nothing for them, before writing", async () => {
+    expect(await saveOrderFromDraftAction(draftWithPrices(10000, [10000, null]), null, undefined, USAGE_ID)).toEqual({
+      ok: false,
+      code: "price-required",
+    });
+    expect(createOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("saves them without a unit price while the total covers them", async () => {
+    expect(
+      await saveOrderFromDraftAction(draftWithPrices(10000, [null, null]), null, undefined, USAGE_ID),
+    ).toMatchObject({ ok: true });
+    expect(createOrderMock.mock.calls[0][1].items).toMatchObject([{ unitPrice: null }, { unitPrice: null }]);
+  });
+
+  it("saves a purchase made only of gifts", async () => {
+    expect(await saveOrderFromDraftAction(draftWithPrices(0, [0]), null, undefined, USAGE_ID)).toMatchObject({
+      ok: true,
+    });
+    expect(createOrderMock.mock.calls[0][1].totalCost).toBe(0);
+  });
+
+  it("maps the mutation's own refusal to the same code", async () => {
+    createOrderMock.mockResolvedValue({ ok: false, error: "UNIT_PRICE_REQUIRED" });
+    expect(await saveOrderFromDraftAction(buildDraft(), null, undefined, USAGE_ID)).toEqual({
+      ok: false,
+      code: "price-required",
+    });
+  });
+});
