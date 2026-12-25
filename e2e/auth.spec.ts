@@ -91,7 +91,7 @@ test.describe("Auth critical flows", () => {
         status: 422,
         contentType: "application/json",
         body: JSON.stringify({
-          code: "USER_ALREADY_EXISTS",
+          code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
           message: "User already exists. Use another email.",
         }),
       });
@@ -103,6 +103,6 @@ test.describe("Auth critical flows", () => {
     await page.locator('input[name="password"]').fill("correct horse battery staple");
     await page.getByRole("button", { name: "Create account" }).click();
 
-    await expect(page.locator(".auth-form-error")).toBeVisible();
+    await expect(page.locator(".auth-form-error")).toHaveText("An account with this email already exists.");
   });
 });

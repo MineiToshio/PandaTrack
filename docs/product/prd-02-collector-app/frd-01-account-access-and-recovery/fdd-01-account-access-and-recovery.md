@@ -135,7 +135,7 @@ password field's label row is a flex pair — `<label>Contraseña` on the left, 
 `auth-foot` `"¿No tienes cuenta? Crea una gratis"` (FR-01-05). On success, sign-in opens the valid return destination or Pedidos (`/{locale}/orders?view=pending`).
 
 **Error variant** (`#s11-sign-in-error`) is the same card with a **top error banner**
-(`auth-form-error`, `role="alert"`, `alert-circle` icon) with the server message or the fallback
+(`auth-form-error`, `role="alert"`, `alert-circle` icon) with localized copy, here
 `"Correo o contraseña incorrectos."`, and **both
 inputs in `.input.is-error` + `aria-invalid="true"`**. This is the canonical auth error
 treatment: one banner at the top of the card, fields tinted, no toast.
@@ -286,7 +286,7 @@ Owned by the system — see [states.md](../../../design/states.md) and
 The single, deliberate error mock. On failed sign-in: the `auth-form-error` banner
 (`role="alert"`) appears at the top of the card with
 `"Correo o contraseña incorrectos."`, both fields
-take the shared error styling and `aria-invalid="true"`. The shown copy is the fallback when no server message is available. The message stays **generic**: it never says whether the email exists (`BR-01-07`).
+take the shared error styling and `aria-invalid="true"`. The server message is never shown: other failures use their own localized copy. The credentials message stays **generic**: it never says whether the email exists (`BR-01-07`).
 
 ### 5.4 Flow-specific behaviors
 
