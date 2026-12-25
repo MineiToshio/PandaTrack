@@ -558,7 +558,7 @@ oversized medal/rank art, the blurred scrim) is the real design target and shoul
 implementation must still make it the **body content of a canonical `<Modal>`**
 (`tone="success"` or a new tone) rather than a parallel overlay system — a hand-rolled `role`
 and a hand-rolled focus trap are not the same guarantee a shared `<Modal>` gives every other
-dialog in the app, and this component must not be the one exception.
+dialog in the app, and this component must not be the one exception. The shipped celebration opts in to outside presses and downward drags on mobile, with a grab handle. Esc dismisses it when topmost.
 
 **The medal variant is now confirmed scope, not a proposal.** `FR-12-47` folds it into `FRD-12`:
 the full-screen celebration fires for a rank-up (`FR-12-37`) and, separately, for a medal unlock

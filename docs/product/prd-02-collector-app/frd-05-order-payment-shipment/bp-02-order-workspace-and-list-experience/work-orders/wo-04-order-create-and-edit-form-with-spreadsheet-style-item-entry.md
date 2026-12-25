@@ -265,7 +265,7 @@ Behavior notes:
 
 ### Discrepancy modal
 
-Appears only when every item has a non-null `unitPrice` AND `itemizedTotal !== totalCost`. Per `FR-05-13` the modal (`DiscrepancyModal.tsx`) exposes **two** options: **Save anyway** (`onSaveAnyway`) and **Go back and correct** (`onGoBack`). "Use calculated total" is **not** a modal option — it is a separate inline button on the total field in the form (`useCalculatedTotal`, which calls `setTotalCost` to the calculated value before any save). Copy and i18n keys follow the WO-02 spec (`orders.discrepancyModal.*`).
+Appears only when every item has a non-null `unitPrice` AND `itemizedTotal !== totalCost`. Per `FR-05-13` the modal (`DiscrepancyModal.tsx`) exposes **two** options: **Save anyway** (`onSaveAnyway`) and **Go back and correct** (`onGoBack`). "Use calculated total" is **not** a modal option — it is a separate inline button on the total field in the form (`useCalculatedTotal`, which calls `setTotalCost` to the calculated value before any save). An outside press or downward drag on mobile also goes back. Copy and i18n keys follow the WO-02 spec (`orders.discrepancyModal.*`).
 
 ### Post-save redirect
 

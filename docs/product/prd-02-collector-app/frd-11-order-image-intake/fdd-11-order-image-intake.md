@@ -90,7 +90,7 @@ An outlined card above "Datos de la compra": camera icon, title **Llenar con fot
 **Thumbnails.** A grid of square tiles under "Fotos adjuntas ({n})". Each has its position number,
 a remove control and, with two or more photos, move-earlier and move-later buttons; dragging does
 the same. The hint "Ponlas en el orden de la conversación. Arrástralas o usa las flechas." appears
-then, and each move is announced. A tile opens the photo full size in the canonical `Modal`. Each
+then, and each move is announced. A tile opens the full-size photo in the canonical `Modal`, centered at every width. X, an outside press or Esc when topmost closes the viewer. Each
 new batch is sorted oldest first by file time and appended; photos already there keep their order.
 
 **Attaching never reads.** A reading spends quota, so it always takes a press.

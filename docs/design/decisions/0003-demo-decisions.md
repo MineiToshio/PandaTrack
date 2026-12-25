@@ -309,7 +309,7 @@ La separación cuerpo (recurso) vs sidebar (viewer) es el patrón Notion / Linea
 
 **Decisión.** Toda lista filtrable abre un **drawer único de filtros** con comportamiento consistente:
 
-- **Mobile (`<768px`):** bottom sheet con drag handle, slide vertical 320ms, max-height 88vh.
+- **Mobile (`<768px`):** bottom sheet con asa decorativa, slide vertical 320ms, max-height 88vh.
 - **Desktop (`≥768px`):** drawer derecho de 440px, slide horizontal 320ms.
 
 **Header del drawer:**
@@ -330,7 +330,7 @@ La separación cuerpo (recurso) vs sidebar (viewer) es el patrón Notion / Linea
 - Botón "Limpiar" (ghost) — deselecciona todo dentro del drawer.
 - Botón "Aplicar (N resultados)" (primary) — aplica y cierra. **N se actualiza al cambiar filtros**.
 
-**Cierre:** click en overlay, Esc, botón cerrar, o botón aplicar.
+**Cierre vigente.** X o Esc cuando el panel está arriba lo descartan. Aplicar filtros también lo cierra. El clic fuera lo deja abierto.
 
 **Filtros por contexto:**
 

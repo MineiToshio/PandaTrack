@@ -176,7 +176,7 @@ row has an item-type icon, the product name (a link to the product), an item-sta
 
 One route, two forms, both as stacked section cards with **Guardar cambios**, **Descartar
 cambios**, a **Resumen de cambios** aside, `⌘/Ctrl + Enter` and a **¿Salir sin guardar?** dialog.
-The store is read-only, with a helper explaining that the products depend on it.
+The store is read-only, with a helper explaining that the products depend on it. X, Esc when topmost, an outside press or a downward drag on mobile dismisses the discard confirmation and keeps editing.
 
 - **Editar entrega** (parcel in transit, FR-08-24): products, dispatch date, expected window,
   cost, currency and rate. A removed product is tinted and says "Al guardar vuelve a **Listo en
@@ -277,7 +277,7 @@ not design surfaces.
 (`src/components/modules/QuickArrival/`) writes a delivery this FRD owns; its launchers live on
 the Orders store view and the dashboard, described in
 [FDD-05](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md) and
-[FDD-06](../frd-06-dashboard/fdd-06-dashboard.md). It is one adaptive `Modal` (success tone):
+[FDD-06](../frd-06-dashboard/fdd-06-dashboard.md). It is one adaptive `Modal` (success tone). Outside presses and downward drags leave it open. Esc closes an open calendar first.
 
 1. Title **Ya me llegó**, with a subtitle composed by the caller.
 2. **Lo que llegó**: a plain list with `×quantity`, no checkboxes; only the list scrolls.
@@ -363,6 +363,8 @@ decision S9-D3): it runs directly with a neutral-undo toast (ADR 0001 D4).
   irreversible; products return to Listo en tienda; **source orders untouched**; a
   type-to-confirm input (`"Escribe eliminar para confirmar"`) gates the CTA. Only invokable
   in `IN_TRANSIT` / `CANCELLED` (BR-08-07).
+
+Outside presses and downward drags leave **Marcar como llegada** and **Eliminar entrega** open. The simple **Cancelar entrega** confirmation allows both gestures and shows a mobile grab handle. Esc reaches only the topmost layer, so an open arrival calendar closes first.
 
 ### 5.5 Optimistic behavior & motion
 

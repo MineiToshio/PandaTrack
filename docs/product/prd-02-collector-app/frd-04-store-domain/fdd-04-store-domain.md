@@ -189,7 +189,7 @@ demo_anchors:
 >   `CollapsibleSection` with a `Wallet`-icon accent eyebrow and a count badge), positioned right
 >   after the Categorías/Importa desde subcard and before Contactos. Renders nothing when the
 >   viewer has never paid this store (no empty state, the card is simply absent). Delete opens the
->   canonical destructive `Modal` (`role="alertdialog"`, non-dismissible backdrop) titled
+>   canonical destructive `Modal` (`role="alertdialog"`, ignores outside presses and downward drags on mobile) titled
 >   "¿Eliminar este pago?", whose body copy names the affected PEDIDO count when the payment
 >   declares anything ("Se eliminará el pago de {amount} del {date}. Se perderá su asignación con {N}
 >   pedido(s).") or a plain single-sentence variant when it declares nothing.
@@ -678,7 +678,7 @@ or reinvent system primitives.
 | `Select`                               | core   | list sort, channel-type select                                                                                                                                                  |
 | `Switch`                               | core   | "Perfil privado", "Tiene stock", "Recibe preórdenes"                                                                                                                            |
 | `Checkbox`                             | core   | terms acceptance (step 5)                                                                                                                                                       |
-| `FilterTriggerButton` + `FilterDrawer` | module | list filtering — closes via X/Esc only, not outside-click (FR-04-13)                                                                                                            |
+| `FilterTriggerButton` + `FilterDrawer` | module | list filtering, with X/Esc dismissal and no outside-click dismissal (FR-04-13)                                                                                                            |
 | `AppliedFilterChip`                    | core   | removable active-filter chips                                                                                                                                                   |
 | `ListPagination` / `PerPageSelect`     | module | desktop summary + page-size select + numbered nav / mobile summary + "Cargar más" ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)) |
 | `WizardAccordion` / `Stepper`          | module | 5-step create flow                                                                                                                                                              |
@@ -724,8 +724,7 @@ Owned by the system — see [states.md](../../../design/states.md) and
 ### 5.2 Filtering (`#s6-stores-list-filters-open`)
 
 The `FilterDrawer` (right panel on desktop, right-edge `Sheet` on mobile) overlays the list,
-which dims to 35% opacity with `pointer-events:none`. **It dismisses only via its close (X)
-control and Esc — never via outside-click** (FR-04-13). Sections in order: Categorías
+which dims to 35% opacity with `pointer-events:none`. **X or Esc when topmost dismisses it. Applying filters also closes it. Outside presses leave it open** (FR-04-13). Sections in order: Categorías
 (pills), Presencia (pills), País (search + pills), Importa desde (search + pills), Otros
 (switches: Recibe pre-órdenes / Tiene stock / Solo tiendas abiertas / Solo mis tiendas privadas).
 **"Solo tiendas abiertas"** starts enabled at `?includeClosed=false` and counts as a removable
@@ -800,10 +799,10 @@ See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
   threshold, a confirmation `Modal` blocks submit with `"Cancelar"` / `"Crear de todos modos"`
   (AC-04-04, BR-04-08/09).
 - **Category request** (`#s6-store-create-category-request`): a `Modal` with a 0/50 name field
-  and an optional 0/500 reason; closes on cancel or send + a confirmation `Toast` (FR-04-28).
+  and an optional 0/500 reason. Outside presses and downward drags leave it open. Cancel or send closes it, with a confirmation `Toast` on send (FR-04-28).
 - **Logo crop & confirm** (`#s6-store-create-logo-upload`): an intermediate crop modal with a
   `ProgressBar` during upload and `"Cancelar"` / `"Guardar logo"`, before the logo persists
-  (FR-04-31).
+  (FR-04-31). Outside presses and downward drags leave the crop editor open.
 - **Staged-add** (step 4): channels/addresses never insert an empty row; an open add-form
   blocks advancing with an inline warning.
 - **Submit**: normal users create `PENDING` and redirect to `/{locale}/stores/[slug]` with a
@@ -816,7 +815,7 @@ See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
   (`role="dialog"`) with a `ReportReasonPicker` (single-select reasons: Info incorrecta,
   Posible estafa o fraude, Contenido inapropiado, Tienda duplicada), an optional context
   `Textarea`, and `"Cancelar"` / `"Enviar reporte"` (FR-04-27, one open report per store —
-  BR-04-14, re-report after resolution AC-04-12).
+  BR-04-14, re-report after resolution AC-04-12). Outside presses and downward drags leave the report open.
 - **Reports & suggestions** (`#s6-store-detail-reports-summary`): an in-flow section with two
   blocks — **Reportes de la comunidad** (counts by reason; other users' identities and
   free-text hidden, BR-04-13; the viewer sees their own open report with an edit CTA) and
@@ -964,7 +963,7 @@ specifics:
   pages and no per-page selector on mobile, the same `ListPagination` mobile layout used by
   orders and deliveries ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)).
 - **FilterDrawer → Sheet**: on mobile the drawer renders as a right-edge `Sheet` (vaul); same
-  sections, same X/Esc dismissal contract.
+  sections, same dismissal contract.
 - **Detail → stacked**: the two-column `detail-grid` collapses to one column (hero → subcards
   → aside cards). Primary navigation moves into the topbar burger drawer.
 - **Wizard → mobile**: the wizard fills the viewport with no tab bar; the `Stepper` scrolls

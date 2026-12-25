@@ -355,7 +355,7 @@ either shows a "Cambiar" action or a read-only helper, never both**.
 
 Desktop dialogs share the `m01b` anatomy: `m01b-icon-circle` (tone + `s8-modal-icon-gradient`)
 → `m01b-header` (title + subtitle + `m01b-close`) → `m01b-body` → `m01b-footer`; close via X,
-Cancel, and Esc, with focus trapped and returned to the invoking "Cambiar". A click or tap on the
+Cancel, and Esc when topmost, with focus trapped and returned to the invoking "Cambiar". A click or tap on the
 backdrop, or dragging the mobile sheet down, closes only the avatar-remove confirm and the
 progress-deletion confirm; the flows that take input ignore both, so nothing typed or cropped
 is lost and moving the photo in the cropper never closes the sheet. Mobile renders
@@ -487,7 +487,7 @@ specifically here:
 - **Cooldown-disabled save**: when the username modal save is blocked by the seven-day window
   it is `aria-disabled="true"` with an accessible explanation (not opacity alone).
 - **Modals**: `role="dialog"` + `aria-modal` + `aria-labelledby`; focus trapped; focus
-  returns to the invoking control on close; Esc closes, and the backdrop or a drag down only
+  returns to the invoking control on close; Esc reaches only the topmost layer, and the backdrop or a drag down only
   closes the avatar-remove and progress-deletion confirms.
 - **Destructive clarity**: the avatar-remove modal states _what is lost_ (the exact image
   cannot be restored, initial fallback returns) rather than relying on red alone (ADR 0012).
