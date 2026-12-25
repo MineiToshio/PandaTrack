@@ -88,11 +88,13 @@ async function fileOpenReport(page: Page): Promise<void> {
   await page.getByRole("button", { name: /report store/i }).click();
   const reportDialog = page.getByRole("dialog", { name: /report/i });
   await expect(reportDialog).toBeVisible();
-  await reportDialog.getByRole("radio", { name: /spam or scam/i }).click();
+  // The radio itself is visually hidden under its card, so click the card as a person would.
+  await reportDialog.getByText(/spam or scam/i).click();
+  await expect(reportDialog.getByRole("radio", { name: /spam or scam/i })).toBeChecked();
   await reportDialog.getByRole("button", { name: /save report/i }).click();
-  // The modal shows an inline success status; close it and reload to surface the governance banner.
-  await expect(reportDialog.getByRole("status")).toBeVisible({ timeout: 10_000 });
-  await page.keyboard.press("Escape");
+  // The dialog closes on submit and the outcome arrives as a toast. Reload only after it, to surface
+  // the governance banner without aborting the Server Action.
+  await expect(page.getByText(/Your report was saved\./i)).toBeVisible({ timeout: 10_000 });
   await page.reload();
 }
 
@@ -187,7 +189,9 @@ test.describe("Store moderation", () => {
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     // Pick a neutral reason, then confirm.
-    await dialog.getByRole("radio", { name: /duplicate store/i }).click();
+    // As with the report reasons, the radio is hidden under its card.
+    await dialog.getByText(/duplicate store/i).click();
+    await expect(dialog.getByRole("radio", { name: /duplicate store/i })).toBeChecked();
     await dialog.getByRole("button", { name: /remove store/i }).click();
 
     // The removed store leaves every public surface, so the admin is routed back to the listing.
@@ -259,7 +263,10 @@ test.describe("Store moderation", () => {
 
     const applyButton = summaryDialog.getByRole("button", { name: /approve and apply/i }).first();
     await expect(applyButton).toBeVisible();
+    // The block leaves optimistically; reloading before the Server Action answers would abort it.
+    const applied = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stores/"));
     await applyButton.click();
+    await applied;
 
     // Optimistic: the request block leaves the list immediately; the modal stays open.
     await expect(summaryDialog.getByRole("button", { name: /approve and apply/i })).toHaveCount(0, { timeout: 10_000 });

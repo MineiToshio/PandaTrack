@@ -242,7 +242,7 @@ function pickFixedOffsetTimezoneForLocalHour(targetLocalHour: number, now: Date 
  *
  * `orderDateDaysAgo` backdates the order via `pickPastCalendarDate` (the field is a
  * `DatePickerInput`, not a typable input — see that function's own doc). `recordPreorderWindow`
- * additionally records an estimated delivery window (the "Next 7 days" preset on the
+ * additionally records an estimated delivery window (today to a week ahead on the
  * delivery-range field), which is the whole of `PREORDER_WINDOW_RECORDED` — used by the first body
  * to unlock `first-preorder` alongside `first-order` in the very same request.
  *
@@ -267,13 +267,17 @@ async function createCreditingOrder(
     await pickPastCalendarDate(page, page.locator("#purchase-date"), await resolvePastCivilDay(page, purchaseDaysAgo));
   }
   if (recordPreorderWindow) {
-    // The arrival window is one range picker; its preset rail fills both ends in one click. The
-    // preset reads "7 days" on desktop and "Next 7 days" on a phone.
+    // The arrival window is one range picker without shortcuts: both ends are picked on the
+    // calendar. A negative "days ago" is a day ahead, already on screen in the two-month view.
     await page.locator("#purchase-arrival").click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: /^(next )?7 days$/i })
-      .click();
+    for (const daysAgo of [0, -7]) {
+      const day = await resolvePastCivilDay(page, daysAgo);
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: new RegExp(`${day.monthName} ${day.day}\\w{0,2}, ${day.year}`) })
+        .click();
+    }
+    await page.keyboard.press("Escape");
     await expect(page.locator("#purchase-arrival")).not.toHaveText("Choose date");
   }
   beforeSave?.();
@@ -302,7 +306,9 @@ async function logArrival(page: Page, name: string, settleRemainingBalance = tru
   await page.getByRole("button", { name: /log the arrival of the selected products/i }).click();
   const dialog = page.getByRole("dialog", { name: "It arrived" });
   await expect(dialog.getByText(/calculating the payment/i)).toHaveCount(0);
-  const settlement = dialog.getByRole("checkbox", { name: "I already paid the rest" });
+  const settlement = dialog.getByRole("checkbox", { name: "I already paid the remaining balance" });
+  // Declining must really happen: an unfound checkbox stays ticked and records a payment.
+  if (!settleRemainingBalance) await expect(settlement).toBeVisible();
   if (await settlement.isVisible()) await setCheckbox(settlement, settleRemainingBalance);
   await dialog.getByRole("button", { name: /^log (the )?arrival( of \d+ products?)?$/i }).click();
   // The row leaves optimistically; leaving the page before the toast would abort the Server Action.

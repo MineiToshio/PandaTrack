@@ -1,12 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  signInAndLandOnDashboard,
   signInAsAdmin,
   skipUnlessAdminEnv,
-  skipUnlessAuthenticatedEnv,
 } from "./_helpers/auth";
 import { deleteStoresBySlug } from "./_helpers/dbCleanup";
-import { getUserRole } from "./_helpers/dbQuery";
 
 // Column headers come from the `admin` namespace, asserted per locale so the test proves the viewer
 // is localized rather than hard-wired to one language.
@@ -123,20 +120,10 @@ test.describe("Audit log viewer", () => {
   });
 
   test("lists entries newest first, proven by two fresh rows the spec writes itself", async ({ page }) => {
-    skipUnlessAuthenticatedEnv();
+    // Resolving or dismissing a report is admin-only, and reporting a store has no ownership
+    // restriction, so the dedicated admin account does the whole flow itself.
+    skipUnlessAdminEnv();
     test.setTimeout(120_000);
-    // Resolving/dismissing a report is an admin-only action (`storeModerationMutations.ts`), so this
-    // needs the configured account to carry the role, exactly like every other admin-gated test in
-    // the suite. Checked directly rather than via a second `E2E_ADMIN_*` identity: unlike
-    // approve/apply-change-request (which need a genuine non-owner to produce a PENDING store or a
-    // change request), reporting a store has no ownership restriction — `store-moderation.spec.ts`'s
-    // own "resolve"/"dismiss" tests already have the SAME admin account file the report it then
-    // resolves, so one identity is enough here.
-    const role = await getUserRole(process.env.E2E_USER_EMAIL!);
-    test.skip(
-      role !== "admin",
-      `E2E_USER_EMAIL (${process.env.E2E_USER_EMAIL}) must carry the admin role to exercise report resolve/dismiss through the moderation UI.`,
-    );
 
     // The ordering assertion needs at least two rows to be meaningful, and the admin env's own
     // history is not something this spec controls. Rather than degrade gracefully when the
@@ -144,7 +131,7 @@ test.describe("Audit log viewer", () => {
     // it exists for), generate two fresh rows itself: one store, two of its own open reports, one
     // resolved and one dismissed, writing `report.resolve` then `report.dismiss` in immediate
     // succession (`storeModerationMutations.ts`).
-    await signInAndLandOnDashboard(page);
+    await signInAsAdmin(page);
     await createBusinessStoreAndOpenDetail(page, `E2E Audit Order ${Date.now()}`);
 
     await fileOpenReport(page);
