@@ -366,8 +366,7 @@ specifically for the shell:
 - **Prototype:** [`./prototype/collector-app-shell.html`](./prototype/collector-app-shell.html)
   (self-contained; opens standalone in light + dark; default palette Velvet; renders the full
   shell — `.app-shell`, `.app-sidebar`, `.app-nav-link`, `.app-sidebar-collapse-btn`,
-  `.app-topbar`, breadcrumbs. It predates the current navigation order and the bottom bar, so
-  this document wins there.
+  `.app-topbar`, plus the bottom bar and the drawer below `1024px`).
 - **System rules:** [`docs/design/`](../../../design/README.md) — interface-patterns (the
   normative collector app shell), visual-foundations, tokens-css, components, motion, states,
   ux-copy, and ADRs

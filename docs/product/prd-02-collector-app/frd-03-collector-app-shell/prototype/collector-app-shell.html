@@ -3849,12 +3849,77 @@
     section[id$="-mobile"].is-active .mk-burger { display: inline-grid !important; }
     section[id$="-mobile"].is-active .auth-card { box-shadow: none; border-radius: 16px; }
     section[id$="-mobile"].is-active .mk-footer-cols { gap: 32px; }
-      .app-bottom-nav { display: none; }
+
+    /* ─── Current shell below lg: bottom bar, controls in the drawer ── */
+    .app-bottom-nav { display: none; }
     @media (max-width: 1023px) {
-      .app-bottom-nav { display: grid; grid-template-columns: repeat(5, 1fr); position: sticky; bottom: 0; background: var(--surface-elevated, inherit); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
-      .app-bottom-nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font-size: 11px; background: none; border: 0; color: var(--text-secondary); text-decoration: none; }
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      .app-content { min-width: 0; }
+      .app-content .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .app-content .form-grid > * { min-width: 0; }
+      .app-bottom-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: sticky; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+      .app-bottom-nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font: inherit; font-size: 12px; font-weight: 500; background: none; border: 0; color: var(--text-secondary); text-decoration: none; cursor: pointer; }
+      .app-bottom-nav svg { width: 20px; height: 20px; }
       .app-bottom-nav [aria-current] { color: var(--accent); }
+      .app-topbar .lang-toggle, .app-topbar .theme-toggle-compact { display: none; }
     }
+    @media (max-width: 640px) {
+      .demo-header { gap: 8px; padding-inline: 10px; }
+      .demo-brand { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .demo-brand-text, .demo-brand span, .demo-nav-current, #palette-current-name, .palette-switch { display: none; }
+    }
+    /* ─── Shell sketch: the framed Resumen is illustrative (FDD-06 owns it) ── */
+    .app-sidebar-collapse-btn { justify-content: space-between; }
+    .sh-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin: 8px 0 16px; }
+    .sh-head h1 { margin: 0; font-size: 28px; color: var(--text-title); }
+    .sh-head span { color: var(--text-muted); font-size: 13px; }
+    .sh-add { margin-left: auto; align-self: center; text-decoration: none; }
+    .sh-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+    .sh-kpi { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--border); border-top: 3px solid var(--sh-tone); border-radius: 12px; background: var(--surface-elevated); }
+    .sh-kpi > svg { width: 20px; height: 20px; flex: none; color: var(--sh-tone); }
+    .sh-kpi strong { display: block; font-size: 18px; color: var(--text-title); font-variant-numeric: tabular-nums; }
+    .sh-kpi small { color: var(--text-muted); }
+    @media (max-width: 640px) { .sh-kpi { gap: 8px; padding: 12px 10px; } .sh-kpi strong { font-size: 15px; white-space: nowrap; } }
+    .t-accent { --sh-tone: var(--accent); } .t-success { --sh-tone: var(--success); } .t-warm { --sh-tone: var(--destructive); } .t-cool { --sh-tone: var(--info); }
+    .sh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+    .sh-card { padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-elevated); }
+    .sh-card h2 { margin: 10px 0 12px; font-size: 16px; color: var(--text-title); }
+    .sh-eyebrow { display: inline-flex; align-items: center; gap: 6px; font: 600 11px 'JetBrains Mono', monospace; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+    .sh-eyebrow.warm { color: var(--warning); }
+    .sh-eyebrow svg, .sh-link svg { width: 13px; height: 13px; }
+    .sh-label { margin: 0; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
+    .sh-figure { margin: 4px 0; font-size: 34px; font-weight: 700; color: var(--text-title); font-variant-numeric: tabular-nums; }
+    .sh-muted { margin: 0 0 14px; font-size: 14px; color: var(--text-secondary); }
+    .sh-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--accent); text-decoration: none; }
+    .sh-list { list-style: none; margin: 0 0 12px; padding: 0; }
+    .sh-list li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .sh-avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: color-mix(in oklch, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; }
+    .sh-who { flex: 1; min-width: 0; }
+    .sh-who strong, .sh-who small, .sh-due strong, .sh-due small { display: block; font-size: 13px; }
+    .sh-who small { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sh-due { text-align: right; }
+    .sh-due small { color: var(--warning); }
+    .sh-fab { display: none; text-decoration: none; }
+    @media (max-width: 1023px) {
+      .sh-add { display: none; }
+      .sh-fab { display: inline-flex; position: fixed; right: 16px; bottom: 72px; z-index: 41; border-radius: 999px; box-shadow: var(--shadow-2); }
+    }
+    .sh-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; width: 320px; max-width: 85vw; height: 100dvh; max-height: 100dvh; padding: 0; border: 0; border-right: 1px solid var(--border); background: var(--surface); color: var(--text-primary); }
+    .sh-drawer[open] { display: flex; flex-direction: column; }
+    .sh-drawer::backdrop { background: oklch(10% 0.02 280 / 0.55); }
+    .sh-drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border); font-size: 18px; }
+    .sh-drawer nav { flex: 1; padding: 12px 8px; overflow-y: auto; }
+    .sh-drawer nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500; }
+    .sh-drawer nav a[aria-current] { background: color-mix(in oklch, var(--accent) 18%, transparent); color: var(--accent); }
+    .sh-drawer svg { width: 20px; height: 20px; }
+    .sh-drawer button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: none; color: var(--text-primary); font: inherit; cursor: pointer; }
+    .sh-drawer-foot { display: grid; gap: 12px; padding: 12px; border-top: 1px solid var(--border); }
+    .sh-prefs { display: flex; gap: 8px; }
+    .sh-prefs [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+    .sh-drawer .sh-account { justify-content: flex-start; padding: 8px; text-align: left; }
+    .sh-account strong, .sh-account small { display: block; font-size: 13px; }
+    .sh-account small { color: var(--text-muted); }
+    @media (max-width: 640px) { .demo-brand { display: block; } .demo-brand .demo-brand-mark { display: none; } }
 </style>
 </head>
 <body>
@@ -3946,20 +4011,27 @@
 
 <section id="dashboard" class="screen" aria-labelledby="dashboard-title">
   <div class="app-shell">
-    <aside class="app-sidebar" aria-label="Navegación principal">
+    <aside class="app-sidebar" aria-label="Barra lateral principal">
       <div class="app-sidebar-brand">
         <div class="demo-brand-mark">P</div>
         PandaTrack
       </div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
       <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <div class="app-sidebar-mascot">🐼</div>
-        <span>Pan · ON</span>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex">
+          <span class="avatar">A</span>
+          <span class="info"><strong>alex</strong><small>Alex Demo</small></span>
+          <span class="chev"><i data-lucide="chevron-down"></i></span>
+        </button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral">
+          <span class="label">Contraer barra lateral</span>
+          <i data-lucide="panel-left-close"></i>
+        </button>
       </div>
     </aside>
 
@@ -3967,223 +4039,51 @@
       <div class="app-topbar">
         <h2 id="dashboard-title">Resumen</h2>
         <div class="app-topbar-spacer"></div>
-        <span class="app-topbar-action"><i data-lucide="search"></i> ⌘K</span>
       </div>
 
-      <div class="bento">
-        <!-- HERO -->
-        <div class="card elevated hero">
-          <span class="eyebrow">Tus pre-órdenes</span>
-          <h3 class="display hero-amount num">$1.247,80</h3>
-          <p class="hero-sub">restante en 8 pre-órdenes activas</p>
-          <div class="progress" aria-label="62% pagado"><span style="width: 62%"></span></div>
-          <div class="micro-stats">
-            <div class="micro-stat tone-indigo">
-              <div class="label">Este mes</div>
-              <div class="value num">$812</div>
-            </div>
-            <div class="micro-stat tone-coral">
-              <div class="label">Próximos 30 días</div>
-              <div class="value num">$362</div>
-            </div>
-            <div class="micro-stat tone-warning">
-              <div class="label">Atrasado</div>
-              <div class="value num">$48</div>
-            </div>
-            <div class="micro-stat tone-success">
-              <div class="label">Llega esta semana</div>
-              <div class="value num">2</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- NEXT PAY -->
-        <div class="card next-pay">
-          <span class="eyebrow">Próximo pago</span>
-          <div style="display: flex; align-items: center; gap: 12px; margin: 10px 0 6px;">
-            <div class="store-avatar s40">M</div>
-            <div>
-              <div style="font-weight: 500;">Mercado MX</div>
-              <div class="mono text-muted" style="font-size: 12px;">PT-002418 · en 4 días</div>
-            </div>
-          </div>
-          <div class="next-pay-amount num">$185,00</div>
-          <button class="btn primary full" id="dash-pay-cta">
-            <i data-lucide="circle-dollar-sign"></i> Anotar pago
-          </button>
-
-          <div class="pay-form" id="dash-pay-form" aria-hidden="true">
-            <div class="row">
-              <div>
-                <label class="field-label">Monto</label>
-                <input class="input num" type="text" value="$185,00" id="dash-pay-amount" />
-              </div>
-              <div>
-                <label class="field-label">Fecha</label>
-                <input class="input" type="text" value="01 may 26" />
-              </div>
-            </div>
-            <div class="actions">
-              <button class="btn ghost sm" data-pay-cancel>Cancelar</button>
-              <button class="btn primary sm" data-pay-confirm>Confirmar</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- CATEGORIES -->
-        <div class="card categories">
-          <span class="eyebrow">Categorías</span>
-          <div style="margin-top: 10px;">
-            <div class="cat-row"><div class="cat-icon"><i data-lucide="shapes"></i></div><div class="cat-name">Figures</div><div class="cat-count num">12</div><div class="cat-total num">$620</div></div>
-            <div class="cat-row"><div class="cat-icon"><i data-lucide="disc"></i></div><div class="cat-name">Vinyl</div><div class="cat-count num">04</div><div class="cat-total num">$180</div></div>
-            <div class="cat-row"><div class="cat-icon"><i data-lucide="book-open"></i></div><div class="cat-name">Manga</div><div class="cat-count num">08</div><div class="cat-total num">$94</div></div>
-            <div class="cat-row"><div class="cat-icon"><i data-lucide="sparkles"></i></div><div class="cat-name">Anime</div><div class="cat-count num">03</div><div class="cat-total num">$215</div></div>
-            <div class="cat-row"><div class="cat-icon"><i data-lucide="gallery-thumbnails"></i></div><div class="cat-name">Cards</div><div class="cat-count num">07</div><div class="cat-total num">$98</div></div>
-            <div class="cat-row"><div class="cat-icon"><i data-lucide="package"></i></div><div class="cat-name">Plush</div><div class="cat-count num">02</div><div class="cat-total num">$40</div></div>
-          </div>
-        </div>
-
-        <!-- DELIVERIES -->
-        <div class="card deliveries">
-          <span class="eyebrow">Entregas en tránsito</span>
-          <div style="margin-top: 10px;">
-            <div class="delivery-row">
-              <div class="store-avatar s32">A</div>
-              <div class="delivery-meta">
-                <strong>AmiAmi</strong>
-                <span class="sub"><i data-lucide="shapes"></i> figures · PT-DEL-9301</span>
-              </div>
-              <span class="chip success"><i data-lucide="check-circle"></i> En camino</span>
-            </div>
-            <div class="delivery-row">
-              <div class="store-avatar s32">H</div>
-              <div class="delivery-meta">
-                <strong>HMV</strong>
-                <span class="sub"><i data-lucide="disc"></i> vinyl · PT-DEL-9298</span>
-              </div>
-              <span class="chip success"><i data-lucide="check-circle"></i> Enviado</span>
-            </div>
-            <div class="delivery-row">
-              <div class="store-avatar s32">T</div>
-              <div class="delivery-meta">
-                <strong>TCG.cl</strong>
-                <span class="sub"><i data-lucide="gallery-thumbnails"></i> cards · PT-DEL-9272</span>
-              </div>
-              <span class="chip success"><i data-lucide="check-circle"></i> Enviado</span>
-            </div>
-          </div>
-          <div style="margin-top: 14px;">
-            <button class="btn link sm">Ver todas <i data-lucide="arrow-right"></i></button>
-          </div>
-        </div>
-
-        <!-- PRE-ORDERS -->
-        <div class="card preorders">
-          <span class="eyebrow">Pre-órdenes activas</span>
-          <div style="margin-top: 10px;">
-            <a href="#order-detail" class="preorder-row" data-screen-link="order-detail">
-              <div class="store-avatar s32">M</div>
-              <div class="body">
-                <div class="name">Mercado MX</div>
-                <div class="meta mono">PT-002418 · <i data-lucide="disc"></i> vinyl</div>
-              </div>
-              <div class="right">
-                <div class="total num">$300,00</div>
-                <div class="progress-mini"><span style="width: 60%"></span></div>
-              </div>
-            </a>
-            <a href="#order-detail" class="preorder-row" data-screen-link="order-detail">
-              <div class="store-avatar s32">A</div>
-              <div class="body">
-                <div class="name">AmiAmi</div>
-                <div class="meta mono">PT-002411 · <i data-lucide="shapes"></i> figures</div>
-              </div>
-              <div class="right">
-                <div class="total num">$480,00</div>
-                <span class="chip success" style="margin-top: 4px;"><i data-lucide="check-circle"></i> 100%</span>
-              </div>
-            </a>
-            <a href="#order-detail" class="preorder-row" data-screen-link="order-detail">
-              <div class="store-avatar s32">C</div>
-              <div class="body">
-                <div class="name">Crunchyroll</div>
-                <div class="meta mono">PT-002405 · <i data-lucide="sparkles"></i> anime</div>
-              </div>
-              <div class="right">
-                <div class="total num">$120,00</div>
-                <div class="progress-mini"><span style="width: 0%"></span></div>
-              </div>
-            </a>
-            <a href="#order-detail" class="preorder-row" data-screen-link="order-detail">
-              <div class="store-avatar s32">H</div>
-              <div class="body">
-                <div class="name">HMV Japan</div>
-                <div class="meta mono">PT-002398 · <i data-lucide="sparkles"></i> anime</div>
-              </div>
-              <div class="right">
-                <div class="total num">¥4.800</div>
-                <div class="progress-mini"><span style="width: 80%"></span></div>
-              </div>
-            </a>
-            <a href="#order-detail" class="preorder-row" data-screen-link="order-detail">
-              <div class="store-avatar s32">T</div>
-              <div class="body">
-                <div class="name">Toy Plaza</div>
-                <div class="meta mono">PT-002392 · <i data-lucide="package"></i> plush</div>
-              </div>
-              <div class="right">
-                <div class="total num">$90,00</div>
-                <span class="chip success" style="margin-top: 4px;"><i data-lucide="check-circle"></i> 100%</span>
-              </div>
-            </a>
-          </div>
-          <div style="margin-top: 12px;">
-            <button class="btn link sm">Ver todos <i data-lucide="arrow-right"></i></button>
-          </div>
-        </div>
-
-        <!-- ACTIVITY -->
-        <div class="card activity">
-          <span class="eyebrow">Actividad</span>
-          <div class="activity-list" style="margin-top: 10px;">
-            <div class="activity-item">
-              <div class="activity-icon tone-warm"><i data-lucide="circle-dollar-sign"></i></div>
-              <div class="activity-text">Anotaste $50 en <span class="mono">PT-002418</span><small>hace 2h</small></div>
-            </div>
-            <div class="activity-item">
-              <div class="activity-icon tone-success"><i data-lucide="package-check"></i></div>
-              <div class="activity-text">Llegó <span class="mono">PT-002390</span><small>ayer</small></div>
-            </div>
-            <div class="activity-item">
-              <div class="activity-icon tone-cool"><i data-lucide="plus-circle"></i></div>
-              <div class="activity-text">Creaste <span class="mono">PT-002418</span><small>hace 3d</small></div>
-            </div>
-            <div class="activity-item">
-              <div class="activity-icon tone-warm"><i data-lucide="circle-dollar-sign"></i></div>
-              <div class="activity-text">Anotaste $80 en <span class="mono">PT-002411</span><small>hace 4d</small></div>
-            </div>
-            <div class="activity-item">
-              <div class="activity-icon tone-success"><i data-lucide="package-check"></i></div>
-              <div class="activity-text">Llegó <span class="mono">PT-002388</span><small>hace 5d</small></div>
-            </div>
-          </div>
-        </div>
+      <div class="sh-head">
+        <h1>Resumen</h1>
+        <span>jueves, 24 jun · todo en PEN</span>
+        <a href="#dashboard" class="btn primary sh-add"><i data-lucide="plus"></i> Agregar</a>
       </div>
 
-      <!-- WALKING STRIP (only desktop, only dashboard) -->
-      <div class="walking-strip is-on-dashboard" aria-hidden="true">
-        <div class="walking-mascot">🐼</div>
+      <div class="sh-kpis">
+            <div class="sh-kpi t-accent"><i data-lucide="wallet"></i><span><strong>S/ 910.00</strong><small>Debes</small></span></div>
+            <div class="sh-kpi t-success"><i data-lucide="circle-dollar-sign"></i><span><strong>S/ 4,250.00</strong><small>Pagado</small></span></div>
+            <div class="sh-kpi t-warm"><i data-lucide="folder-open"></i><span><strong>S/ 5,205.00</strong><small>Valor de productos</small></span></div>
+            <div class="sh-kpi t-cool"><i data-lucide="boxes"></i><span><strong>48</strong><small>Productos, 9 por llegar</small></span></div>
+      </div>
+
+      <div class="sh-grid">
+        <div class="sh-card">
+          <span class="sh-eyebrow"><i data-lucide="wallet"></i>Caja y obligaciones</span>
+          <h2>Lo que tienes que tener listo</h2>
+          <p class="sh-label">A pagar este mes</p>
+          <p class="sh-figure">S/ 320.00</p>
+          <p class="sh-muted">Incluye S/ 120.00 ya atrasados de productos cuya llegada estimada ya pasó.</p>
+          <a href="#orders" class="sh-link">Ver lo que debes <i data-lucide="arrow-right"></i></a>
+        </div>
+        <div class="sh-card">
+          <span class="sh-eyebrow warm"><i data-lucide="alarm-clock"></i>Próximos pagos</span>
+          <h2>Lo que toca pagar</h2>
+          <ul class="sh-list">
+              <li><span class="sh-avatar">A</span><span class="sh-who"><strong>Akiba Records</strong><small>Vinilo de banda sonora</small></span><span class="sh-due"><strong>S/ 120.00</strong><small>vencido 12 jun</small></span></li>
+              <li><span class="sh-avatar">T</span><span class="sh-who"><strong>Tienda Aurora</strong><small>Figura Nova</small></span><span class="sh-due"><strong>S/ 200.00</strong><small>28 jun</small></span></li>
+          </ul>
+          <a href="#orders" class="sh-link">Ver pedidos <i data-lucide="arrow-right"></i></a>
+        </div>
       </div>
     </div>
-
   </div>
-  <!-- Below lg: the bottom bar is the primary navigation; "Más" opens the drawer (2026-12-24) -->
+
+  <!-- Below lg: the floating add button (Resumen and Pedidos) sits above the bottom bar -->
+  <a href="#dashboard" class="btn primary sh-fab"><i data-lucide="plus"></i> Agregar</a>
   <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="package"></i>Pedidos</a>
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="truck"></i>Entregas</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
     <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
-    <button type="button"><i data-lucide="menu"></i>Más</button>
+    <button type="button" data-open-drawer aria-haspopup="dialog" aria-controls="app-nav-drawer"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
 
@@ -4191,6 +4091,33 @@
      ORDERS LIST
      ═══════════════════════════════════════════════════════════════ -->
 </main>
+
+<!-- Drawer behind "Más" (below lg) -->
+<dialog class="sh-drawer" id="app-nav-drawer" aria-label="Navegación principal">
+  <div class="sh-drawer-head"><strong>PandaTrack</strong><button type="button" data-close-drawer aria-label="Cerrar menú"><i data-lucide="x"></i></button></div>
+  <nav aria-label="Navegación principal">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="#progress"><i data-lucide="trophy"></i>Progreso</a>
+  </nav>
+  <div class="sh-drawer-foot">
+    <div class="sh-prefs">
+      <button type="button" aria-label="Selector de idioma">ES</button>
+      <button type="button" data-theme-set="light" aria-label="Light"><i data-lucide="sun"></i></button>
+      <button type="button" data-theme-set="dark" aria-label="Dark"><i data-lucide="moon"></i></button>
+    </div>
+    <button type="button" class="sh-account" aria-label="Acciones de cuenta de Alex"><span class="sh-avatar">A</span><span><strong>alex</strong><small>Cuenta y preferencias</small></span></button>
+  </div>
+</dialog>
+<script>
+  document.addEventListener('click', e => {
+    const drawer = document.getElementById('app-nav-drawer');
+    if (e.target.closest('[data-open-drawer]')) drawer.showModal();
+    else if (e.target === drawer || e.target.closest('[data-close-drawer], .sh-drawer nav a')) drawer.close();
+  });
+</script>
 
 
 <!-- Filter drawer (mobile sheet / desktop drawer derecho) -->
@@ -4209,8 +4136,6 @@
   </div>
 </aside>
 
-<!-- Bubble panda · siempre visible -->
-<button class="panda-bubble" aria-label="Pan, asistente PandaTrack">🐼</button>
 
 <!-- Achievement toast -->
 <div class="achievement-toast is-hidden" id="achievement-toast" role="status" aria-live="polite">
@@ -4346,41 +4271,41 @@
 
   // ── Topbars enriquecidos: inyectar collapse btn + breadcrumbs + lang + theme ──
   const SCREEN_BREADCRUMBS = {
-    'dashboard':       [['Inicio', '#dashboard']],
-    'orders':          [['Inicio', '#dashboard'], ['Pedidos', '#orders']],
-    'order-detail':    [['Inicio', '#dashboard'], ['Pedidos', '#orders'], ['PT-002418', null]],
-    'order-create':    [['Inicio', '#dashboard'], ['Pedidos', '#orders'], ['Anotar pedido', null]],
+    'dashboard':       [['Resumen', null]],
+    'orders':          [['Pedidos', '#orders']],
+    'order-detail':    [['Pedidos', '#orders'], ['PT-002418', null]],
+    'order-create':    [['Pedidos', '#orders'], ['Anotar pedido', null]],
     // 'deliveries' y 'delivery-create' fueron refactorizadas en S9 con topbar inline (patrón S7) — sin inyección JS.
-    'stores':          [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    'store-detail':    [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    'store-create':                      [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Sumar tienda', null]],
+    'stores':          [['Tiendas', '#stores']],
+    'store-detail':    [['Tiendas', '#stores'], ['Akiba Records', null]],
+    'store-create':                      [['Tiendas', '#stores'], ['Sumar tienda', null]],
     'index':                             [['Índice maestro', null]],
     // S6 — Tiendas
-    's6-stores-list-loading':            [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-stores-list-empty':              [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-store-detail-published-viewer':  [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    's6-store-detail-pending':           [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['HMV Japan', null]],
-    's6-store-detail-report-modal':      [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    's6-store-create-step-2-error':      [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Sumar tienda', null]],
-    's6-store-create-duplicate-detected':[['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Sumar tienda', null]],
+    's6-stores-list-loading':            [['Tiendas', '#stores']],
+    's6-stores-list-empty':              [['Tiendas', '#stores']],
+    's6-store-detail-published-viewer':  [['Tiendas', '#stores'], ['Akiba Records', null]],
+    's6-store-detail-pending':           [['Tiendas', '#stores'], ['HMV Japan', null]],
+    's6-store-detail-report-modal':      [['Tiendas', '#stores'], ['Akiba Records', null]],
+    's6-store-create-step-2-error':      [['Tiendas', '#stores'], ['Sumar tienda', null]],
+    's6-store-create-duplicate-detected':[['Tiendas', '#stores'], ['Sumar tienda', null]],
     // S6 new batch
-    's6-stores-list-default':            [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-stores-list-filters-open':       [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-store-detail-other-user':        [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    's6-store-create-step-1-type':       [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-2-identity':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-2-logo-set':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-3-categories':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-category-request':    [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-5-review':     [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-stores-list-default':            [['Tiendas', '#stores']],
+    's6-stores-list-filters-open':       [['Tiendas', '#stores']],
+    's6-store-detail-other-user':        [['Tiendas', '#stores'], ['Akiba Records', null]],
+    's6-store-create-step-1-type':       [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-2-identity':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-2-logo-set':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-3-categories':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-category-request':    [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-5-review':     [['Tiendas', '#stores'], ['Nueva tienda', null]],
     // S6 new screens
-    's6-store-create-step-4-channels':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-logo-upload':       [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-5-preview':    [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-edit-mode':         [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Editar tienda', null]],
-    's6-store-detail-person':            [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Collectibles CO', null]],
-    's6-store-detail-reports-summary':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    'settings':                          [['Inicio', '#dashboard'], ['Ajustes', '#settings']],
+    's6-store-create-step-4-channels':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-logo-upload':       [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-5-preview':    [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-edit-mode':         [['Tiendas', '#stores'], ['Editar tienda', null]],
+    's6-store-detail-person':            [['Tiendas', '#stores'], ['Collectibles CO', null]],
+    's6-store-detail-reports-summary':   [['Tiendas', '#stores'], ['Akiba Records', null]],
+    'settings':                          [['Ajustes', '#settings']],
     // M01 — Modal Enhancement (3 versiones × 6 casos)
     'm01-va-destructive': [['Modal · A', null]],
     'm01-va-warning':     [['Modal · A', null]],
@@ -4420,7 +4345,7 @@
     const crumbs = document.createElement('nav');
     crumbs.className = 'breadcrumbs';
     crumbs.setAttribute('aria-label', 'Breadcrumbs');
-    const trail = SCREEN_BREADCRUMBS[screenId] || [['Inicio', '#dashboard']];
+    const trail = SCREEN_BREADCRUMBS[screenId] || [];
     trail.forEach(([label, href], i) => {
       if (i > 0) {
         const sep = document.createElement('span');
@@ -4503,7 +4428,7 @@
   // Friendly label map for the current-screen indicator
   const SCREEN_LABELS = {
     'index':                            'Índice maestro',
-    'dashboard':                        'Dashboard',
+    'dashboard':                        'Resumen',
     'orders':                           'Pedidos',
     'order-detail':                     'Detalle pedido',
     'order-create':                     'Nuevo pedido',
