@@ -13,6 +13,7 @@ demo_anchors:
   - "#intake-upload"
   - "#intake-quota-overflow"
   - "#intake-processing"
+  - "#intake-filled"
   - "#intake-quota-exhausted"
 implementation_status: IMPLEMENTED
 ---
@@ -54,7 +55,7 @@ Everything stays usable by hand: whatever goes wrong with the photos is told ins
 | 2   | Block with attached photos | `/{locale}/orders/new` | `#intake-upload`          |
 | 3   | More photos than are left  | `/{locale}/orders/new` | `#intake-quota-overflow`  |
 | 4   | Reading                    | `/{locale}/orders/new` | `#intake-processing`      |
-| 5   | Form filled by a reading   | `/{locale}/orders/new` | none                      |
+| 5   | Form filled by a reading   | `/{locale}/orders/new` | `#intake-filled`          |
 | 6   | Quota used up              | `/{locale}/orders/new` | `#intake-quota-exhausted` |
 
 `/{locale}/orders/new/image` only redirects to the form, keeping the share markers. Requirements
@@ -269,9 +270,8 @@ No em dash in any user-facing string.
 
 ## 9. Sources and provenance
 
-- **Prototype**: [`./prototype/order-image-intake.html`](./prototype/order-image-intake.html). It
-  was drawn for the earlier standalone screens; use it only for the attach, reading and quota states
-  listed in §1.
+- **Prototype**: [`./prototype/order-image-intake.html`](./prototype/order-image-intake.html)
+  (self-contained; opens standalone in light + dark; default palette Velvet).
 - **System rules**: [`docs/design/`](../../../design/README.md) and ADRs
   [0006](../../../design/decisions/0006-color-blindness-icon-label-contract.md),
   [0021](../../../design/decisions/0021-no-autosave-and-product-breakdown-rule.md),
