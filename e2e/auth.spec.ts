@@ -8,6 +8,12 @@ test.describe("Auth critical flows", () => {
     await expect(page.locator("form")).toBeVisible();
   });
 
+  test("a link to a list keeps its filters as the pending destination", async ({ page }) => {
+    await page.goto("/en/orders?view=all");
+
+    await expect(page).toHaveURL(/\/en\/sign-in\?returnTo=%2Fen%2Forders%3Fview%3Dall$/);
+  });
+
   test("sign-in shows inline validation and exposes password recovery entry", async ({ page }) => {
     await page.goto("/en/sign-in");
 

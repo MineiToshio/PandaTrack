@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   getActiveAdminNavItemId,
   getActiveNavItem,
+  getActiveNavItemId,
   getAdminNavItems,
   getAllNavItems,
+  getBottomNavItems,
+  isBottomNavRoute,
   getPrivateAppNavItems,
   getPrivateAppPathSegment,
 } from "../navigationConfig";
@@ -37,18 +40,61 @@ describe("getActiveNavItem", () => {
     expect(getActiveNavItem("/es/settings").id).toBe("settings");
   });
 
-  it("returns dashboard (first item) when pathname does not match any segment", () => {
-    expect(getActiveNavItem("/es").id).toBe("dashboard");
-    expect(getActiveNavItem("/es/unknown").id).toBe("dashboard");
-    expect(getActiveNavItem("").id).toBe("dashboard");
+  it("names the header after Orders when pathname does not match any segment", () => {
+    expect(getActiveNavItem("/es").id).toBe("orders");
+    expect(getActiveNavItem("/es/unknown").id).toBe("orders");
+    expect(getActiveNavItem("").id).toBe("orders");
   });
+});
+
+describe("getActiveNavItemId", () => {
+  it("highlights the section of a nested route", () => {
+    expect(getActiveNavItemId("/es/orders/abc")).toBe("orders");
+    expect(getActiveNavItemId("/en/dashboard")).toBe("dashboard");
+  });
+
+  it("highlights nothing on the admin space or an unknown route", () => {
+    expect(getActiveNavItemId("/es/admin")).toBeUndefined();
+    expect(getActiveNavItemId("/es/admin/audit")).toBeUndefined();
+    expect(getActiveNavItemId("/es/unknown")).toBeUndefined();
+    expect(getActiveNavItemId("/es")).toBeUndefined();
+  });
+});
+
+describe("getBottomNavItems", () => {
+  it("keeps the four daily sections, Orders first", () => {
+    expect(getBottomNavItems().map((i) => i.id)).toEqual(["orders", "dashboard", "deliveries", "stores"]);
+  });
+});
+
+describe("isBottomNavRoute", () => {
+  it.each([
+    "/es/orders",
+    "/es/dashboard",
+    "/es/deliveries",
+    "/es/stores",
+    "/es/stores/akiba",
+    "/es/stores/akiba/edit",
+    "/en/progress/medals",
+    "/en/settings",
+    "/en/admin/audit",
+  ])("shows the bar on %s", (pathname) => {
+    expect(isBottomNavRoute(pathname)).toBe(true);
+  });
+
+  it.each(["/es/orders/new", "/es/orders/new/image", "/es/orders/abc", "/en/deliveries/d1", "/en/stores/new"])(
+    "leaves the bottom edge to the screen's own action bar on %s",
+    (pathname) => {
+      expect(isBottomNavRoute(pathname)).toBe(false);
+    },
+  );
 });
 
 describe("getPrivateAppNavItems", () => {
   it("returns the collector primary nav items in order without settings", () => {
     const items = getPrivateAppNavItems();
     expect(items).toHaveLength(5);
-    expect(items.map((i) => i.id)).toEqual(["dashboard", "stores", "orders", "deliveries", "progress"]);
+    expect(items.map((i) => i.id)).toEqual(["orders", "dashboard", "deliveries", "stores", "progress"]);
   });
 
   it("appends progression last, so no existing entry is reordered or demoted", () => {
@@ -59,37 +105,38 @@ describe("getPrivateAppNavItems", () => {
 
   it("drops progression when the collector hid the layer, leaving the rest in place", () => {
     const items = getPrivateAppNavItems({ showProgression: false });
-    expect(items.map((i) => i.id)).toEqual(["dashboard", "stores", "orders", "deliveries"]);
+    expect(items.map((i) => i.id)).toEqual(["orders", "dashboard", "deliveries", "stores"]);
   });
 
   it("returns items with href that include locale and route", () => {
     const items = getPrivateAppNavItems();
-    expect(items[0].href("es")).toBe("/es/dashboard");
-    expect(items[1].href("en")).toBe("/en/stores?includeClosed=false");
+    expect(items[0].href("es")).toBe("/es/orders?view=pending");
+    expect(items[1].href("en")).toBe("/en/dashboard");
+    expect(items[3].href("en")).toBe("/en/stores?includeClosed=false");
   });
 
   it("opens Deliveries without a status filter in both locales", () => {
     const deliveries = getPrivateAppNavItems().find(({ id }) => id === "deliveries");
-    expect(deliveries?.href("es")).toBe("/es/deliveries?status=IN_TRANSIT");
-    expect(deliveries?.href("en")).toBe("/en/deliveries?status=IN_TRANSIT");
+    expect(deliveries?.href("es")).toBe("/es/deliveries?status=all");
+    expect(deliveries?.href("en")).toBe("/en/deliveries?status=all");
   });
 });
 
 describe("getAllNavItems", () => {
   it("includes settings after progression, and drops progression when the layer is hidden", () => {
     expect(getAllNavItems().map((i) => i.id)).toEqual([
-      "dashboard",
-      "stores",
       "orders",
+      "dashboard",
       "deliveries",
+      "stores",
       "progress",
       "settings",
     ]);
     expect(getAllNavItems({ showProgression: false }).map((i) => i.id)).toEqual([
-      "dashboard",
-      "stores",
       "orders",
+      "dashboard",
       "deliveries",
+      "stores",
       "settings",
     ]);
   });
@@ -111,12 +158,7 @@ describe("getAdminNavItems", () => {
 
   it("resolves labels against the admin namespace", () => {
     const items = getAdminNavItems();
-    expect(items.map((i) => i.labelKey)).toEqual([
-      "nav.moderation",
-      "nav.imageIntake",
-      "nav.progression",
-      "nav.audit",
-    ]);
+    expect(items.map((i) => i.labelKey)).toEqual(["nav.moderation", "nav.imageIntake", "nav.progression", "nav.audit"]);
   });
 });
 

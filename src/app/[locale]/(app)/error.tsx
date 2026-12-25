@@ -45,7 +45,7 @@ export default function AppShellError({ error, reset }: AppShellErrorProps) {
           >
             {t("retry")}
           </Button>
-          <Button as="a" href={`/${locale}${ROUTES.dashboard}`} variant="ghost" size="md">
+          <Button as="a" href={`/${locale}${ROUTES.appHome}`} variant="ghost" size="md">
             {t("goHome")}
           </Button>
         </>

@@ -66,6 +66,10 @@ describe("getPageHeader", () => {
     expect(header.breadcrumbs).toEqual([]);
   });
 
+  it("leads back from a delivery to every delivery", () => {
+    expect(getPageHeader("/es/deliveries/d1", "es").breadcrumbs[0].href).toBe("/es/deliveries?status=all");
+  });
+
   it("returns parent breadcrumbs and current page title for nested routes", () => {
     const header = getPageHeader("/en/orders/new", "en");
     expect(header.isFirstLevel).toBe(false);

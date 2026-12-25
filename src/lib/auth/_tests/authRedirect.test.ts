@@ -22,26 +22,38 @@ describe("authRedirect", () => {
   });
 
   describe("resolveAuthCallbackURL", () => {
-    it("falls back to the localized dashboard for missing or unsafe return targets", () => {
-      expect(resolveAuthCallbackURL("en")).toBe("/en/dashboard");
-      expect(resolveAuthCallbackURL("en", "https://malicious.example")).toBe("/en/dashboard");
-      expect(resolveAuthCallbackURL("en", "//malicious.example")).toBe("/en/dashboard");
-      expect(resolveAuthCallbackURL("en", "/en/sign-in")).toBe("/en/dashboard");
+    it("falls back to the orders home for missing or unsafe return targets", () => {
+      expect(resolveAuthCallbackURL("en")).toBe("/en/orders?view=pending");
+      expect(resolveAuthCallbackURL("es", null)).toBe("/es/orders?view=pending");
+      expect(resolveAuthCallbackURL("en", "https://malicious.example")).toBe("/en/orders?view=pending");
+      expect(resolveAuthCallbackURL("en", "//malicious.example")).toBe("/en/orders?view=pending");
+      expect(resolveAuthCallbackURL("en", "/en/sign-in")).toBe("/en/orders?view=pending");
+      expect(resolveAuthCallbackURL("en", "/es/sign-up?x=1")).toBe("/en/orders?view=pending");
     });
 
-    it("keeps safe in-app targets and localizes root paths", () => {
+    it("keeps safe in-app targets, the dashboard included, and localizes root paths", () => {
       expect(resolveAuthCallbackURL("es", "/payments?tab=upcoming")).toBe("/es/payments?tab=upcoming");
+      expect(resolveAuthCallbackURL("es", "/es/dashboard")).toBe("/es/dashboard");
       expect(resolveAuthCallbackURL("en", "/")).toBe("/en");
     });
 
-    it("normalizes cross-locale private targets back to the active locale dashboard", () => {
+    it("keeps a destination written in the other locale and moves it to the active one", () => {
       expect(resolveAuthCallbackURL("es", "/en/dashboard?tab=summary")).toBe("/es/dashboard?tab=summary");
+      expect(resolveAuthCallbackURL("es", "/en/orders/abc?from=mail")).toBe("/es/orders/abc?from=mail");
+      expect(resolveAuthCallbackURL("en", "/es")).toBe("/en");
     });
   });
 
   describe("link builders", () => {
-    it("omits the returnTo parameter when the default dashboard callback is used", () => {
+    it("omits the returnTo parameter when the default callback is used", () => {
       expect(buildAuthAlternativeHref("/sign-up", "en")).toBe("/en/sign-up");
+      expect(buildAuthAlternativeHref("/sign-up", "en", "/en/orders?view=pending")).toBe("/en/sign-up");
+    });
+
+    it("keeps an explicit dashboard destination on the alternative link", () => {
+      const href = buildAuthAlternativeHref("/sign-up", "en", "/en/dashboard");
+
+      expect(new URL(href, "https://pandatrack.local").searchParams.get(AUTH_RETURN_TO_PARAM)).toBe("/en/dashboard");
     });
 
     it("adds a sanitized returnTo parameter for non-default callbacks", () => {
@@ -60,10 +72,10 @@ describe("authRedirect", () => {
       );
 
       expect(statusHref.pathname).toBe("/en/verify-email");
-      expect(statusHref.searchParams.get(AUTH_RETURN_TO_PARAM)).toBe("/en/dashboard");
+      expect(statusHref.searchParams.get(AUTH_RETURN_TO_PARAM)).toBe("/en/deliveries");
       expect(confirmHref.pathname).toBe("/en/verify-email/confirm");
       expect(confirmHref.searchParams.get("token")).toBe("token-123");
-      expect(confirmHref.searchParams.get(AUTH_RETURN_TO_PARAM)).toBe("/en/dashboard");
+      expect(confirmHref.searchParams.get(AUTH_RETURN_TO_PARAM)).toBe("/en/orders?view=pending");
     });
   });
 });

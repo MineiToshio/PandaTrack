@@ -1,17 +1,20 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
-import Button, { type ButtonProps } from "@/components/core/Button/Button";
-import OrderCreateMethodSelector from "@/components/modules/OrderCreateMethodSelector/OrderCreateMethodSelector";
-import { POSTHOG_EVENTS } from "@/lib/constants";
-import type { PhotoCounterSnapshot } from "../orders/_components/share/photoCounterContract";
+import type { ReactNode } from "react";
+import { type ButtonProps } from "@/components/core/Button/Button";
+import { buttonVariants } from "@/components/core/Button/buttonVariants";
+import { getPosthogDataAttributes } from "@/lib/analytics/posthogDataAttributes";
+import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/styles";
+import type { PhotoCounterSnapshot } from "../orders/_components/share/photoCounterContract";
 
 type AddPurchaseButtonProps = {
   locale: string;
   source: "dashboard_header" | "dashboard_empty_state" | "toolbar";
+  /** Still passed by some callers; the link itself shows no photo balance. */
   photoCounter?: PhotoCounterSnapshot | null;
   /** Overrides the default "New order" label (e.g. the empty state's "Create your first order"). */
   label?: string;
@@ -24,15 +27,12 @@ type AddPurchaseButtonProps = {
 };
 
 /**
- * Opens the shared `OrderCreateMethodSelector` overlay instead of linking straight to the
- * manual form, so every "new order" CTA on the dashboard goes through the same choice between
- * image intake and manual entry. Used both for the desktop header CTA (the FAB only covers
- * viewports below `1024px`) and the activity zone's empty-state CTA.
+ * Every "new order" CTA on the dashboard and the orders toolbar: a link to the order form. Used for
+ * the desktop header CTA (the FAB only covers viewports below `1024px`) and the empty states.
  */
 export default function AddPurchaseButton({
   locale,
   source,
-  photoCounter,
   label,
   posthogProps,
   variant = "primary",
@@ -41,29 +41,18 @@ export default function AddPurchaseButton({
   className,
 }: AddPurchaseButtonProps) {
   const t = useTranslations("orders.createEntry");
-  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <>
-      <Button
-        type="button"
-        variant={variant}
-        size={size}
-        onClick={() => setIsOpen(true)}
-        leadingIcon={leadingIcon}
-        posthogEvent={POSTHOG_EVENTS.ORDER.CREATE_METHOD_SELECTOR_OPENED}
-        posthogProps={{ source, ...posthogProps }}
-        className={cn(className)}
-      >
-        {label ?? t("fabLabel")}
-      </Button>
-      <OrderCreateMethodSelector
-        presentation="overlay"
-        locale={locale}
-        photoCounter={photoCounter}
-        isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
-      />
-    </>
+    <Link
+      href={`/${locale}${ROUTES.ordersNew}`}
+      className={cn(buttonVariants({ variant, size }), className)}
+      // The event keeps its original name so the series of taps on "Add" is not cut.
+      {...getPosthogDataAttributes(POSTHOG_EVENTS.ORDER.CREATE_METHOD_SELECTOR_OPENED, { source, ...posthogProps })}
+    >
+      <span className="flex flex-shrink-0 items-center" aria-hidden="true">
+        {leadingIcon}
+      </span>
+      {label ?? t("fabLabel")}
+    </Link>
   );
 }

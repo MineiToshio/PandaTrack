@@ -17,11 +17,12 @@ type HeaderProps = {
   drawerOpen: boolean;
   onOpenDrawer: () => void;
   burgerButtonRef: React.RefObject<HTMLButtonElement | null>;
+  /** True where the bottom bar already offers the menu, so the header does not repeat it. */
+  hideMenuButton?: boolean;
 };
 
 type DisplayBreadcrumb =
-  | { kind: "i18n"; href: string; labelKey: string }
-  | { kind: "literal"; href: string; label: string };
+  { kind: "i18n"; href: string; labelKey: string } | { kind: "literal"; href: string; label: string };
 
 function toDisplayBreadcrumbs(
   items: BreadcrumbItem[],
@@ -39,7 +40,14 @@ function toDisplayBreadcrumbs(
   ];
 }
 
-export default function Header({ locale, pathname, drawerOpen, onOpenDrawer, burgerButtonRef }: HeaderProps) {
+export default function Header({
+  locale,
+  pathname,
+  drawerOpen,
+  onOpenDrawer,
+  burgerButtonRef,
+  hideMenuButton = false,
+}: HeaderProps) {
   const t = useTranslations("appLayout");
   const { title: titleOverride, breadcrumbMiddle, setAccessorySlot } = useHeaderTitle();
   const pageHeader = getPageHeader(pathname, locale);
@@ -69,7 +77,7 @@ export default function Header({ locale, pathname, drawerOpen, onOpenDrawer, bur
             aria-expanded={drawerOpen}
             aria-controls="app-nav-drawer"
             onClick={onOpenDrawer}
-            className="shrink-0 lg:hidden"
+            className={cn("shrink-0 lg:hidden", hideMenuButton && "hidden")}
           />
           <div className="flex min-w-0 flex-1 flex-row items-center gap-1.5 sm:gap-2">
             {displayBreadcrumbs.length > 0 && (

@@ -9,26 +9,29 @@ export interface NavItem {
   labelKey: string;
 }
 
+/** Where the header points when a route has no menu entry of its own. */
+const ORDERS_NAV_ITEM: NavItem = {
+  id: "orders",
+  pathSegment: "orders",
+  href: (locale) => `/${locale}${ROUTES.ordersPending}`,
+  labelKey: "nav.purchases",
+};
+
 const NAV_ROUTE_ITEMS: NavItem[] = [
+  ORDERS_NAV_ITEM,
   {
     id: "dashboard",
     pathSegment: "dashboard",
     href: (locale) => `/${locale}${ROUTES.dashboard}`,
     labelKey: "nav.dashboard",
   },
-  { id: "stores", pathSegment: "stores", href: (locale) => `/${locale}${ROUTES.storesOpen}`, labelKey: "nav.stores" },
-  {
-    id: "orders",
-    pathSegment: "orders",
-    href: (locale) => `/${locale}${ROUTES.ordersPending}`,
-    labelKey: "nav.purchases",
-  },
   {
     id: "deliveries",
     pathSegment: "deliveries",
-    href: (locale) => `/${locale}${ROUTES.deliveriesInTransit}`,
+    href: (locale) => `/${locale}${ROUTES.deliveriesAll}`,
     labelKey: "nav.deliveries",
   },
+  { id: "stores", pathSegment: "stores", href: (locale) => `/${locale}${ROUTES.storesOpen}`, labelKey: "nav.stores" },
   {
     id: "progress",
     pathSegment: "progress",
@@ -43,7 +46,10 @@ const NAV_ROUTE_ITEMS: NavItem[] = [
   },
 ];
 
-const PRIMARY_NAV_ITEM_IDS: NavItemId[] = ["dashboard", "stores", "orders", "deliveries", "progress"];
+const PRIMARY_NAV_ITEM_IDS: NavItemId[] = ["orders", "dashboard", "deliveries", "stores", "progress"];
+
+/** The daily sections a phone keeps one tap away; everything else stays behind "More". */
+const BOTTOM_NAV_ITEM_IDS: NavItemId[] = ["orders", "dashboard", "deliveries", "stores"];
 
 export type AdminNavItemId = "moderation" | "audit" | "imageIntake" | "progression";
 
@@ -118,6 +124,21 @@ export function getAllNavItems(options?: NavVisibilityOptions): NavItem[] {
   return applyVisibility([...NAV_ROUTE_ITEMS], options);
 }
 
+export function getBottomNavItems(): NavItem[] {
+  return NAV_ROUTE_ITEMS.filter((item) => BOTTOM_NAV_ITEM_IDS.includes(item.id));
+}
+
+/**
+ * False below the order and delivery lists and on the new store form: those screens keep their own
+ * action bar at the bottom edge of a phone.
+ */
+export function isBottomNavRoute(pathname: string): boolean {
+  const [, section, child] = pathname.split("/").filter(Boolean);
+  if (child === undefined) return true;
+  if (section === "orders" || section === "deliveries") return false;
+  return !(section === "stores" && child === "new");
+}
+
 /**
  * Returns the path segment (single segment) for a private app pathname like "/es/dashboard" or "/en/stores".
  * Used to highlight active nav and to derive page title. Returns undefined if pathname does not match a known segment.
@@ -131,11 +152,14 @@ export function getPrivateAppPathSegment(pathname: string): string | undefined {
   return known.includes(segment) ? segment : undefined;
 }
 
-/**
- * Returns the nav item whose path segment matches the given pathname, or the first item (dashboard) as fallback.
- */
-export function getActiveNavItem(pathname: string): NavItem {
+/** The menu entry to highlight, or `undefined` on a route without one (the admin space, for one). */
+export function getActiveNavItemId(pathname: string): NavItemId | undefined {
   const segment = getPrivateAppPathSegment(pathname);
-  const found = NAV_ROUTE_ITEMS.find((item) => item.pathSegment === segment);
-  return found ?? NAV_ROUTE_ITEMS[0];
+  return NAV_ROUTE_ITEMS.find((item) => item.pathSegment === segment)?.id;
+}
+
+/** The nav item that names the header. Routes without an entry of their own read as Orders. */
+export function getActiveNavItem(pathname: string): NavItem {
+  const activeId = getActiveNavItemId(pathname);
+  return NAV_ROUTE_ITEMS.find((item) => item.id === activeId) ?? ORDERS_NAV_ITEM;
 }

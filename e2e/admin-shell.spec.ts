@@ -9,7 +9,7 @@ import {
 
 const MODERATION_NAV_LABEL = /moderación|moderation/i;
 const ADMIN_SECTION_LABEL = /administración|administration/i;
-const DASHBOARD_URL = /\/en\/dashboard/;
+const APP_HOME_URL = /\/en\/orders\?view=pending$/;
 const EN_ADMIN_URL = /\/en\/admin$/;
 const ES_ADMIN_URL = /\/es\/admin$/;
 
@@ -31,9 +31,9 @@ test.describe("Admin space shell and gating", () => {
     await expect(page.getByRole("link", { name: MODERATION_NAV_LABEL })).toHaveCount(0);
 
     // AC-02-01 / AC-02-16: a direct hit is refused by requireAdmin() regardless of nav visibility;
-    // the effective refusal is a redirect to the collector dashboard, so no moderation data renders.
+    // the effective refusal is a redirect to the collector's home, so no moderation data renders.
     await page.goto("/en/admin");
-    await expect(page).toHaveURL(DASHBOARD_URL);
+    await expect(page).toHaveURL(APP_HOME_URL);
     await expect(page.getByText(EN_LANDING_COPY)).toHaveCount(0);
   });
 

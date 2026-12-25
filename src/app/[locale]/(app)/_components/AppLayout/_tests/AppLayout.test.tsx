@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { expect, it, vi } from "vitest";
 import { useToast } from "@/contexts/ToastContext";
 import AppLayout from "../AppLayout";
@@ -15,9 +15,16 @@ vi.mock("@/components/modules/PayProducts", () => ({
   PayProductsProvider: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@/components/modules/Sidebar", () => ({ default: () => null }));
-vi.mock("@/components/modules/Header", () => ({ default: () => null }));
+vi.mock("@/components/modules/Header", () => ({
+  default: ({ hideMenuButton }: { hideMenuButton?: boolean }) => (
+    <p data-testid="header">{hideMenuButton ? "menu-hidden" : "menu-shown"}</p>
+  ),
+}));
 vi.mock("@/components/modules/CreateOrderFab", () => ({ default: () => null, isFabEligibleRoute: () => false }));
-vi.mock("../AppNavDrawer", () => ({ default: () => null }));
+vi.mock("../AppNavDrawer", () => ({
+  default: ({ isOpen, returnFocusRef }: { isOpen: boolean; returnFocusRef: RefObject<HTMLButtonElement | null> }) =>
+    isOpen ? <p data-testid="drawer">{returnFocusRef.current?.textContent}</p> : null,
+}));
 vi.mock("../ServiceWorkerRegistration", () => ({ default: () => null }));
 vi.mock("../SessionKeepAlive", () => ({ default: () => null }));
 vi.mock("../TimezoneCapture", () => ({ default: () => null }));
@@ -53,4 +60,29 @@ it("keeps a notice while its owner moves around, and never shows it to the next 
 
   rerender(layout("b"));
   expect(screen.queryByText("You paid S/ 100.00")).toBeNull();
+});
+
+it("offers the bottom bar on a list and drops the header menu button there", () => {
+  route.pathname = "/en/orders";
+  render(layout("a"));
+
+  expect(screen.getByRole("navigation", { name: "accessibility.bottomNavigation" })).toBeInTheDocument();
+  expect(screen.getByTestId("header")).toHaveTextContent("menu-hidden");
+});
+
+it("leaves the bottom edge and the header menu button to a detail screen", () => {
+  route.pathname = "/en/orders/order-1";
+  render(layout("a"));
+
+  expect(screen.queryByRole("navigation", { name: "accessibility.bottomNavigation" })).toBeNull();
+  expect(screen.getByTestId("header")).toHaveTextContent("menu-shown");
+});
+
+it("opens the drawer from More and hands it that button to return focus to", () => {
+  route.pathname = "/en/stores";
+  render(layout("a"));
+
+  fireEvent.click(screen.getByRole("button", { name: "nav.more" }));
+
+  expect(screen.getByTestId("drawer")).toHaveTextContent("nav.more");
 });

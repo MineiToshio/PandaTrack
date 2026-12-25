@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import VerificationResend from "@/components/modules/auth/VerificationResend";
 import { getSession } from "@/lib/auth/auth-server";
+import { resolveAuthCallbackURL } from "@/lib/auth/authRedirect";
 import { getVerificationSnapshot } from "@/lib/auth/authVerification";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import AuthStatusCard from "../_components/AuthStatusCard";
@@ -25,7 +26,7 @@ export default async function VerifyEmailRequiredPage({ params, searchParams }: 
   const snapshot = await getVerificationSnapshot(session.user.id);
 
   if (!snapshot || snapshot.state !== "blocked") {
-    redirect(`/${locale}${ROUTES.dashboard}`);
+    redirect(resolveAuthCallbackURL(locale, returnTo));
   }
 
   const t = await getTranslations({ locale, namespace: "auth.verifyGate" });

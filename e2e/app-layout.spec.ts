@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
+import { signInAndLandOnDashboard, signInAndLandOnHome, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 
 const MOBILE_VIEWPORT = { width: 375, height: 667 };
 const MAIN_NAVIGATION_LABEL_REGEX = /main navigation|navegaci\u00f3n principal/i;
-const OPEN_MENU_LABEL_REGEX = /open menu|abrir men\u00fa/i;
+const BOTTOM_NAVIGATION_LABEL_REGEX = /^(sections|secciones)$/i;
+const MORE_LABEL_REGEX = /^(more|m\u00e1s)$/i;
 const ACCOUNT_ACTIONS_LABEL_REGEX = /account actions|acciones de cuenta/i;
 const EXPAND_SIDEBAR_LABEL_REGEX = /expand sidebar|expandir barra lateral/i;
 const COLLAPSE_SIDEBAR_LABEL_REGEX = /collapse sidebar|contraer barra lateral/i;
@@ -11,7 +12,9 @@ const RETRY_ATTEMPTS = 3;
 const RETRY_WAIT_MS = 250;
 
 async function openMobileDrawer(page: Page) {
-  const openMenuButton = page.getByRole("button", { name: OPEN_MENU_LABEL_REGEX });
+  const openMenuButton = page
+    .getByRole("navigation", { name: BOTTOM_NAVIGATION_LABEL_REGEX })
+    .getByRole("button", { name: MORE_LABEL_REGEX });
   const primaryNavigation = page.getByRole("navigation", { name: MAIN_NAVIGATION_LABEL_REGEX });
 
   await expect(openMenuButton).toBeVisible();
@@ -59,7 +62,36 @@ test.describe("App layout at mobile and tablet viewport", () => {
     await expect(page.locator("form")).toBeVisible();
   });
 
-  test("authenticated user at mobile viewport sees burger and drawer with primary nav", async ({ page }) => {
+  test("a sign-in without a destination opens the Orders list, and so does the root URL", async ({ page }) => {
+    skipUnlessAuthenticatedEnv();
+
+    await signInAndLandOnHome(page);
+    await page.goto("/");
+
+    await expect(page).toHaveURL(/\/(es|en)\/orders\?view=pending$/);
+  });
+
+  test("the bottom bar carries the daily sections and leaves desktop alone", async ({ page }) => {
+    skipUnlessAuthenticatedEnv();
+
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await signInAndLandOnHome(page);
+    const bottomNavigation = page.getByRole("navigation", { name: BOTTOM_NAVIGATION_LABEL_REGEX });
+
+    await expect(bottomNavigation.getByRole("link")).toHaveText(["Orders", "Summary", "Deliveries", "Stores"]);
+    await expect(bottomNavigation.getByRole("button", { name: MORE_LABEL_REGEX })).toBeVisible();
+    await expect(bottomNavigation.getByRole("link", { name: "Orders" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
+
+    await bottomNavigation.getByRole("link", { name: "Summary" }).click();
+    await expect(page).toHaveURL(/\/en\/dashboard$/);
+    await expect(bottomNavigation.getByRole("link", { name: "Summary" })).toHaveAttribute("aria-current", "page");
+
+    await page.setViewportSize({ width: 1024, height: 720 });
+    await expect(bottomNavigation).toBeHidden();
+  });
+
+  test("authenticated user at mobile viewport opens the drawer with primary nav from More", async ({ page }) => {
     skipUnlessAuthenticatedEnv();
 
     await page.setViewportSize(MOBILE_VIEWPORT);
@@ -68,13 +100,15 @@ test.describe("App layout at mobile and tablet viewport", () => {
     const primaryNavigation = page.getByRole("navigation", { name: MAIN_NAVIGATION_LABEL_REGEX });
     // Scoped to the drawer nav: dashboard content behind it also has a "View stores" link,
     // whose accessible name matches an unscoped, non-exact "Stores" query.
-    await expect(primaryNavigation.getByRole("link", { name: "Dashboard" })).toBeVisible();
+    await expect(primaryNavigation.getByRole("link", { name: "Summary" })).toBeVisible();
     await expect(primaryNavigation.getByRole("link", { name: "Stores", exact: true })).toBeVisible();
     await expect(primaryNavigation.getByRole("link", { name: "Orders", exact: true })).toHaveAttribute(
-      "href", "/en/orders?view=pending",
+      "href",
+      "/en/orders?view=pending",
     );
     await expect(primaryNavigation.getByRole("link", { name: "Deliveries" })).toHaveAttribute(
-      "href", "/en/deliveries?status=IN_TRANSIT",
+      "href",
+      "/en/deliveries?status=all",
     );
     await expect(primaryNavigation.getByRole("link", { name: "Settings" })).toHaveCount(0);
     await page.getByRole("button", { name: ACCOUNT_ACTIONS_LABEL_REGEX }).click();
@@ -140,7 +174,7 @@ test.describe("App layout header and breadcrumbs", () => {
 
     // The shell header shows the page title as plain text, not a heading: the page itself owns
     // the single real h1 (see src/app/[locale]/(app)/dashboard/page.tsx), so each route has exactly one h1.
-    await expect(page.getByRole("banner").getByText("Dashboard", { exact: true })).toBeVisible();
+    await expect(page.getByRole("banner").getByText("Summary", { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).not.toBeVisible();
   });
@@ -161,7 +195,7 @@ test.describe("App layout header and breadcrumbs", () => {
 
     // The shell header shows the page title as plain text, not a heading: the page itself
     // owns the single real h1 in main content, so scope the heading assertion to main instead.
-    await expect(page.getByRole("banner").getByText("Add by hand", { exact: true })).toBeVisible();
+    await expect(page.getByRole("banner").getByText("Add purchase", { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
   });
 });

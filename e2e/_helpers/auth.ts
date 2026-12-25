@@ -1,8 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { getUserRole } from "./dbQuery";
 
-const SIGN_IN_RETURN_TO_DASHBOARD = "/en/sign-in?returnTo=%2Fen%2Fdashboard";
-const DASHBOARD_URL_REGEX = /\/en\/dashboard/;
+// No `returnTo`, so every sign-in also proves where a collector lands by default.
+const SIGN_IN_PATH = "/en/sign-in";
+const APP_HOME_URL_REGEX = /\/en\/orders\?view=pending$/;
+const DASHBOARD_PATH = "/en/dashboard";
 const RETRY_ATTEMPTS = 3;
 
 // Better Auth's default local origin (see `trustedOrigins` in src/lib/auth/auth.ts). Playwright
@@ -43,17 +45,17 @@ export function skipUnlessAuthenticatedEnv() {
 }
 
 /**
- * The dashboard URL appears as soon as the redirect commits, while the navigation is still in
- * flight. Returning at that point lets a caller's own `page.goto` interrupt it, so the sign-in
- * is only complete once the dashboard has finished loading.
+ * The landing URL appears as soon as the redirect commits, while the navigation is still in
+ * flight. Returning at that point lets a caller's own `page.goto` interrupt it, so a navigation
+ * is only complete once the private page has finished loading.
  */
-async function settleOnDashboard(page: Page) {
+async function settleOnAppShell(page: Page) {
   // `waitForURL` resolves the moment the client-side route change lands, which is BEFORE the
-  // dashboard document has rendered, and `waitForLoadState("load")` can then resolve against the
-  // load event the previous document already fired. The helper therefore returned while a
-  // navigation to the dashboard was still in flight, and the `page.goto(...)` a caller issues on
-  // the very next line raced it: "Navigation to /en/orders/new is interrupted by another
-  // navigation to /en/dashboard". It reproduced on `main` with no product change involved.
+  // document has rendered, and `waitForLoadState("load")` can then resolve against the load event
+  // the previous document already fired. The helper therefore returned while a navigation was
+  // still in flight, and the `page.goto(...)` a caller issues on the very next line raced it:
+  // "Navigation to /en/orders/new is interrupted by another navigation to /en/dashboard". It
+  // reproduced on `main` with no product change involved.
   //
   // Waiting for the private shell's own `<main>` proves a fresh document actually rendered, so the
   // navigation is finished rather than merely addressed.
@@ -131,20 +133,20 @@ export function skipUnlessProgressionEnv() {
   }
 }
 
-async function signInWithCredentialsAndLandOnDashboard(page: Page, email: string, password: string) {
+async function signInWithCredentials(page: Page, email: string, password: string) {
   await page.context().clearCookies();
-  await page.goto(SIGN_IN_RETURN_TO_DASHBOARD);
+  await page.goto(SIGN_IN_PATH);
   await page.getByLabel("Email").fill(email);
   await page.locator('input[name="password"]').fill(password);
   const submitButton = page.locator('form button[type="submit"]');
 
   for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt += 1) {
-    // The form is gone because the first submit worked and the dashboard is just slow to arrive.
+    // The form is gone because the first submit worked and the next page is just slow to arrive.
     if (attempt > 0 && (await submitButton.count()) === 0) break;
     await expect(submitButton).toBeEnabled({ timeout: 10_000 });
 
-    const dashboardReachedPromise = page
-      .waitForURL(DASHBOARD_URL_REGEX, { timeout: 10_000 })
+    const homeReachedPromise = page
+      .waitForURL(APP_HOME_URL_REGEX, { timeout: 10_000 })
       .then(() => true)
       .catch(() => false);
 
@@ -152,16 +154,16 @@ async function signInWithCredentialsAndLandOnDashboard(page: Page, email: string
       await submitButton.click();
     } catch {
       // If the form unmounts because navigation succeeded, click can throw while still being a success.
-      if (page.url().match(DASHBOARD_URL_REGEX)) {
-        await settleOnDashboard(page);
+      if (page.url().match(APP_HOME_URL_REGEX)) {
+        await settleOnAppShell(page);
         return;
       }
-      throw new Error("E2E sign-in submit click failed before reaching dashboard");
+      throw new Error("E2E sign-in submit click failed before reaching the app");
     }
 
-    const dashboardReached = await dashboardReachedPromise;
-    if (dashboardReached || page.url().match(DASHBOARD_URL_REGEX)) {
-      await settleOnDashboard(page);
+    const homeReached = await homeReachedPromise;
+    if (homeReached || page.url().match(APP_HOME_URL_REGEX)) {
+      await settleOnAppShell(page);
       return;
     }
 
@@ -172,23 +174,34 @@ async function signInWithCredentialsAndLandOnDashboard(page: Page, email: string
     }
   }
 
-  // A large collection behind `next dev` can take well over ten seconds to render the dashboard.
-  await expect(page).toHaveURL(DASHBOARD_URL_REGEX, { timeout: 60_000 });
-  await settleOnDashboard(page);
+  // A large collection behind `next dev` can take well over ten seconds to render the list.
+  await expect(page).toHaveURL(APP_HOME_URL_REGEX, { timeout: 60_000 });
+  await settleOnAppShell(page);
+}
+
+async function signInWithCredentialsAndOpenDashboard(page: Page, email: string, password: string) {
+  await signInWithCredentials(page, email, password);
+  await page.goto(DASHBOARD_PATH);
+  await settleOnAppShell(page);
+}
+
+/** Signs in as the E2E user and stays where the app opens: the Orders list. */
+export async function signInAndLandOnHome(page: Page) {
+  await signInWithCredentials(page, process.env.E2E_USER_EMAIL!, process.env.E2E_USER_PASSWORD!);
 }
 
 export async function signInAndLandOnDashboard(page: Page) {
-  await signInWithCredentialsAndLandOnDashboard(page, process.env.E2E_USER_EMAIL!, process.env.E2E_USER_PASSWORD!);
+  await signInWithCredentialsAndOpenDashboard(page, process.env.E2E_USER_EMAIL!, process.env.E2E_USER_PASSWORD!);
 }
 
 /** Signs in as the dedicated administrator account (durable admin role) and lands on the dashboard. */
 export async function signInAsAdmin(page: Page) {
-  await signInWithCredentialsAndLandOnDashboard(page, process.env.E2E_ADMIN_EMAIL!, process.env.E2E_ADMIN_PASSWORD!);
+  await signInWithCredentialsAndOpenDashboard(page, process.env.E2E_ADMIN_EMAIL!, process.env.E2E_ADMIN_PASSWORD!);
 }
 
 /** Signs in as the dedicated progression E2E account and lands on the dashboard. */
 export async function signInAsProgressionUser(page: Page) {
-  await signInWithCredentialsAndLandOnDashboard(
+  await signInWithCredentialsAndOpenDashboard(
     page,
     process.env.E2E_PROGRESSION_USER_EMAIL!,
     process.env.E2E_PROGRESSION_USER_PASSWORD!,

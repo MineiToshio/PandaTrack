@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 import { usePathname } from "next/navigation";
 import { ShellIdentityContext } from "@/contexts/ShellIdentityContext";
 import { FabVisibilityProvider } from "@/components/modules/CreateOrderFab/FabVisibilityContext";
@@ -14,6 +14,8 @@ import { useSidebarState } from "@/hooks/useSidebarState";
 import { APP_SHELL_MAIN_CLASSNAME } from "@/lib/constants";
 import { cn } from "@/lib/styles";
 import AppNavDrawer from "./AppNavDrawer";
+import BottomNav from "./BottomNav";
+import { isBottomNavRoute } from "./navigationConfig";
 import { HeaderTitleProvider } from "./HeaderTitleContext";
 import ServiceWorkerRegistration from "./ServiceWorkerRegistration";
 import SessionKeepAlive from "./SessionKeepAlive";
@@ -31,7 +33,7 @@ type AppLayoutProps = {
   storedTimezone: string | null;
   /** Whether the current user is an administrator; gates the Administración nav section (BR-02-05). */
   isAdmin: boolean;
-  /** Photo balance for the create-method selector the floating button opens. */
+  /** Still passed by the private layout; the shell no longer shows a photo balance. */
   photoCounter?: PhotoCounterSnapshot | null;
   /** `false` while "Ocultar mi progresión" is on; the `Progreso` entry disappears (`FR-12-38`). */
   showProgression: boolean;
@@ -48,7 +50,6 @@ export default function AppLayout({
   storesHref,
   storedTimezone,
   isAdmin,
-  photoCounter = null,
   showProgression,
   welcomeCelebrationPending = false,
   children,
@@ -57,6 +58,8 @@ export default function AppLayout({
   const { expanded, toggle, floatingOpen, setFloatingOpen } = useSidebarState();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const burgerButtonRef = useRef<HTMLButtonElement>(null);
+  // Whichever control opened the drawer (burger or the bottom bar's "More") gets focus back.
+  const drawerReturnFocusRef = useRef<HTMLButtonElement | null>(null);
   const [currentUser, setCurrentUser] = useState<AppShellUserIdentity>(initialUser);
   // Held here rather than inside the feedback provider because the navigation entry that has to
   // disappear with it is rendered by this component, which is that provider's own parent. The
@@ -65,6 +68,7 @@ export default function AppLayout({
   // Dashboard + Orders list only, shared with the FAB itself so the toast inset and the list's
   // reserved bottom padding never drift from where the button actually renders.
   const fabEligible = isFabEligibleRoute(pathname ?? "", locale);
+  const bottomNavShown = isBottomNavRoute(pathname ?? "");
 
   const updateUser = useCallback((patch: Partial<AppShellUserIdentity>) => {
     setCurrentUser((prev) => ({ ...prev, ...patch }));
@@ -74,7 +78,12 @@ export default function AppLayout({
   // (does not push). PUSH is reserved for the manual collapse/expand toggle.
   const sidebarCurrentW = expanded ? "var(--sidebar-w-expanded)" : "var(--sidebar-w-collapsed)";
 
-  const handleOpenDrawer = () => setDrawerOpen(true);
+  const openDrawerFrom = (trigger: HTMLButtonElement | null) => {
+    drawerReturnFocusRef.current = trigger;
+    setDrawerOpen(true);
+  };
+  const handleOpenDrawer = () => openDrawerFrom(burgerButtonRef.current);
+  const handleOpenMore = (event: MouseEvent<HTMLButtonElement>) => openDrawerFrom(event.currentTarget);
   const handleCloseDrawer = () => setDrawerOpen(false);
 
   return (
@@ -126,7 +135,7 @@ export default function AppLayout({
                   signOutLabel={signOutLabel}
                   isOpen={drawerOpen}
                   onClose={handleCloseDrawer}
-                  returnFocusRef={burgerButtonRef}
+                  returnFocusRef={drawerReturnFocusRef}
                   storesHref={storesHref}
                   isAdmin={isAdmin}
                   showProgression={progressionVisible}
@@ -141,14 +150,20 @@ export default function AppLayout({
                       drawerOpen={drawerOpen}
                       onOpenDrawer={handleOpenDrawer}
                       burgerButtonRef={burgerButtonRef}
+                      hideMenuButton={bottomNavShown}
                     />
                     <main
                       id="main-content"
                       className={cn(
                         APP_SHELL_MAIN_CLASSNAME,
-                        // Reserve the same inset the FAB raises the toast by, so the last list card
-                        // never ends up underneath it. Matches the FAB's own `lg:hidden`.
-                        fabEligible && "max-lg:pb-[calc(var(--fab-offset)+var(--fab-h)+var(--space-3))]",
+                        // Keep the end of a page clear of the bottom bar and of the floating button.
+                        // Both variants are needed: `max-lg:` alone loses to `sm:py-8` on tablets.
+                        bottomNavShown &&
+                          "max-lg:pb-[calc(var(--bottom-nav-height)+var(--space-6))] sm:max-lg:pb-[calc(var(--bottom-nav-height)+var(--space-8))]",
+                        // The same inset the floating button raises the toast by, so the last list
+                        // card never ends up underneath it.
+                        fabEligible &&
+                          "max-lg:pb-[calc(var(--bottom-nav-height)+var(--fab-offset)+var(--fab-h)+var(--space-3))] sm:max-lg:pb-[calc(var(--bottom-nav-height)+var(--fab-offset)+var(--fab-h)+var(--space-3))]",
                       )}
                     >
                       {children}
@@ -156,7 +171,16 @@ export default function AppLayout({
                   </HeaderTitleProvider>
                 </div>
               </div>
-              <CreateOrderFab locale={locale} photoCounter={photoCounter} />
+              <CreateOrderFab locale={locale} />
+              {bottomNavShown && (
+                <BottomNav
+                  locale={locale}
+                  pathname={pathname ?? ""}
+                  storesHref={storesHref}
+                  drawerOpen={drawerOpen}
+                  onOpenMore={handleOpenMore}
+                />
+              )}
             </PayProductsProvider>
           </ProgressionFeedbackProvider>
         </ToastProvider>
