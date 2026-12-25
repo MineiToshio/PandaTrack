@@ -157,7 +157,7 @@
     "aria": "Arrival punctuality: {onTime}% within the window, {late}% outside it",
     "methodNote": "We measure arrival by the date you logged it as received. If the delivery has a different shipping date, that one counts: a product that arrived on time but shipped late counts as outside the window.",
     "methodNoteLabel": "How we measure this",
-    "unknownNote": "{count, plural, one {# arrival with no estimated arrival is left out of this split} other {# arrivals with no estimated arrival are left out of this split}}.",
+    "unknownNote": "{count, plural, one {# arrival with no estimated date or no recorded delivery is left out of this split} other {# arrivals with no estimated date or no recorded delivery are left out of this split}}.",
     "empty": "No deliveries yet to measure punctuality."
   },
   "budget": {

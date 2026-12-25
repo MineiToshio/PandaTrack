@@ -157,7 +157,7 @@
     "aria": "Puntualidad de llegadas: {onTime}% en plazo, {late}% fuera de plazo",
     "methodNote": "Medimos la llegada por la fecha en que anotaste que te llegó. Si la entrega tiene otra fecha de envío, cuenta esa: un producto que llegó a tiempo pero se envió tarde cuenta como fuera de plazo.",
     "methodNoteLabel": "Cómo medimos esto",
-    "unknownNote": "{count, plural, one {# llegada sin llegada estimada queda fuera del cálculo} other {# llegadas sin llegada estimada quedan fuera del cálculo}}.",
+    "unknownNote": "{count, plural, one {# llegada sin fecha estimada o sin entrega registrada queda fuera del cálculo} other {# llegadas sin fecha estimada o sin entrega registrada quedan fuera del cálculo}}.",
     "empty": "Aún no hay entregas para medir la puntualidad."
   },
   "budget": {

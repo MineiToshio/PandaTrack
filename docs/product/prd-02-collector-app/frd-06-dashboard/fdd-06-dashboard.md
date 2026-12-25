@@ -248,8 +248,8 @@ a empezar con S/ 1,000.00."`, which answers the only useful question left: when 
   `methodNote`: `"Medimos la llegada por la fecha en que anotaste que te llegó. Si la entrega tiene otra fecha de envío, cuenta esa: un producto que llegó a tiempo pero se envió tarde cuenta como fuera de plazo."` (`en`: `"We measure arrival by the date you logged it as received. If the delivery has a different shipping date, that one counts: a product that arrived on time but shipped late counts as outside the window."`). A donut splits **in window**
   (`--success`) vs **out of window** (`--warning`); the center reads `78% · En plazo`, followed by a
   one-line legend (`"En plazo 78%"` · `"Fuera de plazo 22%"`). Only when some arrivals cannot be
-  judged, a muted note says how many were left out, `unknownNote`: `"{count, plural, one {# llegada sin llegada estimada queda fuera del cálculo} other {# llegadas sin llegada estimada quedan fuera del cálculo}}."` (`en`:
-  `"{count, plural, one {# arrival with no estimated arrival is left out of this split} other {# arrivals with no estimated arrival are left out of this split}}."`). With no judged arrivals the card shows a single empty line instead of
+  judged, a muted note says how many were left out, `unknownNote`: `"{count, plural, one {# llegada sin fecha estimada o sin entrega registrada queda fuera del cálculo} other {# llegadas sin fecha estimada o sin entrega registrada quedan fuera del cálculo}}."` (`en`:
+  `"{count, plural, one {# arrival with no estimated date or no recorded delivery is left out of this split} other {# arrivals with no estimated date or no recorded delivery are left out of this split}}."`). With no judged arrivals the card shows a single empty line instead of
   the donut (`FR-06-17`).
 
 > **Adaptive-donut rule (load-bearing, revised 2026-12-19).** The Puntualidad donut is the
