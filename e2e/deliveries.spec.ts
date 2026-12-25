@@ -51,8 +51,10 @@ test("opens on every delivery and keeps a chosen or cleared status across reload
   await expect(inTransitChip).toHaveCount(0);
 
   await page.goto("/en/deliveries?q=e2e-no-matching-delivery&status=all&perPage=50");
-  await expect(page.getByRole("link", { name: "Clear filters", exact: true }))
-    .toHaveAttribute("href", "/en/deliveries?status=all&perPage=50");
+  await expect(page.getByRole("link", { name: "Clear filters", exact: true })).toHaveAttribute(
+    "href",
+    "/en/deliveries?status=all&perPage=50",
+  );
 });
 
 test("records an individual arrival, then a batch, undoes it, brings it back and corrects it", async ({ page }) => {

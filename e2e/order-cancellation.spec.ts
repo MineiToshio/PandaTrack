@@ -2,7 +2,14 @@ import { expect, test } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 import { setCheckbox } from "./_helpers/checkbox";
 import { deleteStoresByNamePrefix } from "./_helpers/dbCleanup";
-import { expandProductStore, fillProductForm, openProductDetail, productRow, productsPath, saveProducts } from "./_helpers/purchasedProducts";
+import {
+  expandProductStore,
+  fillProductForm,
+  openProductDetail,
+  productRow,
+  productsPath,
+  saveProducts,
+} from "./_helpers/purchasedProducts";
 import { createFixtureStore } from "./_helpers/storeFixtures";
 
 const store = `E2E Product Cancellation ${Date.now()}`;
@@ -15,7 +22,10 @@ test("cancels paid products as a loss or store credit and reopens a product", as
   await createFixtureStore(page, store);
   const names = ["E2E Keep the Loss", "E2E Release the Credit"];
   await fillProductForm(page, store, names);
-  await page.getByRole("group", { name: "How much did you pay?" }).getByRole("button", { name: "All", exact: true }).click();
+  await page
+    .getByRole("group", { name: "How much did you pay?" })
+    .getByRole("button", { name: "All", exact: true })
+    .click();
   await saveProducts(page, names, store);
 
   for (const [index, name] of names.entries()) {
