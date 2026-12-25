@@ -76,6 +76,12 @@ beforeEach(() => {
 });
 
 describe("removeStoreAction", () => {
+  it("removes a store when the modal sends no note", async () => {
+    await removeStoreAction({ slug: "panda-store", locale: "en", removalReason: "ABUSE", note: null });
+
+    expect(removeStoreMock).toHaveBeenCalledWith(expect.objectContaining({ note: null }));
+  });
+
   it("notifies the store creator after a successful removal", async () => {
     const result = await removeStoreAction({ slug: "panda-store", locale: "en", removalReason: "ABUSE" });
 

@@ -8,7 +8,7 @@ const moderationNote = z
   .string()
   .trim()
   .max(MODERATION_NOTE_MAX_LENGTH, "noteTooLong")
-  .optional()
+  .nullish()
   .transform((value) => (value && value.length > 0 ? value : null));
 
 /** Shared boundary for the approve / flag / unflag actions: which store, and the current locale. */
