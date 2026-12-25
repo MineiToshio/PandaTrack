@@ -58,8 +58,8 @@ describe("DashboardCashZone - figure links", () => {
   it("says nothing about received products without a payment, nor repeats paid against pending", async () => {
     await renderZone([makeOrder({ id: "home", status: "COMPLETED", totalCost: 8000 })]);
 
-    expect(screen.queryByText(/no registraste/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/pagado vs pendiente/i)).not.toBeInTheDocument();
-    expect(screen.queryByText("$80.00")).not.toBeInTheDocument();
+    const hrefs = screen.getAllByRole("link").map((element) => element.getAttribute("href"));
+    expect(hrefs.filter((href) => href?.includes("view=received"))).toEqual([]);
+    expect(screen.queryByText(/pagado vs pendiente|paidVsPending/i)).not.toBeInTheDocument();
   });
 });
