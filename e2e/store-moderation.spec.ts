@@ -72,7 +72,8 @@ async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promi
     await confirmAnyway.click();
   }
 
-  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 15_000 });
+  // The redirect pays the first `next dev` compile of the detail route, so it gets the navigation budget.
+  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 60_000 });
   const url = page.url();
   createdStoreSlugs.push(url.split("/").pop()!);
   return url;

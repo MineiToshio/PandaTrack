@@ -27,7 +27,8 @@ export async function createFixtureStore(page: Page, name: string): Promise<stri
   // Step 5 — Review and confirm.
   await page.getByRole("button", { name: /^create store$/i }).click();
 
-  await expect(page).toHaveURL(/\/en\/stores\/(?!new$)[a-z0-9-]+$/i, { timeout: 20_000 });
+  // The redirect pays the first `next dev` compile of the detail route, so it gets the navigation budget.
+  await expect(page).toHaveURL(/\/en\/stores\/(?!new$)[a-z0-9-]+$/i, { timeout: 60_000 });
   const slug = page.url().split("/").pop()!;
   expect(slug).not.toBe("new");
   return slug;
