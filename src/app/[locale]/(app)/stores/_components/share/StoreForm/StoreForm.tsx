@@ -479,6 +479,7 @@ export default function StoreForm({ countries, productTypes, mode, submit }: Sto
       <Modal
         isOpen={showConfirmDuplicate}
         onClose={handleCancelDuplicateConfirm}
+        closeOnOutsideClick
         title={t("duplicate.submitModalTitle")}
         subtitle={t("duplicate.submitModalDescription", { percent: SIMILARITY_THRESHOLD_PERCENT })}
         icon={<AlertTriangle size={20} aria-hidden="true" />}

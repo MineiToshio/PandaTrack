@@ -341,6 +341,7 @@ export default function StoreGovernanceSummaryModal({
       <Modal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
+        closeOnOutsideClick
         title={t("governance.summary.title")}
         description={t("governance.summary.description")}
         icon={<MessageSquareWarning size={20} aria-hidden="true" />}

@@ -487,6 +487,7 @@ export default function IntakeUploadPanel({
       <Modal
         isOpen={zoomedAttachment !== null}
         onClose={() => setZoomedIndex(null)}
+        closeOnOutsideClick
         title={zoomedIndex !== null ? t("position", { position: zoomedIndex + 1 }) : ""}
         presentation="centered"
         size="lg"

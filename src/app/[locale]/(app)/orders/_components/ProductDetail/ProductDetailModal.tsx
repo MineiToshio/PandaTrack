@@ -245,6 +245,7 @@ function ProductDetailModalContent({
       <Modal
         {...shared}
         size="md"
+        closeOnOutsideClick
         icon={<RotateCcw aria-hidden />}
         title={t("detail.reopenTitle")}
         subtitle={product.name}
@@ -265,6 +266,7 @@ function ProductDetailModalContent({
       <Modal
         {...shared}
         size="md"
+        closeOnOutsideClick
         icon={<HandCoins aria-hidden />}
         title={t("useUnassigned", { amount })}
         subtitle={product.name}

@@ -42,18 +42,21 @@ import ModalSheet from "./ModalSheet";
  * - Border-radius 20px (`--radius-2xl`); top corners only on mobile sheet.
  * - Spring enter (`280ms linear stops`) on desktop, slide-up on mobile.
  * - `prefers-reduced-motion` → fade only, no scale.
- * - Focus trap, Esc to close, backdrop click / drag-down to close (when
+ * - Focus trap, Esc to close, drag-down to close on mobile (when
  *   `dismissible`).
+ * - A click or tap outside the panel does **nothing** unless the caller sets
+ *   `closeOnOutsideClick`: losing typed data to a stray click is the failure
+ *   this default prevents. Only surfaces with no field, selection or file of
+ *   their own opt in (a viewed image, a celebration, a yes/no confirm).
  *
  * ## API summary
  * - Required: `isOpen`, `onClose`, `title`.
  * - Visual: `icon` + `tone` (header), `size` (`md` 460px / `lg` 768px —
  *   desktop only), `subtitle` (or legacy `description`).
  * - Actions: `primaryAction`, `secondaryAction`, `tertiaryAction`, or a custom `footer`.
- * - Behavior: `dismissible` (default `true`), `dragToDismiss` (mobile sheet), `role` (`dialog` |
- *   `alertdialog`).
- * - Backward-compat aliases preserved: `description`,
- *   `closeOnBackdropClick`, `closeButtonLabel`.
+ * - Behavior: `dismissible` (default `true`), `closeOnOutsideClick` (default `false`),
+ *   `dragToDismiss` (mobile sheet), `role` (`dialog` | `alertdialog`).
+ * - Backward-compat aliases preserved: `description`, `closeButtonLabel`.
  *
  * ## When to use which `tone`
  * - `default` — informational, neutral confirm, form modal.

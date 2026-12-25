@@ -127,6 +127,7 @@ export default function ProgressionCelebration({
       <Modal
         isOpen
         onClose={onClose}
+        closeOnOutsideClick
         title={medalName}
         subtitle={t(`medals.${item.medalKey}.lore` as never)}
         icon={<Award size={22} aria-hidden="true" />}
@@ -175,6 +176,7 @@ export default function ProgressionCelebration({
       <Modal
         isOpen
         onClose={onClose}
+        closeOnOutsideClick
         title={t("celebration.welcome.title")}
         subtitle={t("celebration.welcome.subtitle")}
         icon={<PartyPopper size={22} aria-hidden="true" />}
@@ -216,6 +218,7 @@ export default function ProgressionCelebration({
     <Modal
       isOpen
       onClose={onClose}
+      closeOnOutsideClick
       title={rankName}
       subtitle={t(`ranks.${content.rankKey}.lore` as never)}
       icon={<Sparkles size={22} aria-hidden="true" />}

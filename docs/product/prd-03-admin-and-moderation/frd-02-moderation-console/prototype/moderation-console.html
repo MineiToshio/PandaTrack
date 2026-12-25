@@ -1258,7 +1258,6 @@
       b.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); openRemoval(); });
     });
     document.querySelectorAll("[data-close-modal]").forEach(function (b) { b.addEventListener("click", closeRemoval); });
-    removalModal.addEventListener("click", function (e) { if (e.target === removalModal) closeRemoval(); });
 
     // ── Master-detail hash router ──
     var WORKSPACE_IDS = ["inbox", "review-store", "review-report", "review-cluster", "review-change", "review-change-drift", "review-type"];

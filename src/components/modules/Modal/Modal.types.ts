@@ -41,7 +41,7 @@ export type ModalSecondaryAction = {
 export type ModalProps = {
   /** Visible state. */
   isOpen: boolean;
-  /** Called when the modal must close (Esc, backdrop click, close button, programmatic). */
+  /** Called when the modal must close (Esc, close button, an allowed outside click, programmatic). */
   onClose: () => void;
   /** Title — required for accessibility. */
   title: string;
@@ -80,18 +80,21 @@ export type ModalProps = {
   /** ARIA role: `dialog` | `alertdialog`. Default `dialog`. */
   role?: ModalRole;
   /**
-   * When false, disables Esc + backdrop click + close button.
-   * Default `true`. Backward-compatible alias `closeOnBackdropClick` keeps prior behavior.
+   * When false, disables Esc, the close button, drag-down and the outside click. Default `true`.
    */
   dismissible?: boolean;
   /**
+   * When true, a click or tap outside the panel dismisses the modal. Default `false`, so a stray
+   * click never throws away what was typed or picked. Opt in only for a surface that is looked at
+   * or answered yes/no, with no field, selection or file of its own. `dismissible={false}` wins.
+   */
+  closeOnOutsideClick?: boolean;
+  /**
    * When false, the mobile sheet cannot be dragged away and hides its grab handle, so a scroll
-   * gesture never costs the user a draft. Unlike `dismissible={false}`, the close button, Esc and
-   * the backdrop keep calling `onClose`. Default `true`. Ignored by the desktop dialog.
+   * gesture never costs the user a draft. Unlike `dismissible={false}`, the close button and Esc
+   * keep calling `onClose`. Default `true`. Ignored by the desktop dialog.
    */
   dragToDismiss?: boolean;
-  /** @deprecated Use `dismissible`. Backward-compat. */
-  closeOnBackdropClick?: boolean;
   /** Initial focus override (desktop dialog only). */
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** Return focus override (desktop dialog only). */

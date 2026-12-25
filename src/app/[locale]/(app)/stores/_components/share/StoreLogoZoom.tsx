@@ -60,7 +60,13 @@ export default function StoreLogoZoom({ storeName, logoSrc, size, openLabel }: S
         height the image wants. Centered on a dimmed backdrop is what every phone photo viewer
         does, and it is what the owner expected here.
       */}
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title={storeName} presentation="centered">
+      <Modal
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        closeOnOutsideClick
+        title={storeName}
+        presentation="centered"
+      >
         <div className="flex justify-center">
           <Image
             src={logoSrc}

@@ -38,7 +38,7 @@ export default function ModalSheet({
   role = "dialog",
   dismissible,
   dragToDismiss = true,
-  closeOnBackdropClick,
+  closeOnOutsideClick = false,
   className,
   bodyClassName,
   titleId: titleIdProp,
@@ -51,12 +51,17 @@ export default function ModalSheet({
   const titleId = titleIdProp ?? generatedTitleId;
   const descriptionId = descriptionIdProp ?? generatedDescriptionId;
 
-  const isDismissible = dismissible ?? closeOnBackdropClick ?? true;
+  const isDismissible = dismissible ?? true;
   const subtitleNode = subtitle ?? description;
   const hasSubtitle = subtitleNode != null && subtitleNode !== "";
 
   const handleOpenChange = (open: boolean) => {
     if (!open) onClose();
+  };
+
+  // Stops only the outside press: Esc, the close button and dragging reach Vaul as before.
+  const handlePointerDownOutside = (event: Event) => {
+    if (!closeOnOutsideClick) event.preventDefault();
   };
 
   return (
@@ -81,6 +86,7 @@ export default function ModalSheet({
         <Drawer.Content
           ref={contentRef}
           role={role}
+          onPointerDownOutside={handlePointerDownOutside}
           aria-labelledby={titleId}
           aria-describedby={hasSubtitle ? descriptionId : undefined}
           className={cn(

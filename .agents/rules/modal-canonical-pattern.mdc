@@ -23,7 +23,7 @@ Canonical visual = **Semantic Depth**:
 - Spring entry animation `scale 0.96 → 1` with `--ease-out-expressive`, duration `--motion-base`. Backdrop fade 200ms.
 - Border-radius `--radius-2xl` (20px) on the panel.
 - `--text-on-accent` for primary CTA text (light token in light mode, dark token in dark mode).
-- Focus trap, Esc closes, click-outside behavior per component spec.
+- Focus trap, Esc closes. A click or tap outside does not close (see below).
 - `prefers-reduced-motion` fallback (no scale, opacity only).
 
 ## How to use the canonical Modal
@@ -46,7 +46,7 @@ import { Trash2 } from "lucide-react";
 </Modal>
 ```
 
-The component covers: `tone` (default/destructive/warning/info), `size` (md/lg), `presentation` (adaptive/centered), `primaryAction` / `secondaryAction` / `tertiaryAction`, `dismissible`, `role` (`dialog` | `alertdialog`), focus management, keyboard, ARIA, motion, `prefers-reduced-motion` fallback. Read the component JSDoc for the full API.
+The component covers: `tone` (default/destructive/warning/info), `size` (md/lg), `presentation` (adaptive/centered), `primaryAction` / `secondaryAction` / `tertiaryAction`, `dismissible`, `closeOnOutsideClick`, `role` (`dialog` | `alertdialog`), focus management, keyboard, ARIA, motion, `prefers-reduced-motion` fallback. Read the component JSDoc for the full API.
 
 ### `presentation` — when the mobile sheet is the wrong shape
 
@@ -55,6 +55,14 @@ Default `adaptive`: bottom sheet under 768px, centered dialog above. That is cor
 `presentation="centered"` keeps the centered dialog at every width. Use it only for content the user has to **look at** rather than act on — currently the enlarged store logo (`StoreLogoZoom`). Two reasons: a drawer sliding up from the bottom announces "choose or confirm something", which misdescribes viewing an image; and anchoring to the bottom edge forfeits the vertical room the image wants. A centered surface on a dimmed backdrop is the near-universal phone convention for viewing media.
 
 This is **not** an escape hatch for a form or confirm you would rather see centered. If you reach for it on an actionable modal, the answer is `adaptive`.
+
+## A press outside does not close (`closeOnOutsideClick`, default `false`)
+
+A click or tap on the dimmed area around the modal does nothing: it does not call `onClose`, so it neither closes nor opens a "leave without saving?" question. Losing typed data to a stray press is the failure this default prevents. The close button, Esc and the Cancel action behave as usual, discard confirms included, and `dismissible={false}` still blocks everything.
+
+Opt in with `closeOnOutsideClick` **only** for a surface that is looked at or answered yes/no: a viewed image, a celebration, a read-only summary, a plain confirm. A surface with any field, checkbox, radio, rating, file or picker never opts in. A modal that switches modes decides per mode (`ProductDetailModal` opts in only for its two plain confirms), and when in doubt it stays closed to outside presses.
+
+`<Sheet>` takes the same prop with the opposite default (`true`), because its usual contents are menus and option lists. A sheet where the user types or picks something worth keeping passes `closeOnOutsideClick={false}` (`OrderAddProductSheet`).
 
 ## Submit dismissal — Optimistic Confirmation
 

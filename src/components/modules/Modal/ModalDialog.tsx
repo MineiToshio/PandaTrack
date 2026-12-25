@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent } from "react";
 import Portal from "@/components/core/Portal";
 import { cn } from "@/lib/styles";
 import { FOCUS_OPTIONS_NO_SCROLL, getFocusableElements } from "@/lib/a11y/focusable";
@@ -36,7 +36,7 @@ export default function ModalDialog({
   footer,
   role = "dialog",
   dismissible,
-  closeOnBackdropClick,
+  closeOnOutsideClick = false,
   initialFocusRef,
   returnFocusRef,
   className,
@@ -58,7 +58,7 @@ export default function ModalDialog({
     onCloseRef.current = onClose;
   });
 
-  const isDismissible = dismissible ?? closeOnBackdropClick ?? true;
+  const isDismissible = dismissible ?? true;
   const subtitleNode = subtitle ?? description;
   const hasSubtitle = subtitleNode != null && subtitleNode !== "";
 
@@ -98,7 +98,8 @@ export default function ModalDialog({
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       const active = document.activeElement;
-      if (event.shiftKey && active === first) {
+      // The panel itself holds the focus after a click on the backdrop.
+      if (event.shiftKey && (active === first || active === panelRef.current)) {
         event.preventDefault();
         last.focus(FOCUS_OPTIONS_NO_SCROLL);
       } else if (!event.shiftKey && active === last) {
@@ -127,8 +128,14 @@ export default function ModalDialog({
 
   if (!isOpen) return null;
 
-  const handleBackdropClick = () => {
-    if (isDismissible) onClose();
+  const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (isDismissible && closeOnOutsideClick) {
+      onClose();
+      return;
+    }
+    // The click blurred whatever was focused: bring the focus back so Tab cannot walk the page behind.
+    if (document.activeElement === document.body) panelRef.current?.focus(FOCUS_OPTIONS_NO_SCROLL);
   };
 
   return (

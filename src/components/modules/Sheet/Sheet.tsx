@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
 import IconButton from "@/components/core/IconButton";
 import Portal from "@/components/core/Portal";
 import { cn } from "@/lib/styles";
@@ -13,7 +13,7 @@ export type SheetSize = "sm" | "md" | "lg" | "full";
 export type SheetProps = {
   /** Controlled open state. */
   open: boolean;
-  /** Called when the user dismisses (Esc, backdrop click, close button, drag-down). */
+  /** Called when the user dismisses (Esc, close button, an allowed outside click). */
   onOpenChange: (open: boolean) => void;
   /** Optional title rendered in the header. When present a header bar with title + close button is shown. */
   title?: string;
@@ -31,6 +31,11 @@ export type SheetProps = {
   showHandle?: boolean;
   /** When false, disables Esc + backdrop dismiss + close button. Default `true`. */
   dismissible?: boolean;
+  /**
+   * When false, a click or tap outside the panel does nothing. Default `true`, for menus and option
+   * lists. Set it to false on any sheet where the user types or picks something worth keeping.
+   */
+  closeOnOutsideClick?: boolean;
   /** Override the accessible label when no `title` is supplied. */
   ariaLabel?: string;
   /** Optional className on the body container. */
@@ -54,6 +59,7 @@ export default function Sheet({
   size = "md",
   showHandle = true,
   dismissible = true,
+  closeOnOutsideClick = true,
   ariaLabel,
   bodyClassName,
   className,
@@ -94,7 +100,8 @@ export default function Sheet({
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const active = document.activeElement;
-        if (event.shiftKey && active === first) {
+        // The panel itself holds the focus after a click on the backdrop.
+        if (event.shiftKey && (active === first || active === container)) {
           event.preventDefault();
           last.focus(FOCUS_OPTIONS_NO_SCROLL);
         } else if (!event.shiftKey && active === last) {
@@ -117,8 +124,14 @@ export default function Sheet({
 
   if (!open) return null;
 
-  const handleBackdropClick = () => {
-    if (dismissible) onOpenChange(false);
+  const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (dismissible && closeOnOutsideClick) {
+      onOpenChange(false);
+      return;
+    }
+    // The click blurred whatever was focused: bring the focus back so Tab cannot walk the page behind.
+    if (document.activeElement === document.body) containerRef.current?.focus(FOCUS_OPTIONS_NO_SCROLL);
   };
 
   return (

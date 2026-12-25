@@ -412,3 +412,12 @@ The installed Vaul version is **1.1.2** (`package.json` requests `^1.1.2`). Refe
 `Sheet/Sheet.tsx` is a separate hand-rolled surface (no Vaul); its consumers are `MobilePicker`, `DeliveryActionsSheet`, and `OrderAddProductSheet`. They are outside this Vaul correction. `FilterDrawer` is also independent.
 
 **Verification:** unit tests mock VisualViewport resize/scroll, keyboard height changes, focus transfer and blur, window resize, pinch zoom, unavailable API and cleanup. The isolated Playwright fixture renders the production Modal and stylesheet at 375x812, checks exact before/after sheet coordinates, focused-field visibility, footer position, zero page scroll and reopening, for both themes and default / expanded caps. It uses a local Vite server (port 5173 with automatic free-port fallback), without app auth or database access: `npm run test:e2e -- --config e2e/modal-keyboard.config.ts`. The override simulates viewport events, not a native keyboard. Real Safari iOS and Chrome Android still need checks for keyboard animation, toolbar panning, interactive dismissal and page-scroll restoration after closing the modal.
+
+---
+
+## Nota 2026-12-25: un click fuera ya no cierra la ventana
+
+> No cambia el contrato visual. Cambia el comportamiento por defecto del cierre.
+
+Perder lo escrito por un click o toque accidental en el fondo resultó molesto, sobre todo al pagar. Desde esta fecha `<Modal>` ignora la pulsación fuera del panel salvo que la ventana declare `closeOnOutsideClick` (por defecto `false`), reservado para lo que solo se mira o se responde sí/no. La X, Esc y Cancelar no cambian, y `dismissible={false}` sigue bloqueando todo. El alias `closeOnBackdropClick` se eliminó porque no tenía consumidores. En celular se logra con `preventDefault` en `onPointerDownOutside` del contenido de Vaul; el arrastre hacia abajo sigue gobernado por `dragToDismiss`. El detalle operativo vive en `.agents/rules/modal-canonical-pattern.mdc`.
+

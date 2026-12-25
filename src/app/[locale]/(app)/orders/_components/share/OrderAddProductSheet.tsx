@@ -152,6 +152,7 @@ export default function OrderAddProductSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
+      closeOnOutsideClick={false}
       title={mode === "edit" ? t("titleEdit") : t("title")}
       size="md"
       bodyClassName="px-5 py-4"

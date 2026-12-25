@@ -450,6 +450,7 @@ export default function DeliveryEditForm({
       <Modal
         isOpen={discardOpen}
         onClose={() => setDiscardOpen(false)}
+        closeOnOutsideClick
         title={t("edit.discardModal.title")}
         subtitle={t("edit.discardModal.subtitle")}
         role="alertdialog"

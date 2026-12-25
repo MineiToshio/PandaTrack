@@ -8,6 +8,7 @@ import components from "@/i18n/locales/en/components.json";
 import orderListing from "@/i18n/locales/en/orderListing.json";
 import payProducts from "@/i18n/locales/en/payProducts.json";
 import { writePendingAttempt } from "@/lib/orders/paymentAttempt";
+import { pressOutside } from "@/test/pressOutside";
 import { PayProductsProvider, usePayProducts } from "..";
 import { buildReceipt, buildStore, PRODUCTS } from "./payProductsFixtures";
 
@@ -139,6 +140,16 @@ describe.each([
       "You paid Pop Dealer S/ 150.00 PEN for 2 products.",
     );
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("ignores a press outside: no question, and what was typed stays", async () => {
+    const opener = await openPayment(["a", "b"]);
+    fireEvent.change(amount("Chopper"), { target: { value: "50" } });
+    await pressOutside(isMobile ? "touch" : "mouse");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(opener.dataset.open).toBe("true");
+    expect(amount("Chopper").value).toBe("50");
+    expect(checkbox("Going Merry").checked).toBe(true);
   });
 
   it("asks before losing work and gives the focus back to the opener", async () => {

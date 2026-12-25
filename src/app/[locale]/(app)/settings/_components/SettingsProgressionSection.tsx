@@ -127,6 +127,7 @@ export default function SettingsProgressionSection() {
       <Modal
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
+        closeOnOutsideClick
         role="alertdialog"
         tone="destructive"
         icon={<Trash2 size={22} aria-hidden="true" />}

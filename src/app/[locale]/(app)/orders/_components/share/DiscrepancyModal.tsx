@@ -32,6 +32,7 @@ export default function DiscrepancyModal({
     <Modal
       isOpen={isOpen}
       onClose={onGoBack}
+      closeOnOutsideClick
       role="alertdialog"
       tone="warning"
       icon={<AlertTriangle size={20} aria-hidden />}

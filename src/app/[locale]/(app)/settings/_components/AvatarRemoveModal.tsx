@@ -35,6 +35,7 @@ export default function AvatarRemoveModal({ isOpen, onClose, displayName, onConf
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      closeOnOutsideClick
       title={t("profile.avatar.removeModal.title")}
       subtitle={t("profile.avatar.removeModal.subtitle")}
       icon={<ImageOff size={20} aria-hidden="true" />}

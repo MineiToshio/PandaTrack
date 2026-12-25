@@ -34,6 +34,7 @@ export default function DeliveryCancelModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      closeOnOutsideClick
       title={t("detail.cancelModal.title")}
       subtitle={`${humanReadableId} · ${storeName}`}
       role="alertdialog"
