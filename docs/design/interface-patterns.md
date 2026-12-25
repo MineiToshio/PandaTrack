@@ -542,7 +542,7 @@ When a list of attached files is read as a **sequence** rather than as a set, th
 
 ### Costed re-do offer (asking for one more input after an expensive step)
 
-When a result screen can be improved by one more input, but getting it means re-running a step the user already paid for (a metered AI read, a paid lookup), offer it as a **priced, pointed, non-blocking** suggestion. Canonical implementation: the product-page-screenshot offer on the image-intake review screen (`IntakeReviewScreen`).
+When a result screen can be improved by one more input, but getting it means re-running a step the user already paid for (a metered AI read, a paid lookup), offer it as a **priced, pointed, non-blocking** suggestion. It has no live implementation since 2026-12-24: the image-intake review screen that offered it was removed.
 
 - **Point at the row, never at the screen.** The notice names the specific item it would fix and why that item is weak. A generic "some data may be incomplete" banner is noise, because the user cannot act on it without hunting.
 - **State the cost in the unit the user is metered in**, as a real number, in the same notice: not "this may use more of your quota" but "reading again spends the 3 photos you already uploaded once more, plus the new one". Say why, in one clause, when the cost is counter-intuitive (here: the read is a single pass over the whole batch).
