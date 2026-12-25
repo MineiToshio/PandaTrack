@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, signInAndLandOnHome, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
-import { waitForReactHydration } from "./_helpers/hydration";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./_helpers/hydration";
 
 const MOBILE_VIEWPORT = { width: 375, height: 667 };
 const MAIN_NAVIGATION_LABEL_REGEX = /main navigation|navegaci\u00f3n principal/i;
@@ -65,7 +65,7 @@ test.describe("App layout at mobile and tablet viewport", () => {
     await expect(page.getByRole("button", { name: "Open menu" })).toBeHidden();
 
     await bottomNavigation.getByRole("link", { name: "Summary" }).click();
-    await expect(page).toHaveURL(/\/en\/dashboard$/);
+    await expect(page).toHaveURL(/\/en\/dashboard$/, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
     await expect(bottomNavigation.getByRole("link", { name: "Summary" })).toHaveAttribute("aria-current", "page");
 
     await page.setViewportSize({ width: 1024, height: 720 });
@@ -98,7 +98,7 @@ test.describe("App layout at mobile and tablet viewport", () => {
     await expect(page.getByRole("link", { name: "Terms and Conditions" })).toBeVisible();
 
     await primaryNavigation.getByRole("link", { name: "Stores", exact: true }).click();
-    await expect(page).toHaveURL(/\/en\/stores\?includeClosed=false/);
+    await expect(page).toHaveURL(/\/en\/stores\?includeClosed=false/, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
     await expect(primaryNavigation).not.toBeVisible();
     const openStoresChip = page.getByRole("button", { name: "Clear Open stores only" });
     await expect(openStoresChip).toBeVisible();
@@ -168,7 +168,7 @@ test.describe("App layout header and breadcrumbs", () => {
     // `/orders/new`, not the old `/purchases/pre-orders`: that sub-route was deleted when order
     // management was unified under `/orders`, so the spec was asserting the shell chrome of a 404.
     await page.goto("/en/orders/new");
-    await expect(page).toHaveURL(/\/en\/orders\/new$/);
+    await expect(page).toHaveURL(/\/en\/orders\/new$/, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
 
     const breadcrumbNav = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(breadcrumbNav).toBeVisible();
