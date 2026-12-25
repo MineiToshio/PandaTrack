@@ -207,6 +207,15 @@ function mapStoreToEditableStore(store: {
   };
 }
 
+/**
+ * Blanks the contact details a `PERSON` store never shows, so they do not travel to the browser as
+ * edit form props. Saving is unaffected: the write path keeps the stored values of those fields.
+ */
+export function withoutHiddenContactInfo(store: EditableStore): EditableStore {
+  if (store.sellerType !== "PERSON") return store;
+  return { ...store, logoUrl: null, contactChannels: [], addresses: [] };
+}
+
 export function mergeEditableStoreWithChangeRequest(
   store: EditableStore,
   changeRequest: EditableStoreDiff | null | undefined,

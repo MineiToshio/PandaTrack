@@ -120,7 +120,14 @@ vi.mock("@/lib/store/logoStorage", () => ({
   uploadStoreLogoBuffer: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+vi.mock("@/lib/data/catalog/countryQueries", () => ({ listCountryCodesCached: async () => [] }));
+vi.mock("@/lib/data/catalog/storeProductTypeQueries", () => ({ listActiveStoreProductTypeKeysCached: async () => [] }));
+vi.mock("../../_components/EditStoreForm", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
   redirect: () => {
     throw new Error("NEXT_REDIRECT");
   },
@@ -131,6 +138,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@sentry/nextjs", () => ({ captureException: captureExceptionMock, withScope: vi.fn() }));
 
 import { applyStoreChangeRequestAction } from "../../../_actions/moderateStoreChangeRequest";
+import EditStorePage from "../../page";
 import { saveStoreEdit } from "../saveStoreEdit";
 
 const LOGO_URL = "https://cdn.example.com/store-logos/store-1.webp";
@@ -259,6 +267,8 @@ async function directEdit(options: FormOptions) {
 
 async function proposeChange(options: FormOptions) {
   db.store.status = "APPROVED";
+  // Only a public store can receive a proposal from somebody else.
+  db.store.isPrivate = false;
   sessionMock.userId = "someone-else";
   await save(options);
 }
@@ -344,6 +354,80 @@ describe("a PROXY store, whose form hides the catalog fields", () => {
     await approve();
     expect(db.store.description).toBe("Proposed");
     expect(hiddenData()).toEqual(before);
+  });
+});
+
+describe("stored values the form submits in another shape", () => {
+  const LEGACY_WHATSAPP = "51987654321";
+
+  beforeEach(() => {
+    seedStore("RETAILER", { receivesOrders: false });
+    db.channels[0]!.value = LEGACY_WHATSAPP;
+  });
+
+  function legacyForm(description: string) {
+    const form = editForm({
+      description,
+      channels: [
+        ["WHATSAPP", LEGACY_WHATSAPP],
+        ["FACEBOOK", FACEBOOK_URL],
+      ],
+    });
+    // The form renders a stored `false` as an off switch, which submits nothing.
+    form.delete("receivesOrders");
+    return form;
+  }
+
+  it("keeps an unnormalized contact and a stored `false` on a direct edit", async () => {
+    const before = hiddenData();
+
+    await expect(saveStoreEdit(null, legacyForm("New description"))).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(db.store.description).toBe("New description");
+    expect(hiddenData()).toEqual(before);
+  });
+
+  it("proposes the description alone", async () => {
+    db.store.status = "APPROVED";
+    sessionMock.userId = "someone-else";
+
+    await expect(saveStoreEdit(null, legacyForm("New description"))).rejects.toThrow("NEXT_REDIRECT");
+
+    expect(db.changeRequests[0]!.changes).toEqual({ description: "New description" });
+  });
+
+  it("still normalizes a number the editor typed", async () => {
+    await directEdit({ channels: [["WHATSAPP", "912345678"]] });
+
+    expect(db.channels.map((row) => row.value).sort()).toEqual(["51900000000", "https://wa.me/51912345678"]);
+  });
+});
+
+describe("a private PERSON store", () => {
+  it("refuses a proposal from anyone but its creator, as if it did not exist", async () => {
+    seedStore("PERSON", { status: "APPROVED" });
+    sessionMock.userId = "someone-else";
+
+    await expect(saveStoreEdit(null, editForm({ description: "New" }))).resolves.toEqual({
+      success: false,
+      error: "storeUnavailable",
+    });
+    expect(db.changeRequests).toEqual([]);
+  });
+});
+
+describe("the edit page of a public PERSON store", () => {
+  it("sends none of the hidden contact details to the browser", async () => {
+    seedStore("PERSON", { status: "APPROVED", isPrivate: false });
+    sessionMock.userId = "someone-else";
+
+    const page = await EditStorePage({ params: Promise.resolve({ locale: "es", slug: "acme" }) });
+    const payload = JSON.stringify(page);
+
+    expect(payload).toContain("Original description");
+    for (const hidden of [WHATSAPP_URL, FACEBOOK_URL, "Av. Larco 1", LOGO_URL]) {
+      expect(payload).not.toContain(hidden);
+    }
   });
 });
 

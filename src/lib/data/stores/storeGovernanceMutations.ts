@@ -55,6 +55,14 @@ export function isStoreFieldEditable(field: string, sellerType: SellerType): boo
 }
 
 /**
+ * A switch the form shows as off submits nothing, both for a stored `false` and for a stored `null`,
+ * so an off switch keeps a stored `false` and only clears a stored `true`.
+ */
+function normalizeSwitch(submitted: boolean | null | undefined, stored: boolean | null): boolean | null {
+  return submitted ?? (stored === false ? false : null);
+}
+
+/**
  * Normalizes an edit against the store it applies to. A field the seller type's form does not show
  * keeps the stored value whatever the input says, so it is never diffed, proposed or deleted. For a
  * shown field, an empty value is a deliberate removal.
@@ -105,8 +113,8 @@ function normalizeEditableStoreInput(input: EditableStoreInput, store: EditableS
     logoUrl: isStoreFieldEditable("logoUrl", sellerType) ? normalizeNullableString(input.logoUrl) : store.logoUrl,
     presenceTypes: [...new Set(input.presenceTypes)].sort((left, right) => left.localeCompare(right)),
     productTypeKeys: hasCatalog ? uniqueSorted(input.productTypeKeys) : store.productTypeKeys,
-    hasStock: hasCatalog ? (input.hasStock ?? null) : store.hasStock,
-    receivesOrders: hasCatalog ? (input.receivesOrders ?? null) : store.receivesOrders,
+    hasStock: hasCatalog ? normalizeSwitch(input.hasStock, store.hasStock) : store.hasStock,
+    receivesOrders: hasCatalog ? normalizeSwitch(input.receivesOrders, store.receivesOrders) : store.receivesOrders,
     isPrivate: sellerType === "PERSON" ? Boolean(input.isPrivate) : false,
     isActive: input.isActive ?? true,
     contactChannels: normalizedContactChannels,
