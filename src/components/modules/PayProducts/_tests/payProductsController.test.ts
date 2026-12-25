@@ -358,6 +358,117 @@ describe("opening from the list", () => {
   });
 });
 
+describe("what the collector already touched", () => {
+  const [a, b, n, u, r] = PRODUCTS;
+  const c = { ...u, id: "c", name: "Kingdom", balanceMinor: 1000, lineTotalMinor: 1000, paidMinor: 0 };
+  const LIST = [a, b, n, u, c, r];
+  const products = [
+    { id: "a", name: "Chopper" },
+    { id: "u", name: "Vinland Saga" },
+  ];
+  const toggle = (context: ReturnType<typeof setup>, id: string) =>
+    context.controller.editDraft((draft, { products: list }) => toggleDraftProduct(draft, list, id));
+  const linesOf = (context: ReturnType<typeof setup>) =>
+    context.screen().draft?.lines.map(({ productId, raw }) => [productId, raw]);
+  const changed = buildStore(
+    LIST.map((product) => (product.id === "u" ? { ...product, balanceMinor: 4200 } : product)),
+  );
+
+  /** Two currencies chosen on the list: only the first fits. The collector swaps it for the other. */
+  function swapCurrency() {
+    let answer = (_result: PayableProductsResult) => {};
+    const context = setup({ read: vi.fn(() => new Promise<PayableProductsResult>((resolve) => (answer = resolve))) });
+    context.controller.open({ ...REQUEST, products, seed: buildSeed(LIST) });
+    toggle(context, "a");
+    toggle(context, "u");
+    const arrive = async (store: PayableStore) => {
+      answer({ ok: true, store });
+      await settle();
+    };
+    return { ...context, arrive };
+  }
+
+  it("says at once which chosen product on screen does not fit", () => {
+    const context = setup({ read: vi.fn(never) });
+    context.controller.open({ ...REQUEST, products, seed: buildSeed(LIST) });
+    const skipped = [{ name: "Vinland Saga", reason: "otherCurrency" }];
+    expect(context.screen().notice).toEqual({ kind: "notMarked", skipped });
+  });
+
+  it("does not trade a deposit for the whole new balance", async () => {
+    const context = swapCurrency();
+    context.controller.editDraft((draft) => setDraftAmount(draft, "u", "3.25"));
+    await context.arrive(changed);
+    expect(linesOf(context)).toEqual([]);
+    expect(context.screen().notice).toEqual({ kind: "changed", names: ["Vinland Saga"], skipped: [] });
+  });
+
+  it("does not tick another product on screen when the read unticks the only one", async () => {
+    let answer = (_result: PayableProductsResult) => {};
+    const context = setup({ read: vi.fn(() => new Promise<PayableProductsResult>((resolve) => (answer = resolve))) });
+    context.controller.open({ ...REQUEST, products, seed: buildSeed(LIST) });
+    const store = buildStore(LIST.map((product) => (product.id === "a" ? { ...product, balanceMinor: 900 } : product)));
+    answer({ ok: true, store });
+    await settle();
+    expect(linesOf(context)).toEqual([]);
+    expect(context.screen().notice).toMatchObject({ kind: "changed", names: ["Chopper"] });
+  });
+
+  it("does not bring back a product unticked by hand", async () => {
+    const context = swapCurrency();
+    toggle(context, "c");
+    toggle(context, "u");
+    await context.arrive(buildStore(LIST));
+    expect(linesOf(context)).toEqual([["c", "10.00"]]);
+  });
+
+  it("does not bring back what a conflict took out", async () => {
+    const context = swapCurrency();
+    context.controller.editDraft((draft) => setDraftAmount(draft, "u", "3.25"));
+    toggle(context, "c");
+    context.api.pay.mockResolvedValueOnce({
+      ok: false,
+      error: "CONFLICT",
+      conflicts: [{ productId: "u", reason: "BALANCE_CHANGED" }],
+    });
+    context.controller.save();
+    await settle();
+    await context.arrive(changed);
+    context.controller.review();
+    expect(context.screen().phase).toBe("editing");
+    expect(linesOf(context)).toEqual([["c", "10.00"]]);
+  });
+
+  it("does not add to a payment already sent something that was not on screen", async () => {
+    const context = setup({ read: vi.fn(never) });
+    context.controller.open({ ...REQUEST, products: [products[0], { id: "b", name: "Merry" }], seed: buildSeed([a]) });
+    context.api.pay.mockResolvedValueOnce({ ok: false, error: "validation" });
+    context.api.read.mockResolvedValue({ ok: true, store: buildStore(LIST) });
+    context.controller.save();
+    await settle();
+    await settle();
+    expect(context.screen()).toMatchObject({
+      phase: "editing",
+      notice: { kind: "notSaved" },
+      store: { isUnread: false },
+    });
+    expect(linesOf(context)?.map(([id]) => id)).toEqual(["a"]);
+  });
+
+  it("keeps a day chosen on purpose, also when it is the one the screen opened with", async () => {
+    const context = swapCurrency();
+    context.controller.editDraft((draft) => setDraftDate(setDraftDate(draft, "2026-12-20"), "2026-12-23"));
+    await context.arrive({ ...buildStore(LIST), today: "2026-12-24" });
+    expect(context.screen().draft?.paymentDate).toBe("2026-12-23");
+  });
+
+  it("asks for the store of the account the screen was opened with", async () => {
+    const context = setup();
+    await openReady(context);
+    expect(context.api.read).toHaveBeenCalledExactlyOnceWith({ storeId: "s1", userId: USER_ID });
+  });
+});
+
 describe("saving", () => {
   it("does not send an invalid payment", async () => {
     const context = setup();

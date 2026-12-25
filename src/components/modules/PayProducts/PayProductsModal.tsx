@@ -59,6 +59,8 @@ const PINNED_TOP =
 /** The dialog container's own padding, already between the viewport and the panel's margin. */
 const DIALOG_GUTTER_PX = 16;
 
+const rowSelector = (productId: string) => `[data-product-id="${CSS.escape(productId)}"]`;
+
 type PayProductsModalProps = { controller: PayProductsController };
 
 /** Every phase of paying a store, in one modal that never unmounts between them. */
@@ -141,16 +143,15 @@ function PayProductsDialog({
     panel.style.setProperty(PANEL_TOP, `${(Math.max(0, top) / window.innerHeight) * 100}vh`);
   }, [isOpen, isPinned]);
 
-  // A product that stops being payable loses its fields. If the focus was in one, it stays in the row.
+  // A product that stops being payable, or is unticked, loses its fields. The focus stays in its row,
+  // which says what happened, and never lands on the control of another product.
   useLayoutEffect(() => {
     const focused = focusedRowRef.current;
     if (!focused || focused.element.isConnected || document.activeElement !== document.body) return;
     focusedRowRef.current = null;
-    const target =
-      document.getElementById(payRowIds(baseId, focused.productId).check) ??
-      contentRef.current?.querySelector<HTMLElement>('input[type="checkbox"]');
-    target?.focus({ preventScroll: true });
-  }, [store, baseId]);
+    const row = contentRef.current?.querySelector<HTMLElement>(rowSelector(focused.productId));
+    (row ?? contentRef.current)?.focus({ preventScroll: true });
+  }, [store]);
 
   const handleListFocus = (event: FocusEvent<HTMLDivElement>) => {
     const productId = event.target.closest<HTMLElement>("[data-product-id]")?.dataset.productId;
@@ -190,7 +191,7 @@ function PayProductsDialog({
   const focusProblem = (issue: PayDraftIssue) => {
     switch (issue.kind) {
       case "line": {
-        const row = contentRef.current?.querySelector(`[data-product-id="${CSS.escape(issue.productId)}"]`);
+        const row = contentRef.current?.querySelector(rowSelector(issue.productId));
         row?.querySelector<HTMLElement>('input[type="text"]')?.focus();
         return;
       }
@@ -497,7 +498,14 @@ function PayProductsDialog({
         ) : undefined
       }
     >
-      <div ref={contentRef} onKeyDown={handleKeyDown} onFocus={handleListFocus} inert={isSaving}>
+      <div
+        ref={contentRef}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        onFocus={handleListFocus}
+        inert={isSaving}
+        className="outline-none"
+      >
         {/* Always mounted, because a live region is only read out when its text changes. */}
         {isReady && (
           <p role="status" className="sr-only">
@@ -511,6 +519,8 @@ function PayProductsDialog({
             draft={draft}
             view={view}
             query={screen.query}
+            heldRows={screen.heldRows}
+            isLoadingMore={store.isUnread && refreshProblemText === null}
             locale={locale}
             formatMoney={formatMoney}
             getDetailHref={(productId) => productDetailHref(locale, { id: productId, storeId: store.store.id })}

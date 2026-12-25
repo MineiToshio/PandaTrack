@@ -1,5 +1,7 @@
 import type { Product } from "@/lib/data/orders/productQueries";
 import type { StorePaymentRemainder } from "@/lib/data/orders/storePaymentQueries";
+import { mapToItemDeliveryState } from "@/lib/deliveries/deliveryState";
+import type { PayableRow } from "@/lib/orders/payProductsSeed";
 import type { ProductDetail } from "../_types/productDetail";
 
 /**
@@ -34,6 +36,8 @@ export function toProductDetail(product: Product, credits: StorePaymentRemainder
           status: product.delivery.status,
           deliveryDate: product.delivery.deliveryDate,
           receivedDate: product.delivery.receivedDate,
+          expectedArrivalFrom: product.delivery.expectedArrivalFrom,
+          expectedArrivalTo: product.delivery.expectedArrivalTo,
         }
       : null,
     cancelledAt: product.cancelledAt,
@@ -55,5 +59,27 @@ export function toProductDetail(product: Product, credits: StorePaymentRemainder
       paymentDate,
       remainderMinor,
     })),
+  };
+}
+
+/** The open product as the payment screen lists it, by the rules of `getPayableProducts`. */
+export function toPayableRow(product: ProductDetail): PayableRow {
+  const isUnpriced = product.unitPrice === null && product.isEstimated && product.lineTotal === 0;
+  const parcel = product.deliveryState === "IN_TRANSIT" ? product.delivery : null;
+  return {
+    id: product.id,
+    name: product.name,
+    quantity: product.quantity,
+    currencyCode: product.currencyCode,
+    lineTotalMinor: isUnpriced ? null : product.lineTotal,
+    paidMinor: product.paid,
+    isEstimated: product.isEstimated,
+    canEditPrice: !product.delivery,
+    isReceived: product.deliveryState === "DELIVERED",
+    deliveryState:
+      product.deliveryState === "ARRIVED_AT_STORE" ? "arrived_at_store" : mapToItemDeliveryState(product.deliveryState),
+    purchaseDate: product.purchaseDate,
+    expectedDeliveryFrom: parcel ? parcel.expectedArrivalFrom : product.expectedDeliveryFrom,
+    expectedDeliveryTo: parcel ? parcel.expectedArrivalTo : product.expectedDeliveryTo,
   };
 }

@@ -13,7 +13,7 @@ import { useListExpansion } from "@/hooks/useListExpansion";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { formatAmountWithSymbol } from "@/lib/currency";
 import { isItemEligibleForDelivery } from "@/lib/orders/orderState";
-import { buildPaySeed } from "@/lib/orders/payProductsSeed";
+import { buildPaySeed, type PayableRow } from "@/lib/orders/payProductsSeed";
 import { countOverdueProducts } from "@/lib/orders/storeGroupOverdue";
 import { sortStoreGroups, type StoreViewSort } from "@/lib/orders/storeViewSort";
 import { cn } from "@/lib/styles";
@@ -34,6 +34,8 @@ import {
   type QuickArrivalSubmitInput,
 } from "@/components/modules/QuickArrival";
 import { usePayProducts } from "@/components/modules/PayProducts";
+import { isCollectorToday } from "../_utils/isCollectorToday";
+import { toPayableRow } from "../_utils/productDetail";
 import StoreGroupActions from "./StoreGroupActions";
 import StoreGroupHeader, { resolveDebtFigures } from "./StoreGroupHeader";
 import StoreGroupHistorySection from "./StoreGroupHistorySection";
@@ -44,7 +46,6 @@ import StorePendingProductRow, {
   STORE_PRODUCT_TILE_BOX,
   STORE_PRODUCT_TILE_GAP,
 } from "./StorePendingProductRow";
-import { useReceivedToday } from "./useReceivedToday";
 import { useStoreProductSelection } from "./useStoreProductSelection";
 import {
   useProductOptimisticChanges,
@@ -73,6 +74,8 @@ type StoreGroupedViewProps = {
    * mismatch the server render and compare a wall-clock instant against midnight-UTC domain dates.
    */
   today: Date;
+  /** The zone of the collector's profile, which `today` was worked out with. */
+  timeZone: string | null;
   /**
    * The one store a search opens on its own (`resolveAutoExpandedStoreId`): set only when the whole
    * result is a single product found by name. Everything else starts closed (FR-05-70).
@@ -116,6 +119,7 @@ export default function StoreGroupedView({
   returnTo,
   storeSort,
   today,
+  timeZone,
   initialExpandedStoreId = null,
   datesByPurchase = false,
   preselectUnrecorded = false,
@@ -237,10 +241,14 @@ export default function StoreGroupedView({
 
   // A list left open since another day would offer an old "today" as the payment date, and balances
   // just as old: the payment screen then waits for the server.
-  const isListFromToday = useReceivedToday(today);
-  const readPaySeed = (group: PendingProductsByStoreGroup | undefined) =>
-    group && isListFromToday() ? buildPaySeed(group, today) : null;
-  useProvidePaySeed((storeId) => readPaySeed(groupsState.find((group) => group.store.id === storeId)));
+  const readPaySeed = (group: PendingProductsByStoreGroup | undefined, latest?: PayableRow) =>
+    group && isCollectorToday(today, timeZone) ? buildPaySeed(group, today, latest) : null;
+  useProvidePaySeed((product) =>
+    readPaySeed(
+      groupsState.find((group) => group.store.id === product.store.id),
+      toPayableRow(product),
+    ),
+  );
 
   const handleOpenPayment = (group: PendingProductsByStoreGroup) => {
     const products = preselectUnrecorded

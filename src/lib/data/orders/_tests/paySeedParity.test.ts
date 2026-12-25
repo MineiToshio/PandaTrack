@@ -1,5 +1,7 @@
 import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toPayableRow, toProductDetail } from "@/app/[locale]/(app)/orders/_utils/productDetail";
+import type { PayableProduct } from "@/lib/orders/payProducts.types";
 import { buildPaySeed } from "@/lib/orders/payProductsSeed";
 import { showReadStore } from "@/lib/orders/payProductsShownStore";
 import { day, fakeAccount, USER, type CashSpec, type ProductSpec } from "./fakeAccount";
@@ -9,6 +11,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
 import { getPendingProductsByStore, type ProductView } from "../pendingProductsByStoreQueries";
 import { getPayableProducts } from "../productPaymentQueries";
+import { readProducts } from "../productQueries";
 
 /**
  * The payment screen opens with what the Orders list knows and then reads the store. Both paths run
@@ -33,7 +36,12 @@ async function readBoth(scope: Omit<Parameters<typeof getPendingProductsByStore>
     getPayableProducts(USER, storeId),
   ]);
   const group = groups.find(({ store }) => store.id === storeId);
-  return { seed: group ? buildPaySeed(group, today) : null, read: read && showReadStore(read) };
+  // The list never offers a price to edit: whether it can still be is the server's to say.
+  const shown = read && showReadStore(read);
+  return {
+    seed: group ? buildPaySeed(group, today) : null,
+    read: shown && { ...shown, products: shown.products.map((product) => ({ ...product, canEditPrice: false })) },
+  };
 }
 
 beforeEach(() => {
@@ -41,13 +49,15 @@ beforeEach(() => {
   return () => vi.useRealTimers();
 });
 
-const amount = fc.integer({ min: 1, max: 90 }).map((units) => units * 100);
+/** Cents included, except where the currency has none. */
+const amountIn = (currency: string, minor: number) => (currency === "JPY" ? minor * 100 : minor);
+const amount = fc.integer({ min: 1, max: 9999 });
 const date = fc.constantFrom(undefined, "2026-07-01", "2026-07-20", "2026-09-05");
 const productSpec = fc
   .record({
     total: fc.oneof({ weight: 1, arbitrary: fc.constant(0) }, { weight: 6, arbitrary: amount }),
     paidShare: fc.constantFrom(0, 0, 0.5, 1),
-    currency: fc.constantFrom("PEN", "PEN", "USD"),
+    currency: fc.constantFrom("PEN", "PEN", "USD", "JPY"),
     state: fc.constantFrom<NonNullable<ProductSpec["state"]>>("open", "ready", "transit", "received", "cancelled"),
     isEstimated: fc.boolean(),
     from: date,
@@ -55,10 +65,16 @@ const productSpec = fc
     parcel: fc.record({ from: date, to: date }),
   })
   .map(({ paidShare, ...spec }) => {
-    const paid = Math.floor((spec.total * paidShare) / 100) * 100;
-    return { ...spec, paid: paid > 0 ? [{ amount: paid, on: "2026-06-01" }] : [] };
+    const paid = amountIn(spec.currency, Math.floor(spec.total * paidShare));
+    return {
+      ...spec,
+      total: amountIn(spec.currency, spec.total),
+      paid: paid > 0 ? [{ amount: paid, on: "2026-06-01" }] : [],
+    };
   });
-const cashSpec = fc.record({ currency: fc.constantFrom("PEN", "USD"), amount });
+const cashSpec = fc
+  .record({ currency: fc.constantFrom("PEN", "USD", "JPY"), amount })
+  .map((spec) => ({ ...spec, amount: amountIn(spec.currency, spec.amount) }));
 const account = fc.record({
   products: fc
     .array(productSpec, { minLength: 1, maxLength: 9 })
@@ -76,6 +92,46 @@ describe("what the list knows about paying a store, next to what the server read
         else expect(read?.products ?? []).toEqual([]);
       }),
       { numRuns: 300 },
+    );
+  });
+
+  it("waits for the server about a product that changed lists between their two reads", async () => {
+    await fc.assert(
+      fc.asyncProperty(account, async ({ products, cash }) => {
+        const moved: ProductSpec = { id: "moved", total: 4099, paid: [{ amount: 1050, on: "2026-06-01" }] };
+        serve([...products, moved], cash);
+        const [before] = await getPendingProductsByStore(USER, { views: EVERYTHING, today });
+        serve([...products, { ...moved, state: "received" }], cash);
+        const [after] = await getPendingProductsByStore(USER, { views: EVERYTHING, today });
+        const seed = buildPaySeed({ ...after, pendingProducts: before.pendingProducts }, today);
+        const { read } = await readBoth({ views: EVERYTHING });
+        expect(read?.products.map(({ id }) => id)).toContain("moved");
+        expect(seed?.products ?? []).toEqual(read?.products.filter(({ id }) => id !== "moved"));
+        if (seed) expect(seed.areFiguresKnown).toBe(false);
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it("states a product read on its own as the server does, whatever the list held", async () => {
+    await fc.assert(
+      fc.asyncProperty(account, fc.nat(), async ({ products, cash }, pick) => {
+        const { id } = products[pick % products.length];
+        // The list is from before: nothing was paid yet, and nothing had moved.
+        serve(
+          products.map((product) => ({ ...product, paid: [], state: "open" as const })),
+          cash,
+        );
+        const [stale] = await getPendingProductsByStore(USER, { views: EVERYTHING, today });
+        serve(products, cash);
+        const latest = (await readProducts(USER, { id }))[0];
+        if (latest.cancelledAt) return;
+        const seed = buildPaySeed(stale, today, toPayableRow(toProductDetail(latest, [])));
+        const { read } = await readBoth({ views: EVERYTHING });
+        const find = (list?: PayableProduct[]) => list?.find((product) => product.id === id);
+        expect(find(seed?.products)).toEqual(find(read?.products));
+      }),
+      { numRuns: 200 },
     );
   });
 
@@ -118,7 +174,7 @@ describe("what the list knows about paying a store, next to what the server read
     const { seed } = await readBoth({ views: EVERYTHING });
     expect(seed?.products).toMatchObject([
       { id: "transit", balanceMinor: 900, canEditPrice: false, expectedDeliveryTo: day("2026-07-12") },
-      { id: "estimated", balanceMinor: 700, isEstimated: true, canEditPrice: true },
+      { id: "estimated", balanceMinor: 700, isEstimated: true, canEditPrice: false },
       { id: "partial", balanceMinor: 3000, paidMinor: 2000 },
       { id: "unpriced", lineTotalMinor: null, balanceMinor: 0 },
       { id: "received", balanceMinor: 3000, isReceived: true, canEditPrice: false },

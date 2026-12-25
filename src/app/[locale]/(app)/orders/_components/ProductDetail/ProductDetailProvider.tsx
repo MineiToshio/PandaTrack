@@ -27,8 +27,11 @@ export type ProductOptimisticChange =
 
 type Listener = (change: ProductOptimisticChange) => (() => void) | void;
 
-/** What the list behind knows about paying one of its stores, or `null` when it is not enough. */
-type PaySeedReader = (storeId: string) => ShownStore | null;
+/**
+ * What the list behind knows about paying the store of a product, or `null` when it is not enough.
+ * The product comes along because the modal read it after the list.
+ */
+type PaySeedReader = (product: ProductDetail) => ShownStore | null;
 
 type ProductDetailContextValue = {
   openProduct: (preview: ProductDetailPreview) => void;
@@ -60,7 +63,7 @@ export function useProvidePaySeed(read: PaySeedReader) {
   useEffect(() => {
     latest.current = read;
   });
-  useEffect(() => context?.providePaySeed((storeId) => latest.current(storeId)), [context]);
+  useEffect(() => context?.providePaySeed((product) => latest.current(product)), [context]);
 }
 
 type Status = "loading" | "ready" | "error" | "notFound";
@@ -266,7 +269,7 @@ export default function ProductDetailProvider({
       storeName: target.store.name,
       source: "product",
       products: [{ id: target.id, name: target.name }],
-      seed: readPaySeed.current?.(target.store.id),
+      seed: readPaySeed.current?.(target),
     });
   }
 

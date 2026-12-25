@@ -205,8 +205,10 @@ export default function PayProductRow({
   return (
     <li
       data-product-id={product.id}
+      // Takes the focus when the field that had it goes away.
+      tabIndex={-1}
       className={cn(
-        "relative flex min-h-16 items-center gap-3 px-4 py-2",
+        "relative flex min-h-16 items-center gap-3 px-4 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
         "after:absolute after:inset-x-4 after:bottom-0 after:h-px after:content-[''] after:[background:var(--border)] last:after:hidden",
         PAY_ROW_GRID,
         isTicked && "state-selected",

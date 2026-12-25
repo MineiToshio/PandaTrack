@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PendingProductRow, PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import type { HistoryProductRow } from "@/lib/data/orders/productHistoryQueries";
 import type { PayableProduct, PayableStore } from "../payProducts.types";
+import { groupSections } from "../payProductsDraft";
 import { buildPaySeed } from "../payProductsSeed";
 import { mergeReadStore, showReadStore } from "../payProductsShownStore";
 
@@ -111,6 +112,48 @@ describe("what the list can open the payment with", () => {
     expect(ids(buildPaySeed(group(pending, { unrecorded: 4000, historyProducts }), TODAY))).toEqual(["owing"]);
   });
 
+  it("leaves out a product the list holds twice, until the server settles which one is true", () => {
+    // Pending and received are read apart: an arrival in between puts the product in both.
+    const both = group([row("a", 3000), row("b", 2000)], {
+      owed: 5000,
+      historyProducts: [received("a", { totalMinor: 4000, paidMinor: 1000 })],
+    });
+    expect(buildPaySeed(both, TODAY)).toMatchObject({ products: [{ id: "b" }], areFiguresKnown: false });
+    const cancelled = group([row("a", 3000)], { historyProducts: [received("a", { kind: "cancelled" })] });
+    expect(buildPaySeed(cancelled, TODAY)).toBeNull();
+  });
+
+  it("does not offer a price to edit, because only the server knows if it still can be", () => {
+    const seed = buildPaySeed(group([row("a", 0, { basePagableMinor: null, allocatedMinor: 0 })], {}), TODAY);
+    expect(seed?.products).toMatchObject([{ id: "a", lineTotalMinor: null, canEditPrice: false }]);
+  });
+
+  describe("with a product read after the list", () => {
+    const listed = group([row("a", 3000), row("b", 2000)], { owed: 5000 });
+    const known = buildPaySeed(listed, TODAY)!.products[0];
+
+    it("takes the later data and stops trusting the figures of the list", () => {
+      const latest = { ...known, lineTotalMinor: 4500, paidMinor: 1500 };
+      const seed = buildPaySeed(listed, TODAY, latest);
+      expect(seed?.products).toMatchObject([
+        { id: "a", balanceMinor: 3000, lineTotalMinor: 4500 },
+        { id: "b", balanceMinor: 2000 },
+      ]);
+      expect(seed?.areFiguresKnown).toBe(false);
+    });
+
+    it("changes nothing when both agree", () => {
+      expect(buildPaySeed(listed, TODAY, known)).toEqual(buildPaySeed(listed, TODAY));
+    });
+
+    it("adds it when the list left it out, and settles a product held twice", () => {
+      const other = buildPaySeed(group([row("b", 2000)], { owed: 5000 }), TODAY, known);
+      expect(ids(other)?.sort()).toEqual(["a", "b"]);
+      const twice = group([row("a", 9000)], { owed: 3000, historyProducts: [received("a")] });
+      expect(buildPaySeed(twice, TODAY, known)?.products).toMatchObject([{ id: "a", balanceMinor: 3000 }]);
+    });
+  });
+
   it("waits for the server when nothing here can be paid", () => {
     expect(buildPaySeed(group([row("paid", 0)], { owed: 2000 }), TODAY)).toBeNull();
   });
@@ -173,11 +216,28 @@ describe("a read landing under the list", () => {
     expect(merged.figures).toMatchObject([{ owedMinor: 5000 }]);
   });
 
+  it("keeps an undone receipt in its place without calling it received", () => {
+    const shown = showReadStore(read([payable("a"), payable("r", RECEIVED), payable("s", RECEIVED)]));
+    const merged = mergeReadStore(shown, read([payable("r"), payable("a"), payable("s", RECEIVED)]));
+    expect(ids(merged)).toEqual(["a", "r", "s"]);
+    expect(merged.products[1]).toMatchObject({ isReceived: false, deliveryState: "open" });
+    expect(groupSections(merged.products, merged.receivedIds)).toMatchObject([
+      { isReceived: false, isMixed: false },
+      { isReceived: true, isMixed: true, products: [{ id: "r" }, { id: "s" }] },
+    ]);
+  });
+
+  it("never holds the same product twice", () => {
+    const twice = [payable("a"), payable("a", RECEIVED), payable("b")];
+    const merged = mergeReadStore({ ...showReadStore(read([])), products: twice }, read([...twice, payable("c")]));
+    expect(ids(merged)).toEqual(["a", "b", "c"]);
+  });
+
   it("counts a product received meanwhile as received, without moving its row", () => {
     const shown = showReadStore(read([payable("a"), payable("b")]));
     const merged = mergeReadStore(shown, read([payable("b"), payable("a", RECEIVED)]));
     expect(merged.products).toMatchObject([
-      { id: "a", isReceived: false, deliveryState: "delivered" },
+      { id: "a", isReceived: true, deliveryState: "delivered" },
       { id: "b", isReceived: false },
     ]);
     expect(merged.figures).toMatchObject([{ owedMinor: 5000, unrecordedMinor: 5000 }]);

@@ -11,6 +11,8 @@ import {
   getDraftCurrency,
   getUnassignedNotices,
   groupSections,
+  isSettled,
+  type HeldRows,
   type PayDraftView,
   type PayProductsDraft,
   type UnassignedNotice,
@@ -27,6 +29,9 @@ type PayProductsListProps = {
   draft: PayProductsDraft;
   view: PayDraftView;
   query: string;
+  heldRows: HeldRows;
+  /** Products may still be on their way: false once the read has landed or failed. */
+  isLoadingMore: boolean;
   locale: string;
   formatMoney: MoneyFormatter;
   getDetailHref: (productId: string) => string;
@@ -43,6 +48,8 @@ export default function PayProductsList({
   draft,
   view,
   query,
+  heldRows,
+  isLoadingMore,
   locale,
   formatMoney,
   getDetailHref,
@@ -56,9 +63,9 @@ export default function PayProductsList({
   const headingId = useId();
   const { hasSearch } = store;
   // A search nobody can see or clear must not hide anything.
-  const { visible, hasMatches } = filterProducts(store.products, hasSearch ? query : "", draft);
+  const { visible, hasMatches } = filterProducts(store.products, hasSearch ? query : "", draft, heldRows);
   const visibleIds = new Set(visible.map((product) => product.id));
-  const sections = groupSections(store.products).map((section) => ({
+  const sections = groupSections(store.products, store.receivedIds).map((section) => ({
     ...section,
     products: section.products.filter((product) => visibleIds.has(product.id)),
   }));
@@ -166,13 +173,7 @@ export default function PayProductsList({
         </div>
       </div>
 
-      {!hasMatches && (
-        <p role="status" className="px-4 py-5 [font-size:var(--text-body)] [color:var(--text-secondary)]">
-          {/* The product may be among those still on their way. */}
-          {store.isUnread ? t("loading") : t("noMatches")}
-        </p>
-      )}
-      {sections.map(({ isReceived, products }, index) => {
+      {sections.map(({ isReceived, isMixed, products }, index) => {
         if (products.length === 0) return null;
         // A section never changes its position, so its rows keep their fields and the focus.
         const id = `${headingId}-${index}`;
@@ -191,12 +192,20 @@ export default function PayProductsList({
                 index === firstShown && "pt-3",
               )}
             >
-              {isReceived ? t("receivedHeading") : t("pendingHeading")} · {products.length}
+              {t(isMixed ? "mixedHeading" : isReceived ? "receivedHeading" : "pendingHeading")} ·{" "}
+              {products.filter((product) => !isSettled(product)).length}
             </h3>
             <ul aria-labelledby={id}>{products.map(renderRow)}</ul>
           </section>
         );
       })}
+      {/* Below the rows that stay ticked, so nothing moves when it goes away. */}
+      {!hasMatches && (
+        <p role="status" className="px-4 py-5 [font-size:var(--text-body)] [color:var(--text-secondary)]">
+          {/* The product may be among those still on their way. */}
+          {isLoadingMore ? t("loading") : t("noMatches")}
+        </p>
+      )}
       {lateNotices.map((notice) => renderNotice(notice, "mt-3"))}
     </div>
   );

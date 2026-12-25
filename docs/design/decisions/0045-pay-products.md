@@ -71,4 +71,5 @@ From Orders, the screen opens with the products the list already holds and reads
 
 - Saving does not wait for the read. Each line carries the balance it was ticked with and the server refuses the whole payment when one is out of date, so an old seed cannot record a wrong amount. Payment validation and idempotency are unchanged.
 - An amount equal to the whole balance is not updated when that balance changes. The product is unticked and named, as after any other read: the collector confirms every amount.
+- A read may tick only requested products that were never on screen, once. Everything already shown belongs to the collector, so no order of taps, reads and conflicts can tick something they left out.
 - Alternative considered: prefetch the store when the list loads. It adds a read per store and can still be late or stale when the window opens.

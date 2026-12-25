@@ -105,13 +105,13 @@ describe.skipIf(!localDatabase)("recovering product payments in PostgreSQL", { t
   it("tells an expired session and a failed read apart from a store with nothing to pay", async () => {
     const f = await paymentFixture();
     stubs.session.mockResolvedValue(null);
-    expect(await getPayableProductsAction(f.storeId)).toEqual({ ok: false, error: "unauthorized" });
+    expect(await getPayableProductsAction(f)).toEqual({ ok: false, error: "unauthorized" });
     stubs.session.mockResolvedValue({ user: { id: f.userId } });
-    expect(await getPayableProductsAction(f.storeId)).toEqual({ ok: true, store: null });
+    expect(await getPayableProductsAction(f)).toEqual({ ok: true, store: null });
     const id = await f.product();
-    expect(await getPayableProductsAction(f.storeId)).toMatchObject({ ok: true, store: { products: [{ id }] } });
+    expect(await getPayableProductsAction(f)).toMatchObject({ ok: true, store: { products: [{ id }] } });
     const read = vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("Injected failure"));
-    expect(await getPayableProductsAction(f.storeId)).toEqual({ ok: false, error: "server_error" });
+    expect(await getPayableProductsAction(f)).toEqual({ ok: false, error: "server_error" });
     read.mockRestore();
     expect(stubs.report).toHaveBeenCalledOnce();
   });

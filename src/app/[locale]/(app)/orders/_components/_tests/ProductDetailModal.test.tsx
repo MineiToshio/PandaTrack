@@ -7,6 +7,8 @@ import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
 import orderListing from "@/i18n/locales/en/orderListing.json";
 import orders from "@/i18n/locales/en/orders.json";
+import { FabVisibilityProvider } from "@/components/modules/CreateOrderFab/FabVisibilityContext";
+import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { applyProductCreditSchema } from "@/lib/orders/payProductsValidation";
 import type { ProductDetail } from "../../_types/productDetail";
 import ProductDetailModal, { type ProductDetailModalProps } from "../ProductDetail/ProductDetailModal";
@@ -15,6 +17,8 @@ import ProductDetailProvider, {
   useProductOptimisticChanges,
   useProvidePaySeed,
 } from "../ProductDetail/ProductDetailProvider";
+import StoreGroupedView from "../StoreGroupedView";
+import StoreViewExpansionScope from "../StoreViewExpansionScope";
 
 const addToast = vi.fn();
 vi.mock("@/contexts/ToastContext", () => ({ useToast: () => ({ addToast }) }));
@@ -254,6 +258,8 @@ describe("ProductDetailModal", () => {
         status: "IN_TRANSIT",
         deliveryDate: new Date("2026-12-01T00:00:00.000Z"),
         receivedDate: null,
+        expectedArrivalFrom: null,
+        expectedArrivalTo: null,
       },
     });
     renderModal({ product });
@@ -428,7 +434,7 @@ describe("ProductDetailProvider", () => {
     );
     const { rerender } = render(view(<List />));
     fireEvent.click(await screen.findByRole("button", { name: "Pay" }));
-    expect(readPaySeed).toHaveBeenCalledExactlyOnceWith("store-1");
+    expect(readPaySeed).toHaveBeenCalledExactlyOnceWith(product);
     expect(openPayment.mock.calls.at(-1)?.[0]).toHaveProperty("seed", null);
 
     rerender(view(<Reopen />));
@@ -436,6 +442,45 @@ describe("ProductDetailProvider", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Pay" }));
     expect(readPaySeed).toHaveBeenCalledOnce();
     expect(openPayment.mock.calls.at(-1)?.[0].seed).toBeUndefined();
+  });
+
+  it("opens the payment with the balance the product was just read with, not the older one of the list", async () => {
+    const product = buildProduct({ lineTotal: 5000, unitPrice: 5000, paid: 1500, balance: 3500 });
+    getProductDetailAction.mockResolvedValue({ ok: true, product });
+    const group: PendingProductsByStoreGroup = {
+      store: { ...product.store, sellerType: "RETAILER", status: "APPROVED" },
+      openOrdersCount: 1,
+      pendingProducts: [],
+      debts: [{ currencyCode: "PEN", debtMinor: 5000, openOrderDebtMinor: 5000, unrecordedPaymentsMinor: 0 }],
+      undetailedByOrder: [],
+    };
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    render(
+      <Intl>
+        <FabVisibilityProvider>
+          <StoreViewExpansionScope chips={null}>
+            <ProductDetailProvider initialProductId={product.id} locale="en" today={TODAY}>
+              <StoreGroupedView
+                groups={[group]}
+                locale="en"
+                returnTo="/en/orders"
+                storeSort="arrival-asc"
+                today={today}
+                timeZone={null}
+              />
+            </ProductDetailProvider>
+          </StoreViewExpansionScope>
+        </FabVisibilityProvider>
+      </Intl>,
+    );
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "Kingdom 23" })).getByRole("button", { name: "Pay" }),
+    );
+    expect(openPayment.mock.calls.at(-1)?.[0].seed).toMatchObject({
+      products: [{ id: product.id, paidMinor: 1500, balanceMinor: 3500, canEditPrice: false }],
+      areFiguresKnown: false,
+    });
   });
 
   it("shows new figures after a payment, and closes when the payment screen opens by itself", async () => {

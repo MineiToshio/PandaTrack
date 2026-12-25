@@ -20,6 +20,7 @@
   "amountLabel": "This payment: {name}",
   "receivedHeading": "Already received, no payment recorded",
   "pendingHeading": "Still to receive",
+  "mixedHeading": "Received and still to receive",
   "search": "Search products",
   "noMatches": "No products match.",
   "willBePaid": "Will be fully paid",

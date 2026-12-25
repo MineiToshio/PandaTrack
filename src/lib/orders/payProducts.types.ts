@@ -31,6 +31,9 @@ export type PayableStore = {
 export type PayableProductsResult =
   { ok: true; store: PayableStore | null } | { ok: false; error: "unauthorized" | "server_error" };
 
+/** The account the screen belongs to, so a list behind it is never completed with another's products. */
+export type PayableProductsRequest = { storeId: string; userId: string };
+
 export type PayProductsInput = z.infer<typeof payProductsSchema>;
 /**
  * The account the screen was opened with travels in every request. The session can change underneath

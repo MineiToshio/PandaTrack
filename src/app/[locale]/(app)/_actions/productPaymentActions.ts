@@ -9,6 +9,7 @@ import { payProducts, resolvePaymentAttempt, undoPayment } from "@/lib/data/orde
 import { getPayableProducts } from "@/lib/data/orders/productPaymentQueries";
 import { afterPaymentCommit } from "@/lib/data/orders/storePaymentMutations";
 import type {
+  PayableProductsRequest,
   PayableProductsResult,
   PaymentAttemptRequest,
   PaymentAttemptResult,
@@ -26,11 +27,11 @@ async function getExpectedUserId(expected: unknown): Promise<string | null> {
   return userId && userId === expected ? userId : null;
 }
 
-export async function getPayableProductsAction(storeId: string): Promise<PayableProductsResult> {
+export async function getPayableProductsAction(request: PayableProductsRequest): Promise<PayableProductsResult> {
   try {
-    const userId = (await getSession())?.user?.id;
+    const userId = await getExpectedUserId(request.userId);
     if (!userId) return { ok: false, error: "unauthorized" };
-    return { ok: true, store: await getPayableProducts(userId, paymentStoreIdSchema.parse(storeId)) };
+    return { ok: true, store: await getPayableProducts(userId, paymentStoreIdSchema.parse(request.storeId)) };
   } catch (error) {
     Sentry.captureException(error, { tags: { feature: "product_payment", action: "read" } });
     return { ok: false, error: "server_error" };

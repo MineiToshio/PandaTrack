@@ -126,6 +126,7 @@ function renderView(
       returnTo="/es/orders?view=store"
       storeSort="arrival-asc"
       today={utcMidnightToday()}
+      timeZone={null}
       {...componentProps}
     />
   );
@@ -387,12 +388,17 @@ describe("StoreGroupedView", () => {
   });
 
   it("lets the server fill the payment when the list was left open since another day", () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T22:00:00") });
+    // Midnight in Tokyo is 15:00 UTC, whatever the zone of this device.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T14:59:00.000Z") });
     try {
-      renderView({ groups: [makeGroup()] });
-      vi.setSystemTime(new Date("2026-12-25T08:00:00"));
+      const today = new Date("2026-12-24T00:00:00.000Z");
+      renderView({ groups: [makeGroup()], today, timeZone: "Asia/Tokyo" });
       fireEvent.click(registerPaymentButtons()[0]);
-      expect(openPayment).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ seed: null }));
+      const seed = expect.objectContaining({ today: "2026-12-24" });
+      expect(openPayment).toHaveBeenLastCalledWith(expect.objectContaining({ seed }));
+      vi.setSystemTime(new Date("2026-12-24T15:00:00.000Z"));
+      fireEvent.click(registerPaymentButtons()[0]);
+      expect(openPayment).toHaveBeenLastCalledWith(expect.objectContaining({ seed: null }));
     } finally {
       vi.useRealTimers();
     }
@@ -804,6 +810,7 @@ describe("StoreGroupedView", () => {
             returnTo="/es/orders?view=store"
             storeSort="arrival-asc"
             today={utcMidnightToday()}
+            timeZone={null}
           />
         </ToastProvider>,
       );
@@ -831,6 +838,7 @@ describe("StoreGroupedView", () => {
             returnTo="/es/orders?view=store"
             storeSort="arrival-asc"
             today={utcMidnightToday()}
+            timeZone={null}
           />
         </ToastProvider>,
       );
@@ -907,6 +915,7 @@ describe("StoreGroupedView", () => {
             returnTo="/es/orders?view=store"
             storeSort="arrival-asc"
             today={utcMidnightToday()}
+            timeZone={null}
           />
         </ToastProvider>,
       );

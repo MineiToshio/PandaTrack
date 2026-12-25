@@ -306,10 +306,22 @@ describe("the list", () => {
     expect(filterProducts(list, "two", draft).visible.map(({ id }) => id)).toEqual(["a", "b"]);
   });
 
+  it("keeps the rows as new data found them, and says so when none of them matches", () => {
+    const list = [product("a", { name: "One" }), product("b", { name: "Two" })];
+    const draft = createPayDraft(TODAY);
+    const seen = (held: [string, boolean][]) => filterProducts(list, "two", draft, new Map(held));
+    expect(seen([["a", true]])).toEqual({ visible: list, hasMatches: true });
+    expect(seen([["b", false]])).toEqual({ visible: [], hasMatches: false });
+  });
+
   it("separates what already arrived", () => {
     const received = { isReceived: true };
     const list = [product("a"), product("b", received), product("c", received), product("d")];
-    expect(groupSections(list).map(({ products }) => products.map(({ id }) => id))).toEqual([["a"], ["b", "c"], ["d"]]);
+    expect(groupSections(list, new Set(["b", "c"])).map(({ products }) => products.map(({ id }) => id))).toEqual([
+      ["a"],
+      ["b", "c"],
+      ["d"],
+    ]);
   });
 
   it("explains money held without a product, one currency at a time", () => {

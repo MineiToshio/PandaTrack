@@ -583,7 +583,7 @@ describe.skipIf(!localDatabase)("product payments in PostgreSQL", () => {
     const f = await paymentFixture();
     const input = f.input(await f.product());
     effects.auth.mockResolvedValue(null);
-    expect(await getPayableProductsAction(f.storeId)).toEqual({ ok: false, error: "unauthorized" });
+    expect(await getPayableProductsAction(f)).toEqual({ ok: false, error: "unauthorized" });
     expect(await payProductsAction({ ...input, userId: f.userId })).toEqual({ ok: false, error: "unauthorized" });
     expect(await resolvePaymentAttemptAction({ key: input.key, userId: f.userId })).toEqual({ status: "unverified" });
     expect(await undoPaymentAction({ key: input.key, userId: f.userId })).toEqual({ ok: false, error: "unauthorized" });

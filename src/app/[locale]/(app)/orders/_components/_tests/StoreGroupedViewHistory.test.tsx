@@ -116,6 +116,7 @@ function renderView(
         returnTo="/es/orders?sq=chainsaw"
         storeSort="arrival-asc"
         today={utcMidnightToday()}
+        timeZone={null}
         {...props}
       />
     </ToastProvider>,

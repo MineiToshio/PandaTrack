@@ -73,7 +73,8 @@ export default function PayProductsBar({
 
   const handleDateChange = (date: Date | null) => {
     // Pressing the selected day again means "this one", never "no date".
-    if (date) onDateChange(toLocalIsoDateString(date));
+    const day = date ? toLocalIsoDateString(date) : paymentDate;
+    if (day) onDateChange(day);
   };
 
   const dayText = paymentDate ? formatPaymentDay(paymentDate, today, locale) : undefined;

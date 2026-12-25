@@ -21,6 +21,8 @@ export type ShownStore = PayableStore & {
   areFiguresKnown: boolean;
   /** The figures the screen opened with. What they occupy stays reserved, so rows keep their place. */
   reservedFigures: StoreFigure[];
+  /** The products placed under the received heading. A row stays there even if it changes sides. */
+  receivedIds: ReadonlySet<string>;
   /** Decided once per opening, because the field sits above the rows. */
   hasSearch: boolean;
   /** Only what the list behind knew: something may be missing until the server is read. */
@@ -39,6 +41,10 @@ function getStoreFigures(store: PayableStore): StoreFigure[] {
   });
 }
 
+export function getReceivedIds(products: readonly PayableProduct[]): ReadonlySet<string> {
+  return new Set(products.filter((product) => product.isReceived).map((product) => product.id));
+}
+
 /** A store nobody had on screen yet: the server's own order and figures. */
 export function showReadStore(store: PayableStore): ShownStore {
   const figures = getStoreFigures(store);
@@ -47,6 +53,7 @@ export function showReadStore(store: PayableStore): ShownStore {
     figures,
     areFiguresKnown: true,
     reservedFigures: figures,
+    receivedIds: getReceivedIds(store.products),
     hasSearch: needsSearch(store.products),
     isUnread: false,
     isFromList: false,
@@ -59,17 +66,15 @@ export function showReadStore(store: PayableStore): ShownStore {
  * after the last row of its section, or after everything when that would push another section down.
  */
 export function mergeReadStore(shown: ShownStore, read: PayableStore): ShownStore {
+  // By identity: one product is one row, whatever either side brings.
+  const shownById = new Map(shown.products.map((product) => [product.id, product]));
   const readById = new Map(read.products.map((product) => [product.id, product]));
-  const kept = shown.products.map((product): PayableProduct => {
-    const current = readById.get(product.id);
-    // The section is part of the place. The row itself still states the current delivery.
-    return current
-      ? { ...current, isReceived: product.isReceived }
-      : { ...product, balanceMinor: 0, canEditPrice: false };
-  });
-  const shownIds = new Set(shown.products.map((product) => product.id));
-  const added = read.products.filter((product) => !shownIds.has(product.id));
-  const lastSection = kept.at(-1)?.isReceived ?? false;
+  const kept = [...shownById.values()].map(
+    (product): PayableProduct => readById.get(product.id) ?? { ...product, balanceMinor: 0, canEditPrice: false },
+  );
+  const added = [...readById.values()].filter((product) => !shownById.has(product.id));
+  const lastId = kept.at(-1)?.id;
+  const lastSection = lastId !== undefined && shown.receivedIds.has(lastId);
   return {
     ...read,
     products: [
@@ -80,6 +85,7 @@ export function mergeReadStore(shown: ShownStore, read: PayableStore): ShownStor
     figures: getStoreFigures(read),
     areFiguresKnown: true,
     reservedFigures: shown.reservedFigures,
+    receivedIds: new Set([...shown.receivedIds, ...getReceivedIds(added)]),
     hasSearch: shown.hasSearch,
     isUnread: false,
     isFromList: shown.isFromList,

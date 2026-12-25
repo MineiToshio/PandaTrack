@@ -41,6 +41,8 @@ export type ProductDetail = {
     status: "IN_TRANSIT" | "DELIVERED" | "CANCELLED";
     deliveryDate: Date | null;
     receivedDate: Date | null;
+    expectedArrivalFrom: Date | null;
+    expectedArrivalTo: Date | null;
   } | null;
   cancelledAt: Date | null;
   cancellationReason: string | null;

@@ -20,6 +20,7 @@
   "amountLabel": "Este pago: {name}",
   "receivedHeading": "Ya recibidos, sin pago registrado",
   "pendingHeading": "Por recibir",
+  "mixedHeading": "Recibidos y por recibir",
   "search": "Buscar producto",
   "noMatches": "Ningún producto coincide.",
   "willBePaid": "Quedará pagado",

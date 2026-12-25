@@ -380,10 +380,81 @@ describe.each([
     amount("Going Merry").focus();
     await arrive(without("b"));
     expect(screen.queryByRole("textbox", { name: "This payment: Going Merry" })).toBeNull();
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement?.closest('[role="dialog"]')).not.toBeNull();
+    // Its own row, which says what happened to it. Never another product's field.
+    expect(document.activeElement).toBe(document.querySelector('[data-product-id="b"]'));
+    expect(document.activeElement).toHaveTextContent(payProducts.settled);
     expect(screen.getByText(payProducts.settled)).toBeInTheDocument();
     expect(rowNames()).toEqual(["a", "b", "n", "u", "r"]);
+  });
+
+  it("keeps the focus in the row when its balance changes and nothing else can be ticked", async () => {
+    renderOpener(["b"], buildSeed(without("a", "u", "r")));
+    amount("Going Merry").focus();
+    await arrive([{ ...PRODUCTS[1], balanceMinor: 9000 }, PRODUCTS[2]]);
+    expect(document.activeElement).toBe(document.querySelector('[data-product-id="b"]'));
+    expect(document.activeElement?.tagName).toBe("LI");
+  });
+
+  it("keeps the day pressed in the calendar, even if it was already the selected one", async () => {
+    renderOpener(["b"], buildSeed());
+    fireEvent.click(document.querySelector<HTMLElement>('button[aria-haspopup="dialog"]')!);
+    fireEvent.click(await screen.findByRole("button", { name: /December 23.*selected/ }));
+    await act(async () => answer({ ok: true, store: { ...buildStore(PRODUCTS), today: "2026-12-24" } }));
+    save();
+    expect(actions.pay.mock.calls[0][0].paymentDate).toBe("2026-12-23");
+  });
+
+  it("does not move the rows a search left on screen when the read lands", async () => {
+    renderOpener(["a"], buildSeed(PRODUCTS, { hasSearch: true }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "merry" } });
+    expect(rowNames()).toEqual(["a", "b"]);
+    await arrive(
+      PRODUCTS.map((product) =>
+        product.id === "a"
+          ? { ...product, balanceMinor: 9000 }
+          : product.id === "u"
+            ? { ...product, name: "Merry Christmas" }
+            : product,
+      ),
+    );
+    expect(checkbox("Chopper")).not.toBeChecked();
+    expect(rowNames()).toEqual(["a", "b"]);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "merr" } });
+    expect(rowNames()).toEqual(["b", "u"]);
+  });
+
+  it("says that nothing matches below the rows, so its going away moves none", async () => {
+    renderOpener(["b"], buildSeed(without("a"), { hasSearch: true }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    const row = document.querySelector('[data-product-id="b"]')!;
+    const position = row.compareDocumentPosition(screen.getByText(payProducts.loading));
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("stops saying that it loads once the read has failed", async () => {
+    renderOpener([], buildSeed(without("a"), { hasSearch: true }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "chopper" } });
+    await act(async () => answer({ ok: false, error: "server_error" }));
+    expect(screen.queryByText(payProducts.loading)).toBeNull();
+    expect(screen.getByText(payProducts.noMatches)).toBeInTheDocument();
+  });
+
+  it("does not file an undone receipt under what was received", async () => {
+    renderOpener([], buildSeed());
+    await arrive(
+      PRODUCTS.map((product) =>
+        product.id === "r" ? { ...product, isReceived: false, deliveryState: "open" as const } : product,
+      ),
+    );
+    expect(rowNames()).toEqual(["a", "b", "n", "u", "r"]);
+    expect(screen.queryByRole("heading", { name: /Already received/ })).toBeNull();
+    expect(screen.getByRole("heading", { name: `${payProducts.mixedHeading} · 1` })).toBeInTheDocument();
+  });
+
+  it("does not count as unrecorded what was paid meanwhile", async () => {
+    renderOpener([], buildSeed());
+    await arrive(without("r"));
+    expect(screen.getByRole("heading", { name: `${payProducts.receivedHeading} · 0` })).toBeInTheDocument();
   });
 
   it("does not show a figure that would change, but keeps its room", async () => {

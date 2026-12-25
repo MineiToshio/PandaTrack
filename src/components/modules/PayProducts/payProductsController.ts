@@ -3,16 +3,19 @@ import {
   createPayDraft,
   draftFromReceipt,
   dropProducts,
+  filterProducts,
   hasUnsavedWork,
   nameConflicts,
   preselectProducts,
   reconcileDraft,
-  setDraftDate,
+  followToday,
+  type HeldRows,
   type NamedConflict,
   type PayProductsDraft,
   type SkippedProduct,
 } from "@/lib/orders/payProductsDraft";
 import type {
+  PayableProductsRequest,
   PayableProductsResult,
   PayableStore,
   PaymentAttemptRequest,
@@ -79,7 +82,10 @@ export type PayScreen = {
   phase: PayPhase;
   store: ShownStore | null;
   draft: PayProductsDraft | null;
-  /** Asked for on opening and not ticked yet. Only the server can say why, so nothing is said before. */
+  /**
+   * Asked for on opening and never on screen since: the only products a read may tick. Once a row
+   * has been seen, only the collector ticks it, so nothing they left out can come back by itself.
+   */
   awaited: readonly RequestedProduct[];
   refresh: PayRefresh;
   notice: PayNotice | null;
@@ -89,6 +95,8 @@ export type PayScreen = {
   isEarlierPayment: boolean;
   hasTriedSaving: boolean;
   query: string;
+  /** Kept on or off screen by the search since the last read, until the search changes. */
+  heldRows: HeldRows;
   /** No answer after `SLOW_ANSWER_MS`: the collector may leave and let it finish behind. */
   isSlow: boolean;
   /** Where to go if the collector confirms they want to leave. */
@@ -119,7 +127,7 @@ export type UndoablePayment = Omit<RecordedPayment, "progression">;
 
 /** The server calls, injected so the whole flow can be exercised without one. */
 export type PayProductsApi = {
-  read: (storeId: string) => Promise<PayableProductsResult>;
+  read: (request: PayableProductsRequest) => Promise<PayableProductsResult>;
   pay: (request: PayProductsRequest) => Promise<PayProductsResult>;
   resolve: (request: PaymentAttemptRequest) => Promise<PaymentAttemptResult>;
   undo: (request: PaymentAttemptRequest) => Promise<UndoPaymentResult>;
@@ -142,19 +150,26 @@ export type PayProductsEffects = {
 
 /** The screen as the list behind can fill it: ready to edit, with what it knows already ticked. */
 function openFromSeed(seed: ShownStore, requested: readonly RequestedProduct[]): Partial<PayScreen> {
-  const { draft } = preselectProducts(createPayDraft(seed.today), seed.products, requested);
-  const ticked = new Set(draft.lines.map((line) => line.productId));
+  const shownIds = new Set(seed.products.map((product) => product.id));
+  const { draft, skipped } = preselectProducts(
+    createPayDraft(seed.today),
+    seed.products,
+    requested.filter((product) => shownIds.has(product.id)),
+  );
   return {
     phase: "editing",
     store: seed,
     draft,
-    awaited: requested.filter((product) => !ticked.has(product.id)),
+    notice: skipped.length > 0 ? { kind: "notMarked", skipped } : null,
+    awaited: requested.filter((product) => !shownIds.has(product.id)),
   };
 }
 
-/** Everything ticked on opening was unticked by hand: ticking the rest later would contradict it. */
-function hasClearedSelection({ request, awaited, draft }: PayScreen): boolean {
-  return draft?.lines.length === 0 && awaited.length < (request.products?.length ?? 0);
+/** Which rows the search has on screen, so that data landing now does not change it. */
+function holdRows({ store, draft, query, heldRows }: PayScreen): HeldRows {
+  if (!store?.hasSearch || !draft || query.trim() === "") return new Map();
+  const visible = new Set(filterProducts(store.products, query, draft, heldRows).visible.map(({ id }) => id));
+  return new Map(store.products.map(({ id }) => [id, visible.has(id)]));
 }
 
 const ignore = () => {};
@@ -241,6 +256,7 @@ export function createPayProductsController(
         isEarlierPayment: false,
         hasTriedSaving: false,
         query: "",
+        heldRows: new Map(),
         isSlow: false,
         leaveHref: null,
         ...changes,
@@ -276,7 +292,7 @@ export function createPayProductsController(
     if (state.screen.store?.isUnread) slowReadTimer = setTimeout(() => patch({ refresh: "slow" }), SLOW_READ_MS);
     let result: PayableProductsResult;
     try {
-      result = await api.read(state.screen.request.storeId);
+      result = await api.read({ storeId: state.screen.request.storeId, userId });
     } catch (error) {
       effects.report(error, "read");
       result = { ok: false, error: "server_error" };
@@ -285,6 +301,7 @@ export function createPayProductsController(
     isReading = false;
     clearTimeout(slowReadTimer);
     const { phase, store: shown, awaited, draft: previousDraft, notice: previousNotice } = state.screen;
+    const heldRows = holdRows(state.screen);
     if (!result.ok) {
       const isSignedOut = result.error === "unauthorized";
       if (phase === "loading") patch({ phase: "loadError", loadError: { kind: isSignedOut ? "signedOut" : "read" } });
@@ -305,18 +322,19 @@ export function createPayProductsController(
       draft = reconciled.draft;
     }
     if (store && draft) {
-      // A date left at "today" follows the collector's day. One they picked stays.
-      if (shown && draft.paymentDate === shown.today) draft = setDraftDate(draft, store.today);
-      if (!hasClearedSelection(state.screen)) ({ draft, skipped } = preselectProducts(draft, products, awaited));
+      ({ draft, skipped } = preselectProducts(followToday(draft, store.today), products, awaited));
     }
     let notice = previousNotice;
+    // Still unread, what was said on opening goes with the rest.
+    if (notice?.kind === "notMarked") skipped = [...notice.skipped, ...skipped];
     if (droppedNames.length > 0) notice = { kind: "changed", names: droppedNames, skipped };
-    else if (!notice && skipped.length > 0) notice = { kind: "notMarked", skipped };
+    else if (skipped.length > 0 && (!notice || notice.kind === "notMarked")) notice = { kind: "notMarked", skipped };
     if (!store || products.length === 0) {
       patch({
         store: null,
         refresh: "idle",
         draft,
+        awaited: [],
         notice,
         ...(phase === "conflict" ? {} : { phase: "loadError", loadError: { kind: "nothingToPay" } }),
       });
@@ -326,6 +344,7 @@ export function createPayProductsController(
       store: shown ? mergeReadStore(shown, store) : showReadStore(store),
       draft,
       awaited: [],
+      heldRows,
       refresh: "idle",
       notice,
       ...(phase === "loading" ? { phase: "editing", hasTriedSaving: false } : {}),
@@ -489,6 +508,8 @@ export function createPayProductsController(
     patch({
       phase: "saving",
       refresh: "idle",
+      // The collector has settled what this payment holds: nothing joins it afterwards.
+      awaited: [],
       isEarlierPayment: false,
       notice: null,
       hasTriedSaving: false,
@@ -565,11 +586,14 @@ export function createPayProductsController(
     // What was sent is frozen until the answer comes.
     if (screen?.phase !== "editing" || !screen.draft || !screen.store) return;
     const draft = change(screen.draft, screen.store);
-    if (draft !== screen.draft) patch({ draft, notice: null });
+    if (draft === screen.draft) return;
+    // Emptying the selection takes back what was chosen before opening too.
+    const isEmptied = screen.draft.lines.length > 0 && draft.lines.length === 0;
+    patch({ draft, notice: null, ...(isEmptied ? { awaited: [] } : {}) });
   }
 
   function setQuery(query: string): void {
-    if (state.screen?.phase === "editing") patch({ query });
+    if (state.screen?.phase === "editing") patch({ query, heldRows: new Map() });
   }
 
   function leave(): void {

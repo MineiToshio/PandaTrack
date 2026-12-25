@@ -467,8 +467,10 @@ API surface: `tone`, `size` (`md | lg`), `primaryAction` (`variant: primary | de
 **Open with what the surface behind already knows.** When a window needs data that is mostly on screen already, open it with that data, usable at once, and read the server underneath, as Pagar productos does from Orders. Derive it with a pure function that follows the server's rules and leaves out whatever it cannot compute exactly. Then:
 
 - Never show a figure that may change: keep its space reserved and empty until it is certain.
-- When the read lands, no row moves. Keep the order shown, add new rows at the end and leave the ones that are gone in place, inert. Pin the top edge of a centered dialog, so growth goes downward.
-- Keep what was written and the focus. Report what changed, never rewrite it silently.
+- When the read lands, no row moves. Keep the order shown, add new rows at the end and leave the ones that are gone in place, inert, unless nothing is left. An active search keeps its rows until it is edited. Pin the top edge of a centered dialog, so growth goes downward.
+- Keep what was written and the focus. Report what changed, never rewrite it silently. If the focused field goes away, focus its row, never the next field.
+- Never select again something that was already on screen: the user may have left it out.
+- Read for the account that opened the window, and refuse any other.
 - Mention the read only when it is slow, and offer another try when it fails.
 - Without enough data, use the skeleton.
 

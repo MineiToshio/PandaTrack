@@ -205,6 +205,7 @@ async function StoreViewDataSection({
           locale={locale}
           returnTo={returnTo}
           today={today}
+          timeZone={preferences?.timezone ?? null}
           storeSort={storeSort}
           initialExpandedStoreId={resolveAutoExpandedStoreId(matched, filters.query)}
           datesByPurchase={Boolean(filters.query)}

@@ -36,6 +36,8 @@ export type DraftLine = {
 export type PayProductsDraft = {
   /** Collector's civil day, `yyyy-mm-dd`, or `null` once cleared. */
   paymentDate: string | null;
+  /** The day was chosen by hand. Otherwise it is just "today" and follows the collector's calendar. */
+  hasChosenDate: boolean;
   /** In the order they were ticked: the first one sets the payment's currency. */
   lines: readonly DraftLine[];
   /** Products unticked because they changed elsewhere. They stay flagged until ticked again. */
@@ -82,11 +84,16 @@ export function isRowError(status: PayRowStatus): boolean {
 }
 
 export function createPayDraft(today: string): PayProductsDraft {
-  return { paymentDate: today, lines: [], changedIds: [] };
+  return { paymentDate: today, hasChosenDate: false, lines: [], changedIds: [] };
 }
 
 export function isPayable(product: PayableProduct): boolean {
   return product.lineTotalMinor !== null && product.balanceMinor > 0;
+}
+
+/** Priced, with nothing left to pay. */
+export function isSettled(product: PayableProduct): boolean {
+  return product.lineTotalMinor !== null && product.balanceMinor <= 0;
 }
 
 function findProduct(products: readonly PayableProduct[], id: string): PayableProduct | undefined {
@@ -156,7 +163,12 @@ export function setDraftAmount(draft: PayProductsDraft, productId: string, raw: 
 }
 
 export function setDraftDate(draft: PayProductsDraft, paymentDate: string | null): PayProductsDraft {
-  return { ...draft, paymentDate };
+  return { ...draft, paymentDate, hasChosenDate: true };
+}
+
+/** The server's own today, for a payment whose day nobody chose. */
+export function followToday(draft: PayProductsDraft, today: string): PayProductsDraft {
+  return draft.hasChosenDate ? draft : { ...draft, paymentDate: today };
 }
 
 /** Ticks what the collector had already chosen elsewhere, and names whatever could not be ticked. */
@@ -247,7 +259,7 @@ export function evaluateDraft(draft: PayProductsDraft, store: PayableStore): Pay
       rows.set(product.id, resolveLineStatus(line, product, draft.paymentDate));
     } else if (product.lineTotalMinor === null) {
       rows.set(product.id, { kind: "noPrice" });
-    } else if (product.balanceMinor <= 0) {
+    } else if (isSettled(product)) {
       rows.set(product.id, { kind: "settled" });
     } else if (currency !== null && currency !== product.currencyCode) {
       rows.set(product.id, { kind: "otherCurrency" });
@@ -345,18 +357,28 @@ export function nameConflicts(
   }));
 }
 
-export type ProductSection = { isReceived: boolean; products: PayableProduct[] };
+export type ProductSection = {
+  isReceived: boolean;
+  /** Some product changed sides since it was placed, so no heading may speak for all of them. */
+  isMixed: boolean;
+  products: PayableProduct[];
+};
 
 /**
- * The headings the list needs, without moving a product: received ones go under their own. Usually
- * they come last, but products read later can follow them.
+ * The headings the list needs, without moving a product: the ones placed as received go under their
+ * own. Usually they come last, but products read later can follow them.
  */
-export function groupSections(products: readonly PayableProduct[]): ProductSection[] {
+export function groupSections(products: readonly PayableProduct[], receivedIds: ReadonlySet<string>): ProductSection[] {
   const sections: ProductSection[] = [];
   for (const product of products) {
-    const last = sections.at(-1);
-    if (last?.isReceived === product.isReceived) last.products.push(product);
-    else sections.push({ isReceived: product.isReceived, products: [product] });
+    const isReceived = receivedIds.has(product.id);
+    let section = sections.at(-1);
+    if (section?.isReceived !== isReceived) {
+      section = { isReceived, isMixed: false, products: [] };
+      sections.push(section);
+    }
+    section.products.push(product);
+    section.isMixed ||= product.isReceived !== isReceived;
   }
   return sections;
 }
@@ -372,20 +394,27 @@ function fold(text: string): string {
     .toLowerCase();
 }
 
-/** What a search leaves on screen. A ticked product always stays, matching or not. */
+/** Whether each row was on screen when new data landed under a search. */
+export type HeldRows = ReadonlyMap<string, boolean>;
+
+/**
+ * What a search leaves on screen. A ticked product always stays, matching or not. `heldRows` keeps
+ * new data from hiding a row, or from bringing one in between, until the search itself changes.
+ */
 export function filterProducts(
   products: readonly PayableProduct[],
   query: string,
   draft: PayProductsDraft,
+  heldRows: HeldRows = new Map(),
 ): { visible: PayableProduct[]; hasMatches: boolean } {
   const needle = fold(query.trim());
   if (!needle) return { visible: [...products], hasMatches: true };
-  const matches = products.filter((product) => fold(product.name).includes(needle));
-  const matching = new Set(matches.map((product) => product.id));
-  return {
-    visible: products.filter((product) => matching.has(product.id) || isTicked(draft, product.id)),
-    hasMatches: matches.length > 0,
-  };
+  const isMatch = (product: PayableProduct) => fold(product.name).includes(needle);
+  const visible = products.filter(
+    (product) => heldRows.get(product.id) ?? (isMatch(product) || isTicked(draft, product.id)),
+  );
+  // Only what is on screen counts, so the list is never left blank without a word.
+  return { visible, hasMatches: visible.some(isMatch) };
 }
 
 export type UnassignedNotice = {
@@ -422,6 +451,7 @@ export function getUnassignedNotices(
 export function draftFromReceipt(receipt: PaymentReceipt): PayProductsDraft {
   return {
     paymentDate: receipt.paymentDate,
+    hasChosenDate: true,
     lines: receipt.lines.map((line) => ({
       productId: line.productId,
       name: line.name,
