@@ -5,7 +5,7 @@ slug: store-domain
 title: Store Domain — Feature Design Document
 status: ACTIVE
 parent: FRD-04
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 prototype: ./prototype/store-domain.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -43,8 +43,6 @@ demo_anchors:
 ---
 
 # FDD-04 · Store Domain — Feature Design Document
-
-> **Update 2026-12-24.** On the store detail, the create action is **Agregar compra** and links to `/{locale}/orders/new?store={id}` without a method chooser. Under the payment progress rows, received products with a balance show the received-without-payment notice with **Registrar pago** ([FRD-05 · `FR-05-95`](../frd-05-order-payment-shipment/frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24)).
 
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-04, so the feature's design is
@@ -440,8 +438,8 @@ header is `.subcard-toggle` with `.eyebrow` + a `text-muted` count + `.chev`):
 
 | State / viewer                                         | Treatment                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APPROVED` owner (`#s6-store-detail-published-viewer`) | Owner aside: viewer "Resumen", "Anotar pedido aquí" primary, "Editar tienda" ghost, "Reportar tienda" destructive-ghost, private note; pending reports surface via the governance-summary banner above the layout (not an aside chip)                                                             |
-| `APPROVED` other user (`#s6-store-detail-other-user`)  | Viewer aside: "Anotar pedido aquí" primary, "Sugerir cambios" ghost (signed-in), "Reportar tienda" destructive-ghost; warm-toned private note (`.s8-card-warm`). No "Guardar tienda" action exists                                                                                                |
+| `APPROVED` owner (`#s6-store-detail-published-viewer`) | Owner aside: viewer "Resumen", "Agregar productos aquí" primary, "Editar tienda" ghost, "Reportar tienda" destructive-ghost, private note; pending reports surface via the governance-summary banner above the layout (not an aside chip)                                                         |
+| `APPROVED` other user (`#s6-store-detail-other-user`)  | Viewer aside: "Agregar productos aquí" primary, "Sugerir cambios" ghost (signed-in), "Reportar tienda" destructive-ghost; warm-toned private note (`.s8-card-warm`). No "Guardar tienda" action exists                                                                                            |
 | `PENDING` (`#s6-store-detail-pending`)                 | A soft disclaimer banner before the hero ("En revisión…"), visible only to creator/admins; detail metadata is non-indexable (BR-04-04)                                                                                                                                                            |
 | `PERSON` (`#s6-store-detail-person`)                   | No logo, no Contactos subcard, no Direcciones subcard; avatar is the `user` icon (FR-04-21/23, AC-04-05)                                                                                                                                                                                          |
 | `PROXY`                                                | Logo shown (like `RETAILER`, not the `user` icon); a `chip neutral` "Proxy" badge (`truck`) next to the name; Contactos + Direcciones subcards kept; the categories/imports subcard keeps **Importa desde** but omits the product-types block; no stock / pre-order chips (FR-04-38/39, AC-04-19) |
@@ -770,8 +768,9 @@ app. As shipped, the **Acciones** card composes the same three building blocks f
 viewer and only toggles the edit affordance by auth/permission (prototype + FRD US-03/05,
 BR-04-12):
 
-- **"Anotar pedido aquí"** (primary, `plus-circle`) — rendered **unconditionally for all
-  viewers**, including anonymous ones; it links to the new-order route. There is **no** distinct
+- **"Agregar productos aquí"** (primary, `plus-circle`) — rendered **unconditionally for all
+  viewers**, including anonymous ones; it links to `/{locale}/orders/new?store={id}`, the add form
+  with this store chosen. There is **no** distinct
   "Inicia sesión para anotar pedidos" sign-in CTA.
 - **Edit affordance** — rendered only when `canAccessEditRoute` (a session exists). Its label
   and icon swap by permission: direct **"Editar tienda"** (`pencil`) when `canDirectlyEdit`,
@@ -784,7 +783,10 @@ reports surface is the governance-summary banner above the layout, not an aside 
 private note (`StoreNoteForm`) occupies the third aside slot for any viewer. Admin moderation
 tooling beyond this is an Open Question, not yet built.
 
-The **Pagar productos** ghost button sits between **Anotar pedido aquí** and the edit affordance.
+The **Pagar productos** ghost button sits between **Agregar productos aquí** and the edit affordance,
+only when there is something to pay. Under the payment progress rows of **Resumen**, received
+products with a balance show the received-without-payment notice with **Registrar pago**
+([FRD-05 · `FR-05-95`](../frd-05-order-payment-shipment/frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24)).
 The shared screen handles confirmation and undo. Confirmed changes refresh **Pagos a esta tienda**
 and **Resumen** on the same page. Historical payment notes stay in the payment history.
 See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
