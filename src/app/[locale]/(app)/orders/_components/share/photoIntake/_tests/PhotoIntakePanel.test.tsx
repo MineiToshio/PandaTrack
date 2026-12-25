@@ -89,7 +89,7 @@ const draft: ImageIntakeDraft = {
   ],
   payments: [{ amount: { value: 5000, source: "read" }, paidAt: { value: "2026-07-20", source: "read" } }],
   delivery: null,
-  warnings: [],
+  warnings: [{ code: "price-split-uneven", detail: "el pack de Gojo" }],
 };
 
 const onRead = vi.fn();

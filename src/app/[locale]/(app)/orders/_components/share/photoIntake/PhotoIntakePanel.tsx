@@ -321,7 +321,7 @@ function ReadingResult({
     <div className="space-y-2">
       <div role="status" className="space-y-1.5">
         <p className="flex items-start gap-1.5 text-[14px] [font-weight:var(--font-weight-title)] [color:var(--text-primary)]">
-          <CheckCircle2 size={17} className="mt-0.5 shrink-0 [color:var(--success)]" aria-hidden />
+          <CheckCircle2 size={17} className="mt-0.5 shrink-0 [color:var(--success-chip-text)]" aria-hidden />
           {t("filled", { count: photoCount })}
         </p>
         <p className="text-[13px] leading-snug [color:var(--text-secondary)]">

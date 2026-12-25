@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { fillPaidColumn, isPaidColumnExact, paidShare, parsePaidPercent, resolvePaidRows } from "../paidColumn";
+import {
+  fillPaidColumn,
+  isPaidColumnExact,
+  paidShare,
+  parsePaidPercent,
+  resolvePaidRows,
+  splitDatedPayments,
+} from "../paidColumn";
 
 const rows = (...amounts: number[]) =>
   amounts.map((lineTotalMinor, index) => ({ id: `row-${index + 1}`, lineTotalMinor }));
@@ -84,4 +91,33 @@ it("states the split of everything but a loose amount over several products", ()
   expect(isPaidColumnExact({ kind: "amount", amountMinor: 600 }, several, 600)).toBe(false);
   expect(isPaidColumnExact({ kind: "amount", amountMinor: 3000 }, several, 3000)).toBe(true);
   expect(isPaidColumnExact({ kind: "amount", amountMinor: 600 }, rows(1000), 600)).toBe(true);
+});
+
+describe("splitDatedPayments", () => {
+  const paid = (amountMinor: number, dateIso: string) => ({ amountMinor, dateIso });
+
+  it("gives each payment its own lines, which add up to it and to the column", () => {
+    const split = splitDatedPayments([paid(5000, "2026-07-21"), paid(3000, "2026-07-25")], rows(10000, 5000), "PEN");
+    expect(split?.lines.map((lines) => lines.reduce((total, line) => total + line.amountMinor, 0))).toEqual([
+      5000, 3000,
+    ]);
+    expect(sum(split?.cells ?? {})).toBe(8000);
+    for (const id of ["row-1", "row-2"])
+      expect(
+        split?.lines
+          .flat()
+          .filter((line) => line.id === id)
+          .reduce((total, line) => total + line.amountMinor, 0),
+      ).toBe(split?.cells[id]);
+  });
+
+  it("moves whole units where the currency has no cents", () => {
+    const split = splitDatedPayments([paid(10000, "a"), paid(5000, "b")], rows(10000, 10000, 10000), "JPY");
+    expect(split?.lines.flat().every(({ amountMinor }) => amountMinor % 100 === 0)).toBe(true);
+  });
+
+  it("offers nothing when the payments do not fit in the purchase", () => {
+    expect(splitDatedPayments([paid(9000, "a"), paid(7000, "b")], rows(10000, 5000), "PEN")).toBeNull();
+    expect(splitDatedPayments([paid(1, "a")], [], "PEN")).toBeNull();
+  });
 });

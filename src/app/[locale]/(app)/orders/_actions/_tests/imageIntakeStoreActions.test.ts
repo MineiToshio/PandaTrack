@@ -71,6 +71,26 @@ describe("createStoreFromIntakeAction", () => {
     expect(createStoreFromIntakeMock).not.toHaveBeenCalled();
   });
 
+  it("takes the country asked in the form only when the collector has none", async () => {
+    getCollectorPreferencesSnapshotMock.mockResolvedValueOnce({ preferredCountryCode: null });
+    const input = { name: "Pop Dealer", phone: null, wasAmbiguous: false, countryCode: "MX" };
+    expect(await createStoreFromIntakeAction(input)).toMatchObject({ ok: true });
+    expect(createStoreFromIntakeMock).toHaveBeenLastCalledWith(expect.objectContaining({ countryCode: "MX" }));
+    await createStoreFromIntakeAction(input);
+    expect(createStoreFromIntakeMock).toHaveBeenLastCalledWith(expect.objectContaining({ countryCode: "PE" }));
+  });
+
+  it("refuses a country the app does not know", async () => {
+    const result = await createStoreFromIntakeAction({
+      name: "Pop Dealer",
+      phone: null,
+      wasAmbiguous: false,
+      countryCode: "XX",
+    } as never);
+    expect(result.ok).toBe(false);
+    expect(createStoreFromIntakeMock).not.toHaveBeenCalled();
+  });
+
   it("returns possible-duplicate with candidates instead of creating, so it never bypasses the store layer's duplicate protection", async () => {
     findDuplicateCandidatesInCountryMock.mockResolvedValue([
       { id: "store-9", name: "Pop Dealer Store", slug: "pop-dealer-store", countryCode: "PE", logoUrl: null },

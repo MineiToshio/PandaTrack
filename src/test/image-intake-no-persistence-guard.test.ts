@@ -517,7 +517,7 @@ describe("image intake no-persistence guard", () => {
     // failure message stays readable.
     const featureActionRelativePaths = [
       "src/app/[locale]/(app)/orders/_actions/imageIntakeExtractAction.ts",
-      "src/app/[locale]/(app)/orders/_actions/imageIntakeSaveAction.ts",
+      "src/app/[locale]/(app)/orders/_actions/orderActions.ts",
       "src/app/[locale]/(app)/orders/_actions/imageIntakeStoreActions.ts",
       "src/app/[locale]/(app)/admin/_actions/setImageIntakeQuotaOverride.ts",
     ];
