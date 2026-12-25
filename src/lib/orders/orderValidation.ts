@@ -238,6 +238,8 @@ export const orderCreateSchema = z
     totalCost: nonNegativeTotalSchema,
     /** The collector says these prices are not final yet. Stored as an estimate, never as a new amount. */
     pricesApproximate: z.boolean().optional(),
+    /** Names one save of the form, so sending it again returns the purchase it already created. */
+    submissionKey: z.uuid().toLowerCase().optional(),
     note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable().optional(),
     items: z.array(orderItemRowSchema).min(1).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }),
     initialPayment: initialPaymentSchema.optional(),

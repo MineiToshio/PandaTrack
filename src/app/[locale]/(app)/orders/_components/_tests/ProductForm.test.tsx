@@ -27,6 +27,8 @@ beforeEach(() => {
   fetchTodayRate.mockReset().mockResolvedValue({ ok: false });
   db.$transaction.mockClear();
   tx = transaction();
+  // No save of these forms was stored before, so looking its batch up finds nothing.
+  tx.purchasedProduct.findMany.mockResolvedValue([]);
   db.$transaction.mockImplementation(async (fn) => fn(tx));
 });
 
@@ -561,6 +563,33 @@ it("creates one purchase on a double press", async () => {
   expect(action).toHaveBeenCalledOnce();
 });
 
+it("repeats the same save under one key and gives a changed purchase a new one", async () => {
+  const action = renderManualForm(vi.fn<FormAction>().mockRejectedValue(new Error("response lost")));
+  const saveAgain = async (times: number) => {
+    fireEvent.click((await screen.findAllByRole("button", { name: orders.products.save }))[0]);
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(times));
+    expect(await screen.findByText(orders.products.error)).toBeInTheDocument();
+    return (action.mock.calls[times - 1][1] as FormData).get("submissionKey");
+  };
+  fillProduct(0, "One", "40");
+  const first = await saveAgain(1);
+  expect(first).toEqual(expect.any(String));
+  expect(await saveAgain(2)).toBe(first);
+  editPrice(0, "41");
+  expect(await saveAgain(3)).not.toBe(first);
+});
+
+it("keeps a payment typed on a row without a price in sight and asks for the price", () => {
+  const action = renderManualForm();
+  fillProduct(0, "One", "40");
+  press("Add product");
+  fireEvent.change(screen.getAllByLabelText("Paid")[1], { target: { value: "5" } });
+  expect(paidCells()).toEqual(["", "5"]);
+  expect(screen.getByText(orders.validation.paidNeedsPrice)).toBeInTheDocument();
+  save();
+  expect(action).not.toHaveBeenCalled();
+});
+
 it("saves the same record by hand and with a photo", async () => {
   const strip = () => {
     const [row] = tx.purchasedProduct.createMany.mock.calls[0][0].data;
@@ -574,6 +603,7 @@ it("saves the same record by hand and with a photo", async () => {
   const fromPhoto = strip();
   cleanup();
   tx = transaction();
+  tx.purchasedProduct.findMany.mockResolvedValue([]);
   replaceMock.mockClear();
   renderManualForm();
   fillProduct(0, "Product 0", "100");
@@ -662,6 +692,17 @@ it("keeps payments of different days apart", async () => {
       [3000, new Date("2026-07-21")],
     ]),
   );
+});
+
+it("refuses dated payments the chosen currency cannot express", async () => {
+  const action = renderPhoto(
+    pricesDraft([10000, 5000], "PEN", { payments: [photoPayment(1050), photoPayment(2050, "2026-07-22")] }),
+  );
+  fireEvent.click(document.getElementById("purchase-currency")!);
+  fireEvent.click(await screen.findByRole("option", { name: "JPY" }));
+  save();
+  expect(screen.getByText(orders.validation.paidInvalid)).toBeInTheDocument();
+  expect(action).not.toHaveBeenCalled();
 });
 
 it("turns payments of different days into one that can be changed", async () => {
@@ -773,6 +814,14 @@ it("replaces the previous reading, not the hand-typed rows, and warns once somet
   expect(screen.getAllByLabelText<HTMLInputElement>("Name").map(({ value }) => value)).toEqual(["Typed", "Product 0"]);
   expect(screen.getAllByLabelText<HTMLInputElement>("Unit price").map(({ value }) => value)).toEqual(["15", "70.00"]);
   expect(photos().hasEditedRead).toBe(false);
+});
+
+it("warns before another reading drops a payment typed on a read product", () => {
+  renderPhoto(pricesDraft([10000, 5000]));
+  press("50%");
+  expect(photos().hasEditedRead).toBe(false);
+  fireEvent.change(screen.getAllByLabelText("Paid")[0], { target: { value: "30" } });
+  expect(photos().hasEditedRead).toBe(true);
 });
 
 it("takes back only what the photos filled when they are removed", async () => {

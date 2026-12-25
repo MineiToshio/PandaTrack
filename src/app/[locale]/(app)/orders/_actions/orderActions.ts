@@ -153,6 +153,7 @@ export async function createOrderAction(
       : lineTotal,
     items,
     pricesApproximate: formData.get("pricesApproximate") === "true",
+    submissionKey: formData.get("submissionKey") ?? undefined,
     initialPayment: parseInitialPayment(formData, currencyCode),
     payments: parsePayments(formData.get("payments")),
   };

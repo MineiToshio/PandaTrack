@@ -35,6 +35,7 @@ import { fetchTodayRate } from "@/lib/fx/exchangeRates";
 import { deriveIntakeFill, formatPhotoAmount, reformatPhotoInput } from "@/lib/imageIntake/intakeFormFill";
 import type { ImageIntakeQuotaSnapshot } from "@/lib/imageIntake/quota";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
+import { createAttemptKey } from "@/lib/orders/paymentAttempt";
 import { exchangeRateSchema } from "@/lib/orders/orderValidation";
 import { defaultEditedTotal } from "@/lib/orders/productAllocation";
 import { describeUnpricedShare, findUncoveredLines, isZeroTotalWithPrices } from "@/lib/orders/productPricing";
@@ -144,6 +145,8 @@ function ProductFormContent({
   const { addToast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const rowCounter = useRef(1);
+  /** The last save sent. The same content goes again under the same key, so it is stored once. */
+  const lastSave = useRef<{ content: string; key: string } | null>(null);
   const isEdit = Boolean(product);
 
   const [storeOptions, setStoreOptions] = useState(stores);
@@ -239,6 +242,7 @@ function ProductFormContent({
     enteredTotal === null ? (defaultTotal ?? calculatedTotal) : (parseDecimalToMinorUnits(enteredTotal, currency) ?? 0);
   const paid = usePaidColumn({
     products: products.map(({ key, unitPrice, quantity }) => ({ key, unitPrice, quantity })),
+    rowIds: rows.map(({ rowId }) => rowId),
     totalMinor: total,
     currency,
   });
@@ -279,6 +283,8 @@ function ProductFormContent({
     calculatedTotal + (reading?.fill.shippingMinor ?? 0) !== total;
 
   const readPaid = intake.reading?.filled.has("paid") ? reading?.fill.paid : null;
+  const typedCells = paid.entry.kind === "custom" ? paid.entry.cells : {};
+  const hasPaidOnRead = [...intake.readRowIds].some((rowId) => typedCells[rowId]?.trim());
   const unreadablePaid = readPaid?.kind === "single" && !intake.isTyped("paid") ? readPaid.unreadable : undefined;
   const combinedPayments =
     readPaid?.kind === "dated" ? (paid.entry.kind === "dated" ? 0 : readPaid.payments.length) : (readPaid?.count ?? 0);
@@ -400,7 +406,12 @@ function ProductFormContent({
         })),
       ),
     );
-    if (!isEdit) appendPayments(data, orderDateIso);
+    if (!isEdit) {
+      appendPayments(data, orderDateIso);
+      const content = JSON.stringify([...data.entries()]);
+      if (lastSave.current?.content !== content) lastSave.current = { content, key: createAttemptKey() };
+      data.set("submissionKey", lastSave.current.key);
+    }
     setServerError(null);
     const pricingChanged = product
       ? editPrice !== null &&
@@ -777,7 +788,7 @@ function ProductFormContent({
                 fill={reading?.fill ?? null}
                 photoCount={reading?.photoCount ?? 0}
                 hasKeptTyped={reading?.hasKeptTyped ?? false}
-                hasEditedRead={intake.hasEdits(rows)}
+                hasEditedRead={intake.hasEdits(rows) || hasPaidOnRead}
                 onRead={handlePhotosRead}
                 onReadingChange={handleReadingChange}
                 onClear={handlePhotosCleared}

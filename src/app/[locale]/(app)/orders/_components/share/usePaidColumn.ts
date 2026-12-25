@@ -36,10 +36,13 @@ type PaidLine = { id: string; amountMinor: number };
  */
 export function usePaidColumn({
   products,
+  rowIds,
   totalMinor,
   currency,
 }: {
   products: SplitProduct[];
+  /** Every row on screen, also the blank ones that are not products yet. */
+  rowIds: string[];
   totalMinor: number;
   currency: string;
 }) {
@@ -99,6 +102,17 @@ export function usePaidColumn({
     }
   }
 
+  // A payment typed on a row that is still blank stays in sight: saving would drop it with the row.
+  if (entry.kind === "custom")
+    for (const id of rowIds) {
+      if (capacity.has(id)) continue;
+      cells[id] = entry.cells[id] ?? "";
+      if (!cells[id].trim()) continue;
+      const amount = parseDecimalToMinorUnits(cells[id], currency);
+      if (amount === null) rowErrors[id] = tValidation("paidInvalid");
+      else if (amount > 0) rowErrors[id] = tValidation("paidNeedsPrice");
+    }
+
   const datedTotal = entry.kind === "dated" ? entry.payments.reduce((sum, { amountMinor }) => sum + amountMinor, 0) : 0;
   const paidMinor =
     entry.kind === "dated"
@@ -111,6 +125,8 @@ export function usePaidColumn({
     error = entry.unit === "percent" ? tValidation("paidPercentInvalid") : tValidation("paidInvalid");
   else if ((choice.kind === "amount" || entry.kind === "dated") && paidMinor > capacityTotal)
     error = tValidation("paidOverTotal", { amount: money(capacityTotal) });
+  // Another currency can leave the dated amounts without a valid split, such as cents in yen.
+  else if (entry.kind === "dated" && !dated) error = tValidation("paidInvalid");
 
   const lines: PaidLine[] = rows.flatMap(({ id }) => {
     const amountMinor = amounts[id] ?? 0;

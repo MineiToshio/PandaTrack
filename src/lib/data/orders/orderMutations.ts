@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import type { OrderItemDeliveryState } from "@/types/productStatus";
@@ -96,6 +96,33 @@ function newId() {
   return "c" + randomBytes(12).toString("hex");
 }
 
+/** The batch one save of the form always lands on. Derived with the owner, so no key reaches another's. */
+function submissionBatchId(userId: string, submissionKey: string) {
+  return (
+    "c" +
+    createHash("sha256")
+      .update(JSON.stringify([userId, submissionKey]))
+      .digest("hex")
+      .slice(0, 24)
+  );
+}
+
+/** What a save already created, or `null` when it is the first time it arrives. */
+async function findSubmittedBatch(tx: Prisma.TransactionClient, userId: string, batchId: string) {
+  const products = await tx.purchasedProduct.findMany({
+    where: { userId, batchId },
+    orderBy: { position: "asc" },
+    select: { id: true, name: true, paymentAllocations: { select: { paymentId: true } } },
+  });
+  if (!products.length) return null;
+  return receiptSchema.parse({
+    batchId,
+    productIds: products.map(({ id }) => id),
+    paymentIds: [...new Set(products.flatMap((p) => p.paymentAllocations.map(({ paymentId }) => paymentId)))],
+    humanReadableId: products[0].name,
+  });
+}
+
 export async function createOrder(
   userId: string,
   input: OrderCreateInput,
@@ -117,6 +144,11 @@ export async function createOrder(
           deferredOrderPoints: null,
         };
     }
+    // A photo attempt carries its own receipt. A purchase typed by hand is recognized by its batch.
+    const submittedBatchId =
+      !imageIntakeUsageId && input.submissionKey ? submissionBatchId(userId, input.submissionKey) : null;
+    const submitted = submittedBatchId && (await findSubmittedBatch(tx, userId, submittedBatchId));
+    if (submitted) return { ok: true, ...submitted, replayed: true, credited: 0, deferredOrderPoints: null };
     if (!input.items?.length) return { ok: false, error: "INVALID_PRODUCT_TYPE" };
     const store = await tx.store.findFirst({
       where: { id: input.storeId, ...storeVisibleToViewerFilter(userId) },
@@ -167,7 +199,7 @@ export async function createOrder(
     }
     const user = await tx.user.findUnique({ where: { id: userId }, select: { baseCurrencyCode: true } });
     const fx = resolveFxPair(currencyCode, input.exchangeRate ?? null, user?.baseCurrencyCode ?? null);
-    const batchId = newId();
+    const batchId = submittedBatchId ?? newId();
     await tx.purchasedProduct.createMany({
       data: items.map((item, index) => ({
         ...item,
