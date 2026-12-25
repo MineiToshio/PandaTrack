@@ -5,7 +5,7 @@ slug: delivery-management
 title: Delivery Management — Feature Design Document
 status: ACTIVE
 parent: FRD-08
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 prototype: ./prototype/delivery-management.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -28,31 +28,18 @@ demo_anchors:
 
 # FDD-08 · Delivery Management — Feature Design Document
 
-> Current behavior, 2026-12-12. The Products view records individual or batch arrivals inside the store group. A linked delivery receives or reopens all its products together. Product links open the new details route.
-
-**Receipt settlement.** The preview accounts for eligible unassigned funds even if the collector leaves
-the settlement box unchecked. **Ya pagué el resto** records the remaining balance on each product
-after that application. Net store debt never suppresses settlement or restoration for a product
-with room to pay. The confirmation keeps the selected products and payment date visible when
-reviewing an amount change. This is the receipt behavior in
-[FRD-08 · FR-08-47](frd-08-delivery-management.md#functional-requirements) and
-[ADR 0045](../../../design/decisions/0045-pay-products.md).
-
-If the amount changes before confirmation, show the amount-changed notice and reopen the arrival dialog with the collector's current selection and dates. Refresh the preview and enable confirmation once the new amount loads.
-
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-08, so the feature's design is
 > reconstructible without depending on the redesign subproject. It
 > pairs with the self-contained prototype at [`./prototype/delivery-management.html`](./prototype/delivery-management.html)
-> (the pixel truth) and is governed by the design system in
+> (a non-authoritative sketch) and is governed by the design system in
 > [`docs/design/`](../../../design/README.md) (the system rules).
 >
 > **Three-source rule.** This document **references** the design system for system-wide
 > rules (tokens, components, motion, states, copy voice), **describes** what is specific
-> to Delivery Management, and **cites the prototype** for the exact pixel. When this FDD
-> and the design system disagree on a system-wide rule, `docs/design/` wins. When this
-> FDD and the prototype disagree on a Delivery-specific visual, the prototype wins until
-> this FDD is corrected in the same change.
+> to Delivery Management, and **cites the prototype** for visual reference. When this FDD
+> and the design system disagree on a system-wide rule, `docs/design/` wins. The shipped
+> screen wins over this FDD, and this FDD over the prototype.
 >
 > **Language.** Prose is English (repository docs convention); user-facing copy is quoted
 > verbatim in Spanish (`es` is the default locale). The `en` equivalents live in
@@ -60,34 +47,17 @@ If the amount changes before confirmation, show the amount-changed notice and re
 
 ---
 
-## 0. Arrivals: shorter capture, correction and undo (2026-12-24)
-
-As built since 2026-12-24 ([FRD-08](frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24)). Where the sections below show cost and dispatch fields in "Ya me llegó", product checkboxes there, or reopening a received delivery, this section wins.
-
-**Ya me llegó.** Title, the simple list "Lo que llegó" with ×quantity (only the list scrolls), "¿Cuándo llegó?", and only when something is owed the checkbox **Ya pagué el saldo pendiente** with "Se registrará un pago total de {amount}, con fecha {date}." and **Cambiar fecha**; unchecked: "La llegada quedará sin pago registrado. Puedes registrarlo después." Single primary **Anotar llegada** / **Anotar llegada de N productos**.
-
-**Received delivery.** Actions card: **Corregir llegada** primary and **Deshacer llegada** with the helper "Si no llegó, deshazla: los productos vuelven a Pedidos y se quita el pago anotado con ella." On phones the sticky bar carries Deshacer (tonal) and Corregir llegada (primary).
-
-**Correction form.** Title "Corregir llegada", date "Fecha de llegada", exchange rate only with a cost. Each removed product says "Al guardar vuelve a Pedidos como pendiente", adding "y se quita su pago de {amount}" when it has one.
-
-**Undo.** Waits for the server, returns to the list and shows "Llegada deshecha. {amount} vuelven a tu deuda y los productos, a Pedidos." with **Deshacer**. The undone delivery's hero reads "Llegada deshecha".
-
-**List.** Cost and dispatch date are shown only when known; the table heads the date column "Llegó". It opens on every delivery except the cancelled ones, with no status chip, and a search keeps the chosen status.
-
-**Products of a delivery.** One flat list, in the detail and in the correction form: name, state, "Compra {date}" and ×quantity. There is no "DESDE" group and no "Productos origen" row.
-
 ## 1. Overview & screens covered
 
-Delivery Management is the store-scoped workspace where a collector consolidates eligible
-order products into one `entrega` (delivery), tracks its lifecycle, and resolves delivered
-products back into the order domain. It is the third collector workspace and is designed as
+Delivery Management is the store-scoped workspace where a collector looks up what arrived,
+corrects or undoes an arrival, and follows the parcels that are still in transit. A `entrega`
+(delivery) is recorded from Pedidos or Resumen with **Ya me llegó**. It is the third collector workspace and is designed as
 a **sibling of the Orders workspace** (FRD-05): same shell, same list/detail/form
 grammar, same action hierarchy. A returning user should recognize Deliveries as "the same
 app, a different noun" — this parity is the primary design constraint, not a nice-to-have.
 
-The one deliberate divergence from Orders: **the protagonist datum is the arrival window,
-not a money amount.** A delivery is a thing the collector is _waiting on_, so the hero
-leads with "when does it land", and cost is demoted to a caption.
+The one deliberate divergence from Orders: **the protagonist datum is when it arrived or will
+arrive, not a money amount.** Cost is a caption, shown only when known.
 
 ### Screens in this FDD
 
@@ -109,8 +79,8 @@ leads with "when does it land", and cost is demoted to a caption.
 | 18  | Mobile · mark-delivered sheet  | (detail overlay)                  | `#s9-mark-delivered-sheet-mobile`    |
 | 19  | Mobile · more-actions sheet    | (detail overlay)                  | `#s9-delivery-actions-sheet-mobile`  |
 
-Requirements traced throughout: `FR-08-01 … FR-08-34`, `BR-08-01 … BR-08-07`,
-`AC-08-01 … AC-08-05` (see [`frd-08-delivery-management.md`](./frd-08-delivery-management.md)).
+Requirements traced throughout: `FR-08-01 … FR-08-55`, `BR-08-01 … BR-08-18`,
+`AC-08-01 … AC-08-17` (see [`frd-08-delivery-management.md`](./frd-08-delivery-management.md)).
 Status-chip mapping is governed by [ADR 0002](../../../design/decisions/0002-status-chip-mapping.md);
 the detail/aside grammar by [ADR 0003](../../../design/decisions/0003-demo-decisions.md).
 
@@ -131,23 +101,22 @@ Vertical rhythm, top to bottom:
 app-topbar (sticky)     título "Entregas" (desktop, no breadcrumb at list root)
 page-heading            <h1>Entregas</h1> + meta "3 en camino · 24 recibidas"
 orders-toolbar          search · FilterTriggerButton · sort select
-orders-filter-chips     removable chips for active filters (En camino by default)
+orders-filter-chips     removable chips for active filters (none by default)
 card (tabular list)     header row + expandable rows + pagination
 ```
 
 The list reuses the Orders tabular pattern verbatim. **Desktop columns** (left→right):
-`[StoreAvatar s32] · Entrega / Tienda · Productos · Estado · Costo · Llegada est. · [expand chevron]`.
+`[StoreAvatar s32] · Entrega / Tienda · Productos · Estado · Costo · Llegó · [expand chevron]`. The cost
+column disappears when no row on the page has a cost.
 
-- **Entrega / Tienda**: store name in `font-weight 600`, then `DLV-YYYYMMDD-NN · enviada {fecha}`
-  in `MonoCode` + secondary text.
-- **Llegada est.**: compact range — `IN_TRANSIT` shows `"llega 15–22 may"` /
-  `"esperada 25–30 abr"`; `DELIVERED` shows `"Recibida {fecha}"` (FR-08-31); `CANCELLED`
-  shows `"—"`.
-- **Terminal-state dimming**: `DELIVERED` rows at `opacity: 0.75`, `CANCELLED` at `0.6` —
-  parity with `COMPLETED` orders. (See prototype rows 4 and 5.)
+- **Entrega / Tienda**: store name in `font-weight 600`, then `DLV-YYYYMMDD-NN` in `MonoCode` +
+  secondary text, followed by `· enviada {fecha}` only when the dispatch date is known.
+- **Llegó**: `"Recibida {fecha}"` for a received delivery (FR-08-31), `"llega {rango}"` or
+  `"esperada {rango}"` (overdue) for a parcel in transit, `"—"` otherwise.
+- **Cancelled rows** (including undone arrivals) are dimmed to `opacity: 0.6`.
 
-Each row is `data-expandable`; the chevron expands an inline **flat** product list (no
-source-order grouping at list level — FR-08-32) ending in an `"Abrir detalle →"` link. The
+The row links to the detail; its chevron expands an inline **flat** product list (no
+source-order grouping — FR-08-32) ending in an `"Abrir detalle →"` link. The
 default selects no status and shows no chip: every delivery except cancelled ones. Removing the status chips or clearing the filters returns to `?status=all`, and a search keeps the chosen status. The trigger badge shows the number of applied chips, while the drawer’s Apply count previews the chips its selections will produce. The search query stays in the search field and is excluded from both counts. Clearing filters preserves page size. The default sort is **Newest first** (FR-08-30). In-transit deliveries appear first by newest shipping date, then delivered deliveries by newest arrival date, then cancelled deliveries. The expected-arrival sort keeps missing estimates last because it prioritizes deliveries with a known arrival window. Oldest and store sorts use shipping date and store name respectively.
 
 A thin right-aligned row above the list (below `orders-filter-chips`, shown only from 2 rows
@@ -165,7 +134,7 @@ Two-column `detail-grid`: a main column + a **sticky aside** (ADR 0003 Decision 
 app-topbar     breadcrumb "Entregas › DLV-YYYYMMDD-NN"  (id in JetBrains Mono)
 back-link      "← Entregas"
 detail-grid
-  main         hero (top-accent) → Productos subcard (cool, expanded)
+  main         pending-payment notice (only if one is pending) → hero → Productos subcard
   aside        Resumen (cool) → Acciones (accent + zap) → Tu nota privada (warm)
 ```
 
@@ -179,52 +148,47 @@ detail. Do not add it for symmetry.
 1. `detail-hero-head`: `StoreAvatar s56` + store name + `DLV-…` with a copy button + status `Chip`.
 2. `s8-eyebrow-chip`: `"Tu entrega · N productos"` (tone follows state: accent in transit,
    `tone-success` delivered, `tone-destructive` dimmed when cancelled).
-3. **Protagonist block** (the divergence from Orders): label `"Llegada estimada"` →
-   large range in `detail-hero-amount` → sub `"enviada el {fecha}"` → a temporal
-   `progress` bar of the window → a muted caption carrying cost (`¥3.800 (≈ $24,70 USD)`
-   when FX applies). When the delivery reads as pending FX reconciliation (derived per
-   `FR-08-10a`: the stored rate does not convert into the current base currency) the converted
-   amount is **suppressed** — the caption reads `"… · conversión pendiente"` and a
-   `tone-warning` `"Tipo de cambio pendiente"` chip sits beside the status chip in the head —
-   so a stale rate is never shown as a value. Resolved by editing the delivery, which saves the
-   rate together with the base it converts into (the reconciliation path; mirrors the order FX chip).
+3. **Protagonist block** (the divergence from Orders). In transit: label `"Llegada estimada"`,
+   the range in `detail-hero-amount`, `"enviada el {fecha}"` and the temporal progress bar.
+   Received: see the table below. A cost, when known, is a muted caption (`"costo de envío
+{cost}"`, with the converted amount when the currency differs). When the delivery reads as
+   pending FX reconciliation (`FR-08-10a`) the converted amount is **suppressed** (`"… ·
+conversión pendiente"`) and a `tone-warning` `"Tipo de cambio pendiente"` chip sits beside
+   the status chip, so a stale rate is never shown as a value.
 
-**The temporal bar is the shared `ProgressBar` (2026-08-10, declared deviation).** It was a
-hand-rolled track until the store-payment work made it the fourth such meter in the app; it now
-renders `src/components/core/ProgressBar.tsx` per
-[interface-patterns.md § 15](../../../design/interface-patterns.md). Two visible consequences,
-recorded rather than left to be rediscovered as a regression: the fill moves with `scaleX` and is
-**square-edged** (the track clips the rounded ends), so the right end of a partial bar is no longer
-rounded; and the track tone moves from `color-mix(in oklab, var(--text-primary) 8%)` to the
-system's `color-mix(in oklch, var(--text-primary) 10%)`. Both are the system rule, and avoiding a
-fourth hand-rolled meter is why the migration happened.
+The temporal bar is the shared `ProgressBar`
+([interface-patterns.md § 15](../../../design/interface-patterns.md)).
 
 **Per-state hero** (prototype anchors in parentheses):
 
-| State                                         | Hero treatment                                                                                                                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `IN_TRANSIT` (`#s9-delivery-detail`)          | ETA window + progress + `"quedan N días…"`                                                                                                                                |
-| `DELIVERED` (`#s9-delivery-detail-delivered`) | `"ENTREGA RECIBIDA"` uppercase in `--success` with `check-circle`, sub `"el {receivedDate} · enviada el {fecha}"` — parity with the uppercase paid-in-full hero of orders |
-| `CANCELLED` (`#s9-delivery-detail-cancelled`) | `"ENTREGA CANCELADA"` uppercase in `--text-muted`; head at `opacity 0.8`; neutral `border-top` (no top-accent); note `"Los N productos volvieron a Listo en tienda…"`     |
+| State                                              | Hero treatment                                                                                                 |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `IN_TRANSIT` (`#s9-delivery-detail`)               | ETA window + progress + `"quedan N días…"`                                                                     |
+| `DELIVERED` (`#s9-delivery-detail-delivered`)      | `"Entrega recibida"` in `--success`; `"el {receivedDate}"`, adding `"· enviada el {fecha}"` when that is known |
+| Cancelled parcel (`#s9-delivery-detail-cancelled`) | `"Entrega cancelada"`, muted, neutral top border; products are back in **Listo en tienda**                     |
+| Undone arrival (no anchor)                         | `"Llegada deshecha"`, same treatment; products are back in **Pedidos** as pending                              |
 
-**Productos subcard** (`subcard.is-open.s8-card-cool`, expanded by default): products are
-grouped **by source order** (FR-08-18) — a mono uppercase label `"DESDE ORD-… · {fecha}"`
-where `ORD-…` links to the order detail — then `item-row`s, each with an item-type icon, the
-product name, an item-state chip (`s7-istate`: `En camino` / `Entregado` / `Listo en tienda`),
-and read-only qty. Source-order grouping here is _traceability context_, not the primary
-hierarchy: the collector reads one delivery first, then the origin of its products.
+**Productos subcard** (`subcard.is-open.s8-card-cool`, expanded by default): one flat list. Each
+row has an item-type icon, the product name (a link to the product), an item-state chip, `"Compra
+{date}"` and the quantity. There is no grouping by source order: every product is its own purchase.
 
-### 2.3 Edit (`#s9-delivery-edit`)
+### 2.3 Edit and correct (`#s9-delivery-edit`)
 
-The edit route presents stacked, always-visible section cards with "Guardar cambios"
-and "Descartar cambios". The store is read-only. The helper explains that product membership depends on the store and directs collectors to Orders or By store for products arriving from another store. In the product selector, removing an
-item uses a warning tint with the hint "Al guardar vuelve a Listo en tienda". The aside
-shows Resumen, and the save shortcut is `⌘/Ctrl + Enter`.
+One route, two forms, both as stacked section cards with **Guardar cambios**, **Descartar
+cambios**, a **Resumen de cambios** aside, `⌘/Ctrl + Enter` and a **¿Salir sin guardar?** dialog.
+The store is read-only, with a helper explaining that the products depend on it.
 
-Edit is available while `IN_TRANSIT` (FR-08-24). Reopen a received or cancelled delivery
-from its detail page before editing. The formal create wizard was retired on 2026-12-11.
-Record receipts from Orders with "Ya me llegó", including the "Por tienda" view, or use
-the dashboard's arrival action.
+- **Editar entrega** (parcel in transit, FR-08-24): products, dispatch date, expected window,
+  cost, currency and rate. A removed product is tinted and says "Al guardar vuelve a **Listo en
+  tienda**".
+- **Corregir llegada** (received delivery, FR-08-52): products, "Fecha de llegada", cost and
+  currency; no expected window, and the exchange rate only with a cost. A removed product says
+  "Al guardar vuelve a **Pedidos** como pendiente", adding "y se quita su pago de {amount}" when
+  it has one; the aside repeats the count and the amount. If the arrival changed since it was
+  read, nothing is saved and the form says so.
+
+A cancelled delivery is not editable. The create wizard does not exist: arrivals are recorded with
+**Ya me llegó** (§4).
 
 ---
 
@@ -262,7 +226,7 @@ Status color is **never** carried by color alone: every chip is icon + label
   via `MonoCode` (renders in `--text-secondary`, [ADR 0007](../../../design/decisions/0007-text-muted-outdoor-code-mono-reassignment.md)).
 - The hero arrival window uses the large `detail-hero-amount` ramp — the _same_ slot that
   shows the money total in order detail, intentionally repurposed for the date range.
-- Eyebrow chips and source-order labels use uppercase + wide tracking per the system.
+- Eyebrow chips use uppercase + wide tracking per the system.
 - Numerals (cost, dates, counts) use the `.num` tabular treatment.
 
 ### 3.3 Shape, radius & elevation
@@ -293,44 +257,43 @@ existing components**; it must not fork or reinvent any of them.
 | `FilterTriggerButton` + `FilterDrawer` | module | list filtering (FR-08-28/29)                                                                                                                                                    |
 | `AppliedFilterChip`                    | core   | removable active-filter chips                                                                                                                                                   |
 | `ListPagination` / `PerPageSelect`     | module | desktop summary + page-size select + numbered nav / mobile summary + "Cargar más" ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)) |
-| `StoreCombobox`                        | module | standalone store selection (eligible stores only)                                                                                                                               |
+| `StoreCombobox`                        | module | store filter                                                                                                                                                                    |
 | `Checkbox`                             | core   | binary per-product selection (atomic unit, no qty selector — FR-08-04a)                                                                                                         |
 | `DateInput` / `DateRangePickerInput`   | core   | shipping date / estimated arrival range                                                                                                                                         |
 | `Select`                               | core   | sort, currency                                                                                                                                                                  |
-| `CollapsibleSubcard`                   | module | Productos subcard, eligible-product groups                                                                                                                                      |
+| `CollapsibleSubcard`                   | module | Productos subcard, the Productos list                                                                                                                                           |
 | `AsideSummary` / `DetailSidebar`       | module | Resumen / Acciones / Nota rail                                                                                                                                                  |
 | `PrivateNoteCard`                      | module | inline-editable private note                                                                                                                                                    |
 | `Modal` (`ModalDialog` / `ModalSheet`) | module | mark-delivered / cancel / delete overlays — [ADR 0008](../../../design/decisions/0008-modal-enhancement.md)                                                                     |
 | `MobilePicker`                         | module | mobile date/currency pickers                                                                                                                                                    |
-| `EmptyState`                           | module | initial empty, filtered empty, no-eligible-products                                                                                                                             |
+| `EmptyState`                           | module | initial empty, filtered empty                                                                                                                                                   |
 | `Skeleton`                             | core   | list loading                                                                                                                                                                    |
 
 New data needs (Phase B, not design): a `getDeliveriesForList` query and `markDelivered` /
 `reopen` / `cancel` / `delete` / `updateNote` mutations. These are implementation contracts,
 not design surfaces.
 
-**Quick arrival, and its store-scoped variant (`FR-08-36` / `FR-08-38`).** `QuickArrivalModal`
-(`src/components/modules/QuickArrival/`) writes a delivery this FRD owns, but every one of its
-launchers lives on another surface, so its design record sits with them: the per-order launchers in
-`fdd-05-order-payment-shipment.md` and `fdd-06-dashboard.md`, and the store-scoped selection that
-opens it in the 2026-08-13 amendment of `fdd-05`. One modal, and only three things change when the
-scope is a store rather than an order:
+**Quick arrival, "Ya me llegó" (`FR-08-48`, `FR-08-49`).** `QuickArrivalModal`
+(`src/components/modules/QuickArrival/`) writes a delivery this FRD owns; its launchers live on
+the Orders store view and the dashboard, described in
+[FDD-05](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md) and
+[FDD-06](../frd-06-dashboard/fdd-06-dashboard.md). It is one adaptive `Modal` (success tone):
 
-1. **The subtitle is composed by the caller**, because the scope differs: "PED-001 · AmiAmi" from an
-   order, "AmiAmi · 3 productos de 2 pedidos" from a store selection.
-2. **The list groups by source order** (`role="group"` + `aria-labelledby` on a "Pedido {code}"
-   heading, never a per-checkbox `aria-label` — the product name has to stay the checkbox's visible
-   label, so the order code can only reach assistive tech as context around it) and adds a plain
-   notice that **a single delivery** will hold all of them (`BR-08-12`). A delivery spanning orders
-   is a shape the collector has seen once in 530.
-3. **The count and the list never collapse to the single-product sentence** (`alwaysListItems`).
-   That sentence is right when the modal preselected a whole order by itself; it is wrong when the
-   collector picked the rows by hand.
+1. Title **Ya me llegó**, with a subtitle composed by the caller.
+2. **Lo que llegó**: a plain list with `×quantity`, no checkboxes; only the list scrolls.
+3. **¿Cuándo llegó?**, today by default, no future dates. No cost, currency or dispatch date is
+   asked.
+4. Only when something is owed, the checkbox **Ya pagué el saldo pendiente**, checked, with "Se
+   registrará un pago total de {amount}, con fecha {date}." and **Cambiar fecha** (one total per
+   currency). Unchecked: "La llegada quedará sin pago registrado. Puedes registrarlo después."
+5. A single primary, **Anotar llegada** or **Anotar llegada de N productos**.
 
-Everything else is inherited unchanged: today's default arrival date and no future dates, the
-collapsed shipping section stating on screen that cost 0 and `deliveryDate = receivedDate` will be
-written (`BR-08-10`, `FR-08-37`), the uncheck-to-exclude picker, and Optimistic Confirmation on
-submit.
+The amount already accounts for eligible unassigned funds
+([ADR 0045](../../../design/decisions/0045-pay-products.md)). The dialog closes on submit
+(Optimistic Confirmation). If the amount changed before confirmation it reopens with the same
+selection and dates, shows "El monto cambió, revísalo de nuevo" and keeps confirm disabled until
+the new amount loads. If only the payment failed, the delivery detail shows "Falta registrar un
+pago de esta entrega." with **Reintentar**.
 
 ---
 
@@ -368,11 +331,21 @@ tienda` (arrived).
 
 One primary, one secondary, destructive in overflow — identical grammar to orders.
 
-| State        | Primary                                   | Rest                                                                    |
-| ------------ | ----------------------------------------- | ----------------------------------------------------------------------- |
-| `IN_TRANSIT` | **Marcar como llegada** (`package-check`) | Editar (ghost) · Cancelar (ghost) · Eliminar (destructive-ghost)        |
-| `DELIVERED`  | **Corregir llegada**                      | Deshacer llegada (§0); no reopen, edit as parcel or delete              |
-| `CANCELLED`  | **Reabrir entrega** (cancelled parcel)    | Eliminar. An undone arrival (with a received date) offers only Eliminar |
+| State            | Primary                 | Rest                                                                |
+| ---------------- | ----------------------- | ------------------------------------------------------------------- |
+| `IN_TRANSIT`     | **Marcar como llegada** | Editar · Cancelar · Eliminar (destructive-ghost)                    |
+| `DELIVERED`      | **Corregir llegada**    | **Deshacer llegada**; no reopen, parcel edit or delete              |
+| Cancelled parcel | **Reabrir entrega**     | Eliminar                                                            |
+| Undone arrival   | none                    | Eliminar. If the products arrived after all, record it from Pedidos |
+
+Helpers under the actions: received, "Si no llegó, deshazla: los productos vuelven a Pedidos y se
+quita el pago anotado con ella."; cancelled, "Al reabrir, los productos vuelven a **En camino**.";
+undone, "Si al final llegó, anota la llegada desde **Pedidos**."
+
+**Deshacer llegada** (FR-08-54) has no dialog. It waits for the server, returns to the list and
+shows "Llegada deshecha. {amount} vuelven a tu deuda y los productos, a Pedidos." (plus
+"{amount} pagados antes siguen aplicados." when so) with **Deshacer**, which brings the arrival
+and the same payments back.
 
 **Mark delivered** opens a modal (§5.4). **Reopen carries no modal** (non-destructive,
 decision S9-D3): it runs directly with a neutral-undo toast (ADR 0001 D4).
@@ -380,9 +353,9 @@ decision S9-D3): it runs directly with a neutral-undo toast (ADR 0001 D4).
 ### 5.4 Modals (adaptive — desktop dialog / mobile `ModalSheet`, ADR 0008)
 
 - **Marcar como llegada** (`#s9-delivery-mark-delivered-modal`, `tone-success`,
-  `package-check`): a required **Fecha de recepción** (date, ≤ today, default today) + a
-  success info box `"Los N productos pasarán a Entregado y los pedidos origen se
-actualizarán…"`; footer `Cancelar` ghost + `--success` CTA `"Marcar como llegada"` (FR-08-22).
+  `package-check`): a required **Fecha de llegada** (today by default, not in the future) and a
+  success box `"Los N productos pasarán a recibidos. Podrás corregir o deshacer la llegada."`;
+  footer `Cancelar` + success CTA `"Marcar como llegada"` (FR-08-22).
 - **Cancelar entrega** (`#s9-delivery-cancel-modal`, `tone-warning`, `ban`): explains the
   record is kept, products return to **Listo en tienda**, reversible via reopen; footer
   `Volver` + `--warning` CTA `"Cancelar entrega"`.
@@ -419,21 +392,20 @@ live in `src/i18n/locales/{es,en}/deliveries.json`.
 
 Key strings (es), by surface and tone:
 
-| Surface                  | Tone                   | String                                                                                                                         |
-| ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| List heading meta        | neutral, factual       | `"3 en camino · 24 recibidas"`                                                                                                 |
-| List search placeholder  | helpful                | `"Código o producto (DLV-20260508-01, NGE OST…)"`                                                                              |
-| Hero eyebrow             | warm-possessive        | `"Tu entrega · N productos"`                                                                                                   |
-| Delivered hero           | celebratory-restrained | `"ENTREGA RECIBIDA"`                                                                                                           |
-| Cancelled hero note      | reassuring             | `"Los N productos volvieron a Listo en tienda y quedaron disponibles para otra entrega."`                                      |
-| Private note placeholder | inviting               | `"Escribe una nota o recordatorio para esta entrega…"`                                                                         |
-| Private note helper      | concrete               | `"Número de tracking, instrucciones del courier o el contexto para retomarla después."`                                        |
-| Mark-delivered info      | confidence-building    | `"Los N productos pasarán a Entregado y los pedidos origen se actualizarán. Podrás reabrir la entrega si algo no llegó bien."` |
-| Empty (initial)          | encouraging            | `"Sin entregas todavía"`                                                                                                       |
-| Empty (filtered)         | neutral                | `"Sin resultados con estos filtros"`                                                                                           |
-| No eligible              | explanatory            | `"Sin productos elegibles"`                                                                                                    |
-| Edit, immutable store    | explanatory            | `"La tienda no se puede cambiar: los productos de la entrega dependen de ella…"`                                               |
-| Submit shortcut          | quiet                  | `"o presiona ⌘ Enter"`                                                                                                         |
+| Surface                  | Tone                   | String                                                                                    |
+| ------------------------ | ---------------------- | ----------------------------------------------------------------------------------------- |
+| List heading meta        | neutral, factual       | `"3 en camino · 24 recibidas"`                                                            |
+| List search placeholder  | helpful                | `"Código o producto (DLV-20260508-01, NGE OST…)"`                                         |
+| Hero eyebrow             | warm-possessive        | `"Tu entrega · N productos"`                                                              |
+| Delivered hero           | celebratory-restrained | `"Entrega recibida"`                                                                      |
+| Cancelled hero note      | reassuring             | `"Los N productos volvieron a Listo en tienda y quedaron disponibles para otra entrega."` |
+| Private note placeholder | inviting               | `"Escribe una nota o recordatorio para esta entrega…"`                                    |
+| Private note helper      | concrete               | `"Número de tracking, instrucciones del courier o el contexto para retomarla después."`   |
+| Mark-delivered info      | confidence-building    | `"Los N productos pasarán a recibidos. Podrás corregir o deshacer la llegada."`           |
+| Empty (initial)          | encouraging            | `"Sin entregas todavía"`                                                                  |
+| Empty (filtered)         | neutral                | `"Sin resultados con estos filtros"`                                                      |
+| Edit, immutable store    | explanatory            | `"La tienda queda fija porque determina los productos de esta entrega…"`                  |
+| Submit shortcut          | quiet                  | `"o presiona ⌘ Enter"`                                                                    |
 
 Tone rule for this FRD: **confirmations and errors carry no mascot** (decálogo #6); the
 panda appears only in the celebratory/empty register.
@@ -447,21 +419,19 @@ see [interface-patterns.md → Responsive](../../../design/interface-patterns.md
 specifics:
 
 - **List → cards** (`#s9-deliveries-list-mobile`): the tabular rows collapse into vertical
-  `s7-mob-card`s (StoreAvatar s40, store title, `DLV-… · enviada {fecha}`, status chip, meta
-  `"N productos · llega X–Y"` + cost). The action row is search + icon-only
+  `s7-mob-card`s (StoreAvatar s40, store title, `DLV-…` (and the dispatch date when known), status chip, meta
+  `"N productos · llega X–Y"`) plus the cost when known. The action row is search + icon-only
   `FilterTriggerButton` (with count badge when filters apply); chips stay removable; footer is a
   results summary + `"Cargar más"` — the shared `ListPagination` mobile layout, no numbered
   pages or per-page selector on mobile ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)).
-- **Detail → stacked** (`#s9-delivery-detail-mobile`): hero → grouped products → Resumen →
-  Nota, with a **sticky single-primary action bar** (`[⋯] [Editar accent] [Marcar llegada
-primary]`); `⋯` opens the more-actions sheet (`#s9-delivery-actions-sheet-mobile`). The
-  bar background uses `color-mix(in oklab, …)` + blur — **`oklab`, not `oklch`** (lesson
-  L074); the main column gets bottom padding so the bar never occludes content.
+- **Detail → stacked** (`#s9-delivery-detail-mobile`): hero → products → Resumen → Nota, with a
+  **sticky action bar** below `lg`. In transit: `[⋯] [Editar] [Marcar llegada]`; `⋯` opens the
+  more-actions sheet (`#s9-delivery-actions-sheet-mobile`). Received: **Deshacer** (tonal) and
+  **Corregir llegada** (primary). Cancelled parcel: `[⋯] [Reabrir entrega]`. Undone arrival:
+  **Eliminar entrega** alone. The bar background uses `color-mix(in oklab, …)` + blur, and the
+  column gets bottom padding so the bar never covers content.
 - **Modals → sheets**: mark-delivered (`#s9-mark-delivered-sheet-mobile`) and more-actions
   (`#s9-delivery-actions-sheet-mobile`) render as `ModalSheet` (vaul) on mobile.
-
-Known issue inherited from the order list: the mobile action row can overflow the viewport
-by a few pixels at 390px (tracked in the FRD).
 
 ---
 
@@ -474,14 +444,14 @@ matters specifically here:
 - **Status never by color alone**: every delivery/item chip is icon + label
   ([ADR 0006](../../../design/decisions/0006-color-blindness-icon-label-contract.md)).
 - **Expandable rows**: `aria-expanded` on the chevron; expansion is keyboard-operable.
-- **Disabled actions explain themselves**: in `DELIVERED`, Editar/Eliminar are not opacity-only
-  — a textual helper states _why_ they're disabled (reopen first).
+- **Actions explain their effect**: undoing, reopening and an undone arrival carry a text helper
+  beside the buttons.
 - **Modals**: `role="dialog"` / `alertdialog` + `aria-modal` + `aria-labelledby`; the
   type-to-confirm delete input is a real labelled field.
 - **Copy button**: the hero `DLV-…` copy control has an `aria-label` (`"Copiar código de
 entrega"`).
-- **Product selection** in the editor: each `Checkbox` is keyboard-operable (Space); eligible
-  groups expose `aria-expanded`; inline validation is announceable (`role="alert"`).
+- **Product selection** in the editor: each `Checkbox` is keyboard-operable (Space); inline
+  validation is announceable (`role="alert"`).
 - **Sticky mobile bar**: does not trap focus and does not cover content (padding-bottom on
   the scroll container).
 - **Forms**: every field labelled; the required asterisk has accessible text.
@@ -490,11 +460,12 @@ entrega"`).
 
 ## 9. Sources & provenance
 
-- **Pixel truth**: [`./prototype/delivery-management.html`](./prototype/delivery-management.html)
-  (self-contained; opens standalone in light + dark; default palette Velvet). Verified S15.
+- **Prototype**: [`./prototype/delivery-management.html`](./prototype/delivery-management.html)
+  (self-contained; opens standalone in light + dark; default palette Velvet). Its list filters,
+  grouped products and arrival dialogs predate the current screens, so this document wins there.
 - **System rules**: [`docs/design/`](../../../design/README.md) — visual-foundations,
   tokens-css, interface-patterns, components, motion, states, ux-copy, and ADRs
-  0001/0002/0003/0006/0007/0008/0011/0013.
+  0001/0002/0003/0006/0007/0008/0011/0013/0045/0048.
 - **Functional contract**: [`frd-08-delivery-management.md`](./frd-08-delivery-management.md)
   and its blueprint/work-orders.
 - **Workshop raw material (historical)**: distilled from the redesign subproject; see git history. This FDD + the prototype are the
