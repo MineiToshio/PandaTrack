@@ -16,9 +16,9 @@ last_updated: 2026-08-05
 
 ## Summary
 
-Make the store step disappear when the app can be certain, ask honestly when it cannot, and let a brand-new account register its first order without creating a store by hand first.
+The shared `OrderStoreField` selects a single match or shows candidate buttons below the picker. An unknown name offers inline creation. The actions check duplicates and ask for a missing country. Intake-created Persona stores keep hidden contact channels when edited.
 
-This is what makes the "No necesitas crear la tienda antes." promise on the selector card true.
+The scope and implementation notes below retain the original delivery record.
 
 ## In Scope
 
@@ -52,14 +52,10 @@ This is what makes the "No necesitas crear la tienda antes." promise on the sele
 
 ## E2E Acceptance Tests
 
-- With exactly one store whose stored phone matches the extracted one, the review screen shows the store as an attribute row with "Cambiar" and no selection step.
-- With several candidate stores, the disambiguator renders with nothing preselected, and the CTA cannot proceed until the user picks one.
-- With no candidate, the inline creation card is offered prefilled; creating from it produces a store with the same moderation status and duplicate protection as the manual store-creation flow, and the user never leaves the review screen.
-- After confirming a store for a given phone number, a second intake from the same number matches exactly and shows the attribute row.
-- Correcting a wrong match through "Cambiar" updates the remembered association, so the next intake from that number matches the corrected store.
-- A store name written differently across two chats resolves to the same store rather than creating a duplicate.
-- From a resolved picker (a certain match, a confirmed candidate, or a just-created store), the collector can switch to the inline creation form instead, which clears the prior pick.
-- From the inline creation form, the collector can switch to searching the full store catalog instead, and picking a store there resolves it exactly as a certain match would.
+- One phone match selects the store. Several candidates appear below the store picker with none selected.
+- A new name can be created inline. A duplicate asks before proceeding; a missing country can be selected there.
+- Choosing the store for a read phone teaches the matcher that number, only for stores the collector created or has bought from, so the next photo with it matches.
+- Editing a Persona leaves its hidden matching contact intact.
 
 ## Implementation Notes
 

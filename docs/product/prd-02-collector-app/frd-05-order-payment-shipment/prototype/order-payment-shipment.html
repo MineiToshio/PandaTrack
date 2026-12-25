@@ -144,6 +144,18 @@
   }
   .sticky { display: none; position: fixed; inset: auto 0 0 0; gap: 8px; padding: 10px 16px; background: var(--elevated); border-top: 1px solid var(--border); z-index: 4; }
   .sticky .primary { flex: 1; }
+
+.arrival-dialog { background:var(--surface); color:var(--text-primary); border:1px solid var(--border); border-radius:20px; width:min(440px,calc(100% - 32px)); padding:20px; }
+.arrival-dialog::backdrop { background:rgb(17 12 29 / .55); backdrop-filter:blur(8px); }
+.arrival-dialog form { display:grid; gap:14px; }
+.arrival-dialog h2,.arrival-dialog h3,.arrival-dialog p { margin:0; }
+.arrival-dialog ul,.arrival-payment { margin:4px 0 0; padding:10px 14px; background:var(--surface-elevated,var(--surface)); border:1px solid var(--border); border-radius:12px; }
+.arrival-dialog ul { list-style:none; }
+.arrival-dialog label { display:block; margin-bottom:4px; }
+.arrival-dialog label:has(input[type=checkbox]) { display:flex; align-items:center; gap:8px; min-height:44px; }
+#arrival-status:not([hidden]) { position:fixed; z-index:40; left:50%; transform:translateX(-50%); bottom:calc(84px + env(safe-area-inset-bottom)); width:max-content; max-width:calc(100% - 32px); margin:0; padding:10px 14px; background:var(--surface); border:1px solid var(--strong); border-radius:12px; }
+.arrival-dialog footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+@media(max-width:767px) { .arrival-dialog { inset:auto 0 0; width:100%; max-width:none; margin:0; border-radius:20px 20px 0 0; padding-bottom:calc(20px + env(safe-area-inset-bottom)); } }
 </style>
 <body>
 <div class="demo">
@@ -171,7 +183,7 @@
   <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó" value="">
   <button type="button" aria-label="Filtrar">Filtrar <b>1</b></button>
   <select aria-label="Ordenar por"><option>Llegada más próxima</option><option>Más recientes</option><option>Más antiguas</option><option>Tienda A–Z</option><option>Tienda Z–A</option><option>Total: mayor</option></select>
-  <a class="btn primary" href="#agregar">+ Agregar</a>
+  <a class="btn primary" href="#agregar">Agregar</a>
 </div>
         <div class="chips"><button type="button" class="chip" aria-label="Quitar filtro Pendientes">Pendientes ×</button><button type="button" id="expand">Expandir todo</button></div>
         <details class="group" open>
@@ -189,7 +201,7 @@
   <div class="what"><a href="#pedidos">Manga Aurora, tomo 3</a><small class=""><span class="phone-only">S/ 60.00 · </span>Ya llegó a la tienda</small></div>
   <span class="price">S/ 60.00</span><span class="state"><span class="pill ok">Listo en tienda</span></span><span class="paid">Saldado</span>
 </div>
-<div class="selbar" hidden><span role="status"></span><button type="button">Cancelar</button><button type="button">Pagar</button><button type="button" class="primary">Ya me llegó</button></div>
+<div class="selbar" hidden><span role="status"></span><button type="button">Cancelar</button><button type="button">Pagar</button><button type="button" class="primary" data-arrival>Ya me llegó</button></div>
 </div></details>
         <details class="group">
 <summary><span class="avatar">A</span><span class="who"><strong>Akiba Records</strong><small>2 productos</small></span><span class="acts"><button type="button">Pagar productos</button><a href="#pedidos">Ver tienda</a></span><span class="amount"><strong>S/ 140.00</strong><small>pendiente</small></span><span class="chev" aria-hidden="true"></span></summary>
@@ -204,7 +216,7 @@
   <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó" value="cometa">
   <button type="button" aria-label="Filtrar">Filtrar <b>2</b></button>
   <select aria-label="Ordenar por"><option>Llegada más próxima</option><option>Más recientes</option><option>Más antiguas</option><option>Tienda A–Z</option><option>Tienda Z–A</option><option>Total: mayor</option></select>
-  <a class="btn primary" href="#agregar">+ Agregar</a>
+  <a class="btn primary" href="#agregar">Agregar</a>
 </div>
         <div class="chips"><button type="button" class="chip" aria-label="Quitar búsqueda cometa">"cometa" ×</button><small role="status">3 productos encontrados</small></div>
         <details class="group" open>
@@ -232,7 +244,7 @@
       <div class="screen" id="vacio">
         <div class="heading"><h1>Pedidos</h1><small>5 activos · 3 cerrados</small></div>
         <div class="empty"><h2>Sin productos pendientes</h2><p>Todo lo que compraste ya llegó o se canceló.</p><a class="btn" href="#busqueda">Ver lo que ya llegó</a></div>
-        <p><a class="btn primary" href="#agregar">+ Agregar</a></p>
+        <p><a class="btn primary" href="#agregar">Agregar</a></p>
       </div>
       <div class="screen" id="agregar">
         <a class="back" href="#pedidos">← Volver a Pedidos</a>
@@ -248,28 +260,45 @@
 <label>Tienda <em>*</em><input placeholder="Buscar tienda" value="Tienda Aurora"></label>
 <label>Moneda <em>*</em><select><option>PEN</option></select></label>
 <label>Fecha de compra<input value="24 dic 2026"></label>
-<label>Llegada estimada<input placeholder="Elegir fecha" value="5 ene al 10 ene"></label>
+<label>Llegada estimada<input placeholder="Elegir fecha" value="5 ene – 10 ene 2027"></label>
 </div></div></section><section class="card"><header><h2>Productos</h2></header><div class="pad"><p class="muted">Agrega cada producto con su precio. Si es un regalo, escribe 0.</p>
 <div class="line"><label class="n"><span>Nombre</span><input value="Figura Cometa"></label><label><span>Cant.</span><input value="1" inputmode="numeric"></label><label><span>Precio unit. (PEN)</span><input class="unit" value="100.00" inputmode="decimal"></label><label><span>Pagado (PEN)</span><input class="got" value="20.00" inputmode="decimal"></label></div>
 <div class="line"><label class="n"><span>Nombre</span><input value="Manga Aurora, tomo 4"></label><label><span>Cant.</span><input value="1" inputmode="numeric"></label><label><span>Precio unit. (PEN)</span><input class="unit" value="40.00" inputmode="decimal"></label><label><span>Pagado (PEN)</span><input class="got" value="8.00" inputmode="decimal"></label></div>
-<p><button type="button">+ Agregar producto</button></p>
+<p><button type="button">Agregar producto</button></p>
 <div class="paidq" role="group" aria-label="¿Cuánto pagaste?"><span>¿Cuánto pagaste?</span>
-<button type="button" data-pct="0">Nada</button><button type="button" data-pct="10">10%</button><button type="button" data-pct="20" aria-pressed="true">20%</button><button type="button" data-pct="50">50%</button><button type="button" data-pct="100">Todo</button>
+<button type="button" data-pct="0">Nada</button><button type="button" data-pct="10">10 %</button><button type="button" data-pct="20" aria-pressed="true">20 %</button><button type="button" data-pct="50">50 %</button><button type="button" data-pct="100">Todo</button>
 <span class="free"><input id="pct" aria-label="Otro porcentaje" inputmode="decimal" size="5"><button type="button" aria-pressed="true" aria-label="En porcentaje">%</button><button type="button" aria-label="En dinero">S/</button></span></div>
 <dl class="totals" aria-live="polite"><div><dt>Total</dt><dd data-t>S/ 140.00</dd></div><div><dt>Pagado</dt><dd data-p>S/ 28.00</dd></div><div class="strong"><dt>Te falta pagar</dt><dd data-r>S/ 112.00</dd></div></dl></div></section>
-            <div class="footer"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">✓ Guardar</button></div>
+            <div class="footer"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">Guardar</button></div>
           </div>
           <aside class="sum" aria-label="Resumen"><small class="eyebrow">Resumen</small><dl>
             <div><dt>Tienda</dt><dd>Tienda Aurora</dd></div><div><dt>Fecha</dt><dd>24 dic 2026</dd></div><div><dt>Productos</dt><dd>2</dd></div>
             <div><dt>Total</dt><dd data-st>S/ 140.00</dd></div><div><dt>Pagado al comprar</dt><dd data-sp>S/ 28.00</dd></div><div><dt>Te falta pagar</dt><dd data-sr>S/ 112.00</dd></div>
           </dl></aside>
-          <div class="sticky" role="toolbar" aria-label="Agregar compra"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">✓ Guardar</button></div>
+          <div class="sticky" role="toolbar" aria-label="Agregar compra"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">Guardar</button></div>
         </form>
       </div>
     </main>
   </div>
 </div>
 <nav class="bottom" aria-label="Secciones"><a href="#pedidos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Pedidos</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Resumen</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.3 9 5.1M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>Entregas</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 4.5 4h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M5 12v9h14v-9M9 21v-5h6v5"/></svg>Tiendas</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Más</a></nav>
+
+<dialog class="arrival-dialog" aria-labelledby="arrival-title" id="quick-arrival">
+  <form method="dialog">
+    <div class="heading"><h2 id="arrival-title">Ya me llegó</h2><button type="button" data-arrival-close aria-label="Cerrar">×</button></div>
+    <section aria-labelledby="arrival-items-label"><h3 id="arrival-items-label">Lo que llegó</h3><ul id="arrival-items"></ul></section>
+    <div><label for="arrival-date">¿Cuándo llegó? *</label><input id="arrival-date" type="date" required aria-describedby="arrival-date-hint"><p id="arrival-date-hint">Hoy o antes. Si llegó hace días, ponlo tal cual.</p></div>
+    <div class="arrival-payment" id="arrival-payment" hidden>
+      <label><input id="arrival-paid" type="checkbox"> Ya pagué el saldo pendiente</label>
+      <p id="arrival-unpaid">La llegada quedará sin pago registrado. Puedes registrarlo después.</p>
+      <div id="arrival-paid-detail" hidden><p id="arrival-payment-summary"></p> <button type="button" id="arrival-change-date">Cambiar fecha</button></div>
+      <div id="arrival-payment-field" hidden><label for="arrival-payment-date">¿Cuándo pagaste?</label><input id="arrival-payment-date" type="date"></div>
+    </div>
+    <footer><button type="button" data-arrival-close>Cancelar</button><button type="submit" class="btn primary" id="arrival-confirm">Anotar llegada</button></footer>
+  </form>
+</dialog>
+<p id="arrival-status" role="status" hidden></p>
+
 <script>
   const root = document.documentElement;
   const setTheme = t => { root.dataset.theme = t; document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === t)); };
@@ -325,6 +354,71 @@
     groups.forEach(g => g.open = openAll);
     e.target.textContent = openAll ? 'Colapsar todo' : 'Expandir todo';
   };
+
+  const arrival = document.getElementById('quick-arrival');
+  const arrivalDate = document.getElementById('arrival-date');
+  const paymentDate = document.getElementById('arrival-payment-date');
+  const paidToggle = document.getElementById('arrival-paid');
+  const summary = document.getElementById('arrival-payment-summary');
+  const changePaymentDate = document.getElementById('arrival-change-date');
+  const paymentField = document.getElementById('arrival-payment-field');
+  const confirmArrival = document.getElementById('arrival-confirm');
+  let arrivalRows = [];
+  let balance = 0;
+  function updateArrivalPayment() {
+    const date = paymentDate.value || arrivalDate.value;
+    const parts = date ? new Date(date + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const sentence = paymentField.hidden && parts
+      ? 'Se registrará un pago total de {amount}, con fecha {date}.'
+      : 'Se registrará un pago total de {amount}.';
+    summary.textContent = sentence.replace('{amount}', money(balance)).replace('{date}', parts);
+    document.getElementById('arrival-unpaid').hidden = paidToggle.checked;
+    document.getElementById('arrival-paid-detail').hidden = !paidToggle.checked;
+    confirmArrival.disabled = !arrivalDate.value || !arrivalDate.validity.valid;
+  }
+  document.querySelector('[data-arrival]').addEventListener('click', event => {
+    const selected = [...event.currentTarget.closest('.body').querySelectorAll('.pick:checked')];
+    arrivalRows = selected.map(box => box.closest('.row'));
+    if (!arrivalRows.length) return;
+    const items = document.getElementById('arrival-items');
+    items.replaceChildren(...arrivalRows.map(row => {
+      const item = document.createElement('li');
+      item.textContent = row.querySelector('.what a').textContent;
+      return item;
+    }));
+    balance = arrivalRows.some(row => row.querySelector('.paid').textContent === '50%') ? 70 : 0;
+    document.getElementById('arrival-payment').hidden = balance === 0;
+    const today = new Date();
+    today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    arrivalDate.max = paymentDate.max = today.toISOString().slice(0, 10);
+    arrivalDate.value = arrivalDate.max;
+    paymentDate.value = '';
+    paidToggle.checked = false;
+    paymentField.hidden = true;
+    changePaymentDate.hidden = false;
+    confirmArrival.textContent = 'Anotar llegada de ' + arrivalRows.length + (arrivalRows.length === 1 ? ' producto' : ' productos');
+    updateArrivalPayment();
+    arrival.showModal();
+    arrivalDate.focus();
+  });
+  arrival.querySelectorAll('[data-arrival-close]').forEach(button => button.addEventListener('click', () => arrival.close()));
+  changePaymentDate.addEventListener('click', () => {
+    paymentField.hidden = false;
+    changePaymentDate.hidden = true;
+    paymentDate.value = arrivalDate.value;
+    updateArrivalPayment();
+    paymentDate.focus();
+  });
+  [arrivalDate, paymentDate, paidToggle].forEach(control => control.addEventListener('input', updateArrivalPayment));
+  arrival.querySelector('form').addEventListener('submit', () => {
+    const status = document.getElementById('arrival-status');
+    status.textContent = 'Llegada anotada: ' + arrivalRows.length + (arrivalRows.length === 1 ? ' producto.' : ' productos.');
+    status.hidden = false;
+    arrivalRows.forEach(row => {
+      row.querySelector('.pick').checked = false;
+      row.querySelector('.pick').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
 </script>
 </body>
 </html>

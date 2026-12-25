@@ -25,16 +25,9 @@ Give one administrator a short review loop: open the admin space, see what needs
 
 ## Current State
 
-### Implemented
-
-- No admin route or space exists. Route protection is session-presence only (`src/proxy.ts`, `src/app/[locale]/(app)/layout.tsx`); no role awareness.
-- Read-only governance aggregates exist and are surfaced in a community-transparency modal (`getStoreGovernanceSummary`, `StoreGovernanceSummaryModal`), but nothing aggregates pending work across stores for a moderator.
-
-### Planned
-
-- A localized admin space at `/[locale]/admin` gated by `requireAdmin()`.
-- A moderation inbox aggregating pending stores, open reports, pending change requests, and pending product-type requests into one prioritized list, each item opening a per-type review in the console.
-- An audit log viewer reading `AdminAuditLog`.
+- `/[locale]/admin` serves the moderation inbox. Its four pending record types share one prioritized queue with reviews in place.
+- `/[locale]/admin/audit` shows the read-only audit log.
+- The admin layout checks `requireAdmin()`. Signed-in collectors without admin access go to Pedidos. The proxy sends signed-out visitors to sign-in.
 
 ## User Stories
 
@@ -63,9 +56,9 @@ As an administrator, I want to review the audit log, so that I can see who did w
 ### Admin space and shell
 
 - `FR-02-01`: The system must serve a localized admin space at `/[locale]/admin`, gated by `requireAdmin()` in its layout.
-- `FR-02-02`: The system must add the admin path to the proxy route prefixes for an optimistic redirect of non-administrators, while keeping `requireAdmin()` as the real boundary.
+- `FR-02-02`: The system must add the admin path to the proxy route prefixes so requests without a session cookie go to sign-in. The admin layout verifies the role.
 - `FR-02-03`: The admin space must be localized through a dedicated `admin` i18n namespace, with Spanish as the default and English available, and no hardcoded copy.
-- `FR-02-04`: A non-administrator reaching the admin space must be refused (redirected or shown an access-denied state), never shown moderation data.
+- `FR-02-04`: A non-administrator reaching the admin space is redirected to `/[locale]/orders?view=pending` after the server refuses access.
 
 ### Moderation inbox
 
@@ -243,7 +236,7 @@ These reviews invoke the moderation actions owned by PRD-02, [FRD-04](../../prd-
 ### Access state
 
 - `authorized`: session resolves to `role` `admin`; the admin space renders.
-- `refused`: no session or `role` `user`; optimistic redirect at the proxy, hard refusal at `requireAdmin()`.
+- `refused`: requests without a session cookie go to sign-in. Signed-in users refused by `requireAdmin()` go to Pedidos.
 
 ### Inbox item state
 

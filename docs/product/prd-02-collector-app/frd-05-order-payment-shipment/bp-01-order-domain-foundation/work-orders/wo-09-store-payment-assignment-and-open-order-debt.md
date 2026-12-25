@@ -13,7 +13,7 @@ implementation_status: IMPLEMENTED
 
 # WO-09 Store Payment Assignment and Open-Order Debt
 
-> **Update 2026-12-24.** Received products with a balance are reachable from the received-without-payment notice, which preselects them in Pagar productos. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+> **Update 2026-12-24.** The received-without-payment notice stands apart from debt. For one store, its CTA selects those products. For several stores it links to `?view=received&balance=true`; on that list the notice directs the collector to choose a store. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
 >
 > **Update 2026-12-25.** From Orders, Pagar productos opens with the products the list already holds and reads the store underneath. Current behavior: `FR-05-97` in [FRD-05](../../frd-05-order-payment-shipment.md#pay-products).
 

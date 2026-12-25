@@ -25,7 +25,7 @@ Establish route-level localization and translation loading for the public web.
 - Locale-preserving navigation for public routes
 - Middleware locale detection from `Accept-Language`
 - Middleware auth guard for private routes
-- Middleware authenticated-home redirect to the dashboard
+- Middleware authenticated-home redirect to pending Orders
 - Legacy `/purchases` → `/orders` permanent redirect (308)
 
 ## Out of Scope
@@ -58,7 +58,7 @@ Establish route-level localization and translation loading for the public web.
 
 ## Test Coverage
 
-- Unit: `src/proxy.test.ts` — five Vitest cases covering unauthenticated private-route redirect, authenticated private-route pass-through, authenticated-home redirect to the dashboard, unauthenticated-home pass-through to the landing, and public-route pass-through.
+- Unit: `src/proxy.test.ts` — coverage for unauthenticated private-route redirect, authenticated private-route pass-through, authenticated-home redirect to pending Orders, unauthenticated-home pass-through to the landing, and public-route pass-through.
 - E2E: `e2e/landing.spec.ts` — hero CTA navigates to `/en/sign-up`; header sign-in link navigates to `/en/sign-in` (implicitly validates both locale route and navigation).
 
 ## Acceptance Criteria
@@ -68,5 +68,5 @@ Establish route-level localization and translation loading for the public web.
 - `/` redirects through locale detection, falling back to `/es` without a language preference or locale cookie. Both supported locales use explicit prefixes.
 - `/en` renders English content with correct navigation links.
 - An unauthenticated visitor landing on `/{locale}/dashboard` is redirected to `/{locale}/sign-in?returnTo=/{locale}/dashboard`.
-- An authenticated visitor opening `/{locale}` is redirected to `/{locale}/dashboard`; an unauthenticated visitor at `/{locale}` still sees the marketing landing.
+- An authenticated visitor opening `/{locale}` is redirected to `/{locale}/orders?view=pending`; an unauthenticated visitor at `/{locale}` still sees the marketing landing.
 - `/{locale}/purchases/123` redirects 308 to `/{locale}/orders/123`.

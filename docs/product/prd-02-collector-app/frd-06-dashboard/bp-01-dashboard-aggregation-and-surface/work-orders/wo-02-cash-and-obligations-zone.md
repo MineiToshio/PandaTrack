@@ -18,7 +18,7 @@ last_updated: 2026-08-03
 
 ## Summary
 
-Implement the dashboard's cash-planning zone end-to-end: "a pagar este mes" (current-month outstanding with overdue folded in), the forward per-month obligations breakdown for the next two-plus months, "deuda viva total", and the separate "deuda en pedidos sin fecha" awareness figure. This is the highest-value surface for the collector and the first zone to replace the placeholder page shell.
+Implement the dashboard's cash-planning zone end-to-end: "a pagar este mes" (open balances with estimates starting in the current month or earlier), the forward per-month obligations breakdown for the next two-plus months, "deuda viva total", and the separate "deuda en pedidos sin fecha" awareness figure. This is the highest-value surface for the collector and the first zone to replace the placeholder page shell.
 
 ## Prerequisites
 
@@ -27,12 +27,12 @@ Implement the dashboard's cash-planning zone end-to-end: "a pagar este mes" (cur
 ## In Scope
 
 - the cash & obligations zone rendered on `src/app/[locale]/(app)/dashboard/page.tsx`, replacing the placeholder shell
-- "a pagar este mes" headline figure in base currency (current-month outstanding + overdue fold-in)
-- forward obligations: per-month outstanding for at least the next two calendar months
+- "a pagar este mes" headline figure in base currency (current and earlier estimate months, with a separate overdue subtotal)
+- forward obligations: per-month outstanding for the next three calendar months
 - "deuda viva total" figure
 - "deuda en pedidos sin fecha estimada" figure, visually separated and excluded from the dated totals
 - **pagado vs pendiente** bar: committed total split into paid-to-date and outstanding / deuda viva (`FR-06-19`)
-- **próximos pagos** itemized list: one row per order with its outstanding amount and due date, sorted ascending by due date, each linking into the order (`FR-06-18`)
+- **próximos pagos** itemized list: one row per order with its outstanding amount and due date, sorted ascending by due date, each opening the product in Pedidos (`FR-06-18`)
 - the `FR-06-13` partial-totals warning (with a link to the reconciliation flow) when any rollup is partial
 - empty state when the collector has no orders/obligations yet
 - `dashboard` locale keys for this zone in `src/i18n/locales/{es,en}/dashboard.json`
@@ -59,7 +59,7 @@ Implement the dashboard's cash-planning zone end-to-end: "a pagar este mes" (cur
 
 ## E2E Acceptance Tests
 
-- An order due in the current month with a balance and an overdue order with a balance both contribute to "a pagar este mes".
+- Open balances with estimates starting this month or earlier contribute to **A pagar este mes**. Only balances past the last day of their window contribute to the overdue subtotal.
 - An order with no expected-arrival date appears only in "deuda sin fecha" and not in the dated totals.
 - The forward breakdown shows per-month outstanding for the next months.
 - When an order reads as FX-pending, the affected totals exclude it and the partial-totals warning is shown with a reconcile link.

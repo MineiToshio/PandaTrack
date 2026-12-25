@@ -134,17 +134,11 @@ The pattern that closes the gap has two halves, and both are needed:
    `src/test/image-intake-response-schema-guard.test.ts`.
 2. **An opt-in smoke script, outside `npm run test`.** A few real calls, built from the SAME
    production functions the app calls (imported, never copied: a copy drifts and stops proving
-   anything), that fail loudly with the provider's own error detail. See
-   `scripts/local/smoke-image-intake.ts`, run with `npm run smoke-image-intake`.
+   anything), that fail loudly with the provider's own error detail. For image intake it is `npm run smoke-image-intake`.
 
-A smoke script against a model must also assert the DATA it gets back, not only that the request was
-accepted and the answer parsed. A schema proves the shape and says nothing about the unit, so a
-model answering `59` where `5990` was meant produces a valid draft and a wrong order. The image
-intake smoke renders synthetic receipts with known amounts and fails loudly when a returned figure
-is exactly a hundred times off, which is the only way that class of bug is visible at all.
+A smoke script against a model must also assert the DATA it gets back, not only that the request was accepted and the answer parsed. A schema proves the shape and says nothing about the unit, so a model answering `59` where `5990` was meant produces a valid draft and a wrong order. The image-intake smoke renders synthetic receipts with known amounts and fails loudly when a returned figure is exactly a hundred times off, which is the only way that class of bug is visible at all.
 
-Smoke scripts live in `scripts/local/`, are documented in the README's script table with their real
-cost, and state which changes oblige a run.
+Smoke scripts live in `scripts/local/`, which `.gitignore` excludes: `smoke-image-intake` exists as a local file on the owner's machine and is not part of the repository, so a fresh clone or worktree has the package script but not the file behind it. Document each one in the README's script table with its real cost, and state which changes oblige a run.
 
 ## Next.js App Router guidance
 
@@ -178,7 +172,7 @@ Use these commands locally:
 Current representative coverage:
 
 - unit coverage for isolated analytics helper behavior
-- landing waitlist coverage for server-action contracts, client validation/submission behavior, and share interactions
+- landing E2E coverage for sign-up, sign-in, FAQ, and absence of the retired waitlist
 - Playwright coverage for critical landing CTA, auth entry, password recovery, and unauthenticated dashboard access flows
 
 ## Running the authenticated E2E suite off port 3000
@@ -193,9 +187,7 @@ Mechanism:
 - `playwright.config.ts` follows the Next.js precedence: an exported variable, then `.env.local`
   (gitignored), then `.env`. The database that `scripts/e2e-local.sh` exports is therefore never
   replaced, and the Playwright process and spec files see the same values as the dev server.
-- `PLAYWRIGHT_PORT` (gitignored, in `.env`) selects the port for `baseURL` and the spawned dev
-  server. It defaults to `7100` — PandaTrack's fixed project dev port (see `.claude/launch.json`,
-  `.claude/dev-server.sh`) — instead of `3000`.
+- `PLAYWRIGHT_PORT` selects the spawned dev-server port and default base URL. Plain Playwright defaults to `3000`; `scripts/e2e-local.sh` defaults to `7100` and exports it. `PLAYWRIGHT_HOST` and `PLAYWRIGHT_BASE_URL` are optional Playwright overrides.
 - `BETTER_AUTH_EXTRA_ORIGINS` (gitignored, in `.env.local`) must list `http://localhost:<port>` for
   any non-3000 port used. `e2e/_helpers/auth.ts` exports `isAuthenticatedPortTrusted()`, which
   every authenticated spec calls (via `skipUnlessAuthenticatedEnv()`) to skip itself instead of
@@ -211,8 +203,7 @@ the variable names (`PLAYWRIGHT_PORT`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`,
 `BETTER_AUTH_EXTRA_ORIGINS`) with placeholders only — never commit real values.
 
 To run the full authenticated suite locally: ensure `.env`/`.env.local` have the vars above, stop
-the dev server, then run `npm run test:e2e:local` (`PLAYWRIGHT_PORT` already defaults to `7100` via
-`.env`).
+the dev server, then run `npm run test:e2e:local`. The wrapper defaults to port `7100`.
 
 ### Local runs use a disposable database
 
@@ -292,11 +283,8 @@ Use this convention:
 
 Example:
 
-- `src/app/[locale]/(landing)/_components/Waitlist/Waitlist.tsx`
-- `src/app/[locale]/(landing)/_components/Waitlist/submitWaitlist.ts`
-- `src/app/[locale]/(landing)/_components/Waitlist/_tests/Waitlist.test.tsx`
-- `src/app/[locale]/(landing)/_components/Waitlist/_tests/submitWaitlist.test.ts`
-- `src/app/[locale]/(landing)/_components/Waitlist/_tests/WaitlistShare.test.tsx`
+- `src/app/[locale]/(app)/orders/_components/CashStrip.tsx`
+- `src/app/[locale]/(app)/orders/_components/_tests/CashStrip.test.tsx`
 - `e2e/landing.spec.ts`
 - `e2e/auth.spec.ts`
 
@@ -378,7 +366,7 @@ For workflows that already have Playwright coverage, E2E validation is not optio
 Examples:
 
 - auth flow changes: `npm run test:e2e -- e2e/auth.spec.ts`
-- landing CTA/waitlist changes: `npm run test:e2e -- e2e/landing.spec.ts`
+- landing sign-up CTA changes: `npm run test:e2e -- e2e/landing.spec.ts`
 - broader routing or multiple covered flows: `npm run test:e2e`
 
 ## Practical rollout
@@ -420,9 +408,7 @@ credentials defined in the workflow and discards the database when it ends.
 For a local reproduction, create an empty database such as `pandatrack_ci_sim`, set
 `DATABASE_URL` to it, and use the app and login environment values from the workflow. Run the
 migrations and seed, then run Playwright with Kit and both Sentry DSNs explicitly empty so
-`collector-ci@example.com` stays out of the real Kit list and Sentry project. Remove or clear any
-values for these three variables in `.env.local` first, since Playwright loads that file with
-override enabled.
+`collector-ci@example.com` stays out of the real Kit list and Sentry project. Playwright preserves the explicitly exported values.
 
 ```bash
 CI=true KIT_API_KEY= SENTRY_DSN= NEXT_PUBLIC_SENTRY_DSN= npx playwright test e2e/auth.spec.ts e2e/orders.spec.ts

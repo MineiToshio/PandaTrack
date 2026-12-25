@@ -25,18 +25,10 @@ Make administrator identity durable, enforceable on the server, and accountable,
 
 ## Current State
 
-### Implemented
-
-- Administrator identity is a transitional environment allowlist. `getIsAdmin()` (`src/lib/auth/auth-server.ts`) reads `ADMIN_EMAILS`, lowercases and trims it, and compares it to the session email.
-- Two privileged behaviors already branch on `getIsAdmin`: admin-created stores are auto-approved, and admins may edit any store directly (`src/app/[locale]/(app)/stores/new/_actions/createStore.ts`, `src/app/[locale]/(app)/stores/[slug]/edit/_actions/saveStoreEdit.ts`).
-- Auth runs on `better-auth` `1.6.23` with `plugins: [nextCookies()]` only (`src/lib/auth/auth.ts`). No admin plugin, no `role` field.
-
-### Planned
-
-- A durable `role` on `User`, enforced by a server-side `requireAdmin()` helper on every privileged action and route.
-- The `better-auth` admin plugin enabled, providing `role` plus forward-compatible ban and impersonation fields.
-- A one-time bootstrap that grants the first administrator, after which `ADMIN_EMAILS` is removed and `getIsAdmin` reads the database role.
-- A new `AdminAuditLog` model and a `writeAuditEntry()` helper consumed by every privileged mutation.
+- Better Auth enables the admin plugin with database-backed roles. New accounts default to `user`.
+- `getIsAdmin(session)` and `requireAdmin()` use the session user's role.
+- `scripts/bootstrap-admin.ts` can assign the first administrator role to an existing account. Runtime access uses the role.
+- `writeAuditEntry()` records privileged actions in `AdminAuditLog`.
 
 ## User Stories
 

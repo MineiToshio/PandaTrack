@@ -288,7 +288,7 @@ The rank ladder (conquered, current, locked, top/cima) needs a state ramp, but n
 
 > **Color-space policy for this table.** `hover` and `pressed` mix the **neutral** `--text-primary`,
 > so they use `in oklab` — same rule as any other neutral mix (an `oklch` mix on a low-chroma
-> neutral drifts the hue toward pink; see the guard note under [tokens-css.md](tokens-css.md#L32)).
+> neutral drifts the hue toward pink; see the guard note under [tokens-css.md](tokens-css.md#css-variable-contract-velvet-design-system)).
 > `selected` mixes the **brand** `--accent` and stays in `oklch`. This applies regardless of
 > whether the mix is opaque or translucent (mixed toward `transparent`, as `hover`/`pressed` are):
 > the automated regression guard (`src/test/design-token-guard.test.ts`) only flags **opaque**

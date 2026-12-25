@@ -29,7 +29,7 @@ Implement the dashboard's activity zone end-to-end: the orders-placed-vs-orders-
 
 - the activity zone on the dashboard page
 - placed-vs-arrived monthly chart over the shared selected range, where "arrived" = an order has at least one item that left `NONE` delivery state (`ARRIVED_AT_STORE` / `IN_TRANSIT` / `DELIVERED`)
-- recent-orders list: latest ~10 orders by `orderDate`, each linking into order detail
+- recent-orders list: five most recent products by purchase date, each linking to its listing in Pedidos
 - upcoming-arrivals list: orders with `expectedDeliveryFrom` within the next 30 days
 - overdue-on-arrival list: orders past their expected arrival not yet arrived
 - **puntualidad de llegadas**: share of judged arrivals provably within their estimated window vs outside it, as a compact donut/gauge (`FR-06-17`)
@@ -42,7 +42,7 @@ Implement the dashboard's activity zone end-to-end: the orders-placed-vs-orders-
 
 - introducing the date-range control (owned by [`WO-04`](wo-04-disbursed-spend-zone.md); this slice reuses it)
 - spend, obligations, budget, and collection zones
-- any mutation (lists link into the order and delivery surfaces)
+- writes other than logging an arrival from an upcoming or late row
 
 ## Requirements
 
@@ -56,7 +56,7 @@ Implement the dashboard's activity zone end-to-end: the orders-placed-vs-orders-
 ## E2E Acceptance Tests
 
 - An order with at least one item out of `NONE` state is counted as "arrived" in the placed-vs-arrived chart.
-- The recent-orders list shows the latest orders by order date, newest first, each linking to order detail.
+- Últimos shows up to five products, newest purchase first. Each row opens Pedidos scoped to the product.
 - An order with an expected arrival within the next 30 days appears in upcoming arrivals.
 - An order past its expected arrival and not yet arrived appears in the overdue list.
 

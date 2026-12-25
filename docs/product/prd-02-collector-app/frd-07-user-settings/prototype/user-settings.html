@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PandaTrack · FRD-07 Ajustes · Prototipo (Velvet)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+
+
+
   <style>
     /* ─────────────────────────────────────────────────────────────
        Tokens OKLCH — Bento Atelier (directions §4.4 + ADR Decisión 1)
@@ -3872,6 +3872,10 @@
     .app-sidebar-collapse-btn { justify-content: space-between; }
     @media (max-width: 1023px) { .app-topbar .app-lang-toggle, .app-topbar .topbar-iconbtn { display: none; } }
     @media (max-width: 640px) { .demo-brand { display: block; } .demo-brand .demo-brand-mark { display: none; } }
+[hidden].s8-currency-confirm, [hidden].s8-currency-reconcile { display:none; }
+@media (min-width:1024px) { .proto-mobile-signout { display:none; } }
+.prototype-purge { max-width:min(480px,calc(100% - 24px)); padding:20px; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--text-primary); }
+.prototype-purge::backdrop { background:#15112499; backdrop-filter:blur(8px); }
 </style>
 </head>
 <body>
@@ -3979,11 +3983,11 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4112,18 +4116,15 @@
                 <div class="lbl">Moneda base</div>
                 <div class="val" style="grid-column: 2 / -1;">
                   <div class="s8-currency-field">
-                    <div class="s8-currency-select" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Moneda base" tabindex="0">
-                      <span class="num">USD — Dólar estadounidense</span>
-                      <i data-lucide="chevrons-up-down" aria-hidden="true"></i>
-                    </div>
+                    <select class="s8-currency-select" aria-label="Moneda base"><option value="USD">USD · Dólar estadounidense</option><option value="PEN">PEN · Sol peruano</option><option value="ARS">ARS · Peso argentino</option></select>
                     <!-- Estado con cambio pendiente: aparece al elegir otra moneda; sólo "Guardar" confirma (FR-07-20 · FR-07-32). -->
-                    <div class="s8-currency-confirm">
+                    <div class="s8-currency-confirm" hidden>
                       <button class="btn primary sm">Guardar</button>
                       <button class="btn ghost sm">Cancelar</button>
                       <span class="s8-currency-hint">No convierte tus datos anteriores.</span>
                     </div>
                     <!-- Alternativa tras guardar (mutuamente excluyente con la fila de arriba): sólo si quedan pedidos en moneda extranjera con tasas desactualizadas. -->
-                    <a class="s8-currency-reconcile" href="#orders">Actualizar tasas · 3 pedidos <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+                    <a class="s8-currency-reconcile" hidden href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos">Actualizar tasas · 3 productos <i data-lucide="arrow-right" aria-hidden="true"></i></a>
                   </div>
                 </div>
               </div>
@@ -4143,15 +4144,16 @@
               <div class="settings-row">
                 <div class="lbl">Presupuesto mensual</div>
                 <div class="val" style="display: flex; gap: 10px; align-items: center;">
-                  <input class="input num" type="text" value="$300,00" style="max-width: 140px;" />
+                  <input class="input num" type="text" inputmode="numeric" aria-label="Presupuesto mensual" value="300" style="max-width: 140px;" />
                   <span class="text-secondary" style="font-size: 13px;">reset día</span>
-                  <input class="input num" type="text" value="01" style="max-width: 60px; text-align: center;" />
+                  <input class="input num" type="text" inputmode="numeric" aria-label="Día 1 del mes" value="01" style="max-width: 60px; text-align: center;" />
                 </div>
                 <div class="actions"></div>
               </div>
             </div>
 
-            <div style="margin-top: 18px;">
+            <div data-preference-extras><div class="card s8-card-warm" style="margin-top:14px;"><span class="s8-eyebrow-chip tone-warm"><i data-lucide="trophy"></i>Progresión</span><h2 class="card-title">Rango y medallas</h2><p class="card-helper">Tu progreso es privado. Solo tú lo ves.</p><div class="settings-row"><div class="lbl">Ocultar mi progresión</div><div class="val text-secondary">Quita el acceso, el bloque de Resumen y los avisos. Tus puntos siguen sumando.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Ocultar mi progresión" data-progression-hide></div></div><div class="settings-row"><div class="lbl">Borrar mi historial de puntos</div><div class="val text-secondary">Elimina tus puntos y tus medallas para siempre.</div><div class="actions"><button type="button" class="btn destructive sm" data-purge-history>Borrar historial</button></div></div></div><div class="card s8-card-cool" style="margin-top:14px;"><span class="s8-eyebrow-chip tone-cool"><i data-lucide="bell"></i>Recordatorios</span><h2 class="card-title">Notificaciones</h2><p class="card-helper">Recibe avisos de pagos y llegadas próximas directamente en este dispositivo.</p><div class="settings-row"><div class="lbl">Activar recordatorios</div><div class="val text-secondary">Pide permiso y registra este navegador para recibir avisos.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Activar recordatorios" data-reminder-master></div></div><div class="settings-row"><div class="lbl">Pago próximo</div><div class="val text-secondary">Avísame cuando un pago de una pre-reserva esté por vencer.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Pago próximo" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Llegada próxima</div><div class="val text-secondary">Avísame cuando la llegada esperada de un producto o entrega esté cerca.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Llegada próxima" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Llegada atrasada</div><div class="val text-secondary">Avísame cuando una llegada esperada ya haya pasado.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Llegada atrasada" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Tienda rechazada</div><div class="val text-secondary">Avísame si un administrador rechaza o retira una tienda que creé.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Tienda rechazada" data-reminder-type checked disabled></div></div><div data-reminder-test hidden><div class="settings-row"><div class="lbl">Probar notificación</div><div class="val text-secondary">Envía un aviso de prueba a este dispositivo.</div><div class="actions"><button type="button" class="btn ghost sm" data-send-test>Enviar prueba</button></div></div></div></div><p role="status" data-preference-status></p></div>
+<div style="margin-top: 18px;">
               <button class="btn destructive-ghost"><i data-lucide="log-out"></i> Cerrar sesión</button>
             </div>
           </section>
@@ -4161,10 +4163,10 @@
 
   </div>
             <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4176,11 +4178,11 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4221,10 +4223,10 @@
     </div>
   </div>
             <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4236,11 +4238,11 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4298,18 +4300,15 @@
                 <div class="lbl">Moneda base</div>
                 <div class="val" style="grid-column:2/-1;">
                   <div class="s8-currency-field">
-                    <div class="s8-currency-select" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Moneda base" tabindex="0">
-                      <span class="num">USD — Dólar estadounidense</span>
-                      <i data-lucide="chevrons-up-down" aria-hidden="true"></i>
-                    </div>
+                    <select class="s8-currency-select" aria-label="Moneda base"><option value="USD">USD · Dólar estadounidense</option><option value="PEN">PEN · Sol peruano</option><option value="ARS">ARS · Peso argentino</option></select>
                     <!-- Estado con cambio pendiente: aparece al elegir otra moneda; sólo "Guardar" confirma (FR-07-20 · FR-07-32). -->
-                    <div class="s8-currency-confirm">
+                    <div class="s8-currency-confirm" hidden>
                       <button class="btn primary sm">Guardar</button>
                       <button class="btn ghost sm">Cancelar</button>
                       <span class="s8-currency-hint">No convierte tus datos anteriores.</span>
                     </div>
                     <!-- Alternativa tras guardar (mutuamente excluyente con la fila de arriba): sólo si quedan pedidos en moneda extranjera con tasas desactualizadas. -->
-                    <a class="s8-currency-reconcile" href="#orders">Actualizar tasas · 3 pedidos <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+                    <a class="s8-currency-reconcile" hidden href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos">Actualizar tasas · 3 productos <i data-lucide="arrow-right" aria-hidden="true"></i></a>
                   </div>
                 </div>
               </div>
@@ -4329,24 +4328,25 @@
               <div class="settings-row">
                 <div class="lbl">Presupuesto mensual</div>
                 <div class="val" style="display:flex;gap:10px;align-items:center;">
-                  <input class="input num" type="text" value="$300,00" style="max-width:140px;" />
+                  <input class="input num" type="text" inputmode="numeric" aria-label="Presupuesto mensual" value="300" style="max-width:140px;" />
                   <span class="text-secondary" style="font-size:13px;">reset día</span>
-                  <input class="input num" type="text" value="01" style="max-width:60px;text-align:center;" />
+                  <input class="input num" type="text" inputmode="numeric" aria-label="Día 1 del mes" value="01" style="max-width:60px;text-align:center;" />
                 </div>
                 <div class="actions"></div>
               </div>
             </div>
-            <div style="margin-top:18px;"><button class="btn destructive-ghost"><i data-lucide="log-out"></i> Cerrar sesión</button></div>
+<div data-preference-extras><div class="card s8-card-warm" style="margin-top:14px;"><span class="s8-eyebrow-chip tone-warm"><i data-lucide="trophy"></i>Progresión</span><h2 class="card-title">Rango y medallas</h2><p class="card-helper">Tu progreso es privado. Solo tú lo ves.</p><div class="settings-row"><div class="lbl">Ocultar mi progresión</div><div class="val text-secondary">Quita el acceso, el bloque de Resumen y los avisos. Tus puntos siguen sumando.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Ocultar mi progresión" data-progression-hide></div></div><div class="settings-row"><div class="lbl">Borrar mi historial de puntos</div><div class="val text-secondary">Elimina tus puntos y tus medallas para siempre.</div><div class="actions"><button type="button" class="btn destructive sm" data-purge-history>Borrar historial</button></div></div></div><div class="card s8-card-cool" style="margin-top:14px;"><span class="s8-eyebrow-chip tone-cool"><i data-lucide="bell"></i>Recordatorios</span><h2 class="card-title">Notificaciones</h2><p class="card-helper">Recibe avisos de pagos y llegadas próximas directamente en este dispositivo.</p><div class="settings-row"><div class="lbl">Activar recordatorios</div><div class="val text-secondary">Pide permiso y registra este navegador para recibir avisos.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Activar recordatorios" data-reminder-master></div></div><div class="settings-row"><div class="lbl">Pago próximo</div><div class="val text-secondary">Avísame cuando un pago de una pre-reserva esté por vencer.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Pago próximo" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Llegada próxima</div><div class="val text-secondary">Avísame cuando la llegada esperada de un producto o entrega esté cerca.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Llegada próxima" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Llegada atrasada</div><div class="val text-secondary">Avísame cuando una llegada esperada ya haya pasado.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Llegada atrasada" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Tienda rechazada</div><div class="val text-secondary">Avísame si un administrador rechaza o retira una tienda que creé.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Tienda rechazada" data-reminder-type checked disabled></div></div><div data-reminder-test hidden><div class="settings-row"><div class="lbl">Probar notificación</div><div class="val text-secondary">Envía un aviso de prueba a este dispositivo.</div><div class="actions"><button type="button" class="btn ghost sm" data-send-test>Enviar prueba</button></div></div></div></div><p role="status" data-preference-status></p></div>
+            <div class="proto-mobile-signout"><button class="btn destructive-ghost"><i data-lucide="log-out"></i> Cerrar sesión</button></div>
 </section>
         </div>
       </div>
     </div>
   </div>
             <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4360,11 +4360,11 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
           <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4411,10 +4411,10 @@
     </div>
   </div>
   <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4427,11 +4427,11 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
           <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4466,10 +4466,10 @@
     </div>
   </div>
   <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4482,11 +4482,11 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
           <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4504,31 +4504,31 @@
             <h2 class="m01b-title" id="s8-modal-avatar-title">Foto de perfil</h2>
             <button class="m01b-close" aria-label="Cerrar"><i data-lucide="x"></i></button>
           </div>
-          <p class="m01b-subtitle">PNG, JPG o WebP · máximo 5 MB</p>
+          <p class="m01b-subtitle">Arrastra una imagen o elige una desde tu equipo.</p>
         </div>
       </div>
       <div class="m01b-body">
         <!-- Upload drop zone (pre-select state) -->
         <div class="s8-avatar-dropzone" role="button" tabindex="0" aria-label="Seleccionar imagen de perfil">
           <div class="s8-avatar-dropzone-icon"><i data-lucide="upload"></i></div>
-          <p>Arrastrá una imagen aquí o <strong style="color:var(--accent);">buscá en tu dispositivo</strong></p>
-          <small>PNG · JPG · WebP · máx 5 MB</small>
+          <p>Arrastra tu foto aquí</p>
+          <small>PNG, JPEG o WebP, hasta 10 MB.</small>
         </div>
         <p style="font-size:12px;color:var(--text-muted);text-align:center;margin:12px 0 0;line-height:1.5;">
-          Al hacer clic en "Recortar y confirmar" aplicás los cambios de inmediato.
+          Al hacer clic en "Usar esta foto" aplicás los cambios de inmediato.
         </p>
       </div>
       <div class="m01b-footer">
         <button class="btn ghost">Cancelar</button>
-        <button class="btn primary" disabled style="opacity:0.45;cursor:not-allowed;"><i data-lucide="crop"></i> Recortar y confirmar</button>
+        <button class="btn primary" disabled style="opacity:0.45;cursor:not-allowed;"><i data-lucide="crop"></i> Usar esta foto</button>
       </div>
     </div>
   </div>
   <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4541,11 +4541,11 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
           <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4560,28 +4560,28 @@
         <div class="m01b-icon-circle tone-destructive s8-modal-icon-gradient tone-destructive" aria-hidden="true"><i data-lucide="image-off"></i></div>
         <div class="m01b-header-text">
           <div class="m01b-header-row">
-            <h2 class="m01b-title" id="s8-modal-avatar-remove-title">Eliminar foto de perfil</h2>
+            <h2 class="m01b-title" id="s8-modal-avatar-remove-title">¿Eliminar tu foto de perfil?</h2>
             <button class="m01b-close" aria-label="Cerrar"><i data-lucide="x"></i></button>
           </div>
-          <p class="m01b-subtitle">Esta acción no se puede deshacer</p>
+          <p class="m01b-subtitle">Tu cuenta volverá a mostrar la inicial de tu nombre.</p>
         </div>
       </div>
       <div class="m01b-body">
         <p style="font-size:13px;color:var(--text-secondary);margin:0;line-height:1.65;">
-          Se eliminará tu foto de perfil. Tu inicial <strong style="color:var(--text-primary);">V</strong> se usará como avatar hasta que subas una nueva imagen.
+          Podrás subir una foto nueva cuando quieras.
         </p>
       </div>
       <div class="m01b-footer">
         <button class="btn ghost">Cancelar</button>
-        <button class="btn destructive"><i data-lucide="trash-2"></i> Eliminar foto</button>
+        <button class="btn destructive"><i data-lucide="trash-2"></i> Sí, eliminar foto</button>
       </div>
     </div>
   </div>
   <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4594,11 +4594,11 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
           <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4616,7 +4616,7 @@
             <h2 class="m01b-title" id="s8-modal-email-title">Cambiar email</h2>
             <button class="m01b-close" aria-label="Cerrar"><i data-lucide="x"></i></button>
           </div>
-          <p class="m01b-subtitle">Requiere verificación del nuevo correo</p>
+          <p class="m01b-subtitle">Este cambio es inmediato e irreversible.</p>
         </div>
       </div>
       <div class="m01b-body">
@@ -4624,7 +4624,7 @@
           Email actual: <strong style="color:var(--text-primary);">vinyl@example.com</strong>
         </div>
         <div class="field" style="margin-bottom:12px;">
-          <label class="field-label" for="s8-email-new">Nuevo email</label>
+          <label class="field-label" for="s8-email-new">Nuevo correo</label>
           <input id="s8-email-new" class="input" type="email" placeholder="nuevo@correo.com" autocomplete="email" />
         </div>
         <div class="field" style="margin-bottom:4px;">
@@ -4635,15 +4635,15 @@
       </div>
       <div class="m01b-footer">
         <button class="btn ghost">Cancelar</button>
-        <button class="btn primary"><i data-lucide="send"></i> Enviar verificación</button>
+        <button class="btn primary"><i data-lucide="send"></i> Confirmar cambio</button>
       </div>
     </div>
   </div>
   <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4656,11 +4656,11 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
           <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
@@ -4678,7 +4678,7 @@
             <h2 class="m01b-title" id="s8-modal-password-title">Cambiar contraseña</h2>
             <button class="m01b-close" aria-label="Cerrar"><i data-lucide="x"></i></button>
           </div>
-          <p class="m01b-subtitle">Mínimo 8 caracteres · sin espacios</p>
+          <p class="m01b-subtitle">Mínimo 8 caracteres.</p>
         </div>
       </div>
       <div class="m01b-body">
@@ -4702,10 +4702,10 @@
     </div>
   </div>
   <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4742,7 +4742,7 @@
             <div class="lbl">Avatar</div>
             <div class="val" style="display:flex;align-items:center;gap:12px;">
               <div class="s8-avatar-hero">V</div>
-              <span class="text-muted" style="font-size:12px;">Sin foto · letra inicial</span>
+              <span class="text-muted" style="font-size:12px;">Letra inicial · sin foto subida</span>
             </div>
             <div class="actions" style="margin-top:6px;">
               <button class="btn ghost sm">Subir foto</button>
@@ -4761,10 +4761,10 @@
         </div>
       </div>
   <nav class="app-bottom-nav is-framed" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
     </div>
@@ -4801,16 +4801,16 @@
           </div>
           <div class="settings-row">
             <div class="lbl">Contraseña</div>
-            <div class="val">••••••••••<small>Hace 3 meses.</small></div>
+            <div class="val">••••••••••<small>Última actualización hace 3 meses.</small></div>
             <div class="actions" style="margin-top:6px;"><button class="btn ghost sm">Cambiar</button></div>
           </div>
         </div>
       </div>
   <nav class="app-bottom-nav is-framed" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
     </div>
@@ -4866,18 +4866,15 @@
             <div class="lbl">Moneda base</div>
             <div class="val">
               <div class="s8-currency-field" style="max-width:none;">
-                <div class="s8-currency-select" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-label="Moneda base" tabindex="0">
-                  <span class="num">USD — Dólar estadounidense</span>
-                  <i data-lucide="chevrons-up-down" aria-hidden="true"></i>
-                </div>
+                <select class="s8-currency-select" aria-label="Moneda base"><option value="USD">USD · Dólar estadounidense</option><option value="PEN">PEN · Sol peruano</option><option value="ARS">ARS · Peso argentino</option></select>
                 <!-- Estado con cambio pendiente: aparece al elegir otra moneda; sólo "Guardar" confirma (FR-07-20 · FR-07-32). -->
-                <div class="s8-currency-confirm">
+                <div class="s8-currency-confirm" hidden>
                   <button class="btn primary sm">Guardar</button>
                   <button class="btn ghost sm">Cancelar</button>
                   <span class="s8-currency-hint">No convierte tus datos anteriores.</span>
                 </div>
                 <!-- Alternativa tras guardar (mutuamente excluyente con la fila de arriba): sólo si quedan pedidos en moneda extranjera con tasas desactualizadas. -->
-                <a class="s8-currency-reconcile" href="#orders">Actualizar tasas · 3 pedidos <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+                <a class="s8-currency-reconcile" hidden href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos">Actualizar tasas · 3 productos <i data-lucide="arrow-right" aria-hidden="true"></i></a>
               </div>
             </div>
           </div>
@@ -4893,23 +4890,23 @@
             </div>
           </div>
           <div class="settings-row">
-            <div class="lbl">Presupuesto</div>
+            <div class="lbl">Presupuesto mensual</div>
             <div class="val" style="display:flex;gap:8px;align-items:center;margin-top:4px;">
-              <input class="input num" type="text" value="$300,00" style="max-width:120px;" />
-              <span class="text-secondary" style="font-size:12px;">día</span>
-              <input class="input num" type="text" value="01" style="max-width:52px;text-align:center;" />
+              <input class="input num" type="text" inputmode="numeric" aria-label="Presupuesto mensual" value="300" style="max-width:120px;" />
+              <span class="text-secondary" style="font-size:12px;">reset día</span>
+              <input class="input num" type="text" inputmode="numeric" aria-label="Día 1 del mes" value="01" style="max-width:52px;text-align:center;" />
             </div>
           </div>
         </div>
-        <div style="margin-top:16px;">
-          <button class="btn destructive-ghost" style="width:100%;justify-content:center;"><i data-lucide="log-out"></i> Cerrar sesión</button>
+<div data-preference-extras><div class="card s8-card-warm" style="margin-top:14px;"><span class="s8-eyebrow-chip tone-warm"><i data-lucide="trophy"></i>Progresión</span><h2 class="card-title">Rango y medallas</h2><p class="card-helper">Tu progreso es privado. Solo tú lo ves.</p><div class="settings-row"><div class="lbl">Ocultar mi progresión</div><div class="val text-secondary">Quita el acceso, el bloque de Resumen y los avisos. Tus puntos siguen sumando.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Ocultar mi progresión" data-progression-hide></div></div><div class="settings-row"><div class="lbl">Borrar mi historial de puntos</div><div class="val text-secondary">Elimina tus puntos y tus medallas para siempre.</div><div class="actions"><button type="button" class="btn destructive sm" data-purge-history>Borrar historial</button></div></div></div><div class="card s8-card-cool" style="margin-top:14px;"><span class="s8-eyebrow-chip tone-cool"><i data-lucide="bell"></i>Recordatorios</span><h2 class="card-title">Notificaciones</h2><p class="card-helper">Recibe avisos de pagos y llegadas próximas directamente en este dispositivo.</p><div class="settings-row"><div class="lbl">Activar recordatorios</div><div class="val text-secondary">Pide permiso y registra este navegador para recibir avisos.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Activar recordatorios" data-reminder-master></div></div><div class="settings-row"><div class="lbl">Pago próximo</div><div class="val text-secondary">Avísame cuando un pago de una pre-reserva esté por vencer.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Pago próximo" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Llegada próxima</div><div class="val text-secondary">Avísame cuando la llegada esperada de un producto o entrega esté cerca.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Llegada próxima" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Llegada atrasada</div><div class="val text-secondary">Avísame cuando una llegada esperada ya haya pasado.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Llegada atrasada" data-reminder-type checked disabled></div></div><div class="settings-row"><div class="lbl">Tienda rechazada</div><div class="val text-secondary">Avísame si un administrador rechaza o retira una tienda que creé.</div><div class="actions"><input type="checkbox" role="switch" aria-label="Tienda rechazada" data-reminder-type checked disabled></div></div><div data-reminder-test hidden><div class="settings-row"><div class="lbl">Probar notificación</div><div class="val text-secondary">Envía un aviso de prueba a este dispositivo.</div><div class="actions"><button type="button" class="btn ghost sm" data-send-test>Enviar prueba</button></div></div></div></div><p role="status" data-preference-status></p></div>
+        <div class="proto-mobile-signout"><button class="btn destructive-ghost" style="width:100%;justify-content:center;"><i data-lucide="log-out"></i> Cerrar sesión</button>
         </div>
       </div>
   <nav class="app-bottom-nav is-framed" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
-    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
   </nav>
     </div>
@@ -5036,7 +5033,7 @@
             <span class="s7-mob-picker-label" style="color:var(--text-muted);">Eliminar foto — sin foto actual</span>
           </button>
         </div>
-        <p style="font-size:11px;color:var(--text-muted);margin-top:12px;line-height:1.5;">PNG · JPG · WebP · máx 5 MB. Se recorta en círculo.</p>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:12px;line-height:1.5;">PNG, JPEG o WebP, hasta 10 MB. Se recorta en círculo.</p>
       </div>
     </div>
   </div>
@@ -5084,7 +5081,26 @@
 <div class="neutral-toast is-hidden" id="stub-toast" role="status" aria-live="polite">
   <span id="stub-toast-text">Esta pantalla aún no está en el demo.</span>
 </div>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script>
+  // The prototype uses the same bundled Lucide glyphs as the app.
+  const prototypeIcons = {"chevron-down":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-down\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"></path></svg>","check":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-check\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"></path></svg>","sun":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sun\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path></svg>","moon":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-moon\" aria-hidden=\"true\"><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"></path></svg>","shopping-bag":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shopping-bag\" aria-hidden=\"true\"><path d=\"M16 10a4 4 0 0 1-8 0\"></path><path d=\"M3.103 6.034h17.794\"></path><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"></path></svg>","layout-dashboard":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-layout-dashboard\" aria-hidden=\"true\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"></rect><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"></rect></svg>","package":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-package\" aria-hidden=\"true\"><path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"></path><path d=\"M12 22V12\"></path><polyline points=\"3.29 7 12 12 20.71 7\"></polyline><path d=\"m7.5 4.27 9 5.15\"></path></svg>","store":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-store\" aria-hidden=\"true\"><path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"></path><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"></path><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"></path></svg>","trophy":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-trophy\" aria-hidden=\"true\"><path d=\"M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978\"></path><path d=\"M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978\"></path><path d=\"M18 9h1.5a1 1 0 0 0 0-5H18\"></path><path d=\"M4 22h16\"></path><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"></path><path d=\"M6 9H4.5a1 1 0 0 1 0-5H6\"></path></svg>","settings":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-settings\" aria-hidden=\"true\"><path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle></svg>","panel-left-close":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-panel-left-close\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M9 3v18\"></path><path d=\"m16 15-3-3 3-3\"></path></svg>","user":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-user\" aria-hidden=\"true\"><path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"></path><circle cx=\"12\" cy=\"7\" r=\"4\"></circle></svg>","lock":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-lock\" aria-hidden=\"true\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"></rect><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"></path></svg>","sliders-horizontal":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sliders-horizontal\" aria-hidden=\"true\"><path d=\"M10 5H3\"></path><path d=\"M12 19H3\"></path><path d=\"M14 3v4\"></path><path d=\"M16 17v4\"></path><path d=\"M21 12h-9\"></path><path d=\"M21 19h-5\"></path><path d=\"M21 5h-7\"></path><path d=\"M8 10v4\"></path><path d=\"M8 12H3\"></path></svg>","clock-3":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-clock3 lucide-clock-3\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 6v6h4\"></path></svg>","pencil":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-pencil\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"></path><path d=\"m15 5 4 4\"></path></svg>","shield":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shield\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"></path></svg>","check-circle":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-check-big\" aria-hidden=\"true\"><path d=\"M21.801 10A10 10 0 1 1 17 3.335\"></path><path d=\"m9 11 3 3L22 4\"></path></svg>","monitor":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-monitor\" aria-hidden=\"true\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"></rect><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"></line><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"></line></svg>","heart":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-heart\" aria-hidden=\"true\"><path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"></path></svg>","chevrons-up-down":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevrons-up-down\" aria-hidden=\"true\"><path d=\"m7 15 5 5 5-5\"></path><path d=\"m7 9 5-5 5 5\"></path></svg>","arrow-right":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-right\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg>","disc":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-disc\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><circle cx=\"12\" cy=\"12\" r=\"2\"></circle></svg>","book-open":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-book-open\" aria-hidden=\"true\"><path d=\"M12 7v14\"></path><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"></path></svg>","shapes":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shapes\" aria-hidden=\"true\"><path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\"></path><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"></rect><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\"></circle></svg>","sparkles":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sparkles\" aria-hidden=\"true\"><path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"></path><path d=\"M20 2v4\"></path><path d=\"M22 4h-4\"></path><circle cx=\"4\" cy=\"20\" r=\"2\"></circle></svg>","gallery-thumbnails":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-gallery-thumbnails\" aria-hidden=\"true\"><rect width=\"18\" height=\"14\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M4 21h1\"></path><path d=\"M9 21h1\"></path><path d=\"M14 21h1\"></path><path d=\"M19 21h1\"></path></svg>","bell":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-bell\" aria-hidden=\"true\"><path d=\"M10.268 21a2 2 0 0 0 3.464 0\"></path><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"></path></svg>","log-out":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-log-out\" aria-hidden=\"true\"><path d=\"m16 17 5-5-5-5\"></path><path d=\"M21 12H9\"></path><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"></path></svg>","menu":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-menu\" aria-hidden=\"true\"><path d=\"M4 5h16\"></path><path d=\"M4 12h16\"></path><path d=\"M4 19h16\"></path></svg>","at-sign":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-at-sign\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8\"></path></svg>","x":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-x\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg>","user-pen":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-user-pen\" aria-hidden=\"true\"><path d=\"M11.5 15H7a4 4 0 0 0-4 4v2\"></path><path d=\"M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"></path><circle cx=\"10\" cy=\"7\" r=\"4\"></circle></svg>","image":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-image\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"></rect><circle cx=\"9\" cy=\"9\" r=\"2\"></circle><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"></path></svg>","upload":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-upload\" aria-hidden=\"true\"><path d=\"M12 3v12\"></path><path d=\"m17 8-5-5-5 5\"></path><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path></svg>","crop":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-crop\" aria-hidden=\"true\"><path d=\"M6 2v14a2 2 0 0 0 2 2h14\"></path><path d=\"M18 22V8a2 2 0 0 0-2-2H2\"></path></svg>","image-off":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-image-off\" aria-hidden=\"true\"><line x1=\"2\" x2=\"22\" y1=\"2\" y2=\"22\"></line><path d=\"M10.41 10.41a2 2 0 1 1-2.83-2.83\"></path><line x1=\"13.5\" x2=\"6\" y1=\"13.5\" y2=\"21\"></line><line x1=\"18\" x2=\"21\" y1=\"12\" y2=\"15\"></line><path d=\"M3.59 3.59A1.99 1.99 0 0 0 3 5v14a2 2 0 0 0 2 2h14c.55 0 1.052-.22 1.41-.59\"></path><path d=\"M21 15V5a2 2 0 0 0-2-2H9\"></path></svg>","trash-2":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-trash2 lucide-trash-2\" aria-hidden=\"true\"><path d=\"M10 11v6\"></path><path d=\"M14 11v6\"></path><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"></path><path d=\"M3 6h18\"></path><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"></path></svg>","mail":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-mail\" aria-hidden=\"true\"><path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"></path><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"></rect></svg>","send":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-send\" aria-hidden=\"true\"><path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"></path><path d=\"m21.854 2.147-10.94 10.939\"></path></svg>","lock-keyhole":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-lock-keyhole\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"16\" r=\"1\"></circle><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"></rect><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"></path></svg>","chevron-right":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-right\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"></path></svg>","languages":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-languages\" aria-hidden=\"true\"><path d=\"m5 8 6 6\"></path><path d=\"m4 14 6-6 2-3\"></path><path d=\"M2 5h12\"></path><path d=\"M7 2h1\"></path><path d=\"m22 22-5-10-5 10\"></path><path d=\"M14 18h6\"></path></svg>","search":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-search\" aria-hidden=\"true\"><path d=\"m21 21-4.34-4.34\"></path><circle cx=\"11\" cy=\"11\" r=\"8\"></circle></svg>","panel-left-open":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-panel-left-open\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M9 3v18\"></path><path d=\"m14 9 3 3-3 3\"></path></svg>","eye":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-eye\" aria-hidden=\"true\"><path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle></svg>","eye-off":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-eye-off\" aria-hidden=\"true\"><path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"></path><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"></path><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"></path><path d=\"m2 2 20 20\"></path></svg>"};
+  window.lucide = {
+    createIcons() {
+      document.querySelectorAll('i[data-lucide]').forEach(icon => {
+        const svg = prototypeIcons[icon.dataset.lucide];
+        if (!svg) return;
+        const template = document.createElement('template');
+        template.innerHTML = svg;
+        const glyph = template.content.firstElementChild;
+        for (const attribute of icon.attributes) {
+          if (attribute.name === 'class') glyph.classList.add(...icon.classList);
+          else if (attribute.name !== 'data-lucide') glyph.setAttribute(attribute.name, attribute.value);
+        }
+        icon.replaceWith(glyph);
+      });
+    }
+  };
+</script>
 <script>
   // ── Theme management (light/dark/system, localStorage) ──────
   const THEME_KEY = 'pandatrack-frd07-theme';
@@ -5504,8 +5520,10 @@
   // Internal screen links (e.g., preorder rows → order detail)
   document.querySelectorAll('[data-screen-link]').forEach(el => {
     el.addEventListener('click', e => {
-      e.preventDefault();
       const target = el.dataset.screenLink;
+      // A screen that lives in a sibling prototype is reached through the link itself.
+      if (!document.getElementById(target)) return;
+      e.preventDefault();
       // Mini view-transition decorativa: fade+slide
       const current = document.querySelector('.screen.is-active');
       if (current) {
@@ -6081,5 +6099,63 @@
 </script>
 
 
+
+<dialog class="prototype-purge" id="prototype-purge" role="alertdialog" aria-labelledby="prototype-purge-title">
+  <form method="dialog">
+    <h2 id="prototype-purge-title">Borrar tu historial de puntos</h2>
+    <p>Esta acción es permanente.</p>
+    <p>Se eliminan tus puntos, tus medallas y tu rango. No se puede deshacer. Tus productos, pagos y entregas no cambian.</p>
+    <div class="actions"><button class="btn ghost sm" value="cancel">Cancelar</button>
+    <button class="btn destructive sm" value="confirm">Borrar para siempre</button></div>
+  </form>
+</dialog>
+<script>
+  const purgeHistory = document.getElementById('prototype-purge');
+  document.querySelectorAll('.s8-currency-field').forEach(field => {
+    const select = field.querySelector('select');
+    const actions = field.querySelector('.s8-currency-confirm');
+    const reconcile = field.querySelector('.s8-currency-reconcile');
+    const [saveCurrency, cancelCurrency] = actions.querySelectorAll('button');
+    let saved = select.value;
+    const refreshDraft = () => {
+      actions.hidden = select.value === saved;
+      reconcile.hidden = !actions.hidden || saved === 'USD';
+    };
+    select.addEventListener('change', refreshDraft);
+    saveCurrency.addEventListener('click', () => {
+      saved = select.value;
+      refreshDraft();
+    });
+    cancelCurrency.addEventListener('click', () => {
+      select.value = saved;
+      refreshDraft();
+      select.focus();
+    });
+  });
+  let preferenceStatus;
+  document.querySelectorAll('[data-preference-extras]').forEach(extras => {
+    const status = extras.querySelector('[data-preference-status]');
+    const master = extras.querySelector('[data-reminder-master]');
+    master.addEventListener('change', () => {
+      extras.querySelectorAll('[data-reminder-type]').forEach(input => { input.disabled = !master.checked; });
+      extras.querySelector('[data-reminder-test]').hidden = !master.checked;
+    });
+    extras.querySelector('[data-send-test]').addEventListener('click', () => { status.textContent = "Enviamos una notificación de prueba."; });
+    extras.querySelector('[data-progression-hide]').addEventListener('change', event => {
+      const hidden = event.target.checked;
+      document.querySelectorAll('[data-progression-hide]').forEach(input => { input.checked = hidden; });
+      document.querySelectorAll('a[href*="collector-progression.html"]').forEach(link => { link.style.display = hidden ? 'none' : ''; });
+    });
+    extras.querySelector('[data-purge-history]').addEventListener('click', () => {
+      preferenceStatus = status;
+      purgeHistory.returnValue = '';
+      purgeHistory.showModal();
+    });
+  });
+  purgeHistory.addEventListener('click', event => { if (event.target === purgeHistory) purgeHistory.close(); });
+  purgeHistory.addEventListener('close', () => {
+    if (purgeHistory.returnValue === 'confirm') preferenceStatus.textContent = "Borramos tu historial de puntos.";
+  });
+</script>
 </body>
 </html>

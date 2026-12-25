@@ -13,7 +13,11 @@ implementation_status: IMPLEMENTED
 
 # WO-07 Open Order Debt and Unrecorded Payment Figures
 
-## Summary
+> **Current behavior (2026-12-25).** Open debt and received balances come from direct product allocations. **Pagos que no registraste** links to `/{locale}/orders?view=received&balance=true`. The adjustment model and its acceptance criteria below describe the original order-based implementation and are superseded by [ADR 0043](../../../../../design/decisions/0043-product-centric-model-retire-order.md) and the [current FRD](../../frd-06-dashboard.md#functional-requirements).
+>
+> Current acceptance: receiving a product with a remaining balance removes it from open obligations and adds it to the received-balance diagnostic. A fully covered product contributes zero. **Pagado vs pendiente** still includes received products.
+
+## Original scope
 
 Scope every dashboard obligation and debt figure to **open orders only** (orders whose status is not `COMPLETED`), and add the **"pagos que no registraste" / "payments you never recorded"** diagnostic figure for the balance left on fully delivered orders. This is the dashboard half of a two-part decision ([`ADR 0033`](../../../../../design/decisions/0033-store-debt-scoped-to-open-orders.md)); the store-level half (mandatory assignment, parked money, the store's own debt figure) lives in `FRD-05`. Approved by the owner 2026-08-20; implemented the same day (uncommitted, staging).
 

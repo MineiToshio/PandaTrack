@@ -23,12 +23,12 @@ share sheet as a destination that receives image bytes.
 The two consequences, stated plainly because the user will notice them either way:
 
 1. **The Shortcut cannot carry the photos.** It can open PandaTrack on the right screen, but the
-   images stay in Photos. The user attaches them on the intake screen, exactly as they would from
+   images stay in Photos. The user attaches them in the add form, exactly as they would from
    inside the app.
 2. **The saving is smaller than on Android.** On Android the share removes the whole navigation
-   detour. On iOS it removes the "open the app, find the button, choose the method" part only.
+   detour. On iOS it removes the "open the app, find the button, open the form" part only.
 
-The intake screen says this in its own words when it is opened from the Shortcut. It is never
+The add form says this in its own words when it is opened from the Shortcut. It is never
 presented as a failure, and the user is never left on a blank screen wondering where the photos
 went.
 
@@ -55,7 +55,7 @@ Build it once, in the **Shortcuts** app.
 7. Tap **Done**.
 
 To use it: in Photos, WhatsApp, or anywhere else, share the screenshot, scroll to the shortcut,
-tap it. PandaTrack opens on the intake screen and asks for the photos, which are already in the
+tap it. PandaTrack opens in the add form and asks for the photos, which are already in the
 camera roll, one tap away.
 
 ### Why "Open URLs" and not an upload action
@@ -75,11 +75,11 @@ one of those points.
 
 ## What the app does with `source=ios-shortcut`
 
-The intake screen reads the `source` query parameter on mount:
+The add form reads the `source` query parameter on mount:
 
 | `source`       | Behaviour                                                                                |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| `share`        | Reads the stashed files the service worker parked, attaches them, starts the extraction. |
+| `share`        | Reads the stashed files the service worker parked, attaches eligible files and waits for **Leer foto** or **Leer N fotos**. |
 | `ios-shortcut` | Shows the "attach the photos you shared" notice. No stash is ever expected.              |
 
 Both arrivals are recorded with the same analytics event, distinguished by the entry source, so the
@@ -90,7 +90,7 @@ real-world split between the two platforms is measurable rather than assumed.
 Nothing has to be installed by hand. The user installs the PWA (an onboarding step offers it), and
 from then on PandaTrack is in the share sheet for images. The manifest declares the share target at
 `/api/orders/image-intake/share`, and the service worker answers that POST locally: it stashes the
-files in Cache Storage and redirects into the app, which compresses and uploads them through the
+files in Cache Storage and redirects into the app, which waits for **Leer** and then compresses and uploads them through the
 same path as an in-app pick. The same path also exists as a real route handler, which only runs
 when no service worker is controlling the request and does nothing but send the user to the intake
 screen with a readable error, so a share can never end on a raw `404`.

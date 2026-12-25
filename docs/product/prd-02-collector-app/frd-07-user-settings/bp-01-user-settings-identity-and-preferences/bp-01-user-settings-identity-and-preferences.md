@@ -124,10 +124,10 @@ Describe the technical layer that powers profile editing, account-management con
 
 ## Dependencies
 
-- Better Auth account/session foundation from [`FRD-01`](../../../frd-01-account-access-and-recovery/frd-01-account-access-and-recovery.md)
-- current shell layout and navigation components from [`FRD-03`](../../../frd-03-collector-app-shell/frd-03-collector-app-shell.md)
-- seeded `Country` and `StoreProductType` catalogs from [`FRD-04`](../../../frd-04-store-domain/frd-04-store-domain.md)
-- future dashboard/reporting consumers of base currency and budget defaults from [`FRD-06`](../../../frd-06-dashboard/frd-06-dashboard.md)
+- Better Auth account/session foundation from [`FRD-01`](../../frd-01-account-access-and-recovery/frd-01-account-access-and-recovery.md)
+- current shell layout and navigation components from [`FRD-03`](../../frd-03-collector-app-shell/frd-03-collector-app-shell.md)
+- seeded `Country` and `StoreProductType` catalogs from [`FRD-04`](../../frd-04-store-domain/frd-04-store-domain.md)
+- future dashboard/reporting consumers of base currency and budget defaults from [`FRD-06`](../../frd-06-dashboard/frd-06-dashboard.md)
 
 ## Risks
 

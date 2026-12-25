@@ -63,7 +63,7 @@ This closes the primary coverage gap identified in [`FRD-10`](../../frd-10-error
 
 ## Assumptions
 
-- The go-home action targets the bare locale root `/{locale}`, mirroring the existing pattern in [`not-found.tsx`](../../../../../../src/app/[locale]/not-found.tsx) rather than `ROUTES.dashboard` (which the `(app)` shell uses instead), since the public shell's "home" is the marketing landing page, not the dashboard.
+- The public home action opens `/{locale}`, as in [the locale 404](../../../../../../src/app/[locale]/not-found.tsx). The app shell’s home action opens pending Orders (`ROUTES.appHome`).
 - `common.error` copy reuses the same voice and wording already validated for `appLayout.error` (destructive tone, neutral voice, assume-the-fault phrasing), per [`ux-copy.md`](../../../../../design/ux-copy.md) section 3.2 and the frozen tone vocabulary in [`states.md`](../../../../../design/states.md) section 3.1. The failure message itself does not need to differ between the app shell and the public shell.
 - The component is a Client Component receiving `{ error, reset }` and mirrors the exact shape of [`(app)/error.tsx`](<../../../../../../src/app/[locale]/(app)/error.tsx>) per the Design and Copy note above; only `useTranslations` namespace, `tags.area`, and the go-home `href` differ.
 - Test file placement follows the existing `_tests/` sibling-folder convention (`.agents/rules/project-structure.mdc`) applied at the route-segment level, matching how `_actions/_tests/` is used elsewhere in the app router tree.

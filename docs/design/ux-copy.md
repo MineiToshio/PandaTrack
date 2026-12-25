@@ -319,6 +319,8 @@ Enforcement is layered: the glossary fixes the _terms_; this document's matrix (
 
 Words fixed on 2026-12-24 (see the [glossary](../product/glossary.md)): **Agregar compra**, **Resumen**, **vencido** (money) against **atrasado** (arrival), **listo en tienda**, **sin pago registrado** (never "deuda"), **Corregir llegada** and **Deshacer llegada** (never "reabrir" for a received delivery).
 
+A payment becomes overdue after the last day of its estimated window. The shortcut for late arrivals in Pedidos reads **Atrasado**.
+
 ## Rules & anti-patterns
 
 **Rules**

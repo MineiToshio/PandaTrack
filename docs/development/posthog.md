@@ -65,7 +65,7 @@ Retired on 2026-12-24, constants removed (old rows remain in PostHog): `order_cr
 
 ## Pending emission
 
-These 13 proposed events are excluded from the active registry until their product flows acquire emitters.
+The registry has 194 event names across 13 categories. The 13 names below are outside the registry. The manual-completion proposal refers to the retired standalone intake screen.
 
 | Namespace    | Event names                                                                                                                                                                                                                                                                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

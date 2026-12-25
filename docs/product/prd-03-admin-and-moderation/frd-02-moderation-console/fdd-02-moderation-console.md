@@ -37,7 +37,7 @@ The Moderation Console is the administrator's home for keeping the public store 
 
 - It reviews in place. The inbox aggregates what is pending, prioritizes it, and lets the administrator review and act on each item without leaving the console. The privileged actions themselves are the same server actions owned by PRD-02 (FRD-04); the console invokes them, it does not fork the store lifecycle or define a parallel set of controls.
 - It is impact-ordered: reported and removable stores read above low-risk items such as product-type suggestions.
-- It is localized and lives inside the collector App Shell, so it inherits the shell chrome rather than inventing new navigation. The sidebar shows the collector navigation (Hoy, Pedidos, Entregas, Tiendas, Ajustes) plus an Administracion entry point (Moderacion, active; Registro), so the admin area reads as a section of the app, not a separate mini-app. The Administracion entry point renders only for administrators (`FR-02-22`); the prototype always shows it because it depicts the admin's own view, not the collector view a non-admin would see. A pending-count badge on the Moderacion entry is a later enhancement, not built in the first release: wiring a live count into the shell nav would require computing the aggregate on every app page, so v1 shows the backlog shape through the in-inbox category counters instead.
+- The console inherits the collector shell. Administración appears for administrators only and lists **Moderación**, **Fotos con IA**, **Progresión** and **Registro**, in that order. On mobile, **Más** opens the drawer with these links.
 
 ### Desktop presentation decision (master-detail split)
 
@@ -68,7 +68,7 @@ The console lives inside the collector App Shell (sidebar plus topbar); see [int
 
 ```
 +----------------------------------------------------------------------+
-|  Bandeja de moderacion                                               |
+|  Bandeja de moderación                                               |
 |  [Reportes 1] [Tiendas 2] [Cambios 2] [Tipos 1]        <- counts     |
 +--------------------------+-------------------------------------------+
 |  ! Reporte  Panda Store  |  REPORTE                                  |
@@ -83,7 +83,7 @@ The console lives inside the collector App Shell (sidebar plus topbar); see [int
 
 The content column is a two-column grid (`.mod-split`): a queue column (`.mod-queue`) of compact rows preceded by a row of category counters (`.queue-counts`), and a review pane (`.mod-detail-pane`). Each queue row (`.mod-row`) carries a leading category glyph and severity color, a category eyebrow, a primary label (the entity), a short meta line, and a trailing chevron. Rows are ordered by impact, not recency. Selecting a row marks it selected (`.is-selected`, an accent-tinted surface and rail) and renders that item's review in the pane.
 
-On the desktop landing, the pane previews the top item so the surface is never blank; an explicit empty-selection placeholder (`.mod-empty-pane`) exists for completeness. The queue and every per-type review panel live once in the DOM; the pane shows one panel at a time. This is a router within the console, not a set of separate pages.
+On the desktop landing, the pane previews the top item so the surface is never blank; an explicit empty-selection placeholder (`.mod-empty-pane`) exists for completeness. The server renders the selected review. This is a router within the console, not a set of separate pages.
 
 ### 2.2 Per-type review anatomy and actions
 
@@ -99,13 +99,18 @@ There is **no** flag or unflag control, and no bulk "resolve all". The public "h
 
 **(d) Change request (`#review-change`).** Sections: a field-by-field diff and the requester comment. The stored change request is a field-level replacement diff: for list fields the server persists the entire proposed array, not a per-item delta (see `buildEditableStoreDiff` in `src/lib/data/stores/storeGovernanceMutations.ts`). The review therefore derives the per-item deltas by comparing the current store against the proposed set, so an administrator never reads a bare proposed list. A helper line (`.diff-note`) states the semantics up front: applying replaces each list with exactly the proposed set. Each field renders in its own card (`.diff-field`): scalar fields as a struck-through before value, an arrow, and the highlighted proposed value (`.diff-scalar`, `.diff-before` / `.diff-after`); list fields (contact channels, addresses, categories, import countries) as itemized rows (`.diff-items`, `.diff-item`), each carrying an icon, the value, and a text tag that classifies it as "Se agrega" (`+`, success tint), "Se elimina" (`-`, destructive tint, value struck), or "Se mantiene" (`=`, neutral muted). Actions: `Aprobar y aplicar` (success intent, `changeRequest.apply`, `FR-04-46`), `Rechazar` (destructive-ghost, `changeRequest.reject`), `Ver tienda` (link). A demo link cross-navigates to the drift variant.
 
+The review skips fields the seller type cannot edit, including contact channels, addresses and logo for Persona, even if an older request contains them.
+
 **(d2) Change request with drift (`#review-change-drift`).** The same anatomy plus a drift notice (`.store-banner.warning`) at the top explaining that the store changed after the request was filed, and that approval recalculates against the current state before applying (`FR-04-47`, `BR-04-26`). The stored change request persists only proposed values, with no base snapshot, so the value the requester originally saw is not derivable; the drift view is the honest two-value cut already shipped for the store-detail surface (PRD-02, FRD-04 · WO-11), not a three-value conflict view. Each affected field shows two values, "Ahora" (the current store value, `.is-current`) and "Propuesta" (`.is-proposed`), plus a single derived tag "Ya aplicado" (`.drift-tag.applied`) when the current value already equals the proposal, so approving is a no-op for that field. There is no "En conflicto" tag and no "Cuando se propuso" column, because neither is derivable from diff-only storage. A per-field note states the consequence in words. Non-drifted fields render normally with the scalar or itemized presentation of (d). The action set is the same actions as (d), and the primary action stays `Aprobar y aplicar`, which re-derives the diff against the current store state and applies only the fields that still have effect; a helper line clarifies that approval keeps each list exactly as proposed.
 
 **(e) Product-type suggestion (`#review-type`).** Sections: the requester and reason; and a catalog preview (`.mod-catalog`) showing what approval authors, the `es` and `en` names plus the generated `key`. Actions: `Aprobar` (primary, `productType.approve`, `FR-04-49`, authors the global catalog entry) and `Rechazar` (secondary, `productType.reject`).
 
 ### 2.3 Removal modal
 
-A shared confirmation modal (`.m01-overlay` / `.m01b-modal`, `role="alertdialog"`) reachable from the pending-store, report, and suggested-removal reviews. It ports the canonical Semantic Depth modal (M01-B) verbatim: a blurred backdrop, a destructive tonal icon-circle, title, subtitle, a reason body, and a footer separated by a divider; see [interface-patterns.md](../../../design/interface-patterns.md) and `.agents/rules/modal-canonical-pattern.mdc`. The body is a reason radiogroup over the four shipped `StoreRemovalReason` values, grouped as neutral (`Tienda duplicada`, `Cerrada o inactiva`, `Informacion falsa`) plus a single sanction reason (`Abuso o estafa`), and the reason is persisted as `removalReason` (`FR-04-41`, `BR-04-23`). The console reuses the FRD-04 removal modal as shipped; the earlier five-reason list in the prototype is superseded by the shipped enum per the three-source rule. The primary action is destructive; it dismisses on Esc and on the close control, not on outside click, because the reason picker holds a selection. In production this modal wraps the same `store.remove` action as the inline `Retirar`.
+A shared confirmation modal (`.m01-overlay` / `.m01b-modal`, `role="alertdialog"`) reachable from the pending-store, report, and report-cluster reviews. It ports the canonical Semantic Depth modal (M01-B) verbatim: a blurred backdrop, a destructive tonal icon-circle, title, subtitle, a reason body, and a footer separated by a divider; see [interface-patterns.md](../../../design/interface-patterns.md) and `.agents/rules/modal-canonical-pattern.mdc`. The body is a reason radiogroup over the four shipped `StoreRemovalReason` values, grouped as neutral (`Tienda duplicada`, `Cerrada o inactiva`, `Informacion falsa`) plus a single sanction reason (`Abuso o estafa`), and the reason is persisted as `removalReason` (`FR-04-41`, `BR-04-23`). The console reuses the FRD-04 removal modal as shipped; the earlier five-reason list in the prototype is superseded by the shipped enum per the three-source rule. The primary action is destructive; X, Cancel and Esc (when topmost) dismiss it. Outside presses and downward drags leave the reason selection in place. In production this modal wraps the same `store.remove` action as the inline `Retirar`.
+
+The modal subtitle is the store name. A reason is required and the internal note is optional.
+Outside presses and downward drags leave it open. Esc closes it when it is the topmost layer.
 
 ### 2.4 Empty inbox (`#inbox-empty`)
 
@@ -170,7 +175,7 @@ Empty, loading, and error follow the system defaults in [states.md](../../../des
 
 ### 5.2 Master-detail selection and routing
 
-Selecting a queue row opens its review in the right pane (desktop) or routes to a full-width detail screen (mobile). The prototype demonstrates this with a hash router; in the app the selection is a route the shell resolves. The console does not mutate governance state on selection; the mutation happens when the administrator invokes a review action.
+Selecting a queue row opens its review in the right pane (desktop) or routes to a full-width detail screen (mobile). The prototype demonstrates this with a hash router; the app stores the selection in `?item=` on the inbox route. The console does not mutate governance state on selection; the mutation happens when the administrator invokes a review action.
 
 ### 5.3 Review actions are FRD-04 actions
 
@@ -188,8 +193,8 @@ Tone follows [ux-copy.md](../../../design/ux-copy.md); terminology follows [../.
 
 | Surface          | Tone          | String (`es`)                                                                                       |
 | ---------------- | ------------- | --------------------------------------------------------------------------------------------------- |
-| Inbox title      | plain, direct | "Bandeja de moderacion"                                                                             |
-| Inbox subtitle   | plain         | "Todo lo pendiente por revisar, ordenado por impacto. Elige un elemento para revisarlo aqui mismo." |
+| Inbox title      | plain, direct | "Bandeja de moderación"                                                                             |
+| Inbox subtitle   | plain         | "Todo lo pendiente por revisar, ordenado por impacto. Elige un elemento para revisarlo aquí mismo." |
 | Counters         | terse         | "Reportes", "Tiendas", "Cambios", "Tipos"                                                           |
 | Queue categories | terse         | "Reporte", "Reportes acumulados", "Tienda pendiente", "Cambio propuesto", "Tipo de producto"        |
 | Empty selection  | neutral       | "Selecciona un elemento de la bandeja para revisarlo aqui."                                         |
@@ -223,27 +228,28 @@ The four counters map to the four persisted categories (Reportes, Tiendas, Cambi
 | Report actions         | verb-first  | "Resolver", "Descartar", "Retirar tienda", "Ver tienda"                                                                                                     |
 | Report-cluster actions | verb-first  | "Resolver", "Descartar" (per report), "Retirar tienda", "Ver tienda". No marcado manual: el aviso publico sale de estos mismos reportes.                    |
 | Change actions         | verb-first  | "Aprobar y aplicar", "Rechazar", "Ver tienda"                                                                                                               |
-| Change actions (drift) | verb-first  | "Aprobar y aplicar", "Rechazar", "Ver tienda" (same primary as non-drift; approval re-derives against the current store, matching WO-11)                    |
+| Change actions (drift) | verb-first  | "Aprobar y aplicar", "Rechazar", "Ver tienda" (same primary as non-drift; approval re-derives against the current store, matching [FRD-04 · WO-11](../../prd-02-collector-app/frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-11-change-request-review.md))                    |
 | Product-type actions   | verb-first  | "Aprobar", "Rechazar"                                                                                                                                       |
-| Removal modal          | plain, calm | title "Retirar tienda"; subtitle "Elige un motivo. La tienda dejara de mostrarse en las superficies publicas; los pedidos que la referencian se conservan." |
-| Removal reasons        | terse       | "Tienda duplicada", "Cerrada o inactiva", "Informacion falsa", "Abuso o estafa" (the four shipped `StoreRemovalReason` values)                              |
+| Removal modal          | plain, calm | title "Retirar tienda"; description "Elige el motivo. La tienda deja de ser pública, pero los productos que la referencian se conservan." |
+| Removal reasons        | terse       | "Tienda duplicada", "Tienda cerrada o sin actividad", "Información falsa o engañosa", "Abuso, estafa o fraude" (the four shipped `StoreRemovalReason` values)                              |
 | Removal footer         | plain       | "Cancelar", "Retirar tienda"                                                                                                                                |
 
 ### 6.4 Audit
 
 | Surface          | Tone  | String (`es`)                                                   |
 | ---------------- | ----- | --------------------------------------------------------------- |
-| Audit title      | plain | "Registro de actividad"                                         |
-| Audit pagination | plain | "Mas antiguos"                                                  |
-| Access denied    | plain | "Acceso restringido", "Esta area es solo para administradores." |
+| Audit header     | plain | "Registro"                                         |
+| Audit pagination | plain | "Más antiguos"                                                  |
+| Access denied    | plain | "Acceso restringido", "Esta área es solo para administradores." |
+
 
 ## 7. Responsive
 
 Only FRD-specific behavior; the rest defers to [interface-patterns.md](../../../design/interface-patterns.md).
 
-**Desktop (`>= 861px`).** The inbox is the two-column master-detail: queue on the left, review pane on the right, both visible at once. The queue keeps a comfortable fixed measure while the pane takes the remaining width, so the wide-screen space is used by the review rather than left empty.
+**Desktop (at `lg` and above).** The inbox is the two-column master-detail: queue on the left, review pane on the right, both visible at once. The queue keeps a comfortable fixed measure while the pane takes the remaining width, so the wide-screen space is used by the review rather than left empty.
 
-**Mobile (`< 861px`).** The split collapses to one column. The inbox shows the queue only; opening an item swaps to a full-width review with a back link to the queue (a list-then-detail navigation, not a side-by-side pane). The store summary and diff rows restack to a single column, the category counters wrap above the list, and the actions footer sticks to the bottom of the review so the primary decisions stay reachable. The audit table scrolls horizontally inside its own container so the page body never scrolls sideways.
+**Mobile (below `lg`).** The split collapses to one column. The inbox shows the queue only; opening an item swaps to a full-width review with a back link to the queue (a list-then-detail navigation, not a side-by-side pane). The store summary and diff rows restack to a single column, the category counters wrap above the list, and the actions footer sticks to the bottom of the review so the primary decisions stay reachable. The audit table scrolls horizontally inside its own container so the page body never scrolls sideways.
 
 ## 8. Accessibility (FRD-02 specifics)
 

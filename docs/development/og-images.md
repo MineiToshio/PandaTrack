@@ -92,7 +92,7 @@ The template uses `fontsLoaded` so that only when a given family was actually lo
 ## Adding a new page with an OG image
 
 1. Add the namespace to `OgImageNamespace` in `src/lib/og.ts` (e.g. `"blog"`).
-2. Add a route segment (e.g. `src/app/[locale]/blog/opengraph-image.tsx`). In that file: set `runtime = "nodejs"`, await `params`, call `getOgImageData(locale, "blog")`, then return `new ImageResponse(<OgImageTemplate ... />, { fonts })` (same pattern as existing opengraph-image files).
+2. Add the segment’s `opengraph-image.tsx`. Follow `src/app/[locale]/privacy/opengraph-image.tsx` for the Node runtime, localized image data, and shared template.
 3. In that namespace’s locale files, add `ogEyebrow`, `ogHeadline`, and `ogSubline`.
 4. Ensure the segment’s namespace is loaded in `src/i18n/request.ts` (same as for any page with i18n).
 

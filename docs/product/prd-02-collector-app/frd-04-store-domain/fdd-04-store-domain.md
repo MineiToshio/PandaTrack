@@ -189,7 +189,7 @@ demo_anchors:
 >   `CollapsibleSection` with a `Wallet`-icon accent eyebrow and a count badge), positioned right
 >   after the Categorías/Importa desde subcard and before Contactos. Renders nothing when the
 >   viewer has never paid this store (no empty state, the card is simply absent). Delete opens the
->   canonical destructive `Modal` (`role="alertdialog"`, non-dismissible backdrop) titled
+>   canonical destructive `Modal` (`role="alertdialog"`, ignores outside presses and downward drags on mobile) titled
 >   "¿Eliminar este pago?", whose body copy names the affected PEDIDO count when the payment
 >   declares anything ("Se eliminará el pago de {amount} del {date}. Se perderá su asignación con {N}
 >   pedido(s).") or a plain single-sentence variant when it declares nothing.
@@ -316,9 +316,9 @@ creator (FR-04-33/34, [ADR 0009](../../../design/decisions/0009-private-person-s
 
 Screens 25 through 30 (plus the softened `PENDING` disclaimer) document the **admin inline
 moderation scope** (`FR-04-40 … FR-04-51`, `BR-04-22 … BR-04-29`, `AC-04-20 … AC-04-31`),
-**planned, not yet shipped**. They render only for an administrator viewer, gated server-side
+now available. The moderation controls render only for administrators, gated server-side
 by `requireAdmin()` (see [PRD-03 · FRD-01](../../prd-03-admin-and-moderation/frd-01-admin-identity-and-access/frd-01-admin-identity-and-access.md)),
-and every mutation is audited (§5.8). A non-admin viewer sees the unchanged public surfaces.
+and every moderation mutation is audited (§5.8). The derived report notice is visible to all viewers.
 
 Requirements traced throughout: `FR-04-01 … FR-04-51`, `BR-04-01 … BR-04-29`,
 `AC-04-01 … AC-04-31` (see [`frd-04-store-domain.md`](./frd-04-store-domain.md)).
@@ -511,9 +511,9 @@ the listing by default and drop out of the order-creation picker. The switch rid
 direct-edit-vs-change-request derivation as every other field (FR-04-37); it is absent from
 the create flow (a new store is always active).
 
-### 2.4 Admin inline moderation & governance (planned, `FR-04-40 … FR-04-51`)
+### 2.4 Admin inline moderation & governance (`FR-04-40 … FR-04-51`)
 
-This scope is **planned, not yet shipped**. It layers admin-only affordances onto the same
+These controls add admin-only actions to the same
 detail surface described in §2.2 without changing the public reading column. Everything below
 renders only when the viewer is an administrator (gated server-side by `requireAdmin()`); a
 non-admin sees the unchanged public store. The admin surfaces reuse the existing detail
@@ -678,7 +678,7 @@ or reinvent system primitives.
 | `Select`                               | core   | list sort, channel-type select                                                                                                                                                  |
 | `Switch`                               | core   | "Perfil privado", "Tiene stock", "Recibe preórdenes"                                                                                                                            |
 | `Checkbox`                             | core   | terms acceptance (step 5)                                                                                                                                                       |
-| `FilterTriggerButton` + `FilterDrawer` | module | list filtering — closes via X/Esc only, not outside-click (FR-04-13)                                                                                                            |
+| `FilterTriggerButton` + `FilterDrawer` | module | list filtering, with X/Esc dismissal and no outside-click dismissal (FR-04-13)                                                                                                            |
 | `AppliedFilterChip`                    | core   | removable active-filter chips                                                                                                                                                   |
 | `ListPagination` / `PerPageSelect`     | module | desktop summary + page-size select + numbered nav / mobile summary + "Cargar más" ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)) |
 | `WizardAccordion` / `Stepper`          | module | 5-step create flow                                                                                                                                                              |
@@ -724,8 +724,7 @@ Owned by the system — see [states.md](../../../design/states.md) and
 ### 5.2 Filtering (`#s6-stores-list-filters-open`)
 
 The `FilterDrawer` (right panel on desktop, right-edge `Sheet` on mobile) overlays the list,
-which dims to 35% opacity with `pointer-events:none`. **It dismisses only via its close (X)
-control and Esc — never via outside-click** (FR-04-13). Sections in order: Categorías
+which dims to 35% opacity with `pointer-events:none`. **X or Esc when topmost dismisses it. Applying filters also closes it. Outside presses leave it open** (FR-04-13). Sections in order: Categorías
 (pills), Presencia (pills), País (search + pills), Importa desde (search + pills), Otros
 (switches: Recibe pre-órdenes / Tiene stock / Solo tiendas abiertas / Solo mis tiendas privadas).
 **"Solo tiendas abiertas"** starts enabled at `?includeClosed=false` and counts as a removable
@@ -780,8 +779,7 @@ BR-04-12):
 
 There is **no** "Guardar tienda" / watchlist action anywhere in the code. The owner's pending
 reports surface is the governance-summary banner above the layout, not an aside button. The
-private note (`StoreNoteForm`) occupies the third aside slot for any viewer. Admin moderation
-tooling beyond this is an Open Question, not yet built.
+private note (`StoreNoteForm`) occupies the note slot. Administrators also see the Gestión slot (§2.4).
 
 The **Pagar productos** ghost button sits between **Agregar productos aquí** and the edit affordance,
 only when there is something to pay. Under the payment progress rows of **Resumen**, received
@@ -790,6 +788,8 @@ products with a balance show the received-without-payment notice with **Registra
 The shared screen handles confirmation and undo. Confirmed changes refresh **Pagos a esta tienda**
 and **Resumen** on the same page. Historical payment notes stay in the payment history.
 See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
+
+“Ver productos vinculados” opens Pedidos with the pending view and this store selected.
 
 ### 5.5 Create-flow interactions
 
@@ -800,10 +800,10 @@ See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
   threshold, a confirmation `Modal` blocks submit with `"Cancelar"` / `"Crear de todos modos"`
   (AC-04-04, BR-04-08/09).
 - **Category request** (`#s6-store-create-category-request`): a `Modal` with a 0/50 name field
-  and an optional 0/500 reason; closes on cancel or send + a confirmation `Toast` (FR-04-28).
+  and an optional 0/500 reason. Outside presses and downward drags leave it open. Cancel or send closes it, with a confirmation `Toast` on send (FR-04-28).
 - **Logo crop & confirm** (`#s6-store-create-logo-upload`): an intermediate crop modal with a
   `ProgressBar` during upload and `"Cancelar"` / `"Guardar logo"`, before the logo persists
-  (FR-04-31).
+  (FR-04-31). Outside presses and downward drags leave the crop editor open.
 - **Staged-add** (step 4): channels/addresses never insert an empty row; an open add-form
   blocks advancing with an inline warning.
 - **Submit**: normal users create `PENDING` and redirect to `/{locale}/stores/[slug]` with a
@@ -816,7 +816,7 @@ See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
   (`role="dialog"`) with a `ReportReasonPicker` (single-select reasons: Info incorrecta,
   Posible estafa o fraude, Contenido inapropiado, Tienda duplicada), an optional context
   `Textarea`, and `"Cancelar"` / `"Enviar reporte"` (FR-04-27, one open report per store —
-  BR-04-14, re-report after resolution AC-04-12).
+  BR-04-14, re-report after resolution AC-04-12). Outside presses and downward drags leave the report open.
 - **Reports & suggestions** (`#s6-store-detail-reports-summary`): an in-flow section with two
   blocks — **Reportes de la comunidad** (counts by reason; other users' identities and
   free-text hidden, BR-04-13; the viewer sees their own open report with an edit CTA) and
@@ -840,13 +840,13 @@ Mutations are **optimistic** — see the `optimistic-client-updates` policy and
 - Hover/press, reduced-motion, and the transform/opacity rule are system-level and inherited
   unchanged.
 
-### 5.8 Admin inline moderation & governance (planned, `FR-04-40 … FR-04-51`)
+### 5.8 Admin inline moderation & governance (`FR-04-40 … FR-04-51`)
 
 Admin-only, gated by `requireAdmin()`, and layered onto the detail surface (§2.4). Every
 mutation is **optimistic** like the rest of the app and each one writes an append-only
 `AdminAuditLog` entry through the shared audit helper (`FR-04-51`, BR-04-29); the audit is a
 backend concern with **no visual footprint beyond a confirmation `Toast`** in the existing toast
-pattern (§5.7). The planned analytics events (`store_approved`, `store_removed`, `store_report_resolved`,
+pattern (§5.7). The analytics events (`store_approved`, `store_removed`, `store_report_resolved`,
 `store_report_dismissed`, `store_change_request_applied`, `store_change_request_rejected`, plus the
 product-type pair) fire alongside the audit write. The two report-resolution events carry an
 `open_reports_remaining` count, so a resolution that reached `0` is the one that cleared the store's
@@ -909,7 +909,7 @@ Tone rule for this FRD: **confirmations, reports, and errors carry no mascot** (
 the panda appears only in the empty/celebratory register (e.g. the `sleeping` mascot in the
 filtered-empty state).
 
-### 6.1 Admin moderation copy (planned, `FR-04-40 … FR-04-51`)
+### 6.1 Admin moderation copy (`FR-04-40 … FR-04-51`)
 
 Admin-only strings for the scope in §2.4 / §5.8. Voice is **operational and neutral**: it names
 the action and its consequence plainly, without alarm or mascot. These belong to the same
@@ -963,13 +963,14 @@ specifics:
   pagination becomes a centered results summary + a `"Cargar más"` ghost button — no numbered
   pages and no per-page selector on mobile, the same `ListPagination` mobile layout used by
   orders and deliveries ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)).
-- **FilterDrawer → Sheet**: on mobile the drawer renders as a right-edge `Sheet` (vaul); same
-  sections, same X/Esc dismissal contract.
+- **FilterDrawer → Sheet**: on mobile the filter drawer is a bottom sheet. It closes on Apply,
+  X or Esc when topmost. An outside press or downward drag leaves it open.
 - **Detail → stacked**: the two-column `detail-grid` collapses to one column (hero → subcards
-  → aside cards). Primary navigation moves into the topbar burger drawer.
+  → aside cards). The mobile bottom bar links to Tiendas; Más opens the shell drawer.
 - **Wizard → mobile**: the wizard fills the viewport with no tab bar; the `Stepper` scrolls
   horizontally; date/currency/country pickers use the mobile picker pattern. Modals
-  (report, category request, duplicate, logo, preview) render as `ModalSheet`.
+  (report, category request, duplicate, logo crop, preview) render as `ModalSheet`. The
+  detail logo viewer stays centered and closes on an outside press.
 
 ---
 
@@ -997,7 +998,7 @@ specifically here:
   interactive review stars carry descriptive labels; the `ProgressBar` exposes
   `aria-valuenow/min/max`.
 
-Admin moderation scope (§2.4, planned) specifics:
+Admin moderation scope (§2.4) specifics:
 
 - **Admin controls have accessible names**: every moderation control is a real `<button>` or
   link with a visible text label ("Aprobar tienda", "Retirar tienda", "Resolver", "Descartar",
@@ -1030,7 +1031,7 @@ Admin moderation scope (§2.4, planned) specifics:
   0002/0003/0006/0007/0008/0009/0013/0014.
 - **Functional contract**: [`frd-04-store-domain.md`](./frd-04-store-domain.md) and its
   blueprint/work-orders, including the admin inline moderation scope `FR-04-40 … FR-04-51`,
-  `BR-04-22 … BR-04-29`, `AC-04-20 … AC-04-31` (planned, gated by
+  `BR-04-22 … BR-04-29`, `AC-04-20 … AC-04-31` (gated by
   [PRD-03 · FRD-01](../../prd-03-admin-and-moderation/frd-01-admin-identity-and-access/frd-01-admin-identity-and-access.md)).
 - **Workshop raw material (historical)**: distilled from the redesign subproject; see git history. This FDD + the prototype are the
   durable record.

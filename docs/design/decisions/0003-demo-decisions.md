@@ -332,6 +332,8 @@ La separación cuerpo (recurso) vs sidebar (viewer) es el patrón Notion / Linea
 
 **Cierre:** click en overlay, Esc, botón cerrar, o botón aplicar.
 
+> **Nota 2026-12-25.** El cierre vigente es otro: X, Esc cuando el panel es la capa superior, o aplicar filtros. El click fuera y el arrastre lo dejan abierto, y el asa móvil es solo decorativa.
+
 **Filtros por contexto:**
 
 | Contexto     | Secciones del drawer                                                                                                          |

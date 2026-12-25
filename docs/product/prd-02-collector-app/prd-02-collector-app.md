@@ -185,33 +185,33 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 ### Create an order from an image
 
 1. User screenshots the chat, the store email, the web page, or photographs the paper receipt.
-2. User either shares it straight into PandaTrack from the system share sheet, or presses **Agregar compra** and attaches it in the "Llenar con fotos" block at the top of the form.
+2. User either shares it straight into PandaTrack from the system share sheet, or presses **Agregar** and attaches it in the "Llenar con fotos" block at the top of the form.
 3. The user presses the button to read the photos. The system fills the same form used for typing (store, products, total, what was paid, dates) and says what it found and what is missing.
 4. User corrects what needs correcting and saves. Nothing is written before that ([`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md), [ADR 0047](../../design/decisions/0047-single-add-purchase-form.md)).
 
 ### Track a new order
 
-1. User presses **Agregar compra**, from any screen that offers it, and lands on the single add form. There is no method to choose.
+1. User opens **Agregar compra** from an add control. The form also accepts photos.
 2. User picks or creates the store, sets the currency, exchange rate when needed, purchase date and expected arrival window.
 3. User adds products with quantity, unit price (0 for a gift) and optional product type.
-4. User says how much is already paid, per product or as a percentage or amount that fills the products, and records later payments with **Pagar productos**.
+4. User fills **Pagado** per product or uses a percentage or amount to fill the column, and records later payments with **Pagar productos**.
 
 ### Record and correct deliveries
 
 1. User records an arrival with **Ya me llegó** from a product, Resumen or the store view: the products, the date and, when something is owed, whether the balance was paid.
-2. User opens Entregas to browse the records or filter by status.
+2. User opens Entregas to browse recorded deliveries. The list defaults to received and legacy in-transit records. A status filter can include cancelled or undone records.
 3. User corrects a received arrival (**Corregir llegada**) or undoes it (**Deshacer llegada**). Only the payments that arrival created are reverted. See [FRD-08 Delivery Management](frd-08-delivery-management/frd-08-delivery-management.md) and [ADR 0048](../../design/decisions/0048-correct-and-undo-an-arrival.md).
-4. User sees which products arrived and which of them have no recorded payment.
+4. Pedidos and the store page flag received balances separately from debt.
 
 ### Use the dashboard
 
-1. User lands on **Pedidos** after sign-in: what is pending, what is owed, what is due this month.
+1. User lands on **Pedidos** after sign-in: pending products, open debt, and the current-month amount. The **Listo en tienda**, **Atrasado**, and **Por pagar** chips filter the list.
 2. User opens **Resumen** for the monthly view: debt, upcoming payments, delayed arrivals, budget usage, delivery signals, stores, categories and trends.
 3. User decides what to pay, follow up, or review next, and opens the related list from there ([ADR 0049](../../design/decisions/0049-orders-home-and-figures-match-their-list.md)).
 
 ### Manage account settings
 
-1. User opens the account menu from the app shell.
+1. User opens **Ajustes** from the desktop sidebar or the account menu. On phones, **Más** opens the drawer with the account menu.
 2. User can review their username, profile image, and account entry options.
 3. User can update personal profile fields and account credentials according to the linked auth method.
 4. User can define country, base currency, collected product types, and budget defaults.
@@ -221,7 +221,7 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 
 1. The user installs the app as a PWA or enables notifications from settings.
 2. The system detects upcoming payments and upcoming or overdue arrivals.
-3. The user receives web push notifications that deep link back into the relevant order or delivery ([`FRD-09`](frd-09-reminders-and-notifications/frd-09-reminders-and-notifications.md)).
+3. The user receives web push notifications that open Pedidos filtered to the relevant store ([`FRD-09`](frd-09-reminders-and-notifications/frd-09-reminders-and-notifications.md)).
 
 ## Release-Level Success Criteria
 

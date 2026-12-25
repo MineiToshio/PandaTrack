@@ -12,13 +12,13 @@ last_updated: 2026-07-29
 
 # WO-06 Compartir a Panda: Share Target and iOS Shortcut
 
-> **Update 2026-12-24.** A shared image opens the add form with the photos attached; reading waits for the button. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
+> **Update 2026-12-24.** Eligible Android shares attach photos in the add form. Reading waits for the button. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
 
 ## Summary
 
-Let the user share a screenshot straight from WhatsApp (or any app) into PandaTrack and land on "Revisa y confirma" with the extraction already running.
+The installed Android PWA attaches files from the five-minute on-device stash when it is newer than the current session. **Leer** starts extraction. After a sign-in, the add form asks for the photos again. The iOS Shortcut opens the form with an attachment notice.
 
-This is the single highest-value slice in the FRD by taps saved. The seven taps it removes are pure navigation that happens **outside** the app, where no internal optimisation can reach them. Without it, the feature ships with the exact flow it was meant to delete.
+The scope and implementation notes below retain the original delivery record.
 
 ## In Scope
 
@@ -53,12 +53,11 @@ This is the single highest-value slice in the FRD by taps saved. The seven taps 
 
 ## E2E Acceptance Tests
 
-- With the PWA installed on Android, PandaTrack appears in the share sheet for an image; sharing lands directly on the processing screen with extraction already running and then on "Revisa y confirma", for four taps in total.
-- Sharing a large uncompressed screenshot succeeds: the file is compressed on the client before the upload and the request stays under the ceiling.
-- Sharing with an expired session redirects to sign-in and, after signing in, resumes on the processing screen with the shared image intact.
-- The documented iOS Shortcut posts to the same endpoint and reaches the same review screen with the same result.
-- A share that fails validation shows PandaTrack's own readable error, not a raw platform error.
-- The share path consumes quota and writes a ledger row exactly like the in-app path, with the entry source distinguishable in the ledger.
+- The Android PWA opens the form with an eligible stashed photo and waits for **Leer**.
+- A new sign-in returns to the add form and prompts for attachment again.
+- The iOS Shortcut opens the form with instructions to attach the photos.
+- A failed share shows the fallback message.
+- Shared photos are compressed on the client before upload, consume quota and write a ledger row like in-app photos, with the entry source distinguishable.
 
 ## Implementation Notes
 

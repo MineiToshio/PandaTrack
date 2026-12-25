@@ -40,12 +40,12 @@ Image intake fills the add form from photos of a purchase: chat or email screens
 page or a receipt. It has no screen of its own. It is the optional first block of **Agregar
 compra** ([ADR 0047](../../../design/decisions/0047-single-add-purchase-form.md)), and the form
 below it stays the only place where anything is reviewed and saved
-([ADR 0021](../../../design/decisions/0021-no-autosave-and-product-breakdown-rule.md): nothing is
-written until the collector presses save). The form itself is described in
+([ADR 0021](../../../design/decisions/0021-no-autosave-and-product-breakdown-rule.md): the purchase is
+registered when the collector presses save). The form itself is described in
 [FDD-05](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#detail-and-intake); this
 document covers the block and what a reading does to the form.
 
-Everything stays usable by hand: whatever goes wrong with the photos is told inside the block.
+The form stays usable by hand: whatever goes wrong with the photos is told inside the block.
 
 ### Screens in this FDD
 
@@ -85,12 +85,12 @@ An outlined card above "Datos de la compra": camera icon, title **Llenar con fot
    desktop ("Arrástralas aquí o pégalas desde el portapapeles").
 3. Before anything is attached: "¿No tienes foto? Llena el formulario de abajo."
 4. The limits line, "PNG, JPEG o WebP, hasta {cap} al día. Te quedan {n} este mes.", and the button
-   **Leer foto** / **Leer {n} fotos**.
+   **Leer foto** / **Leer {n} fotos**, shown once a batch is attached.
 
 **Thumbnails.** A grid of square tiles under "Fotos adjuntas ({n})". Each has its position number,
 a remove control and, with two or more photos, move-earlier and move-later buttons; dragging does
 the same. The hint "Ponlas en el orden de la conversación. Arrástralas o usa las flechas." appears
-then, and each move is announced. A tile opens the photo full size in the canonical `Modal`. Each
+then, and each move is announced. A tile opens the full-size photo in the canonical `Modal`, centered at every width. X, an outside press or Esc when topmost closes the viewer. Each
 new batch is sorted oldest first by file time and appended; photos already there keep their order.
 
 **Attaching never reads.** A reading spends quota, so it always takes a press.
@@ -103,20 +103,20 @@ The photos dim and cannot be changed, save is disabled and the block scrolls int
 
 ### 2.3 After a reading
 
-The photos fold behind **Ver las fotos** / **Ocultar fotos**. A summary says "Llenamos el formulario
+The photo list stays open on the first read. **Ocultar fotos** collapses it, and **Ver la foto** or **Ver las {n} fotos** opens it again. A summary says "Llenamos el formulario
 con tu foto", then what was found ("Encontramos ..."), what was not ("No vimos ..."), "Dejamos como
 estaba lo que ya habías escrito." when something typed was kept, and "Revisa y cambia lo que haga
 falta antes de guardar." A list of notices follows when needed: doubtful or unnameable phrases, an
 open range, a price split evenly, a shipping cost to record at delivery, and a product that only had
-a link (with the link). The last action is **Quitar las fotos y lo que llenaron**.
+a link (with the link). The last action is **Quitar las fotos y lo que llenaron**. Changing the attachment set or order makes the read-again action visible.
 
 **What it fills.** Store, currency, purchase date, arrival window, one product row per item with
 quantity 1, total and what was paid.
 
 - A reading fills empty fields and replaces what an earlier reading brought, never what the
-  collector typed. If read values were corrected by hand, a warning before reading again says
+  collector typed independently, except the total, which resets. If read values were corrected by hand, a warning when the attachment set or order changes says
   "Cambiaste a mano datos que salieron de las fotos. Si vuelves a leer, se reemplazan."
-- Clearing the block removes what the photos filled; corrected values stay.
+- Clearing removes untouched read values and rows. Edited rows stay. The total and payment date reset.
 - A value the app completed on its own (currency or date) carries the mark "asumido" with "Las
   fotos no lo dicen. Lo completamos nosotros: revísalo."
 - Amounts are never converted. A read currency the form does not use shows "Las fotos dicen
@@ -125,8 +125,8 @@ quantity 1, total and what was paid.
   cambiarlo." or "No encontramos el tipo de cambio de hoy. Escríbelo o déjalo vacío."
 - Categories are marked as suggestions: "Las categorías son sugerencias nuestras. Cámbialas si no
   encajan."
-- Payments of one day are added ("Sumamos los {n} pagos de la foto. Se guardarán como un solo pago.
-  Revisa el monto y la fecha."). Payments of different days stay dated ("{n} pagos en fechas
+- Payments from one day are added ("Sumamos los {n} pagos de la foto. Se guardarán como un solo pago.
+  Revisa el monto y la fecha."). When the result spans several days, payments stay dated ("{n} pagos en fechas
   distintas, según las fotos", with **Cambiar** to merge them). Amounts that could not be read are
   listed under "Revisa los pagos de la foto".
 
@@ -136,12 +136,12 @@ quantity 1, total and what was paid.
   total o completa los precios."
 - With a total and some rows unpriced: "Repartiremos {amount} entre los {n} productos sin precio,
   marcados con ≈."
-- With every price known and a different total: **Los productos no suman el total**, with **Usar la
+- With every price known and a total that differs from both the sum and the sum plus read shipping: **Los productos no suman el total**, with **Usar la
   suma de los productos**. Saving like that opens the shared `DiscrepancyModal` described in FDD-05.
 
 ### 2.4 Store from the photos
 
-The store is solved in the store field itself. One match is selected. Otherwise, under the field:
+The store is solved in the store field itself. One available match is selected when the collector has not set a store. Otherwise, under the empty field:
 the similar stores as buttons ("Encontramos tiendas parecidas en tu lista. ¿Es alguna de estas?") or
 "La tienda de las fotos no está en tu lista.", with **Crear la tienda «{name}»**. A similar existing
 store or a missing country is asked in the same place
@@ -149,17 +149,16 @@ store or a missing country is asked in the same place
 
 ### 2.5 Share from another app
 
-Sharing images opens the form with them attached; reading still waits for the button. The photos
-are held on the device and only picked up by the session that shared them. When they cannot be, a
+Sharing to the Android PWA attaches eligible stashed images. Reading waits for the button. A stash
+on the device must be newer than the current session. When they cannot be, a
 banner says why: "No encontramos las fotos que compartiste. Adjúntalas aquí y seguimos desde
 ahí.", "En iPhone el atajo abre esta pantalla, pero no puede traer las fotos. Adjunta las fotos que
 compartiste." or "No pudimos recibir lo que compartiste. Adjunta las fotos aquí e inténtalo de
-nuevo." A signed-out collector returns to the form after sign-in.
+nuevo." After signing in, the collector returns to the form and attaches the photos again.
 
 ### 2.6 Saving
 
-The save is the form's own. It returns to the pending list, and only the purchase is stored: no
-photo is.
+The save is the form's own. It returns to the pending list, and stores the purchase and related payments. The usage ledger keeps the confirmation IDs. The photos remain transient.
 
 ---
 
@@ -221,13 +220,12 @@ There is no traffic light or grouping. Doubt is told in words, in the summary's 
 
 ### 5.3 Optimistic behavior and motion
 
-A reading is not optimistic: the form changes when the result arrives. Saving follows FDD-05.
+A reading is not optimistic: the form changes when the result arrives. Saving follows FDD-05. The attachment controls stay disabled only during reading.
 Motion is inherited from [motion.md](../../../design/motion.md).
 
 ### 5.4 Quota
 
-Inform always, interrupt only on overflow: the remaining photos are stated next to the button, with
-no confirmation dialog before reading.
+The remaining count sits beside the read button while attachments are visible. Quota warnings appear inline.
 
 ### 5.5 Account change
 
@@ -262,7 +260,7 @@ No em dash in any user-facing string.
 - The steps are a polite live list that names each step's state.
 - The reading summary is a `role="status"` region; errors are `role="alert"`; quota and re-read
   warnings are `role="status"`.
-- **Ver las fotos** states its expanded state. A reference link names its host and that it opens a
+- The photo disclosure states its expanded state. A reference link names its host and that it opens a
   new tab.
 - A refused save focuses the first invalid field.
 

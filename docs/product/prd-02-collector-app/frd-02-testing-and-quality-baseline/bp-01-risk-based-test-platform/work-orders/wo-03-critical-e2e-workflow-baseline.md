@@ -25,7 +25,7 @@ Protect critical App Router flows through Playwright for landing, auth, app-layo
 - settings tab navigation and currency change modal
 - store create flow and logo control behavior
 - store-listing and store-detail unauthenticated redirect
-- delivery create-from-order, mark delivered, reopen, delete, and order-status re-derivation
+- individual and batch arrival, undo, restore, correction, and list status filters
 
 ## Out of Scope
 
@@ -48,14 +48,15 @@ requests targeting `main` and on manual dispatch. Each job migrates a fresh Post
 service and seeds a synthetic collector and store so authenticated coverage runs independently
 of development accounts.
 
-The full spec catalog as of 2026-06-16:
+Specs covered by this work order:
 
 | Spec                        | Auth-gated | What is covered                                                                                                                                                                                                                  |
 | --------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `e2e/landing.spec.ts`       | No         | Hero CTA, header sign-in link, FAQ accordion, no-waitlist assertion                                                                                                                                                              |
-| `e2e/auth.spec.ts`          | No         | Dashboard redirect + returnTo preservation, inline validation + forgot-password link, throttled forgot-password, invalid-token reset-password state, valid-token reset-password success, sign-up duplicate-account error mapping |
-| `e2e/app-layout.spec.ts`    | Yes        | Mobile unauthenticated redirect, authenticated mobile drawer (from **Más**) + nav links, sidebar collapse persistence on reload, account-menu legal links, first-level heading only, nested breadcrumbs                          |
+| `e2e/auth.spec.ts`          | No         | Private route redirects + returnTo and filter preservation, inline validation + forgot-password link, throttled forgot-password, invalid-token reset-password state, valid-token reset-password success, sign-up duplicate-account error mapping |
+| `e2e/app-layout.spec.ts` | Mixed | Private route redirect, Orders as home, responsive bottom bar and drawer, sidebar persistence, account menu, breadcrumbs |
 | `e2e/settings.spec.ts`      | Yes        | Three section tabs, pane switching (account / preferences), currency change modal two-path footer, save-without-updating-rates                                                                                                   |
 | `e2e/stores.spec.ts`        | Yes        | Create store page access, logo control visibility by store type, logo crop preview reopen, required-field validation without persisting                                                                                          |
 | `e2e/store-listing.spec.ts` | No         | Stores listing redirect, store-detail redirect                                                                                                                                                                                   |
-| `e2e/deliveries.spec.ts`    | Mixed      | Standalone delivery create redirect (unauthenticated, always runs), create-from-order wizard, mark delivered, order status re-derivation, reopen, delete, order cleanup                                                          |
+| `e2e/deliveries.spec.ts` | Mixed | Anonymous Deliveries redirect, status filters, individual and batch arrival, undo, restore, correction |
+| `e2e/orders.spec.ts` | Yes | Search, product edit and price correction, responsive store view |
