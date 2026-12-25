@@ -153,3 +153,29 @@ describe("getAdminPendingStoreChangeRequests", () => {
     expect(request.fieldRows.every((row) => row.alreadyApplied)).toBe(true);
   });
 });
+
+describe("getAdminPendingStoreChangeRequests on a PERSON store", () => {
+  it("shows no removal for the fields that store's edit form does not have", async () => {
+    prismaMock.store.findUnique.mockResolvedValue({
+      ...STORE_ROW,
+      sellerType: "PERSON",
+      logoUrl: "https://cdn.example.com/logo.webp",
+      contactChannels: [{ type: "WHATSAPP", value: "https://wa.me/51987654321", label: null }],
+    });
+    prismaMock.storeChangeRequest.findMany.mockResolvedValue([
+      {
+        id: "cr-3",
+        changes: { name: "New Name", contactChannels: [], addresses: [], logoUrl: null },
+        comment: null,
+        createdAt: new Date("2026-07-23T12:00:00Z"),
+        updatedAt: new Date("2026-07-23T12:00:00Z"),
+        requestedBy: { id: "user-2", username: "someone", name: "Some One" },
+      },
+    ]);
+
+    const [request] = await getAdminPendingStoreChangeRequests(STORE_ID, LOCALE);
+
+    expect(request.fieldRows.map((row) => row.fieldKey)).toEqual(["name"]);
+    expect(request.effectiveDiffEmpty).toBe(false);
+  });
+});

@@ -115,7 +115,12 @@ describe("updateStoreEditableFields leaves non-public channels alone", () => {
     // Two bugs met here. The blanket delete destroyed the phone the matcher had learned, so the
     // next intake from that seller matched nothing and created a duplicate; and because the edit
     // form had loaded that same phone as an ordinary row, the recreate wrote it back as public.
-    await updateStoreEditableFields(RETAILER_STORE, {
+    const store: EditableStore = {
+      ...RETAILER_STORE,
+      contactChannels: [{ type: "INSTAGRAM", value: "https://instagram.com/popdealer", label: null }],
+    };
+
+    await updateStoreEditableFields(store, {
       name: "Pop Dealer Store",
       presenceTypes: ["ONLINE"],
       productTypeKeys: ["figures"],
@@ -123,10 +128,15 @@ describe("updateStoreEditableFields leaves non-public channels alone", () => {
       addresses: [],
     });
 
-    expect(txChannelDeleteManyMock).toHaveBeenCalledWith({ where: { storeId: "store-1", isPublic: true } });
+    expect(txChannelDeleteManyMock).toHaveBeenCalledWith({
+      where: {
+        storeId: "store-1",
+        isPublic: true,
+        OR: [{ type: "INSTAGRAM", value: "https://instagram.com/popdealer" }],
+      },
+    });
 
-    // The rows the form did submit are still rewritten normally, so narrowing the delete costs the
-    // edit path nothing.
+    // The newly submitted row is still written normally.
     expect(txChannelCreateManyMock).toHaveBeenCalledWith({
       data: [
         { storeId: "store-1", type: "WHATSAPP", value: "https://wa.me/51987654321", label: null, isPrimary: false },

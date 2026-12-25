@@ -6,6 +6,8 @@ import { writeAuditEntry } from "@/lib/data/admin/adminAuditMutations";
 import {
   getEditableStoreForRebase,
   mergeEditableStoreWithChangeRequest,
+  type EditableAddressInput,
+  type EditableContactChannelInput,
   type EditableStore,
   type EditableStoreDiff,
   type EditableStoreInput,
@@ -20,27 +22,75 @@ function normalizeNullableString(value?: string | null) {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function normalizeEditableStoreInput(input: EditableStoreInput, sellerType: SellerType): Required<EditableStoreInput> {
-  // RETAILER and PROXY sellers keep contact channels; PERSON sellers do not expose them.
-  const exposesContactInfo = sellerType !== "PERSON";
-  // A PROXY is an intermediary with no catalog of its own: no categories, stock, or pre-order signal.
-  const isProxy = sellerType === "PROXY";
-  const normalizedContactChannels = exposesContactInfo
+function contactChannelKey(channel: EditableContactChannelInput) {
+  return JSON.stringify([channel.type, channel.value]);
+}
+
+function addressKey(address: EditableAddressInput) {
+  return JSON.stringify([address.city ?? null, address.addressLine, address.reference ?? null]);
+}
+
+/**
+ * Splits a list rewrite into the stored rows to delete and the rows to create. Rows present on both
+ * sides are in neither, so the columns the form never loads (primary flag, custom type label,
+ * district) survive the save.
+ */
+function diffRows<T>(current: T[], next: T[], keyOf: (row: T) => string) {
+  const countByKey = (rows: T[]) =>
+    rows.reduce((counts, row) => counts.set(keyOf(row), (counts.get(keyOf(row)) ?? 0) + 1), new Map<string, number>());
+  const currentCounts = countByKey(current);
+  const nextCounts = countByKey(next);
+  const hasChanged = (row: T) => currentCounts.get(keyOf(row)) !== nextCounts.get(keyOf(row));
+
+  return { removed: current.filter(hasChanged), added: next.filter(hasChanged) };
+}
+
+/** Whether the edit form of this seller type shows the field, and may therefore change it. */
+export function isStoreFieldEditable(field: string, sellerType: SellerType): boolean {
+  // A PERSON form has no contact, address or logo controls.
+  if (sellerType === "PERSON") return !["contactChannels", "addresses", "logoUrl"].includes(field);
+  // A PROXY is an intermediary with no catalog of its own, so its form has no catalog controls.
+  if (sellerType === "PROXY") return !["productTypeKeys", "hasStock", "receivesOrders"].includes(field);
+  return true;
+}
+
+/**
+ * A switch the form shows as off submits nothing, both for a stored `false` and for a stored `null`,
+ * so an off switch keeps a stored `false` and only clears a stored `true`.
+ */
+function normalizeSwitch(submitted: boolean | null | undefined, stored: boolean | null): boolean | null {
+  return submitted ?? (stored === false ? false : null);
+}
+
+/**
+ * Normalizes an edit against the store it applies to. A field the seller type's form does not show
+ * keeps the stored value whatever the input says, so it is never diffed, proposed or deleted. For a
+ * shown field, an empty value is a deliberate removal.
+ */
+function normalizeEditableStoreInput(input: EditableStoreInput, store: EditableStore): Required<EditableStoreInput> {
+  const { sellerType } = store;
+
+  // The form has no label control, so a submitted channel without one keeps its stored label.
+  const storedLabels = new Map(store.contactChannels.map((channel) => [contactChannelKey(channel), channel.label]));
+  const normalizedContactChannels = isStoreFieldEditable("contactChannels", sellerType)
     ? (input.contactChannels ?? [])
-        .map((channel) => ({
-          type: channel.type,
-          value: channel.value.trim(),
-          label: normalizeNullableString(channel.label),
-        }))
+        .map((channel) => {
+          const value = channel.value.trim();
+          const label =
+            normalizeNullableString(channel.label) ??
+            storedLabels.get(contactChannelKey({ type: channel.type, value })) ??
+            null;
+          return { type: channel.type, value, label };
+        })
         .filter((channel) => channel.value.length > 0)
         .sort((left, right) => {
           const typeCompare = left.type.localeCompare(right.type);
           if (typeCompare !== 0) return typeCompare;
           return left.value.localeCompare(right.value);
         })
-    : [];
+    : store.contactChannels;
 
-  const normalizedAddresses = exposesContactInfo
+  const normalizedAddresses = isStoreFieldEditable("addresses", sellerType)
     ? (input.addresses ?? [])
         .map((address) => ({
           city: normalizeNullableString(address.city),
@@ -53,16 +103,18 @@ function normalizeEditableStoreInput(input: EditableStoreInput, sellerType: Sell
           if (cityCompare !== 0) return cityCompare;
           return left.addressLine.localeCompare(right.addressLine);
         })
-    : [];
+    : store.addresses;
+
+  const hasCatalog = isStoreFieldEditable("productTypeKeys", sellerType);
 
   return {
     name: input.name.trim(),
     description: normalizeNullableString(input.description),
-    logoUrl: exposesContactInfo ? normalizeNullableString(input.logoUrl) : null,
+    logoUrl: isStoreFieldEditable("logoUrl", sellerType) ? normalizeNullableString(input.logoUrl) : store.logoUrl,
     presenceTypes: [...new Set(input.presenceTypes)].sort((left, right) => left.localeCompare(right)),
-    productTypeKeys: isProxy ? [] : uniqueSorted(input.productTypeKeys),
-    hasStock: isProxy ? null : (input.hasStock ?? null),
-    receivesOrders: isProxy ? null : (input.receivesOrders ?? null),
+    productTypeKeys: hasCatalog ? uniqueSorted(input.productTypeKeys) : store.productTypeKeys,
+    hasStock: hasCatalog ? normalizeSwitch(input.hasStock, store.hasStock) : store.hasStock,
+    receivesOrders: hasCatalog ? normalizeSwitch(input.receivesOrders, store.receivesOrders) : store.receivesOrders,
     isPrivate: sellerType === "PERSON" ? Boolean(input.isPrivate) : false,
     isActive: input.isActive ?? true,
     contactChannels: normalizedContactChannels,
@@ -119,10 +171,7 @@ export type ChangeRequestRebase = {
  * {@link EditableStoreInput} / {@link EditableStoreDiff}, so a tampered diff cannot mutate them.
  */
 export function rebaseChangeRequestDiff(store: EditableStore, storedDiff: EditableStoreDiff): ChangeRequestRebase {
-  const mergedInput = normalizeEditableStoreInput(
-    mergeEditableStoreWithChangeRequest(store, storedDiff),
-    store.sellerType,
-  );
+  const mergedInput = normalizeEditableStoreInput(mergeEditableStoreWithChangeRequest(store, storedDiff), store);
   const effectiveDiff = buildEditableStoreDiff(store, mergedInput);
   const effectiveKeys = new Set(Object.keys(effectiveDiff));
   const alreadyAppliedKeys = Object.keys(storedDiff).filter((key) => !effectiveKeys.has(key));
@@ -228,15 +277,20 @@ export async function createStoreProductTypeRequest(input: {
 /**
  * Writes the scalar and relation fields of a store from an already-normalized input, inside the
  * supplied transaction. Extracted from {@link updateStoreEditableFields} so the direct-edit path and
- * the change-request apply path share the exact same relation-write logic (delete-then-recreate the
- * presence / product-type / import-country / contact-channel / address rows). The caller owns the
- * transaction, normalization, and any supersede sweep; this helper only writes.
+ * the change-request apply path share the exact same relation-write logic: delete-then-recreate the
+ * presence / product-type / import-country rows, and touch only the contact-channel / address rows
+ * that changed against `store`. The caller owns the transaction, normalization, and any supersede
+ * sweep; this helper only writes.
  */
 async function writeEditableStoreFields(
   tx: Prisma.TransactionClient,
   store: EditableStore,
   normalizedInput: Required<EditableStoreInput>,
 ): Promise<{ id: string; slug: string }> {
+  const channelChanges = diffRows(store.contactChannels, normalizedInput.contactChannels, contactChannelKey);
+  const addressChanges = diffRows(store.addresses, normalizedInput.addresses, addressKey);
+  const keepsAnAddress = addressChanges.removed.length < store.addresses.length;
+
   const updatedStore = await tx.store.update({
     where: { id: store.id },
     data: {
@@ -256,13 +310,34 @@ async function writeEditableStoreFields(
     tx.storePresence.deleteMany({ where: { storeId: store.id } }),
     tx.storeProductTypeAssignment.deleteMany({ where: { storeId: store.id } }),
     tx.storeImportCountry.deleteMany({ where: { storeId: store.id } }),
-    // Public channels only, mirroring what `EDITABLE_STORE_SELECT` let the form see. A non-public
-    // channel is an inferred matching hint the editor never showed and never submitted, so a
-    // blanket delete here silently destroyed it: editing an intake-created store's name dropped the
-    // phone the matcher had learned, and the next intake from that seller matched nothing and made
-    // a duplicate. Rewriting only what was actually edited keeps the hint alive.
-    tx.storeContactChannel.deleteMany({ where: { storeId: store.id, isPublic: true } }),
-    tx.storeAddress.deleteMany({ where: { storeId: store.id } }),
+    // Only the rows the editor removed, and only public ones: a non-public row (such as a phone the
+    // intake matcher learned) is never loaded into the form, so no save may delete it.
+    ...(channelChanges.removed.length > 0
+      ? [
+          tx.storeContactChannel.deleteMany({
+            where: {
+              storeId: store.id,
+              isPublic: true,
+              OR: channelChanges.removed.map(({ type, value }) => ({ type, value })),
+            },
+          }),
+        ]
+      : []),
+    ...(addressChanges.removed.length > 0
+      ? [
+          tx.storeAddress.deleteMany({
+            where: {
+              storeId: store.id,
+              isPublic: true,
+              OR: addressChanges.removed.map(({ city, addressLine, reference }) => ({
+                city: city ?? null,
+                addressLine,
+                reference: reference ?? null,
+              })),
+            },
+          }),
+        ]
+      : []),
   ]);
 
   await Promise.all([
@@ -296,10 +371,10 @@ async function writeEditableStoreFields(
           }),
         ]
       : []),
-    ...(normalizedInput.contactChannels.length > 0
+    ...(channelChanges.added.length > 0
       ? [
           tx.storeContactChannel.createMany({
-            data: normalizedInput.contactChannels.map((channel) => ({
+            data: channelChanges.added.map((channel) => ({
               storeId: store.id,
               type: channel.type,
               value: channel.value,
@@ -309,15 +384,15 @@ async function writeEditableStoreFields(
           }),
         ]
       : []),
-    ...(normalizedInput.addresses.length > 0
+    ...(addressChanges.added.length > 0
       ? [
           tx.storeAddress.createMany({
-            data: normalizedInput.addresses.map((address, index) => ({
+            data: addressChanges.added.map((address, index) => ({
               storeId: store.id,
               city: address.city ?? null,
               addressLine: address.addressLine,
               reference: address.reference ?? null,
-              isPrimary: index === 0,
+              isPrimary: !keepsAnAddress && index === 0,
             })),
           }),
         ]
@@ -378,7 +453,7 @@ export async function updateStoreEditableFields(
   store: EditableStore,
   input: EditableStoreInput,
 ): Promise<{ id: string; slug: string }> {
-  const normalizedInput = normalizeEditableStoreInput(input, store.sellerType);
+  const normalizedInput = normalizeEditableStoreInput(input, store);
 
   return prisma.$transaction(async (tx) => {
     const updatedStore = await writeEditableStoreFields(tx, store, normalizedInput);
@@ -397,7 +472,7 @@ export async function upsertStoreChangeRequest(
   | { status: "saved"; changeRequestId: string; changedFieldCount: number }
   | { status: "discarded"; deletedExisting: boolean }
 > {
-  const normalizedInput = normalizeEditableStoreInput(input, store.sellerType);
+  const normalizedInput = normalizeEditableStoreInput(input, store);
   const diff = buildEditableStoreDiff(store, normalizedInput);
   const commentValue = normalizeNullableString(comment);
 

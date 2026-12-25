@@ -54,14 +54,15 @@ export async function saveStoreEdit(
     .getAll("contactChannelLabel")
     .filter((value): value is string => typeof value === "string");
   const rawCountryCode = formData.get("countryCode");
-  const contactChannels: EditableContactChannelInput[] = normalizeContactChannelsForCountry(
-    contactChannelTypes
-      .map((type, index) => ({
-        type: type as EditableContactChannelInput["type"],
-        value: contactChannelValues[index] ?? "",
-        label: contactChannelLabels[index] ?? undefined,
-      }))
-      .filter((channel) => channel.type.trim().length > 0),
+  const submittedChannels: EditableContactChannelInput[] = contactChannelTypes
+    .map((type, index) => ({
+      type: type as EditableContactChannelInput["type"],
+      value: contactChannelValues[index] ?? "",
+      label: contactChannelLabels[index] ?? undefined,
+    }))
+    .filter((channel) => channel.type.trim().length > 0);
+  const contactChannels = normalizeContactChannelsForCountry(
+    submittedChannels,
     typeof rawCountryCode === "string" && rawCountryCode.length > 0 ? rawCountryCode : "US",
   );
 
@@ -121,11 +122,28 @@ export async function saveStoreEdit(
   }
 
   const isAdmin = getIsAdmin(session);
+  // Same rule the edit page applies: a private person store exists only for its creator, and this
+  // action is reachable without rendering that page.
+  if (store.isPrivate && !isAdmin && store.createdByUserId !== session.user.id) {
+    return { success: false, error: "storeUnavailable" };
+  }
+
+  // Normalization only exists to let an older phone or WhatsApp value pass validation. A channel
+  // submitted exactly as stored was not edited, so its stored value is what gets saved.
+  const editedChannels = parsed.data.contactChannels.map((channel, index) => {
+    const submitted = submittedChannels[index];
+    const isUntouched = store.contactChannels.some(
+      (stored) => stored.type === submitted?.type && stored.value === submitted.value,
+    );
+    return isUntouched && submitted ? { ...channel, value: submitted.value } : channel;
+  });
   const viewerContext = await getStoreGovernanceViewerContext(store.id, session.user.id);
   const storeDetailPath = `/${parsed.data.locale}${ROUTES.stores}/${store.slug}`;
   const storeEditPath = `${storeDetailPath}/edit`;
   const canDirectEdit = canDirectlyEditStore(store, session.user.id, isAdmin);
-  const currentLogoUrl = viewerContext.openChangeRequest?.changes.logoUrl ?? store.logoUrl;
+  // A pending `null` is a proposed logo removal, so only an absent value falls back to the stored one.
+  const pendingLogoUrl = viewerContext.openChangeRequest?.changes.logoUrl;
+  const currentLogoUrl = pendingLogoUrl === undefined ? store.logoUrl : pendingLogoUrl;
   // RETAILER and PROXY sellers expose a logo; PERSON sellers do not.
   const exposesContactInfo = store.sellerType !== "PERSON";
   const isBusinessLogoSet = exposesContactInfo && parsed.data.logoAction === "set";
@@ -213,8 +231,6 @@ export async function saveStoreEdit(
         };
       }
     }
-  } else {
-    nextLogoUrl = null;
   }
 
   try {
@@ -229,12 +245,12 @@ export async function saveStoreEdit(
         receivesOrders: parsed.data.receivesOrders,
         isPrivate: parsed.data.isPrivate,
         isActive: parsed.data.isActive,
-        contactChannels: parsed.data.contactChannels,
+        contactChannels: editedChannels,
         addresses: parsed.data.addresses,
         importCountries: parsed.data.importCountries,
       });
 
-      if (parsed.data.logoAction === "remove" && store.logoUrl) {
+      if (exposesContactInfo && parsed.data.logoAction === "remove" && store.logoUrl) {
         await deleteStoreLogoObject(getStoreLogoObjectKey(store.id)).catch((error) => {
           Sentry.withScope((scope) => {
             scope.setTag("feature", "store_logo");
@@ -269,7 +285,7 @@ export async function saveStoreEdit(
         receivesOrders: parsed.data.receivesOrders,
         isPrivate: parsed.data.isPrivate,
         isActive: parsed.data.isActive,
-        contactChannels: parsed.data.contactChannels,
+        contactChannels: editedChannels,
         addresses: parsed.data.addresses,
         importCountries: parsed.data.importCountries,
       },

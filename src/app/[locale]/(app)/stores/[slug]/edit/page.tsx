@@ -5,6 +5,7 @@ import {
   getEditableStoreBySlug,
   getStoreGovernanceViewerContext,
   mergeEditableStoreWithChangeRequest,
+  withoutHiddenContactInfo,
 } from "@/lib/data/stores/storeGovernanceQueries";
 import { listCountryCodesCached } from "@/lib/data/catalog/countryQueries";
 import { listActiveStoreProductTypeKeysCached } from "@/lib/data/catalog/storeProductTypeQueries";
@@ -40,7 +41,8 @@ export default async function EditStorePage({ params }: EditStorePageProps) {
 
   const viewerContext = await getStoreGovernanceViewerContext(store.id, session.user.id);
   const canDirectlyEdit = isAdmin || (store.status === "PENDING" && store.createdByUserId === session.user.id);
-  const initialValues = mergeEditableStoreWithChangeRequest(store, viewerContext.openChangeRequest?.changes);
+  const formStore = withoutHiddenContactInfo(store);
+  const initialValues = mergeEditableStoreWithChangeRequest(formStore, viewerContext.openChangeRequest?.changes);
   const pageTitle = canDirectlyEdit
     ? t("edit.direct.title", { storeName: store.name })
     : t("edit.changeRequest.title", { storeName: store.name });
@@ -51,7 +53,7 @@ export default async function EditStorePage({ params }: EditStorePageProps) {
       <h1 className="sr-only">{pageTitle}</h1>
       <EditStoreForm
         locale={locale}
-        store={store}
+        store={formStore}
         countries={countries}
         productTypes={productTypes}
         initialValues={initialValues}

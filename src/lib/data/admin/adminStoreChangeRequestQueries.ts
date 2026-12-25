@@ -5,7 +5,7 @@ import {
   type EditableStore,
   type EditableStoreDiff,
 } from "@/lib/data/stores/storeGovernanceQueries";
-import { rebaseChangeRequestDiff } from "@/lib/data/stores/storeGovernanceMutations";
+import { isStoreFieldEditable, rebaseChangeRequestDiff } from "@/lib/data/stores/storeGovernanceMutations";
 import { listAuthoredStoreProductTypeNamesCached } from "@/lib/data/catalog/storeProductTypeQueries";
 import {
   buildAuthoredStoreProductTypeNameMap,
@@ -145,6 +145,10 @@ function buildFieldRows(
   const rows: AdminChangeRequestFieldRow[] = [];
 
   for (const fieldKey of Object.keys(storedDiff)) {
+    // Approval never writes a field this seller type's form does not show, so a stored value for one
+    // must not be presented as a pending removal.
+    if (!isStoreFieldEditable(fieldKey, store.sellerType)) continue;
+
     const alreadyApplied = alreadyAppliedKeys.has(fieldKey);
 
     if (TEXT_FIELDS.has(fieldKey)) {

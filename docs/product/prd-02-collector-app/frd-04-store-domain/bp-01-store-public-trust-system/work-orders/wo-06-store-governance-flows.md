@@ -155,6 +155,7 @@ Relevant acceptance signals:
 - Approved-store edit uses `/stores/[slug]/edit` and persists only the changed fields as a change request.
 - User can reopen and update an existing pending change request for the same store.
 - If a pending change request becomes identical to the persisted store, it is removed instead of being kept as a no-op request.
+- Changing only the description of a store, by direct edit or by an approved change request, leaves every contact channel, address, and logo as it was, for every seller type (`BR-04-32`, `AC-04-34`).
 - Pending-store creator can directly edit the store from `/stores/[slug]/edit`.
 - Non-owner viewer of a pending store cannot directly edit it and must use the change-request path instead.
 - After a successful save from `/stores/[slug]/edit` (direct edit, change request saved, or no-op discard), the user is redirected to the store detail `/stores/[slug]` for the active locale.
