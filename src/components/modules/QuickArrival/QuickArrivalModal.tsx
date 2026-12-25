@@ -36,7 +36,7 @@ export type QuickArrivalModalProps = {
   locale: string;
   /** @deprecated The server decides the currency of an arrival. */
   baseCurrencyCode?: string | null;
-  /** @deprecated Each item's `id` is enough. */
+  /** Set when the dialog was opened from one product, not from a store's selection. */
   orderId?: string;
   /** @deprecated The dialog no longer names the store. */
   storeName?: string;
@@ -90,6 +90,7 @@ export default function QuickArrivalModal({
   subtitle,
   items,
   locale,
+  orderId,
   onSubmit,
 }: QuickArrivalModalProps) {
   const t = useTranslations("quickArrival");
@@ -234,7 +235,8 @@ export default function QuickArrivalModal({
       tone="success"
       size="md"
       primaryAction={{
-        label: items.length === 1 ? t("confirm") : t("confirmCount", { count: items.length }),
+        // A store's selection always declares how many products it is about to log.
+        label: orderId && items.length === 1 ? t("confirm") : t("confirmCount", { count: items.length }),
         onClick: handleConfirm,
         disabled: needsFreshPreview || isLoadingSettlement,
         variant: "success",

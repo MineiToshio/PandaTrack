@@ -28,15 +28,7 @@ vi.mock("next-intl", () => ({
 
 // A native date field in place of the calendar popup: these tests only need to change the day.
 vi.mock("@/components/core/DatePickerInput", () => ({
-  default: ({
-    id,
-    value,
-    onChange,
-  }: {
-    id: string;
-    value: Date | null;
-    onChange: (date: Date | null) => void;
-  }) => (
+  default: ({ id, value, onChange }: { id: string; value: Date | null; onChange: (date: Date | null) => void }) => (
     <input
       id={id}
       data-testid={id}
@@ -159,11 +151,14 @@ describe("QuickArrivalModal products", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("declares how many products it logs, except for a single one", () => {
+  it("declares how many products it logs, except when it was opened from one product", () => {
     const { rerender } = renderModal();
     expect(screen.getByRole("button", { name: 'confirmCount|{"count":2}' })).toBeInTheDocument();
 
     rerender({ items: [ITEMS[0]] });
+    expect(screen.getByRole("button", { name: 'confirmCount|{"count":1}' })).toBeInTheDocument();
+
+    rerender({ items: [ITEMS[0]], orderId: ITEMS[0].id });
     expect(screen.getByRole("button", { name: "confirm" })).toBeInTheDocument();
   });
 
