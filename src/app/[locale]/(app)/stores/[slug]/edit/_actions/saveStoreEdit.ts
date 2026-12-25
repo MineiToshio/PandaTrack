@@ -125,7 +125,9 @@ export async function saveStoreEdit(
   const storeDetailPath = `/${parsed.data.locale}${ROUTES.stores}/${store.slug}`;
   const storeEditPath = `${storeDetailPath}/edit`;
   const canDirectEdit = canDirectlyEditStore(store, session.user.id, isAdmin);
-  const currentLogoUrl = viewerContext.openChangeRequest?.changes.logoUrl ?? store.logoUrl;
+  // A pending `null` is a proposed logo removal, so only an absent value falls back to the stored one.
+  const pendingLogoUrl = viewerContext.openChangeRequest?.changes.logoUrl;
+  const currentLogoUrl = pendingLogoUrl === undefined ? store.logoUrl : pendingLogoUrl;
   // RETAILER and PROXY sellers expose a logo; PERSON sellers do not.
   const exposesContactInfo = store.sellerType !== "PERSON";
   const isBusinessLogoSet = exposesContactInfo && parsed.data.logoAction === "set";
@@ -213,8 +215,6 @@ export async function saveStoreEdit(
         };
       }
     }
-  } else {
-    nextLogoUrl = null;
   }
 
   try {
@@ -234,7 +234,7 @@ export async function saveStoreEdit(
         importCountries: parsed.data.importCountries,
       });
 
-      if (parsed.data.logoAction === "remove" && store.logoUrl) {
+      if (exposesContactInfo && parsed.data.logoAction === "remove" && store.logoUrl) {
         await deleteStoreLogoObject(getStoreLogoObjectKey(store.id)).catch((error) => {
           Sentry.withScope((scope) => {
             scope.setTag("feature", "store_logo");

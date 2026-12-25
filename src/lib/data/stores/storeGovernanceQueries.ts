@@ -38,7 +38,8 @@ const EDITABLE_STORE_SELECT = {
   // private individual's number into the page payload of anyone who could open this route, and
   // then handed it back on save as a public channel.
   contactChannels: { where: { isPublic: true }, select: { type: true, value: true, label: true } },
-  addresses: { select: { city: true, addressLine: true, reference: true } },
+  // Public only, like the channels: a hidden address is not the edit form's to display or rewrite.
+  addresses: { where: { isPublic: true }, select: { city: true, addressLine: true, reference: true } },
 } satisfies Prisma.StoreSelect;
 
 export type EditableContactChannelInput = {
@@ -210,19 +211,23 @@ export function mergeEditableStoreWithChangeRequest(
   store: EditableStore,
   changeRequest: EditableStoreDiff | null | undefined,
 ): EditableStoreInput {
+  // Only an absent key means "not proposed": `null` is a proposed removal, so `??` would discard it.
+  const proposed = <K extends keyof EditableStoreDiff>(key: K, current: Exclude<EditableStoreDiff[K], undefined>) =>
+    (changeRequest?.[key] === undefined ? current : changeRequest[key]) as Exclude<EditableStoreDiff[K], undefined>;
+
   return {
-    name: changeRequest?.name ?? store.name,
-    description: changeRequest?.description ?? store.description,
-    logoUrl: changeRequest?.logoUrl ?? store.logoUrl,
-    presenceTypes: changeRequest?.presenceTypes ?? store.presenceTypes,
-    productTypeKeys: changeRequest?.productTypeKeys ?? store.productTypeKeys,
-    hasStock: changeRequest?.hasStock ?? store.hasStock,
-    receivesOrders: changeRequest?.receivesOrders ?? store.receivesOrders,
-    isPrivate: changeRequest?.isPrivate ?? store.isPrivate,
-    isActive: changeRequest?.isActive ?? store.isActive,
-    contactChannels: changeRequest?.contactChannels ?? store.contactChannels,
-    addresses: changeRequest?.addresses ?? store.addresses,
-    importCountries: changeRequest?.importCountries ?? store.importCountryCodes,
+    name: proposed("name", store.name),
+    description: proposed("description", store.description),
+    logoUrl: proposed("logoUrl", store.logoUrl),
+    presenceTypes: proposed("presenceTypes", store.presenceTypes),
+    productTypeKeys: proposed("productTypeKeys", store.productTypeKeys),
+    hasStock: proposed("hasStock", store.hasStock),
+    receivesOrders: proposed("receivesOrders", store.receivesOrders),
+    isPrivate: proposed("isPrivate", store.isPrivate),
+    isActive: proposed("isActive", store.isActive),
+    contactChannels: proposed("contactChannels", store.contactChannels),
+    addresses: proposed("addresses", store.addresses),
+    importCountries: proposed("importCountries", store.importCountryCodes),
   };
 }
 
