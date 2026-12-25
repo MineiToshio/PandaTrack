@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import Link from "next/link";
+import { figureLinkAnalytics } from "../_utils/dashboardLinks";
 
 export type DashboardChartSeries = {
   key: string;
@@ -29,6 +31,8 @@ export type DashboardLineChartProps = {
   showArea?: boolean;
   /** Prints the final value next to the last point. */
   showLastValueLabel?: boolean;
+  /** Per point, the list it adds up from (single series). Its `label` names month and amount. */
+  pointLinks?: Array<{ href: string; label: string } | null>;
 };
 
 const HEIGHT = 220;
@@ -52,6 +56,9 @@ const AXIS_FONT_SIZE = 12;
  * between mount and the layout effect below, and only when `ResizeObserver` is unavailable.
  */
 const FALLBACK_WIDTH = 480;
+
+/** Radius of a linked point's hit area: 44px across, shrunk when neighbours are closer than that. */
+const POINT_HIT_RADIUS = 22;
 
 /**
  * Density thresholds, in real screen pixels — meaningful precisely because the chart renders 1:1
@@ -196,6 +203,7 @@ export default function DashboardLineChart({
   ariaLabel,
   showArea = false,
   showLastValueLabel = false,
+  pointLinks,
 }: DashboardLineChartProps) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [containerRef, measuredWidth] = useMeasuredWidth<HTMLDivElement>();
@@ -236,6 +244,10 @@ export default function DashboardLineChart({
   const axisTicks = resolveAxisTicks(points, plotWidth);
   const spansMultipleYears = points[0].year !== points[pointCount - 1].year;
 
+  // A series too dense for markers is too dense to tap a single month.
+  const links = showsMarkers ? (pointLinks ?? []) : [];
+  const hitRadius = Math.min(POINT_HIT_RADIUS, plotWidth / Math.max(1, pointCount - 1) / 2);
+
   // Keep the tooltip inside the plot instead of letting it hang off either edge.
   const tooltipLeftPercent = hoverIndex === null ? 0 : Math.min(85, Math.max(15, (xAt(hoverIndex) / width) * 100));
   const hoveredIndex = hoverIndex;
@@ -247,7 +259,8 @@ export default function DashboardLineChart({
         viewBox={`0 0 ${width} ${HEIGHT}`}
         width={width}
         height={HEIGHT}
-        role="img"
+        // An image hides its children from assistive technology, so linked points make it a group.
+        role={links.some(Boolean) ? "group" : "img"}
         aria-label={ariaLabel}
         className="block h-[220px] w-full touch-none"
         onPointerMove={handlePointerMove}
@@ -360,6 +373,29 @@ export default function DashboardLineChart({
           >
             {series[0].formatted[pointCount - 1]}
           </text>
+        )}
+
+        {links.map((link, index) =>
+          link ? (
+            <Link
+              key={`link-${index}`}
+              href={link.href}
+              aria-label={link.label}
+              {...figureLinkAnalytics("spend_month")}
+              onFocus={() => setHoverIndex(index)}
+              onBlur={handlePointerLeave}
+              className="group outline-none"
+            >
+              <circle
+                cx={xAt(index)}
+                cy={yAt(series[0].values[index])}
+                r={hitRadius}
+                fill="transparent"
+                strokeWidth={2}
+                className="group-focus-visible:[stroke:var(--focus-ring)]"
+              />
+            </Link>
+          ) : null,
         )}
       </svg>
 
