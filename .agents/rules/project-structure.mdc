@@ -89,26 +89,25 @@ Core components (`src/components/core/`)
 Single-file:
 
 - `src/components/core/AnchorLink.tsx`
-- `src/components/core/Button.tsx`
+- `src/components/core/Chip.tsx`
 
 Multi-file:
 
 - `src/components/core/Button/Button.tsx`
-- `src/components/core/Button/types.ts`
-- `src/components/core/Button/utils.ts`
+- `src/components/core/Button/buttonVariants.ts`
 - `src/components/core/Button/_tests/Button.test.tsx`
 
 Module components (`src/components/modules/`)
 
 Single-file:
 
-- `src/components/modules/FaqAccordion.tsx`
+- `src/components/modules/Header.tsx`
 
 Multi-file:
 
-- `src/components/modules/FaqAccordion/FaqAccordion.tsx`
-- `src/components/modules/FaqAccordion/utils.ts`
-- `src/components/modules/FaqAccordion/_tests/FaqAccordion.test.tsx`
+- `src/components/modules/Modal/Modal.tsx`
+- `src/components/modules/Modal/Modal.types.ts`
+- `src/components/modules/Modal/_tests/Modal.test.tsx`
 
 Page-specific components (`_components/` next to a route or layout)
 
@@ -118,10 +117,9 @@ Single-file:
 
 Multi-file:
 
-- `src/app/[locale]/(landing)/_components/Menu/Menu.tsx`
+- `src/app/[locale]/(landing)/_components/Menu/Header.tsx`
 - `src/app/[locale]/(landing)/_components/Menu/BurgerMenu.tsx`
-- `src/app/[locale]/(landing)/_components/Menu/utils.ts`
-- `src/app/[locale]/(landing)/_components/Menu/_tests/Menu.test.tsx`
+- `src/app/[locale]/(landing)/_components/Menu/HeaderNav.tsx`
 
 ### Core components → `src/components/core/`
 
@@ -144,7 +142,7 @@ Multi-file:
 Components that are specific to a single page or route group live next to that page.
 
 - Use a **`_components`** folder inside the route/layout that owns them (e.g. **`src/app/[locale]/(landing)/_components/`**).
-- When a route segment has child pages and some components are reused across that segment and its descendants, place those shared subtree components inside **`_components/shared/`** for that segment (for example **`src/app/[locale]/(app)/stores/_components/shared/`**).
+- When a route segment has child pages and some components are reused across that segment and its descendants, place those shared subtree components inside **`_components/share/`** for that segment (for example **`src/app/[locale]/(app)/stores/_components/share/`**).
 - Put components directly in the owning **`_components/`** folder only when they are used by that route itself and not by child routes.
 - Keep child-page-only components in that child page's own **`_components/`** folder when they are not reused outside that page.
 
@@ -159,9 +157,7 @@ Components that are specific to a single page or route group live next to that p
 - Put child components, utils, actions, or related files inside that folder.
 - Put component-scoped tests in **`_tests/`** inside that component folder. This keeps tests co-located while keeping the implementation tree visually clean.
 - Examples:
-  - **`src/app/[locale]/(landing)/_components/Menu/Menu.tsx`** (and siblings inside `Menu/`)
-  - **`src/app/[locale]/(landing)/_components/Waitlist/Waitlist.tsx`** (and siblings inside `Waitlist/`)
-  - **`src/app/[locale]/(landing)/_components/Waitlist/_tests/Waitlist.test.tsx`**
+  - **`src/app/[locale]/(landing)/_components/Menu/Header.tsx`** (and siblings inside `Menu/`)
 
 ### Shared route-subtree components → `_components/share/`
 
@@ -175,7 +171,7 @@ Use **`_components/share/`** when multiple pages inside the same route subtree r
 Examples:
 
 - **`src/app/[locale]/(app)/stores/_components/StoreListingFilters.tsx`**: used only by the stores listing page.
-- **`src/app/[locale]/(app)/stores/_components/share/StoreFormSectionCard.tsx`**: shared by multiple pages inside the stores subtree.
+- **`src/app/[locale]/(app)/stores/_components/share/StoreForm/StoreForm.tsx`**: shared by multiple pages inside the stores subtree.
 - **`src/app/[locale]/(app)/stores/new/_components/CreateStoreForm.tsx`**: used only by the create page.
 
 ---
@@ -184,7 +180,7 @@ Examples:
 
 - **Global hooks** (used in multiple pages or across the app): **`src/hooks/`**.
 - **Page-level hooks** (used by several components of the same page): **`_hooks/`** inside that page folder, as a sibling of **`_components`**.
-- **Component-specific hooks**: inside the component’s folder (e.g. inside **`Waitlist/`** if only used by Waitlist).
+- **Component-specific hooks**: inside the component’s folder (e.g. `src/components/modules/Modal/useSheetKeyboardViewport.ts`).
 
 ---
 
@@ -242,7 +238,7 @@ All data access lives under **`src/lib/data/<domain>/`** — there is one canoni
 
 Validation schemas follow the **same scope rule** as utils and types:
 
-- **Component-specific**: inside the component’s folder (e.g. **`Waitlist/waitlistSchema.ts`**).
+- **Component-specific**: inside the component’s folder.
 - **Page-level**: **`_utils/`** or a dedicated **`_schemas/`** next to **`_components`** if shared by several components of that page.
 - **App-wide**: **`src/lib/`** (e.g. a `validation.ts` or per-domain file) or **`src/types/`** if they are mainly type/validation helpers.
 

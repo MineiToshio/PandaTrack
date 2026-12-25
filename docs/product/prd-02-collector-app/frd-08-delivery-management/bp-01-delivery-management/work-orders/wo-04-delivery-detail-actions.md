@@ -16,18 +16,20 @@ implementation_status: IMPLEMENTED
 
 > **Update 2026-12-24.** A received delivery offers Corregir llegada and Deshacer llegada instead of reopen, edit or delete. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
 
-## Summary
+## Current behavior
 
-Implement every mutation that can be invoked from the delivery detail view in one coherent vertical slice: inline private note edit, mark delivered, reopen, cancel, and delete. Each action re-derives `OrderStatus` for every affected order within the same transaction and updates the UI optimistically.
+- A received record offers **Corregir llegada** and **Deshacer llegada**. Correction opens the edit route. Undo returns products to Pedidos, reverses the linked arrival payment, and offers **Deshacer** in the success toast.
+- A legacy in-transit record can be marked received, edited, cancelled, or deleted. A historically cancelled shipment can be reopened. An undone arrival keeps its receipt date and can be deleted or recorded again from Pedidos.
+- A private note is still editable on delivery detail. Mobile uses the detail’s sticky action bar and secondary actions.
 
-This slice establishes the primary / secondary / `More` menu hierarchy used by deliveries, following the same interaction pattern as orders.
+The following sections record the original delivery lifecycle. The current checks are owned by [FRD-08](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
 
 ## Prerequisites
 
 - [`WO-01`](wo-01-delivery-foundation.md) — lifecycle helpers and `deriveOrderStatus` wrapper
 - [`WO-03`](wo-03-delivery-detail-read-only.md) — detail surface where these actions are invoked
 
-## In Scope
+## Original scope
 
 - inline private note save flow: single textarea, saved without entering full edit mode, patterned after order and store notes, including saving an empty trimmed value to clear the note
 - mark-delivered action: primary action when status is `IN_TRANSIT`; requires the collector to select a received date, marks every linked product as delivered, saves the received date on the delivery, and re-derives `OrderStatus` for each affected order within the same transaction
@@ -62,7 +64,7 @@ This slice establishes the primary / secondary / `More` menu hierarchy used by d
 
 - [`BP-01`](../bp-01-delivery-management.md) — lifecycle contract, action-hierarchy parity decision, detail-actions surface
 
-## E2E Acceptance Tests
+## Original E2E Acceptance Tests
 
 - The collector can edit and save the single private delivery note without entering full edit mode, and the saved value is shown immediately (optimistic update).
 - Clearing an existing delivery note and saving persists an empty value as note removal, keeping the inline-note pattern aligned with orders and stores.

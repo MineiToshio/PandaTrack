@@ -17,7 +17,7 @@ implementation_status: IMPLEMENTED
 
 > ADR 0044 takes precedence over conflicting requirements below. Save products and any advances atomically. Explicit amounts reserve capacity before distributing the rest. Never infer a payment from a paid flag.
 
-> Historical behavior, 2026-12-16. Manual intake is a single page with inline store creation, priced lines, calculated total and optional initial payment, built from the shared Orders form anatomy (section cards, field labels, product grid or mobile product sheet, `AsideSummary`, sticky mobile action bar). A deposit over two or more priced products shows its per-product breakdown (`FR-05-73`): automatic by default (the create transaction's own `allocateProducts` split, previewed through `orders/_utils/initialPaymentSplit.ts`), or typed by hand behind **Repartir manualmente**; a manual split travels as `initialPaymentLines` (`[{ position, amountMinor }]`), is validated by `orderCreateSchema` (`initialPayment.lines`: known position once each, at most the product's price, sum equal to the deposit) and is stored as explicit allocations by `createOrder`, which already refuses before its first write. Since 2026-12-24, `FR-05-86` requires a price for every product entered by hand, accepts `0` for a gift, offers the approximate-prices box on creation and keeps an existing price from being cleared on edit. One product is edited at `/orders/{id}/edit`, reached from the product detail modal. FRD-05’s current requirements and FDD-05 replace the wizard and batch edit below.
+> Historical behavior, 2026-12-16. Manual intake is a single page with inline store creation, priced lines, calculated total and optional initial payment, built from the shared Orders form anatomy (section cards, field labels, product grid or mobile product sheet, `AsideSummary`, sticky mobile action bar). A deposit over two or more priced products shows its per-product breakdown (`FR-05-73`): automatic by default (the create transaction's own `allocateProducts` split, previewed through `orders/_utils/initialPaymentSplit.ts`), or typed by hand behind **Repartir manualmente**; a manual split travels as `initialPaymentLines` (`[{ position, amountMinor }]`), is validated by `orderCreateSchema` (`initialPayment.lines`: known position once each, at most the product's price, sum equal to the deposit) and is stored as explicit allocations by `createOrder`, which already refuses before its first write. Since 2026-12-24, `FR-05-86` requires a price for every product entered by hand, accepts `0` for a gift, and keeps an existing price from being cleared on edit. One product is edited at `/orders/{id}/edit`, reached from the product detail modal. FRD-05’s current requirements and FDD-05 replace the wizard and batch edit below.
 
 ## Summary
 
@@ -25,7 +25,7 @@ implementation_status: IMPLEMENTED
 
 Build the order create and edit experience: a single-page form starting with a searchable store selector, followed by date and currency fields, a spreadsheet-style item entry grid, and a total-cost input with discrepancy confirmation. Covers create route, edit route, empty state when no stores exist in the system, store-creation redirect flow, settings round-trip when configuring base currency from the form banner, keyboard-friendly item rows, drag-and-drop reorder, exchange-rate conditional field, and a non-blocking base-currency info banner.
 
-## Prerequisites
+## Original prerequisites and implementation record
 
 This work order depends on the following slices being fully implemented before implementation begins:
 
@@ -34,7 +34,7 @@ This work order depends on the following slices being fully implemented before i
 
 WO-04 does not include any Prisma migration. It consumes the modules and schemas defined in WO-01 and WO-02.
 
-## In Scope
+## Original scope
 
 - Create route at `orders/new`
 - Edit route at `orders/[id]/edit`
@@ -340,7 +340,7 @@ All event names are centralized in `POSTHOG_EVENTS` in `src/lib/constants.ts`.
 - `BP-02` action hierarchy decision
 - `BP-02` store-creation redirect pattern
 
-## E2E Acceptance Tests
+## Original E2E Acceptance Tests
 
 ### Create — happy path
 

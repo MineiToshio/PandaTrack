@@ -5,7 +5,7 @@ Every feature must satisfy this checklist before being marked `Done`.
 
 ## Engineering quality
 
-- [ ] Full standard validation passes (`npm run test`, `npm run type-check`, `npm run lint`, `npm run validate-build`)
+- [ ] The checks required by the [risk-based validation rules](../../.agents/rules/validation-checklist.mdc) pass. Behavioral changes use the full standard sequence.
 - [ ] Required unit/integration/E2E tests for the change are added or explicitly not needed by risk
 - [ ] No dead code, unused imports, or commented-out obsolete code
 

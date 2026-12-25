@@ -67,11 +67,11 @@ As a collector, I want to share the screenshot straight into PandaTrack from the
 
 ### US-03 Trust what got saved
 
-As a collector, I want to see exactly what the app read and what it assumed, quoted from my own chat, so I can confirm in one screen instead of auditing field by field.
+As a collector, I want to see what the photos filled, what is missing, and any reading notices so I can correct the purchase before saving.
 
 ### US-04 Receive half of what I bought
 
-As a collector, I want a purchase of five volumes to be five products, so that when the store only receives three of them I can still register a partial delivery.
+As a collector, I want to review separately listed products in the purchase form so I can record only the ones that actually reach me.
 
 ### US-05 Not be surprised by a limit
 
@@ -79,7 +79,7 @@ As a collector, I want to always see how many photos I have left, and to be inte
 
 ### US-06 Buy from a seller I never registered
 
-As a collector, I want the image method to create or match the store on my behalf, so a brand-new account can register its first order without creating a store by hand first.
+As a collector, I want the purchase form to suggest the store from the photos and let me create it there if it is missing.
 
 ## Functional Requirements
 
@@ -88,7 +88,7 @@ As a collector, I want the image method to create or match the store on my behal
 - `FR-11-01` _(withdrawn 2026-12-24, `FR-11-106`)_: The system must provide one creation selector titled "Nuevo pedido", with the subtitle "Elige cómo quieres registrarlo.", offering exactly two methods: "Desde una imagen" and "A mano".
 - `FR-11-02` _(withdrawn 2026-12-24, `FR-11-106`)_: Every in-app affordance that starts order creation must open that selector. No in-app affordance may jump directly into one method.
 - `FR-11-03` _(withdrawn 2026-12-24, `FR-11-106`)_: The selector must render as inline cards when the surface is empty (empty state) and as a modal on desktop / bottom sheet on mobile when the surface already has content. Both are the same selector.
-- `FR-11-04` : **Agregar compra** floats on Pedidos and Resumen below `1024px` and links directly to the add form.
+- `FR-11-04` : **Agregar** floats on Pedidos and Resumen below `1024px` and links directly to the add form.
 - `FR-11-05` : At `1024px` and above, use the Orders toolbar and Summary header actions. Other routes do not show the floating button.
 - `FR-11-06` : The phone navigation has Pedidos, Resumen, Entregas, Tiendas and Más. Create is a separate action.
 - `FR-11-07`: The sidebar and the mobile drawer must stay flat: no create actions, no submenus, and no "+" affordance next to a row.

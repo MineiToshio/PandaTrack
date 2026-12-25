@@ -1,8 +1,8 @@
-# Authentication (Better Auth) – FEAT-0008
+# Authentication (Better Auth)
 
 ## Overview
 
-PandaTrack uses [Better Auth](https://better-auth.com/) (self-hosted) with Prisma and Neon Postgres. This doc covers the foundation setup for the first auth implementation increment: config, session, and signout.
+PandaTrack uses [Better Auth](https://better-auth.com/) (self-hosted) with Prisma, local PostgreSQL in development, and Neon on Vercel.
 
 ## Environment variables
 
@@ -33,7 +33,7 @@ All of these are registered on the `PandaTrack Web` OAuth client (Google Cloud p
 
 ### Local dev gotcha
 
-`.env` sets `NEXT_PUBLIC_SITE_URL=https://pandatrack.app`. Because `getPublicSiteUrl()` checks `NEXT_PUBLIC_SITE_URL` **before** `NEXT_PUBLIC_APP_URL`, running the dev server on `http://localhost:7100` still emits a `redirect_uri` pointing at the production domain — so "Sign in with Google" locally redirects back to production instead of your local session. Fix: set `NEXT_PUBLIC_SITE_URL=http://localhost:7100` in `.env.local` (gitignored). Next.js hot-reloads `.env.local` in dev, so no restart is needed.
+If `NEXT_PUBLIC_SITE_URL` points to production, running the dev server on `http://localhost:7100` still emits a `redirect_uri` pointing at the production domain — so "Sign in with Google" locally redirects back to production instead of your local session. Fix: set `NEXT_PUBLIC_SITE_URL=http://localhost:7100` in `.env.local` (gitignored). Restart the local server after changing its origin configuration.
 
 ### Consent screen and verification
 
@@ -44,7 +44,7 @@ The OAuth consent screen is **published (In production)**, User type **External*
 - **Get current session**: use `getSession()` from `@/lib/auth/auth-server` in Server Components, Server Actions, or Route Handlers. It reads the session from request cookies and never refreshes it (`disableRefresh`).
 - **Lifetime**: the session slides for a year (`AUTH_SESSION_EXPIRES_IN_SECONDS`), pushed forward at most once a day (`AUTH_SESSION_UPDATE_AGE_SECONDS`). Better Auth's default is 7 days, which signed out any collector who skipped a week.
 - **Who refreshes it**: only the `/api/auth/get-session` route, called from the browser by `SessionKeepAlive` in the app shell (on mount and when the tab or installed PWA returns to the foreground, throttled to once an hour). A refresh from a Server Component is a trap: it pushes the database expiry forward but cannot write the cookie (`nextCookies` swallows the failure), so the cookie still lapses on its original date and the collector is signed out with a session that looks alive in the database.
-- **Sign out**: signout is handled by the Better Auth API. The client calls the sign-out endpoint (e.g. via the auth client in a later slice). Invoking the API invalidates the session and clears the cookie.
+- **Sign out**: signout is handled by the Better Auth API. `signOutClient` calls the Better Auth sign-out endpoint and routes back to sign-in after success. Invoking the API invalidates the session and clears the cookie.
 
 ## Key files
 
