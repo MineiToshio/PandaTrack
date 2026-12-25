@@ -119,16 +119,12 @@ shell is system chrome and is **not** redefined here.
 
 ### 2.1 Dashboard widget, `"Tu rango"` (`#p1`)
 
-`FR-12-35` fixes the widget's content; it does **not** fix its slot inside the twelve-column
-`dash-grid` documented in
+`FR-12-35` fixes the widget's content; its slot is the dashboard's last row, beside punctuality
+and budget (full width between `1024px` and `1280px`), as recorded in
 [`fdd-06-dashboard.md § 2.1`](../frd-06-dashboard/fdd-06-dashboard.md#21-dashboard-dashboard).
-The prototype's `#p1` frame is a simplified dashboard (three KPI tiles, no `Caja` / `Presupuesto`
-/ `Tendencias` zones) built only to stage the widget in isolation, so its "widget sits directly
-under the topbar, above everything else" placement is **not** evidence for where it belongs in
-the real dashboard. Placing it there would rank a non-monetary, non-actionable widget above
-`ZONA 1 · Caja y obligaciones`, the page's primary decision (decálogo #9, "data is the hero").
-**The exact `dash-span-*` slot is an open amendment to `fdd-06-dashboard.md`**, to be resolved
-in the same change that ships this widget; this FDD specifies only the widget's own anatomy.
+The prototype's `#p1` frame is a simplified dashboard built only to stage the widget in isolation,
+so its placement under the top bar is not the real one. This FDD specifies only the widget's own
+anatomy.
 
 ```
 rank-widget (card, accent family — "your things", see §3.1)
