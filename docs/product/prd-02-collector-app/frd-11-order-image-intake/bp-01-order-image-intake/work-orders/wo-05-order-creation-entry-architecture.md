@@ -12,6 +12,8 @@ last_updated: 2026-07-29
 
 # WO-05 Order Creation Entry Architecture
 
+> **Update 2026-12-24.** There is no creation selector: every door links to the add form, and `/orders/new/image` redirects there. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
+
 ## Summary
 
 Give order creation one door with two ways through it: a single "Nuevo pedido" selector, reachable from a floating action button on mobile and a primary bar button on desktop, with the navigation menus staying flat.

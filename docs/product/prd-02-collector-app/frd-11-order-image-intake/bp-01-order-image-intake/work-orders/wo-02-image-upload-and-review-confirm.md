@@ -12,6 +12,8 @@ last_updated: 2026-12-22
 
 # WO-02 Image Upload and "Revisa y confirma"
 
+> **Update 2026-12-24.** The upload and processing surfaces live inside the add form; the review and confirm screen was removed. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
+
 ## Summary
 
 Turn the foundation into the feature: a user attaches one or more photos, watches them being read, reviews the result on a single unskippable screen, and saves a real order.

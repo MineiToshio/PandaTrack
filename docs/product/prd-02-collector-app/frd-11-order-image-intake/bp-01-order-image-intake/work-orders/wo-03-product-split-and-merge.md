@@ -12,6 +12,8 @@ last_updated: 2026-10-29
 
 # WO-03 Product Split and Merge
 
+> **Update 2026-12-24.** Split and merge were removed with the review screen; this work order is history. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
+
 ## Summary
 
 Ship the bidirectional split and merge operation on the image-intake draft, with the canonical modal reachable only from review: a compact split action on each product row and merge on multi-product group bands, before saving.

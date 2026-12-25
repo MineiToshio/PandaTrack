@@ -12,6 +12,8 @@ last_updated: 2026-08-05
 
 # WO-04 Store Matching, Disambiguation, and Inline Creation
 
+> **Update 2026-12-24.** Matching and inline creation happen in the store field of the add form. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
+
 ## Summary
 
 Make the store step disappear when the app can be certain, ask honestly when it cannot, and let a brand-new account register its first order without creating a store by hand first.
