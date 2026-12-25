@@ -98,3 +98,7 @@ Both `findDuplicateCandidates` (blur) and `findDuplicateCandidatesInCountry` (su
 
 - **Blur:** Name-only suggestions, all countries, any positive score, top 5, inline under the name field.
 - **Submit:** Name + country; only stores in the same country with name similarity ≥ 70%; top 5; modal to confirm or cancel; "Create anyway" submits the form, "Cancel" closes without creating.
+
+## Creating a store from the add-purchase form
+
+The store field of the add form creates stores with the same protection: a similar store is offered right below the field, with "create anyway", before anything is written (`createStoreFromIntakeAction`, `OrderStoreField`). A missing country is asked in the same place.

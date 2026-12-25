@@ -40,17 +40,39 @@ Typical sequence:
 
 ## Product workspace
 
-The current product list emits `purchased_product_opened` (with `from_history: true` when the row is a received or cancelled product, so searches that reach the history can be told apart), `product_payment_opened`, and `product_cancel_opened`. `orders_list_filtered` carries `view` (the Estado states, comma-joined) and, for a search, `scope` (the states the search covered: every state unless a state or a pending-only filter was set); the search text is never sent. Manual intake uses `purchase_product_line_added`, `product_inline_store_opened`, and `product_inline_store_created`. Store expansion, intake method selection, and successful writes retain their existing event names.
+The current product list emits `purchased_product_opened` (with `from_history: true` when the row is a received or cancelled product, so searches that reach the history can be told apart), `product_payment_opened`, and `product_cancel_opened`. `orders_list_filtered` carries `view` (the Estado states, comma-joined) and, for a search, `scope` (the states the search covered: every state unless a state or a pending-only filter was set); the search text is never sent. The add form uses `purchase_product_line_added` and `product_inline_store_created`. Store expansion and successful writes retain their existing event names.
+
+## Events added and retired on 2026-12-24
+
+Added:
+
+| Event                              | Properties                                              | Fired by                                                |
+| ---------------------------------- | ------------------------------------------------------- | ------------------------------------------------------- |
+| `app_shell_bottom_nav_clicked`     | `item`                                                  | The bottom bar                                          |
+| `orders_cash_strip_clicked`        | `target`, `active`                                      | The figures and chips above the Orders list             |
+| `order_paid_preset_selected`       | `preset`                                                | "¿Cuánto pagaste?" in the add form                      |
+| `orders_unrecorded_notice_clicked` | `surface`, `store_count`                                | "Registrar pago" on the received-without-payment notice |
+| `dashboard_figure_link_clicked`    | `figure`                                                | Any Resumen figure that opens its list                  |
+| `delivery_arrival_corrected`       | `added`, `removed`, `date_changed`, `reverted_payments` | Saving a corrected arrival                              |
+
+Changed meaning:
+
+- `order_create_method_selector_opened` is kept and now counts taps on any "Add" control (there is no selector), so the series is not cut.
+- `image_intake_result_confirmed` is emitted when a purchase filled from photos is saved.
+- Undoing an arrival emits `delivery_reopened`, and undoing that emits `delivery_reopen_undone`.
+- Quick arrival events no longer carry `had_shipped_date`, `currencyCode` or `hasExchangeRate`.
+
+Retired (no emitter since 2026-12-24; the constants are still declared): `order_create_method_selected`, `order_prices_approximate_toggled`, `order_initial_payment_split_toggled`, `order_split_merge_modal_opened`, `product_inline_store_opened`, `image_intake_group_split`, `image_intake_group_merged`, `image_intake_group_evidence_toggled`, `image_intake_group_rows_toggled`, `image_intake_product_add_opened`, `image_intake_product_sheet_hint_shown`, `image_intake_product_sheet_requested`, `image_intake_category_set` and `dashboard_unrecorded_payments_link_clicked`.
 
 ## Pending emission
 
 These 13 proposed events are excluded from the active registry until their product flows acquire emitters.
 
-| Namespace | Event names |
-| --- | --- |
-| Settings | `settings_account_email_change_modal_opened`, `settings_account_email_change_submitted`, `settings_account_password_change_submitted`, `settings_account_password_set_submitted`, `settings_profile_username_saved`, `settings_profile_display_name_saved`, `settings_profile_avatar_uploaded`, `settings_profile_avatar_removed`, `settings_preferences_saved` |
-| Orders | `order_create_discarded`, `orders_list_page_changed` |
-| Photo intake | `image_intake_opened`, `image_intake_completed_manually_clicked` |
+| Namespace    | Event names                                                                                                                                                                                                                                                                                                                                                     |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Settings     | `settings_account_email_change_modal_opened`, `settings_account_email_change_submitted`, `settings_account_password_change_submitted`, `settings_account_password_set_submitted`, `settings_profile_username_saved`, `settings_profile_display_name_saved`, `settings_profile_avatar_uploaded`, `settings_profile_avatar_removed`, `settings_preferences_saved` |
+| Orders       | `order_create_discarded`, `orders_list_page_changed`                                                                                                                                                                                                                                                                                                            |
+| Photo intake | `image_intake_opened`, `image_intake_completed_manually_clicked`                                                                                                                                                                                                                                                                                                |
 
 ## Environment variables
 
