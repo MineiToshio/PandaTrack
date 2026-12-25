@@ -98,7 +98,8 @@ async function settleProducts(
     throw new ReceiptConflict();
   // Unassigned cash can predate a purchase. Only eligible claims reduce its payable balance.
   if (options.restore) {
-    // Undo restores the original transfers and never consumes newly available credit.
+    // Undo restores the original transfers and never consumes newly available credit. It earns no
+    // points either: `paidBatches` stays empty.
     const byId = new Map(products.map((p) => [p.id, p]));
     const restored = new Map<string, number>();
     const paymentIds = new Set<string>();
@@ -133,7 +134,6 @@ async function settleProducts(
         )
           throw new ReceiptConflict();
         restored.set(p.id, total);
-        paidBatches.add(p.batchId);
       }
     }
     for (const payment of options.restore) {
@@ -238,7 +238,9 @@ async function receive(
   options: ReceiptOptions,
 ) {
   const { outcomes, credited } = await settleProducts(tx, userId, deliveryId, products, receivedDate, options);
-  const receipt = await creditReceipt(tx, userId, deliveryId, products, store);
+  // A restored arrival brings its points back with it. One imported from before the points existed had
+  // none, and crediting it here would date its history today.
+  const receipt = options.restore ? 0 : await creditReceipt(tx, userId, deliveryId, products, store);
   const closedOrders = products.map((p) => ({
     orderId: p.id,
     storeId: p.storeId,

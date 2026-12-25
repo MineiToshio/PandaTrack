@@ -103,6 +103,23 @@ describe.skipIf(!localDatabase)("receipt with unassigned money in PostgreSQL", (
     expect(await account(f.userId)).toEqual(before);
   });
 
+  it.each([true, false])("brings an arrival back with the points it had (credited before: %s)", async (isCredited) => {
+    const f = await paymentFixture();
+    await prisma.store.update({ where: { id: f.storeId }, data: { status: "APPROVED", visibility: "PUBLIC" } });
+    const id = await f.product();
+    const deliveryId = await arrivalOf(f, [id]);
+    // An imported arrival was never credited: its history belongs to the backfill, not to today.
+    if (!isCredited) await prisma.pointLedgerEntry.deleteMany({ where: { userId: f.userId } });
+    const before = await account(f.userId);
+    expect(before.points.length > 0).toBe(isCredited);
+
+    const undone = await undoArrival(deliveryId, f.userId);
+    if (!undone.ok) throw new Error(undone.error);
+    const restore = undone.revertedSettlements.payments;
+    expect(await markDeliveryDelivered(deliveryId, f.userId, paymentDay, { restore })).toMatchObject({ ok: true });
+    expect(await account(f.userId)).toEqual(before);
+  });
+
   it("does not bring an arrival back over money paid in between", async () => {
     const f = await paymentFixture();
     const id = await f.product();
