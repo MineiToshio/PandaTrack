@@ -1,11 +1,12 @@
 import { config as loadEnv } from "dotenv";
 import { defineConfig, devices } from "@playwright/test";
 
-// Load the same local env files Next.js loads (.env, then .env.local overriding it) so gitignored
-// overrides like `PLAYWRIGHT_PORT` and `BETTER_AUTH_EXTRA_ORIGINS` reach both this config and the
-// spec files (Better Auth's trusted-origin check lives in `e2e/_helpers/auth.ts`).
+// Same precedence as Next.js: an exported value, then .env.local, then .env. dotenv never overrides
+// a value that is already set, so the database `scripts/e2e-local.sh` exports is never replaced.
+// Gitignored overrides like `PLAYWRIGHT_PORT` and `BETTER_AUTH_EXTRA_ORIGINS` reach both this config
+// and the spec files (Better Auth's trusted-origin check lives in `e2e/_helpers/auth.ts`).
+loadEnv({ path: ".env.local", quiet: true });
 loadEnv({ path: ".env", quiet: true });
-loadEnv({ path: ".env.local", override: true, quiet: true });
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 3000);
 // Use localhost so auth (getAppBaseUrl()) and tests share the same origin; 127.0.0.1 would break cookies/redirects.
