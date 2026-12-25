@@ -66,6 +66,8 @@ async function setProgressionHidden(page: Page, hide: boolean): Promise<void> {
   await expect(toggle).toBeVisible();
   if ((await toggle.isChecked()) === hide) return;
 
+  // The switch moves optimistically; leaving the page before the Server Action answers would abort it.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/settings"));
   await page.locator("label").filter({ has: toggle }).click();
   progressionHiddenByThisRun = hide;
 
@@ -74,6 +76,7 @@ async function setProgressionHidden(page: Page, hide: boolean): Promise<void> {
   } else {
     await expect(toggle).not.toBeChecked();
   }
+  await saved;
 }
 
 test.afterEach(async ({ page }) => {
