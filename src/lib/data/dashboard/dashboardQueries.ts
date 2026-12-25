@@ -1,20 +1,21 @@
+import { cache } from "react";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
-import { readProducts } from "../orders/productQueries";
+import { OPEN_PRODUCT_WHERE, readProducts, type Product } from "../orders/productQueries";
 
-import { buildDashboardData } from "./dashboardAggregation";
-import { resolveDashboardRange } from "./dashboardPeriods";
+import { buildCashObligations, buildCashSummary, buildDashboardData, deriveOrder } from "./dashboardAggregation";
+import { resolveDashboardRange, resolveTimeZone } from "./dashboardPeriods";
 import type {
+  CashSummary,
   DashboardData,
   DashboardDeliveryInput,
   DashboardOrderInput,
   DashboardRangeSelection,
 } from "./dashboardTypes";
 
-async function fetchDashboardOrders(userId: string): Promise<DashboardOrderInput[]> {
-  const rows = await readProducts(userId);
-  return rows.map((p) => ({
+function toDashboardOrder(p: Product): DashboardOrderInput {
+  return {
     id: p.id,
     batchId: p.batchId,
     humanReadableId: p.name,
@@ -39,8 +40,13 @@ async function fetchDashboardOrders(userId: string): Promise<DashboardOrderInput
       },
     ],
     payments: p.allocations.map((a) => ({ amount: a.amountMinor, paymentDate: a.payment.paymentDate })),
+    parcel: p.delivery,
     openBalanceMinor: p.balance,
-  }));
+  };
+}
+
+async function fetchDashboardOrders(userId: string): Promise<DashboardOrderInput[]> {
+  return (await readProducts(userId)).map(toDashboardOrder);
 }
 
 /**
@@ -131,3 +137,24 @@ export async function getDashboardData(userId: string, selection?: DashboardRang
     range,
   });
 }
+
+/**
+ * What the collector owes, for the strip above the Orders list. It reads only the open products and
+ * runs them through the dashboard's own sums, so both screens show the same figures.
+ */
+export const getCashSummary = cache(async (userId: string): Promise<CashSummary> => {
+  const [preferences, products] = await Promise.all([
+    getCollectorPreferencesSnapshot(userId),
+    readProducts(userId, OPEN_PRODUCT_WHERE),
+  ]);
+  const hasProducts =
+    products.length > 0 ||
+    (await prisma.purchasedProduct.findFirst({ where: { userId }, select: { id: true } })) !== null;
+
+  const now = new Date();
+  const timeZone = resolveTimeZone(preferences?.timezone);
+  const baseCurrencyCode = preferences?.baseCurrencyCode ?? null;
+  const openOrders = products.map((product) => deriveOrder(toDashboardOrder(product)));
+  const cashObligations = buildCashObligations(openOrders, baseCurrencyCode, now, timeZone);
+  return buildCashSummary(openOrders, cashObligations, { baseCurrencyCode, now, timeZone, hasProducts });
+});

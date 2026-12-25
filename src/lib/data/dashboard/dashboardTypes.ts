@@ -1,3 +1,4 @@
+import type { ParcelWindow } from "@/lib/orders/productArrivalWindow";
 import type { OrderItemDeliveryState, OrderStatus } from "@/types/productStatus";
 import type { DeliveryStatus } from "../../../../generated/prisma/client";
 
@@ -62,6 +63,8 @@ export type DashboardOrderInput = {
     deliveryDates: Date[];
   }>;
   payments: Array<{ amount: number; paymentDate: Date }>;
+  /** The live delivery's own expected dates: what "late" is read against once it is on its way. */
+  parcel?: ParcelWindow | null;
   /** Product line total less its direct allocations, in purchase currency. */
   openBalanceMinor: number;
 };
@@ -107,6 +110,7 @@ export type UpcomingPayment = {
   humanReadableId: string;
   storeName: string;
   storeLogoUrl: string | null;
+  /** First day of the expected window, or its last day once the window has started. */
   dueDate: Date;
   currencyCode: string;
   outstandingMinor: number;
@@ -121,13 +125,16 @@ export type UpcomingPayment = {
   dueState: UpcomingPaymentDueState;
 };
 
-/** `overdue`: due date already past. `soon`: within `DASHBOARD_UPCOMING_ARRIVAL_DAYS`. */
+/**
+ * `overdue`: the window's last day already past. `soon`: the window started, or starts within
+ * `DASHBOARD_UPCOMING_ARRIVAL_DAYS`.
+ */
 export type UpcomingPaymentDueState = "overdue" | "soon" | "scheduled";
 
 export type CashObligationsBlock = {
   /** Due this month: current-month obligations with overdue balances folded in. */
   currentMonth: BaseCurrencyTotal;
-  /** Overdue portion folded into the current month (expectedDeliveryFrom before today, balance > 0). */
+  /** Overdue portion folded into the current month (last day of the window before today, balance > 0). */
   overdue: BaseCurrencyTotal;
   /** Forward per-month breakdown bucketed by expected-arrival month. */
   upcomingMonths: MonthlyObligation[];
@@ -138,6 +145,39 @@ export type CashObligationsBlock = {
   noDateOutstanding: BaseCurrencyTotal;
   /** Per-order detail behind the aggregate obligation figures. */
   upcomingPayments: UpcomingPayment[];
+};
+
+/** What is owed to one store. The rows of every store add up to `CashSummary.totalOutstanding`. */
+export type StoreCashRow = {
+  storeId: string;
+  storeName: string;
+  storeSlug: string;
+  storeLogoUrl: string | null;
+  outstandingMinor: number;
+  /** Some of the debt has no usable exchange rate and is missing from `outstandingMinor`. */
+  isPartial: boolean;
+  /** Products bought there that were not cancelled, received ones included. */
+  productCount: number;
+};
+
+/**
+ * The debt at a glance, for the strip above the Orders list. Each figure and count equals the list
+ * it links to. Without a base currency the counts stand and the amounts are zero.
+ */
+export type CashSummary = {
+  baseCurrencyCode: string | null;
+  totalOutstanding: BaseCurrencyTotal;
+  /** Due this month, overdue included. */
+  currentMonth: BaseCurrencyTotal;
+  overdue: BaseCurrencyTotal;
+  /** `YYYY-MM` in the collector's time zone: the `due` value whose list adds up to `currentMonth`. */
+  currentMonthDue: string;
+  /** Counts of products, not of units. */
+  readyCount: number;
+  lateCount: number;
+  withBalanceCount: number;
+  /** The collector has recorded at least one product, in any state. */
+  hasProducts: boolean;
 };
 
 export type BudgetStatus = "under" | "warning" | "over";
@@ -177,6 +217,8 @@ export type SpendBlock = {
   /** Disbursed this month: payments dated in the current calendar month. */
   currentMonthMinor: number;
   currentMonthIsPartial: boolean;
+  /** The part of `currentMonthMinor` that is shipping, which no product list can account for. */
+  currentMonthDeliveriesMinor: number;
   /** Spend by month: disbursed payments grouped by month across the range. */
   monthlySeries: MonthlySpend[];
   monthlySeriesIsPartial: boolean;
@@ -231,6 +273,7 @@ export type OrderSummary = {
 export type ArrivalQuickItem = {
   id: string;
   name: string;
+  quantity: number;
 };
 
 /** An arrival-list row: an order summary plus the products its quick-arrival modal would offer. */
@@ -331,6 +374,9 @@ export type DashboardData = {
   generatedAt: Date;
   range: DashboardRange;
   cashObligations: CashObligationsBlock;
+  cashSummary: CashSummary;
+  /** Every store with a product that was not cancelled, largest debt first. */
+  stores: StoreCashRow[];
   budget: BudgetBlock;
   spend: SpendBlock;
   committedTrend: CommittedTrendBlock;

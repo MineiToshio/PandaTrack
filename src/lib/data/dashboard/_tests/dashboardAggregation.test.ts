@@ -151,6 +151,91 @@ describe("buildDashboardData - cash obligations", () => {
   });
 });
 
+describe("buildDashboardData - the last day decides what is overdue", () => {
+  const windowed = (now: string) =>
+    build(
+      [
+        makeOrder({
+          id: "window",
+          expectedDeliveryFrom: utc(2026, 6, 1),
+          expectedDeliveryTo: utc(2026, 6, 20),
+          totalCost: 1000,
+        }),
+      ],
+      { now: new Date(`${now}T12:00:00Z`) },
+    ).cashObligations;
+
+  it.each([
+    ["2026-07-15", 0, "soon"],
+    ["2026-07-20", 0, "soon"],
+    ["2026-07-21", 1000, "overdue"],
+  ])("a July 1 to 20 window read on %s", (now, overdueMinor, dueState) => {
+    const obligations = windowed(now);
+    expect(obligations.overdue.totalMinor).toBe(overdueMinor);
+    expect(obligations.currentMonth.totalMinor).toBe(1000);
+    // Once the window is open the date that matters is the one that would make it late.
+    expect(obligations.upcomingPayments[0]).toMatchObject({ dueState, dueDate: utc(2026, 6, 20) });
+  });
+
+  it("shows the first day while the window has not started", () => {
+    expect(windowed("2026-06-25").upcomingPayments[0]).toMatchObject({ dueState: "soon", dueDate: utc(2026, 6, 1) });
+  });
+
+  it("lists what is overdue before a longer window that started earlier", () => {
+    const data = build([
+      makeOrder({
+        id: "stillOpen",
+        expectedDeliveryFrom: utc(2026, 5, 1),
+        expectedDeliveryTo: utc(2026, 8, 30),
+        totalCost: 1000,
+      }),
+      makeOrder({ id: "late", expectedDeliveryFrom: utc(2026, 6, 10), totalCost: 1000 }),
+    ]);
+    expect(data.cashObligations.upcomingPayments.map((payment) => payment.orderId)).toEqual(["late", "stillOpen"]);
+  });
+});
+
+describe("buildDashboardData - free deliveries", () => {
+  const abroad = (cost: number) =>
+    build([], {
+      budgetAmountMinor: 10000,
+      budgetResetDayOfMonth: 1,
+      deliveries: [makeDelivery({ id: "d", cost, currencyCode: "EUR", deliveryDate: utc(2026, 6, 10) })],
+    });
+
+  it("needs no exchange rate for a delivery that cost nothing", () => {
+    const data = abroad(0);
+    expect(data.spend.currentMonthIsPartial).toBe(false);
+    expect(data.spend.monthlySeriesIsPartial).toBe(false);
+    expect(data.budget.consumedIsPartial).toBe(false);
+  });
+
+  it("still flags one with a cost", () => {
+    const data = abroad(1);
+    expect(data.spend.currentMonthIsPartial).toBe(true);
+    expect(data.spend.monthlySeriesIsPartial).toBe(true);
+    expect(data.budget.consumedIsPartial).toBe(true);
+  });
+});
+
+describe("buildDashboardData - debt by store", () => {
+  it("keeps a store without debt, flags one that cannot be converted and leaves cancelled products out", () => {
+    const at = (id: string) => ({ id, name: id, slug: id, logoUrl: null });
+    const { stores } = build([
+      makeOrder({ id: "paid", store: at("clear"), status: "COMPLETED", totalCost: 900 }),
+      makeOrder({ id: "euro", store: at("euros"), currencyCode: "EUR", exchangeRateBaseCode: null, totalCost: 500 }),
+      makeOrder({ id: "a", store: at("dollars"), totalCost: 300 }),
+      makeOrder({ id: "b", store: at("dollars"), totalCost: 200 }),
+      makeOrder({ id: "c", store: at("cancelled"), status: "CANCELLED", totalCost: 200 }),
+    ]);
+    expect(stores.map((s) => [s.storeId, s.outstandingMinor, s.isPartial, s.productCount])).toEqual([
+      ["dollars", 500, false, 2],
+      ["clear", 0, false, 1],
+      ["euros", 0, true, 1],
+    ]);
+  });
+});
+
 describe("buildDashboardData - spend and budget", () => {
   it("counts partial payments in the current-month disbursed total (AC-06-04)", () => {
     const data = build([
@@ -907,7 +992,7 @@ describe("buildDashboardData - activity and collection", () => {
           {
             id: "second-item",
             name: "Segundo producto",
-            quantity: 1,
+            quantity: 3,
             productTypeKey: null,
             unitPrice: null,
             deliveryState: "NONE",
@@ -918,8 +1003,8 @@ describe("buildDashboardData - activity and collection", () => {
     ]);
 
     expect(data.activity.overdueArrivals[0].quickArrivalItems).toEqual([
-      { id: "first-item", name: "Primer producto" },
-      { id: "second-item", name: "Segundo producto" },
+      { id: "first-item", name: "Primer producto", quantity: 1 },
+      { id: "second-item", name: "Segundo producto", quantity: 3 },
     ]);
     expect(data.activity.upcomingArrivals).toEqual([]);
   });

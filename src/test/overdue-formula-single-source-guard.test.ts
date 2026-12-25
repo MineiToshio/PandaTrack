@@ -102,7 +102,16 @@ describe("overdue formula single-source guard", () => {
       "src/app/[locale]/(app)/orders/_components/share/ArrivalMeta.tsx",
     ]) {
       const source = readFileSync(join(process.cwd(), file), "utf8");
-      expect(source).toContain('resolveArrivalState(');
+      expect(source).toContain("resolveArrivalState(");
+    }
+  });
+
+  it("uses one payment-due predicate for the figures and for the list they link to", () => {
+    for (const file of [
+      "src/lib/data/orders/pendingProductsByStoreQueries.ts",
+      "src/lib/data/dashboard/dashboardAggregation.ts",
+    ]) {
+      expect(readFileSync(join(process.cwd(), file), "utf8")).toContain("matchesPaymentDue(");
     }
   });
 });
