@@ -10,12 +10,9 @@ export function getLocaleSegment(pathname: string): string | null {
 function toLocalizedPath(pathname: string, locale: string): string {
   const localeInPath = getLocaleSegment(pathname);
 
-  if (localeInPath && localeInPath !== locale) {
-    return `/${locale}${ROUTES.dashboard}`;
-  }
-
+  // A link written in the other language keeps its destination and takes the active locale.
   if (localeInPath) {
-    return pathname;
+    return `/${locale}${pathname.slice(localeInPath.length + 1)}`;
   }
 
   if (pathname === "/") {
@@ -25,8 +22,13 @@ function toLocalizedPath(pathname: string, locale: string): string {
   return `/${locale}${pathname}`;
 }
 
+/** Where a collector lands after signing in without a destination of their own. It carries a query. */
+function getAppHomeURL(locale: string): string {
+  return `/${locale}${ROUTES.appHome}`;
+}
+
 export function resolveAuthCallbackURL(locale: string, returnTo?: string | null) {
-  const defaultPath = `/${locale}${ROUTES.dashboard}`;
+  const defaultPath = getAppHomeURL(locale);
 
   if (!returnTo || !returnTo.startsWith("/") || returnTo.startsWith("//")) {
     return defaultPath;
@@ -57,7 +59,7 @@ export function buildAuthAlternativeHref(basePath: string, locale: string, retur
   const hrefBase = `/${locale}${basePath}`;
   const callbackURL = resolveAuthCallbackURL(locale, returnTo);
 
-  if (callbackURL === `/${locale}${ROUTES.dashboard}`) {
+  if (callbackURL === getAppHomeURL(locale)) {
     return hrefBase;
   }
 

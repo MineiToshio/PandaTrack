@@ -21,6 +21,7 @@ const PRIVATE_ROUTE_PREFIXES = [
   ROUTES.deliveries,
   ROUTES.payments,
   ROUTES.budget,
+  ROUTES.progress,
   ROUTES.stores,
   ROUTES.settings,
   ROUTES.admin,
@@ -85,8 +86,8 @@ export default function proxy(request: NextRequest) {
 
   if (localizedPathData && localizedPathData.localizedPath === LOCALIZED_HOME_PATH) {
     if (hasSessionCookie(request)) {
-      const dashboardUrl = new URL(`/${localizedPathData.locale}${ROUTES.dashboard}`, request.url);
-      return NextResponse.redirect(dashboardUrl);
+      const appHomeUrl = new URL(`/${localizedPathData.locale}${ROUTES.appHome}`, request.url);
+      return NextResponse.redirect(appHomeUrl);
     }
   }
 

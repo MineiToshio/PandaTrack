@@ -89,7 +89,17 @@ describe("proxy", () => {
     expect(response.status).toBe(200);
   });
 
-  it("redirects authenticated requests for the localized home to the dashboard", async () => {
+  it("redirects signed-out requests for the progress section to sign-in, keeping the destination", () => {
+    getSessionCookieMock.mockReturnValueOnce(null);
+
+    const response = proxy(new NextRequest("https://pandatrack.app/es/progress/medals"));
+
+    expect(response.headers.get("location")).toBe(
+      "https://pandatrack.app/es/sign-in?returnTo=%2Fes%2Fprogress%2Fmedals",
+    );
+  });
+
+  it("redirects authenticated requests for the localized home to the orders home", async () => {
     getSessionCookieMock.mockReturnValueOnce("session-token");
     const request = new NextRequest("https://pandatrack.app/es");
 
@@ -97,7 +107,7 @@ describe("proxy", () => {
 
     expect(getSessionCookieMock).toHaveBeenCalledWith(request.headers, { cookiePrefix: getAuthCookiePrefix() });
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("https://pandatrack.app/es/dashboard");
+    expect(response.headers.get("location")).toBe("https://pandatrack.app/es/orders?view=pending");
     expect(handleI18nRoutingMock).not.toHaveBeenCalled();
   });
 

@@ -40,13 +40,13 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
 
   if (snapshot?.state === "blocked") {
     const gateUrl = new URL(`/${locale}${ROUTES.verifyEmailGate}`, "https://pandatrack.local");
-    gateUrl.searchParams.set(AUTH_RETURN_TO_PARAM, `/${locale}${ROUTES.dashboard}`);
+    gateUrl.searchParams.set(AUTH_RETURN_TO_PARAM, `/${locale}${ROUTES.appHome}`);
     redirect(`${gateUrl.pathname}${gateUrl.search}`);
   }
 
   if (snapshot?.state === "grace") {
     const requestHeaders = await headers();
-    await maybeSendDaySixVerificationReminder(snapshot, `/${locale}${ROUTES.dashboard}`, requestHeaders);
+    await maybeSendDaySixVerificationReminder(snapshot, `/${locale}${ROUTES.appHome}`, requestHeaders);
   }
 
   const [
@@ -137,7 +137,7 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
       <div className="sticky top-0 z-50 w-full">
         <VerifyEmailBanner
           locale={locale}
-          returnTo={`/${locale}${ROUTES.dashboard}`}
+          returnTo={`/${locale}${ROUTES.appHome}`}
           title={tVerification("title")}
           description={tVerification("description")}
           resendLabel={tVerification("resend")}
