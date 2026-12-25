@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseProductListing } from "@/app/[locale]/(app)/orders/_utils/productListing";
-import { fakeAccount, day, USER, type ProductSpec, type ShippingSpec } from "@/lib/data/orders/_tests/fakeAccount";
+import { fakeAccount, day, USER, type ProductSpec } from "@/lib/data/orders/_tests/fakeAccount";
 
 const db = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 const preferences = vi.hoisted(() => ({ baseCurrencyCode: "PEN" as string | null, timezone: "UTC" }));
@@ -44,8 +44,8 @@ const PRODUCTS: ProductSpec[] = [
   { id: "cancelled", total: 800, from: "2026-07-01", state: "cancelled", paid: [{ amount: 400, on: "2026-07-04" }] },
 ];
 
-function open(products: ProductSpec[] = PRODUCTS, shipping: ShippingSpec[] = []) {
-  db.current = fakeAccount(products, shipping);
+function open(products: ProductSpec[] = PRODUCTS) {
+  db.current = fakeAccount(products);
 }
 
 /** The products a link lists, read exactly as the Orders page reads them. */
@@ -91,13 +91,10 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("a dated debt figure equals the sum of the list it links to", () => {
-  it("for overdue, the current month and money without a date", async () => {
+  it("for the current month and the whole debt", async () => {
     const { cashObligations } = await getDashboardData(USER);
     const cases = [
-      ["due=overdue", cashObligations.overdue.totalMinor],
       ["due=2026-07", cashObligations.currentMonth.totalMinor],
-      ["due=none", cashObligations.noDateOutstanding.totalMinor],
-      ["due=after-2026-10", cashObligations.laterOutstanding.totalMinor],
       ["view=pending&balance=true", cashObligations.totalOutstanding.totalMinor],
     ] as const;
     for (const [query, figure] of cases) {
@@ -121,15 +118,16 @@ describe("a dated debt figure equals the sum of the list it links to", () => {
   });
 
   it("calls overdue only what passed its last day, ready at the store included", async () => {
-    const ids = (await listed("due=overdue")).map((product) => product.id).sort();
-    expect(ids).toEqual(["late", "lateOneDay", "parcelOnTime", "readyLate"]);
     const { cashObligations } = await getDashboardData(USER);
     const overdue = cashObligations.upcomingPayments.filter((payment) => payment.dueState === "overdue");
-    expect(overdue.map((payment) => payment.orderId).sort()).toEqual(ids);
+    const ids = overdue.map((payment) => payment.orderId).sort();
+    expect(ids).toEqual(["late", "lateOneDay", "parcelOnTime", "readyLate"]);
+    const products = PRODUCTS.filter((product) => ids.includes(product.id));
+    expect(inBase(products, balanceOf)).toBe(cashObligations.overdue.totalMinor);
   });
 
   it("never lists received or cancelled products by due date, whatever states the link asks for", async () => {
-    for (const filter of ["due=overdue", "due=2026-07", "ready=true"]) {
+    for (const filter of ["due=2026-07", "ready=true"]) {
       const ids = (await listed(`${filter}&view=all`)).map((product) => product.id);
       expect(ids.length).toBeGreaterThan(0);
       expect(ids).not.toEqual(expect.arrayContaining(["received"]));
@@ -147,12 +145,10 @@ describe("the cash summary", () => {
     expect([summary.readyCount, summary.lateCount]).toEqual([2, 4]);
   });
 
-  it("is the same object the dashboard carries", async () => {
+  it("shows the amounts the dashboard shows", async () => {
     const [summary, dashboard] = await Promise.all([getCashSummary(USER), getDashboardData(USER)]);
-    expect(dashboard.cashSummary).toEqual(summary);
     expect(summary.totalOutstanding).toEqual(dashboard.cashObligations.totalOutstanding);
     expect(summary.currentMonth).toEqual(dashboard.cashObligations.currentMonth);
-    expect(summary.overdue).toEqual(dashboard.cashObligations.overdue);
     expect(summary.currentMonthDue).toBe("2026-07");
   });
 
@@ -168,47 +164,5 @@ describe("the cash summary", () => {
     expect(await getCashSummary(USER)).toMatchObject({ hasProducts: true, withBalanceCount: 0 });
     open([]);
     expect(await getCashSummary(USER)).toMatchObject({ hasProducts: false, withBalanceCount: 0 });
-  });
-});
-
-describe("debt by store", () => {
-  it("adds up to the total and to each store's own list", async () => {
-    const { stores, cashObligations } = await getDashboardData(USER);
-    expect(stores.reduce((sum, store) => sum + store.outstandingMinor, 0)).toBe(
-      cashObligations.totalOutstanding.totalMinor,
-    );
-    expect(stores.map((store) => store.outstandingMinor)).toEqual(
-      stores.map((store) => store.outstandingMinor).toSorted((a, b) => b - a),
-    );
-    for (const store of stores) {
-      const products = await listed(`store=${store.storeId}&view=pending&balance=true`);
-      expect(inBase(products, balanceOf)).toBe(store.outstandingMinor);
-    }
-  });
-});
-
-describe("what was paid in a period", () => {
-  it("equals the payments of the listed products plus the shipping the figure names", async () => {
-    open(PRODUCTS, [
-      { id: "box", cost: 250, on: "2026-07-08" },
-      { id: "before", cost: 999, on: "2026-06-30" },
-    ]);
-    const { spend } = await getDashboardData(USER);
-    const products = await listed("view=pending&view=received&paidFrom=2026-07-01&paidTo=2026-07-31");
-    const paidInJuly = (product: ProductSpec) =>
-      (product.paid ?? []).reduce((sum, { amount, on }) => (on.startsWith("2026-07") ? sum + amount : sum), 0);
-
-    expect(products.map((product) => product.id).sort()).toEqual(["acrossLater", "readyNoDate", "received", "settled"]);
-    expect(spend.currentMonthDeliveriesMinor).toBe(250);
-    expect(inBase(products, paidInJuly) + spend.currentMonthDeliveriesMinor).toBe(spend.currentMonthMinor);
-  });
-
-  it("takes one open end and never lists a cancelled product, whose payments the figure leaves out", async () => {
-    const since = await listed("view=all&paidFrom=2026-07-15");
-    expect(since.map((product) => product.id).sort()).toEqual(["readyNoDate", "settled"]);
-    const until = await listed("view=all&paidTo=2026-06-30");
-    expect(until.map((product) => product.id).sort()).toEqual(["late", "receivedEarlier"]);
-    const july = await listed("view=all&paidFrom=2026-07-04&paidTo=2026-07-04");
-    expect(july).toEqual([]);
   });
 });

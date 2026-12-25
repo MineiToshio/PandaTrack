@@ -80,6 +80,7 @@ export const ROUTES = {
   ordersAll: "/orders?view=all",
   ordersNew: "/orders/new",
   deliveries: "/deliveries",
+  deliveriesInTransit: "/deliveries?status=IN_TRANSIT",
   deliveriesAll: "/deliveries?status=all",
   payments: "/payments",
   budget: "/budget",
@@ -355,8 +356,7 @@ export const POSTHOG_EVENTS = {
     TOP_STORE_CTA_CLICKED: "dashboard_top_store_cta_clicked",
     PRODUCT_TYPE_SEGMENT_CLICKED: "dashboard_product_type_segment_clicked",
     /** "Pagos que no registraste" diagnostic line click (`FR-06-27`, `FR-06-28`, WO-07). */
-    /** Any figure that opens its list. Carries `figure`. */
-    FIGURE_LINK_CLICKED: "dashboard_figure_link_clicked",
+    UNRECORDED_PAYMENTS_LINK_CLICKED: "dashboard_unrecorded_payments_link_clicked",
   },
   ADMIN: {
     SPACE_ENTERED: "admin_space_entered",

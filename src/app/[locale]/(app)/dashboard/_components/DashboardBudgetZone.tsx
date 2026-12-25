@@ -6,10 +6,8 @@ import type { ReactNode } from "react";
 import { POSTHOG_EVENTS, ROUTES, SETTINGS_TAB_PARAM, type SETTINGS_TABS } from "@/lib/constants";
 import type { BudgetStatus, DashboardData } from "@/lib/data/dashboard/dashboardTypes";
 import { formatDomainShortDate } from "@/lib/domainDate";
-import { paidRangeHref } from "../_utils/dashboardLinks";
 import { formatDashboardMoney } from "../_utils/dashboardMoney";
 import DashboardBudgetMeter from "./DashboardBudgetMeter";
-import DashboardFigureLink from "./DashboardFigureLink";
 import DashboardZoneCard from "./DashboardZoneCard";
 import DashboardZoneLink from "./DashboardZoneLink";
 import DashboardZoneView from "./DashboardZoneView";
@@ -162,19 +160,7 @@ export default async function DashboardBudgetZone({ data, locale }: DashboardBud
               one. Without it the line wraps mid-amount and strands the symbol on the previous row
               ("… de S/" / "200,000.00"), which is worse than the slash it replaced.
             */}
-            <span className="whitespace-nowrap">
-              {budget.consumedMinor > 0 ? (
-                <DashboardFigureLink
-                  href={paidRangeHref(locale, { start: budget.cycleStart, end: budget.cycleEnd })}
-                  figure="budget_consumed"
-                  label={t("links.budget", { amount: money(budget.consumedMinor) })}
-                >
-                  {money(budget.consumedMinor)}
-                </DashboardFigureLink>
-              ) : (
-                money(budget.consumedMinor)
-              )}
-            </span>{" "}
+            <span className="whitespace-nowrap">{money(budget.consumedMinor)}</span>{" "}
             <span className="[font-size:18px] [font-weight:var(--font-weight-title)] whitespace-nowrap [color:var(--text-muted)]">
               {t("budget.ofGoal", { amount: money(budgetAmountMinor) })}
             </span>

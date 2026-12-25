@@ -97,6 +97,7 @@ const expectedRawStatusHits: Record<string, number> = {
   "src/app/[locale]/(app)/admin/_components/reviews/FieldDiff.tsx": 4,
   "src/app/[locale]/(app)/admin/_components/reviews/ReportCard.tsx": 1,
   "src/app/[locale]/(app)/dashboard/_components/DashboardFxPartialNotice.tsx": 1,
+  "src/app/[locale]/(app)/dashboard/_components/DashboardKpiInfoTooltip.tsx": 1,
   "src/app/[locale]/(app)/deliveries/[id]/_components/MarkDeliveredModal.tsx": 1,
   "src/app/[locale]/(app)/deliveries/_components/share/DeliveryDataFields.tsx": 4,
   "src/app/[locale]/(app)/deliveries/_components/share/DeliveryEditForm.tsx": 1,

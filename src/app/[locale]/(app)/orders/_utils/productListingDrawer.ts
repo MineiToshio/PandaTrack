@@ -59,7 +59,6 @@ export function drawerValuesFromFilters(filters: ProductListingFilters): FilterD
     fxFlags: filters.fx ? [FX_FLAG] : [],
     readyFlags: filters.ready ? [READY_FLAG] : [],
     due: filters.due ? [filters.due] : [],
-    paidRange: { from: filters.paidFrom || undefined, to: filters.paidTo || undefined },
   };
 }
 
@@ -81,7 +80,6 @@ export function filtersFromDrawerValues(
 ): ProductListingFilters {
   const purchase = dayRange(values.purchaseRange);
   const arrival = dayRange(values.arrivalRange);
-  const paid = dayRange(values.paidRange);
   const late = arrival.choice === ARRIVAL_LATE_CHOICE;
   const views = normalizeProductViews(strings(values.state));
   return {
@@ -98,8 +96,6 @@ export function filtersFromDrawerValues(
     fx: strings(values.fxFlags).includes(FX_FLAG),
     ready: strings(values.readyFlags).includes(READY_FLAG),
     due: strings(values.due)[0] ?? "",
-    paidFrom: paid.from ?? "",
-    paidTo: paid.to ?? "",
   };
 }
 

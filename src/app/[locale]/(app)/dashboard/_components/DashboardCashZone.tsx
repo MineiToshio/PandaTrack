@@ -1,13 +1,13 @@
 import { getTranslations } from "next-intl/server";
+import Link from "next/link";
 import { PiggyBank, Wallet } from "lucide-react";
 import EmptyState from "@/components/modules/EmptyState";
-import { POSTHOG_EVENTS } from "@/lib/constants";
-import type { DashboardData, MonthKey } from "@/lib/data/dashboard/dashboardTypes";
-import { formatPaymentDueAfter, formatPaymentDueMonth } from "@/lib/orders/paymentDue";
-import { dashboardListHref } from "../_utils/dashboardLinks";
+import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import type { DashboardData } from "@/lib/data/dashboard/dashboardTypes";
 import { formatDashboardMoney } from "../_utils/dashboardMoney";
-import DashboardFigureLink from "./DashboardFigureLink";
+import DashboardFxPartialNotice from "./DashboardFxPartialNotice";
 import DashboardMiniBarChart, { type DashboardMiniBarChartMonth } from "./DashboardMiniBarChart";
+import DashboardPaidBar from "./DashboardPaidBar";
 import DashboardZoneCard from "./DashboardZoneCard";
 import DashboardZoneLink from "./DashboardZoneLink";
 
@@ -18,19 +18,28 @@ export type DashboardCashZoneProps = {
 
 const CASH_ZONE_TITLE_ID = "dashboard-cash-title";
 
-function formatMonthLabel({ year, month }: MonthKey, locale: string, options: Intl.DateTimeFormatOptions): string {
-  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale, { ...options, timeZone: "UTC" });
+function formatMonthLabel(year: number, month: number, locale: string): string {
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale, { month: "short", timeZone: "UTC" });
 }
 
-/** What to have ready this month and ahead. Each amount opens the list that adds up to it. */
+function toPercent(part: number, whole: number): number {
+  if (whole <= 0) {
+    return 0;
+  }
+  return Math.min(100, Math.max(0, Math.round((part / whole) * 100)));
+}
+
+/** Highest-value collector surface: what to have ready this month, ahead, and paid-vs-pending. */
 export default async function DashboardCashZone({ data, locale }: DashboardCashZoneProps) {
   const t = await getTranslations({ locale, namespace: "dashboard" });
-  const { cashObligations, cashSummary, collection, lostOnCancelled, baseCurrencyCode } = data;
+  const { cashObligations, paidVsOutstanding, collection, lostOnCancelled, unrecordedPayments, baseCurrencyCode } =
+    data;
   const money = (minor: number): string => formatDashboardMoney(minor, baseCurrencyCode, locale);
 
+  const ordersHref = `/${locale}${ROUTES.orders}`;
   const trailing = (
     <DashboardZoneLink
-      href={dashboardListHref(locale, { balance: true })}
+      href={`/${locale}${ROUTES.ordersPending}`}
       label={t("cash.seeOrders")}
       posthogEvent={POSTHOG_EVENTS.DASHBOARD.OBLIGATION_ORDERS_CTA_CLICKED}
       posthogProps={{ source: "cash_zone_header" }}
@@ -70,21 +79,15 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
   }
 
   const chartMonths: DashboardMiniBarChartMonth[] = cashObligations.upcomingMonths.map((month) => ({
-    label: formatMonthLabel(month, locale, { month: "short" }),
+    label: formatMonthLabel(month.year, month.month, locale),
     value: month.totalMinor,
     formatted: money(month.totalMinor),
-    href: month.totalMinor > 0 ? dashboardListHref(locale, { due: formatPaymentDueMonth(month) }) : undefined,
-    linkLabel: t("links.dueMonth", {
-      month: formatMonthLabel(month, locale, { month: "long", year: "numeric" }),
-      amount: money(month.totalMinor),
-    }),
   }));
   const chartSummary = chartMonths.map((month) => `${month.label} ${money(month.value)}`).join(", ");
-  const currentMonth = money(cashObligations.currentMonth.totalMinor);
-  const overdue = money(cashObligations.overdue.totalMinor);
-  const lastMonth = cashObligations.upcomingMonths.at(-1);
-  const later = money(cashObligations.laterOutstanding.totalMinor);
-  const noDate = money(cashObligations.noDateOutstanding.totalMinor);
+
+  const committed = paidVsOutstanding.committedMinor;
+  const paidPercent = toPercent(paidVsOutstanding.paidMinor, committed);
+  const pendingPercent = committed > 0 ? 100 - paidPercent : 0;
 
   return (
     <DashboardZoneCard {...cardProps} trailing={trailing}>
@@ -93,33 +96,12 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
           <p className="mb-2 [font-size:12px] [letter-spacing:0.06em] [color:var(--text-muted)] uppercase">
             {t("cash.currentMonthLabel")}
           </p>
-          <p className="[font-size:clamp(28px,4.4vw,38px)] [line-height:1] [font-weight:var(--font-weight-display)] [letter-spacing:-0.03em] [overflow-wrap:anywhere] [color:var(--text-primary)] tabular-nums">
-            {cashObligations.currentMonth.totalMinor > 0 ? (
-              <DashboardFigureLink
-                href={dashboardListHref(locale, { due: cashSummary.currentMonthDue })}
-                figure="due_this_month"
-                label={t("links.dueThisMonth", { amount: currentMonth })}
-              >
-                {currentMonth}
-              </DashboardFigureLink>
-            ) : (
-              currentMonth
-            )}
+          <p className="[font-size:clamp(28px,4.4vw,38px)] [line-height:1] [font-weight:var(--font-weight-display)] [letter-spacing:-0.03em] [color:var(--text-primary)] tabular-nums">
+            {money(cashObligations.currentMonth.totalMinor)}
           </p>
           {cashObligations.overdue.totalMinor > 0 && (
             <p className="mt-2 [font-size:var(--text-body)] [color:var(--text-secondary)]">
-              {t.rich("cash.overdueNote", {
-                amount: overdue,
-                link: (chunks) => (
-                  <DashboardFigureLink
-                    href={dashboardListHref(locale, { due: "overdue" })}
-                    figure="overdue"
-                    label={t("links.overdue", { amount: overdue })}
-                  >
-                    {chunks}
-                  </DashboardFigureLink>
-                ),
-              })}
+              {t("cash.overdueNote", { amount: money(cashObligations.overdue.totalMinor) })}
             </p>
           )}
         </div>
@@ -134,65 +116,90 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
           <DashboardMiniBarChart
             months={chartMonths}
             ariaLabel={t("cash.upcomingMonthsChartLabel", { summary: chartSummary })}
-            emptyLabel={t("cash.upcomingMonthsEmpty", { count: chartMonths.length })}
+            emptyLabel={t("cash.upcomingMonthsEmpty")}
           />
         </div>
 
-        {lastMonth && cashObligations.laterOutstanding.totalMinor > 0 && (
-          <p className="[font-size:var(--text-body)] [color:var(--text-secondary)]">
-            {t.rich("cash.laterNote", {
-              amount: later,
-              month: formatMonthLabel(lastMonth, locale, { month: "long", year: "numeric" }),
-              link: (chunks) => (
-                <DashboardFigureLink
-                  href={dashboardListHref(locale, { due: formatPaymentDueAfter(lastMonth) })}
-                  figure="due_later"
-                  label={t("links.dueLater", { amount: later })}
-                >
-                  {chunks}
-                </DashboardFigureLink>
-              ),
-            })}
+        <div>
+          <p className="mb-2 [font-size:12px] [letter-spacing:0.06em] [color:var(--text-muted)] uppercase">
+            {t("cash.paidVsPendingLabel")}
           </p>
-        )}
+          <p className="mb-2 [font-size:12.5px] [color:var(--text-secondary)]">
+            {t("cash.committedLine", { amount: money(committed) })}
+          </p>
+          <DashboardPaidBar
+            paidPercent={paidPercent}
+            pendingPercent={pendingPercent}
+            paidLegend={t("cash.paidLegend", { amount: money(paidVsOutstanding.paidMinor) })}
+            pendingLegend={t("cash.pendingLegend", { amount: money(paidVsOutstanding.outstandingMinor) })}
+            ariaLabel={t("cash.paidVsPendingChartLabel", {
+              committed: money(committed),
+              paid: money(paidVsOutstanding.paidMinor),
+              pending: money(paidVsOutstanding.outstandingMinor),
+            })}
+          />
+          {cashObligations.noDateOutstanding.totalMinor > 0 && (
+            <p className="mt-2.5 [font-size:var(--text-body)] [color:var(--text-secondary)]">
+              {t("cash.noDateNote", { amount: money(cashObligations.noDateOutstanding.totalMinor) })}
+            </p>
+          )}
+          {/*
+            Money sunk on cancelled orders (`BR-06-10`). It rides here as a quiet line rather than
+            its own zone because the paid figure above is computed from non-cancelled orders only,
+            so this is precisely the amount missing from it: the note belongs next to the number it
+            corrects. It is also unrecoverable, so it earns no call to action and no standing card
+            whose visual weight would stay constant while its relevance decays.
+          */}
+          {lostOnCancelled.totalMinor > 0 && (
+            <p className="mt-2.5 [font-size:var(--text-body)] [color:var(--text-secondary)]">
+              {lostOnCancelled.isPartial && lostOnCancelled.excludedOrderCount > 0
+                ? t("cash.cancelledNotePartial", {
+                    amount: money(lostOnCancelled.totalMinor),
+                    count: lostOnCancelled.excludedOrderCount,
+                  })
+                : t("cash.cancelledNote", { amount: money(lostOnCancelled.totalMinor) })}{" "}
+              <Link
+                href={`${ordersHref}?view=cancelled`}
+                className="[font-weight:var(--font-weight-title)] whitespace-nowrap [color:var(--accent)] hover:underline"
+              >
+                {t("cash.cancelledLink")}
+              </Link>
+            </p>
+          )}
+          {/*
+            "Pagos que no registraste" (`FR-06-28`, `BR-06-13`): the balance still owed on fully
+            delivered orders. Follows the exact placement pattern of the "lost on cancelled" note
+            above (`BR-06-12`): a quiet line inside this zone rather than its own card, rendered
+            only when > 0. Unlike that unrecoverable figure, this gap is actionable, so its link
+            reaches the affected orders (delivered, still owing) via the orders list "Con saldo
+            pendiente" filter scoped to COMPLETED, the simplest honest destination available today.
+          */}
+          {unrecordedPayments.totalMinor > 0 && (
+            <p className="mt-2.5 [font-size:var(--text-body)] [color:var(--text-secondary)]">
+              {unrecordedPayments.isPartial && unrecordedPayments.excludedOrderCount > 0
+                ? t("cash.unrecordedNotePartial", {
+                    amount: money(unrecordedPayments.totalMinor),
+                    count: unrecordedPayments.excludedOrderCount,
+                  })
+                : t("cash.unrecordedNote", { amount: money(unrecordedPayments.totalMinor) })}{" "}
+              <Link
+                href={`${ordersHref}?view=received&balance=true`}
+                data-ph-event={POSTHOG_EVENTS.DASHBOARD.UNRECORDED_PAYMENTS_LINK_CLICKED}
+                data-ph-props={JSON.stringify({ source: "cash_zone_unrecorded_line" })}
+                className="[font-weight:var(--font-weight-title)] whitespace-nowrap [color:var(--accent)] hover:underline"
+              >
+                {t("cash.unrecordedLink")}
+              </Link>
+            </p>
+          )}
+        </div>
 
-        {cashObligations.noDateOutstanding.totalMinor > 0 && (
-          <p className="[font-size:var(--text-body)] [color:var(--text-secondary)]">
-            {t.rich("cash.noDateNote", {
-              amount: noDate,
-              link: (chunks) => (
-                <DashboardFigureLink
-                  href={dashboardListHref(locale, { due: "none" })}
-                  figure="no_date"
-                  label={t("links.noDate", { amount: noDate })}
-                >
-                  {chunks}
-                </DashboardFigureLink>
-              ),
-            })}
-          </p>
-        )}
-        {/*
-          Money sunk on cancelled orders (`BR-06-10`). A quiet line rather than its own zone: the
-          paid figure in the totals leaves cancelled products out, so this is what is missing there.
-        */}
-        {lostOnCancelled.totalMinor > 0 && (
-          <p className="[font-size:var(--text-body)] [color:var(--text-secondary)]">
-            {lostOnCancelled.isPartial && lostOnCancelled.excludedOrderCount > 0
-              ? t("cash.cancelledNotePartial", {
-                  amount: money(lostOnCancelled.totalMinor),
-                  count: lostOnCancelled.excludedOrderCount,
-                })
-              : t("cash.cancelledNote", { amount: money(lostOnCancelled.totalMinor) })}{" "}
-            <DashboardFigureLink
-              href={dashboardListHref(locale, { views: ["cancelled"] })}
-              figure="lost_on_cancelled"
-              label={t("cash.cancelledLink")}
-              className="[font-weight:var(--font-weight-title)] whitespace-nowrap [color:var(--accent)]"
-            >
-              {t("cash.cancelledLink")}
-            </DashboardFigureLink>
-          </p>
+        {paidVsOutstanding.isPartial && paidVsOutstanding.excludedOrderCount > 0 && (
+          <DashboardFxPartialNotice
+            message={t("cash.partialWarning", { count: paidVsOutstanding.excludedOrderCount })}
+            reconcileLabel={t("cash.reconcileLink")}
+            reconcileHref={`/${locale}${ROUTES.ordersPending}&fxPending=true`}
+          />
         )}
       </div>
     </DashboardZoneCard>

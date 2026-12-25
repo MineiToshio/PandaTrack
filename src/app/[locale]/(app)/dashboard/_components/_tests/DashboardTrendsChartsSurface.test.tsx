@@ -52,7 +52,7 @@ describe("DashboardTrendsChartsSurface", () => {
     const { container } = renderSurface(true);
     const region = container.querySelector('[aria-busy="true"]');
     // One placeholder per shipped trend chart.
-    expect(region?.children).toHaveLength(3);
-    expect(region?.className).toContain("grid-cols-[repeat(auto-fit,minmax(min(100%,290px),1fr))]");
+    expect(region?.children).toHaveLength(4);
+    expect(region?.className).toContain("grid-cols-[repeat(auto-fit,minmax(min(100%,460px),1fr))]");
   });
 });

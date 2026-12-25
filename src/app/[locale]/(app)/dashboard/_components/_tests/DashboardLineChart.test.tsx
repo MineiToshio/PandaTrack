@@ -173,22 +173,4 @@ describe("resolveLabelIndices", () => {
       expect(Math.max(...indices)).toBe(count - 1);
     }
   });
-
-  it("turns the points that have a list into named links, and the image into a group", () => {
-    render(
-      <DashboardLineChart
-        series={[spendSeries]}
-        points={POINTS}
-        ariaLabel="Spend by month, 3 months"
-        pointLinks={[null, { href: "/en/orders?paidFrom=2026-06-01", label: "June, $40.00" }, null]}
-      />,
-    );
-
-    expect(screen.getByRole("group", { name: "Spend by month, 3 months" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "June, $40.00" })).toHaveAttribute(
-      "href",
-      "/en/orders?paidFrom=2026-06-01",
-    );
-    expect(screen.getAllByRole("link")).toHaveLength(1);
-  });
 });

@@ -2,7 +2,6 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import { POSTHOG_EVENTS } from "@/lib/constants";
-import { formatDomainShortDate } from "@/lib/domainDate";
 import orderListing from "@/i18n/locales/en/orderListing.json";
 import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
@@ -143,26 +142,20 @@ it("says in the desktop search box that a search also covers what already arrive
   expect(screen.getAllByPlaceholderText("Store or product, including what arrived").length).toBeGreaterThan(0);
 });
 
-it.each<Record<string, string>>([
-  { ready: "true" },
-  { due: "2026-12" },
-  { paidFrom: "2026-12-01" },
-  { paidTo: "2026-12-31" },
-])("keeps a search inside %o instead of widening it into history", (raw) => {
-  renderWith(raw);
-  const [input] = screen.getAllByRole("searchbox");
-  fireEvent.change(input, { target: { value: "kingdom" } });
-  fireEvent.keyDown(input, { key: "Enter" });
-  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=pending&product=p1&sq=kingdom");
-});
+it.each<Record<string, string>>([{ ready: "true" }, { due: "2026-12" }])(
+  "keeps a search inside %o instead of widening it into history",
+  (raw) => {
+    renderWith(raw);
+    const [input] = screen.getAllByRole("searchbox");
+    fireEvent.change(input, { target: { value: "kingdom" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=pending&product=p1&sq=kingdom");
+  },
+);
 
 it.each([
   [{ ready: "true" }, "Ready at store"],
-  [{ due: "overdue" }, "Payment overdue"],
-  [{ due: "none" }, "No payment date"],
   [{ due: "2001-03" }, "Due in March 2001"],
-  [{ paidFrom: "2001-12-01", paidTo: "2001-12-31" }, "Paid December 2001 1 to 31"],
-  [{ paidFrom: "2001-12-01" }, `Paid from ${formatDomainShortDate(new Date("2001-12-01T00:00:00.000Z"), "en")}`],
 ])("shows %o as a removable chip reading %s", (raw, label) => {
   renderWith(raw as Record<string, string>);
   fireEvent.click(screen.getByRole("button", { name: `Remove filter ${label}` }));

@@ -1,7 +1,7 @@
 import type { SellerType, StoreStatus } from "../../../../generated/prisma/client";
 import { resolveArrivalState } from "@/lib/arrivalWindow";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
-import { matchesPaymentDue, parsePaymentDue } from "@/lib/orders/paymentDue";
+import { matchesPaymentDue } from "@/lib/orders/paymentDue";
 import { resolveProductArrival } from "@/lib/orders/productArrivalWindow";
 import { prisma } from "@/lib/prisma";
 import { OPEN_PRODUCT_WHERE, readProducts } from "./productQueries";
@@ -91,11 +91,8 @@ type StoreListingScope = {
   overdue?: boolean;
   /** Only products waiting at the store. */
   ready?: boolean;
-  /** `overdue`, `none` or `YYYY-MM`: open balances by when the money is needed. */
+  /** `YYYY-MM`: open balances by the month the money is needed. */
   due?: string;
-  /** Calendar days (`YYYY-MM-DD`), inclusive: keeps products with a payment dated in them. */
-  paidFrom?: string;
-  paidTo?: string;
   fx?: boolean;
   pendingFxIds?: ReadonlySet<string>;
   today: Date;
@@ -112,6 +109,7 @@ export async function getPendingProductsByStore(
     balance,
     overdue,
     ready,
+    due,
     fx,
     pendingFxIds,
     today,
@@ -120,20 +118,12 @@ export async function getPendingProductsByStore(
   const purchaseTo = dayStart(scope.purchaseTo);
   const arrivalFrom = dayStart(scope.arrivalFrom);
   const arrivalTo = dayStart(scope.arrivalTo);
-  const paidFrom = dayStart(scope.paidFrom);
-  const paidTo = dayStart(scope.paidTo);
-  const hasPaidRange = Boolean(paidFrom || paidTo);
-  const due = parsePaymentDue(scope.due ?? "");
   // Late, waiting at the store and still to pay are facts about something not received yet, so none
-  // of them reads history. A balance or a payment range leaves only cancelled products out: nothing
-  // is owed on them, and the spend figures exclude what was paid for them.
+  // of them reads history. A balance leaves cancelled products out: nothing is owed on them.
   const historyKinds: HistoryProductKind[] =
     overdue || ready || due
       ? []
-      : views.filter(
-          (view): view is HistoryProductKind =>
-            view === "received" || (view === "cancelled" && !balance && !hasPaidRange),
-        );
+      : views.filter((view): view is HistoryProductKind => view === "received" || (view === "cancelled" && !balance));
 
   const [products, history, debts] = await Promise.all([
     views.includes("pending") ? readProducts(userId, OPEN_PRODUCT_WHERE) : [],
@@ -143,8 +133,6 @@ export async function getPendingProductsByStore(
       productTypes,
       purchaseFrom,
       purchaseTo,
-      paidFrom,
-      paidTo,
     }),
     getStoreDebtByCurrency(userId),
   ]);
@@ -183,10 +171,6 @@ export async function getPendingProductsByStore(
       (ready && product.deliveryState !== "ARRIVED_AT_STORE") ||
       // The product's own window, never the parcel's: it is the one the debt figures read.
       (due && !matchesPaymentDue(product, due, today)) ||
-      (hasPaidRange &&
-        !product.allocations.some(
-          ({ payment }) => (!paidFrom || payment.paymentDate >= paidFrom) && (!paidTo || payment.paymentDate <= paidTo),
-        )) ||
       (fx && !pendingFxIds?.has(product.id))
     )
       continue;

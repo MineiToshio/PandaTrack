@@ -66,22 +66,19 @@ describe("Orders list scope in the URL", () => {
       view: ["pending", "received"],
       ready: "true",
       due: "2026-08",
-      paidFrom: "2026-07-01",
-      paidTo: "2026-07-31",
     });
-    expect(filters).toMatchObject({ ready: true, due: "2026-08", paidFrom: "2026-07-01", paidTo: "2026-07-31" });
-    // Two states, ready, due and one payment range.
-    expect(countProductListingFilters(filters)).toBe(5);
+    expect(filters).toMatchObject({ ready: true, due: "2026-08" });
+    // Two states, ready and due.
+    expect(countProductListingFilters(filters)).toBe(4);
     const params = new URL(productListingHref("es", filters), "https://x.test").searchParams;
     expect(parseProductListing({ ...Object.fromEntries(params), view: params.getAll("view") })).toEqual(filters);
-    for (const due of ["overdue", "none"]) expect(parseProductListing({ due }).due).toBe(due);
   });
 
   it("ignores invalid values of those filters, so the list stays as if they were not there", () => {
     for (const raw of [
-      { ready: "yes", due: "august", paidFrom: "yesterday", paidTo: "2026-02-31" },
+      { ready: "yes", due: "august", dateFrom: "2026-02-31" },
       { due: "2026-13" },
-      { due: "2026-08-01", paidTo: "" },
+      { due: "2026-08-01" },
     ]) {
       expect(parseProductListing(raw)).toEqual(parseProductListing({}));
     }
@@ -128,8 +125,7 @@ describe("Estado filter and the effective scope", () => {
     expect(scopeOf({ sq: "chainsaw", delLate: "true" })).toEqual(["pending"]);
     expect(scopeOf({ sq: "chainsaw", fxPending: "true" })).toEqual(["pending"]);
     expect(scopeOf({ sq: "chainsaw", ready: "true" })).toEqual(["pending"]);
-    expect(scopeOf({ sq: "chainsaw", due: "overdue" })).toEqual(["pending"]);
-    expect(scopeOf({ sq: "chainsaw", paidFrom: "2026-07-01" })).toEqual(["pending"]);
+    expect(scopeOf({ sq: "chainsaw", due: "2026-07" })).toEqual(["pending"]);
     expect(scopeOf({ sq: "chainsaw", due: "nonsense" })).toEqual(["pending", "received", "cancelled"]);
     expect(scopeOf({ view: "received", balance: "true" })).toEqual(["received"]);
   });
@@ -178,9 +174,7 @@ describe("filter drawer values", () => {
   it("keeps the filters that have no section when another one changes, and clears them with the rest", () => {
     const filters = parseProductListing({
       ready: "true",
-      due: "overdue",
-      paidFrom: "2026-07-01",
-      paidTo: "2026-07-31",
+      due: "2026-07",
     });
     const values = drawerValuesFromFilters(filters);
     expect(filtersFromDrawerValues(values, filters)).toEqual(filters);

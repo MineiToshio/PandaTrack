@@ -3,6 +3,7 @@ import { allocateConvertedMinor } from "@/lib/orders/productAllocation";
 import {
   BUDGET_WARNING_THRESHOLD_PERCENT,
   DASHBOARD_ACTIVITY_LIST_LIMIT,
+  DASHBOARD_TOP_STORES_LIMIT,
   DASHBOARD_UPCOMING_ARRIVAL_DAYS,
   DASHBOARD_UPCOMING_MONTHS,
 } from "./dashboardConstants";
@@ -26,7 +27,6 @@ import {
   isPaymentOverdue,
   matchesPaymentDue,
   resolvePaymentStartDate,
-  type PaymentDueFilter,
 } from "@/lib/orders/paymentDue";
 import { resolveProductArrival } from "@/lib/orders/productArrivalWindow";
 import { needsFxReconciliation } from "@/lib/fx/reconciliation";
@@ -50,7 +50,9 @@ import type {
   CashObligationsBlock,
   CashSummary,
   CollectionBlock,
+  CommittedTrendBlock,
   DashboardData,
+  DeliveryStateCount,
   DashboardDeliveryInput,
   DashboardOrderInput,
   DateRange,
@@ -61,7 +63,6 @@ import type {
   PaidVsOutstandingBlock,
   SpendBlock,
   StatusCount,
-  StoreCashRow,
   UpcomingPayment,
   UpcomingPaymentDueState,
 } from "./dashboardTypes";
@@ -156,37 +157,32 @@ export function buildCashObligations(
   const todayStart = getTodayStart(now, timeZone);
   const outstandingOrders = orders.filter((order) => order.openBalanceMinor > 0);
   const datedOutstanding = outstandingOrders.filter((order) => resolvePaymentStartDate(order.input) !== null);
-  // Every dated figure asks the predicate the Orders list applies to its `due` parameter, so a
-  // figure and the list behind it hold the same products.
-  const sumDue = (filter: PaymentDueFilter): BaseCurrencyTotal =>
+  const sumBalances = (isIncluded: (order: DashboardOrderInput) => boolean): BaseCurrencyTotal =>
     rollUpToBaseCurrency(
       outstandingOrders
-        .filter((order) => matchesPaymentDue(order.input, filter, todayStart))
+        .filter((order) => isIncluded(order.input))
         .map((order) => toRollupItem(order.input, order.openBalanceMinor)),
       baseCurrencyCode,
     );
+  // The Orders list applies this same predicate to its `due` parameter, so a month's figure and the
+  // list behind it hold the same products.
+  const sumMonth = (month: string) => sumBalances((order) => matchesPaymentDue(order, month, todayStart));
 
-  const currentMonth = sumDue({ kind: "month", month: resolveCurrentDueMonth(now, timeZone) });
-  const overdue = sumDue({ kind: "overdue" });
+  const currentMonth = sumMonth(resolveCurrentDueMonth(now, timeZone));
+  const overdue = sumBalances((order) => isPaymentOverdue(order, todayStart));
 
   const upcomingMonths: MonthlyObligation[] = [];
   let upcomingMonthsIsPartial = false;
   for (let monthsAhead = 1; monthsAhead <= DASHBOARD_UPCOMING_MONTHS; monthsAhead += 1) {
     const monthKey = getMonthKeyAhead(now, timeZone, monthsAhead);
-    const monthTotal = sumDue({ kind: "month", month: formatPaymentDueMonth(monthKey) });
+    const monthTotal = sumMonth(formatPaymentDueMonth(monthKey));
     upcomingMonthsIsPartial = upcomingMonthsIsPartial || monthTotal.isPartial;
     upcomingMonths.push({ ...monthKey, totalMinor: monthTotal.totalMinor });
   }
 
-  const lastUpcomingMonth = formatPaymentDueMonth(getMonthKeyAhead(now, timeZone, DASHBOARD_UPCOMING_MONTHS));
-  const laterOutstanding = sumDue({ kind: "after", month: lastUpcomingMonth });
+  const totalOutstanding = sumBalances(() => true);
 
-  const totalOutstanding = rollUpToBaseCurrency(
-    outstandingOrders.map((order) => toRollupItem(order.input, order.openBalanceMinor)),
-    baseCurrencyCode,
-  );
-
-  const noDateOutstanding = sumDue({ kind: "none" });
+  const noDateOutstanding = sumBalances((order) => resolvePaymentStartDate(order) === null);
   const monthEnd = getCalendarMonthRange(now, timeZone).end;
   const upcomingPayments = buildUpcomingPayments(datedOutstanding, baseCurrencyCode, todayStart, monthEnd);
 
@@ -195,7 +191,6 @@ export function buildCashObligations(
     overdue,
     upcomingMonths,
     upcomingMonthsIsPartial,
-    laterOutstanding,
     totalOutstanding,
     noDateOutstanding,
     upcomingPayments,
@@ -213,7 +208,7 @@ function resolveCurrentDueMonth(now: Date, timeZone: string): string {
  */
 export function buildCashSummary(
   openOrders: DerivedOrder[],
-  cashObligations: Pick<CashObligationsBlock, "totalOutstanding" | "currentMonth" | "overdue">,
+  cashObligations: Pick<CashObligationsBlock, "totalOutstanding" | "currentMonth">,
   context: { baseCurrencyCode: string | null; now: Date; timeZone: string; hasProducts: boolean },
 ): CashSummary {
   const { baseCurrencyCode, now, timeZone, hasProducts } = context;
@@ -227,7 +222,6 @@ export function buildCashSummary(
     baseCurrencyCode,
     totalOutstanding: cashObligations.totalOutstanding,
     currentMonth: cashObligations.currentMonth,
-    overdue: cashObligations.overdue,
     currentMonthDue: resolveCurrentDueMonth(now, timeZone),
     readyCount: openOrders.filter(({ input }) =>
       input.items.some(({ deliveryState }) => deliveryState === "ARRIVED_AT_STORE"),
@@ -236,43 +230,6 @@ export function buildCashSummary(
     withBalanceCount: openOrders.filter((order) => order.openBalanceMinor > 0).length,
     hasProducts,
   };
-}
-
-/**
- * Bought and owed per store, over the same rows as the totals. The converted amounts are each
- * total's own rounded value split across its products, so the rows add up to it exactly.
- */
-function buildStoreCashRows(orders: DerivedOrder[], baseCurrencyCode: string | null): StoreCashRow[] {
-  const outstanding = orders.filter((order) => order.input.status !== "COMPLETED" && order.openBalanceMinor > 0);
-  const totals = collectionValues(orders, baseCurrencyCode);
-  const debts = collectionValues(outstanding, baseCurrencyCode, (order) => order.openBalanceMinor);
-  const rows = new Map<string, StoreCashRow>();
-  for (const order of orders) {
-    const { id, name, slug, logoUrl } = order.input.store;
-    const row = rows.get(id) ?? {
-      storeId: id,
-      storeName: name,
-      storeSlug: slug,
-      storeLogoUrl: logoUrl,
-      totalMinor: 0,
-      totalIsPartial: false,
-      outstandingMinor: 0,
-      isPartial: false,
-      productCount: 0,
-    };
-    row.productCount += 1;
-    const total = totals.get(order);
-    if (total !== undefined) row.totalMinor += total;
-    else if (baseCurrencyCode) row.totalIsPartial = true;
-    rows.set(id, row);
-  }
-  for (const order of outstanding) {
-    const row = rows.get(order.input.store.id)!;
-    const debt = debts.get(order);
-    if (debt !== undefined) row.outstandingMinor += debt;
-    else if (baseCurrencyCode) row.isPartial = true;
-  }
-  return [...rows.values()].sort((a, b) => b.totalMinor - a.totalMinor || a.storeName.localeCompare(b.storeName));
 }
 
 /**
@@ -321,11 +278,7 @@ function buildUpcomingPayments(
   );
   return datedOutstanding
     .slice()
-    .sort(
-      (a, b) =>
-        Number(isPaymentOverdue(b.input, todayStart)) - Number(isPaymentOverdue(a.input, todayStart)) ||
-        resolvePaymentStartDate(a.input)!.getTime() - resolvePaymentStartDate(b.input)!.getTime(),
-    )
+    .sort((a, b) => resolvePaymentStartDate(a.input)!.getTime() - resolvePaymentStartDate(b.input)!.getTime())
     .map((order) => {
       const fxPending = baseCurrencyCode ? needsFxReconciliation(order.input, baseCurrencyCode) : true;
       const baseOutstandingMinor = values.get(order) ?? null;
@@ -466,14 +419,11 @@ function buildSpend(
   timeZone: string,
 ): SpendBlock {
   const monthRange = getCalendarMonthRange(now, timeZone);
-  const currentMonthDeliveries = deliveries
-    .filter((delivery) => isWithinRange(delivery.deliveryDate, monthRange))
-    .map(toDeliveryRollupItem);
   const currentMonthItems = [
     ...orders
       .map((order) => toRollupItem(order.input, sumPaymentsInRange(order.input, monthRange)))
       .filter((item) => item.amountMinor > 0),
-    ...currentMonthDeliveries,
+    ...deliveries.filter((delivery) => isWithinRange(delivery.deliveryDate, monthRange)).map(toDeliveryRollupItem),
   ];
   const currentMonth = rollUpToBaseCurrency(currentMonthItems, baseCurrencyCode);
 
@@ -494,7 +444,6 @@ function buildSpend(
   return {
     currentMonthMinor: currentMonth.totalMinor,
     currentMonthIsPartial: currentMonth.isPartial,
-    currentMonthDeliveriesMinor: rollUpToBaseCurrency(currentMonthDeliveries, baseCurrencyCode).totalMinor,
     monthlySeries: monthlySeries.map((entry) => ({ ...entry.key, totalMinor: entry.total.totalMinor })),
     monthlySeriesIsPartial,
   };
@@ -525,6 +474,33 @@ function buildOutstandingTrend(
         );
         return toRollupItem(order.input, Math.max(0, order.input.totalCost - paidByThen));
       });
+    const monthTotal = rollUpToBaseCurrency(items, baseCurrencyCode);
+    isPartial = isPartial || monthTotal.isPartial;
+    return { ...monthKey, totalMinor: monthTotal.totalMinor };
+  });
+
+  return { series, isPartial };
+}
+
+/**
+ * Committed value trend: the total value of the orders *placed* in each month of the range.
+ *
+ * Deliberately the counterpart of `buildSpend`, which tracks money that actually left the
+ * collector's hands. An order's full cost lands in the month it was placed, regardless of when it
+ * is paid, so the pair reads as "what I took on" against "what I have paid down"; the gap between
+ * them is what `buildOutstandingTrend` then carries forward as debt.
+ */
+function buildCommittedTrend(
+  orders: DerivedOrder[],
+  baseCurrencyCode: string | null,
+  range: DateRange,
+): CommittedTrendBlock {
+  let isPartial = false;
+
+  const series = enumerateMonthKeys(range).map((monthKey) => {
+    const items = orders
+      .filter((order) => isSameMonth(toMonthKey(order.input.orderDate), monthKey))
+      .map((order) => toRollupItem(order.input, order.input.totalCost));
     const monthTotal = rollUpToBaseCurrency(items, baseCurrencyCode);
     isPartial = isPartial || monthTotal.isPartial;
     return { ...monthKey, totalMinor: monthTotal.totalMinor };
@@ -707,14 +683,32 @@ function collectionValues(
 }
 
 function buildCollection(orders: DerivedOrder[], baseCurrencyCode: string | null): CollectionBlock {
-  const spendByType = buildSpendByType(orders, collectionValues(orders, baseCurrencyCode));
+  const totalOrders = orders.length;
+  const totalProducts = orders.reduce(
+    (sum, order) => sum + order.input.items.reduce((itemSum, item) => itemSum + item.quantity, 0),
+    0,
+  );
+
+  const totalStores = new Set(orders.map((order) => order.input.store.id)).size;
+
+  const statusDistribution = buildStatusDistribution(orders);
+  const productCountByType = buildProductCountByType(orders);
+  const itemDeliveryStates = buildItemDeliveryStates(orders);
+  const amounts = collectionValues(orders, baseCurrencyCode);
+  const spendByType = buildSpendByType(orders, amounts);
+  const topStores = buildTopStores(orders, amounts);
 
   return {
-    totalOrders: orders.length,
-    statusDistribution: buildStatusDistribution(orders),
+    totalOrders,
+    totalProducts,
+    totalStores,
+    statusDistribution,
     spendByType: spendByType.entries,
     spendByTypeIsPartial: spendByType.isPartial,
-    productCountByType: buildProductCountByType(orders),
+    productCountByType,
+    itemDeliveryStates,
+    topStores: topStores.entries,
+    topStoresIsPartial: topStores.isPartial,
   };
 }
 
@@ -735,6 +729,19 @@ function buildProductCountByType(orders: DerivedOrder[]): CollectionBlock["produ
   }
   return Array.from(counts.entries())
     .map(([productTypeKey, quantity]) => ({ productTypeKey, quantity }))
+    .sort((a, b) => b.quantity - a.quantity);
+}
+
+/** Product quantity split by item delivery state, so the dashboard can show how much has arrived. */
+function buildItemDeliveryStates(orders: DerivedOrder[]): DeliveryStateCount[] {
+  const counts = new Map<DeliveryStateCount["state"], number>();
+  for (const order of orders) {
+    for (const item of order.input.items) {
+      counts.set(item.deliveryState, (counts.get(item.deliveryState) ?? 0) + item.quantity);
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([state, quantity]) => ({ state, quantity }))
     .sort((a, b) => b.quantity - a.quantity);
 }
 
@@ -782,6 +789,47 @@ function resolveItemWeights(items: DashboardOrderInput["items"]): number[] {
   return pricedTotal > 0 ? priced : items.map((item) => item.quantity);
 }
 
+function buildTopStores(
+  orders: DerivedOrder[],
+  amounts: Map<DerivedOrder, number>,
+): { entries: CollectionBlock["topStores"]; isPartial: boolean } {
+  const byStore = new Map<
+    string,
+    {
+      storeName: string;
+      storeSlug: string;
+      storeLogoUrl: string | null;
+      committedMinor: number;
+      orderCount: number;
+    }
+  >();
+  let isPartial = false;
+
+  for (const order of orders) {
+    const entry = byStore.get(order.input.store.id) ?? {
+      storeName: order.input.store.name,
+      storeSlug: order.input.store.slug,
+      storeLogoUrl: order.input.store.logoUrl,
+      committedMinor: 0,
+      orderCount: 0,
+    };
+    entry.orderCount += 1;
+    const converted = amounts.get(order);
+    if (converted === undefined) {
+      isPartial = true;
+    } else {
+      entry.committedMinor += converted;
+    }
+    byStore.set(order.input.store.id, entry);
+  }
+
+  const entries = Array.from(byStore.entries())
+    .map(([storeId, value]) => ({ storeId, ...value }))
+    .sort((a, b) => b.committedMinor - a.committedMinor || b.orderCount - a.orderCount)
+    .slice(0, DASHBOARD_TOP_STORES_LIMIT);
+  return { entries, isPartial };
+}
+
 function buildPaidVsOutstanding(orders: DerivedOrder[], baseCurrencyCode: string | null): PaidVsOutstandingBlock {
   const committed = rollUpToBaseCurrency(
     orders.map((order) => toRollupItem(order.input, order.input.totalCost)),
@@ -791,9 +839,15 @@ function buildPaidVsOutstanding(orders: DerivedOrder[], baseCurrencyCode: string
     orders.map((order) => toRollupItem(order.input, order.paidMinor)),
     baseCurrencyCode,
   );
+  const outstanding = rollUpToBaseCurrency(
+    orders.map((order) => toRollupItem(order.input, order.outstandingMinor)),
+    baseCurrencyCode,
+  );
+
   return {
     committedMinor: committed.totalMinor,
     paidMinor: paid.totalMinor,
+    outstandingMinor: outstanding.totalMinor,
     isPartial: committed.isPartial,
     excludedOrderCount: committed.excludedOrderCount,
   };
@@ -815,6 +869,24 @@ function buildLostOnCancelled(orders: DashboardOrderInput[], baseCurrencyCode: s
 }
 
 /**
+ * "Pagos que no registraste" / "Payments you never recorded" (`FR-06-28`, `BR-06-13`, `ADR 0033`):
+ * Σ `openBalanceMinor` over `COMPLETED` orders that still carry a balance, in base currency,
+ * `FR-06-13`-compliant. Not debt: since a store in this market never hands the product over before
+ * it is paid in full (`ADR 0032`'s axiom), a delivered order with a lingering balance is, by
+ * definition, a payment the collector forgot to record. Follows
+ * the same placement pattern as `buildLostOnCancelled` (`BR-06-12`): a quiet line, rendered only
+ * when greater than 0, that never enters the disbursed-spend series or changes a historical rollup
+ * retroactively.
+ */
+function buildUnrecordedPayments(orders: DerivedOrder[], baseCurrencyCode: string | null): BaseCurrencyTotal {
+  const items = orders
+    .filter((order) => order.input.status === "COMPLETED")
+    .map((order) => toRollupItem(order.input, order.openBalanceMinor))
+    .filter((item) => item.amountMinor > 0);
+  return rollUpToBaseCurrency(items, baseCurrencyCode);
+}
+
+/**
  * Pure aggregation entry point: turns raw orders plus the collector's currency/budget/timezone
  * context into the single `DashboardData` payload consumed by every zone. Deterministic given its
  * inputs (including `now`), so it is unit-tested directly without a database.
@@ -825,15 +897,12 @@ export function buildDashboardData(input: BuildDashboardDataInput): DashboardDat
   const range = input.range ?? getDefaultDashboardRange(now, timeZone);
 
   const nonCancelled = orders.filter((order) => !isCancelled(order.status)).map(deriveOrder);
-  // A free delivery adds nothing to any sum, so its currency needs no exchange rate either.
-  const paidDeliveries = deliveries.filter((delivery) => !isCancelledDelivery(delivery.status) && delivery.cost !== 0);
+  const nonCancelledDeliveries = deliveries.filter((delivery) => !isCancelledDelivery(delivery.status));
   // The open-orders exclusion (`FR-06-27`, `ADR 0033`) is applied ONCE here, mirroring how the
   // FX-reconciliation exclusion is already centralized (`FR-06-13`), rather than re-derived inside
   // each figure below. Every obligation/debt figure this WO scopes reads `openOrders`; the figures
   // that deliberately stay unscoped (`FR-06-19`, and every other block) keep reading `nonCancelled`.
   const openOrders = nonCancelled.filter((order) => order.input.status !== "COMPLETED");
-
-  const cashObligations = buildCashObligations(openOrders, baseCurrencyCode, now, timeZone);
 
   return {
     baseCurrencyCode,
@@ -841,29 +910,26 @@ export function buildDashboardData(input: BuildDashboardDataInput): DashboardDat
     timezone: timeZone,
     generatedAt: now,
     range,
-    cashObligations,
-    cashSummary: buildCashSummary(openOrders, cashObligations, {
-      baseCurrencyCode,
-      now,
-      timeZone,
-      hasProducts: orders.length > 0,
-    }),
-    stores: buildStoreCashRows(nonCancelled, baseCurrencyCode),
+    cashObligations: buildCashObligations(openOrders, baseCurrencyCode, now, timeZone),
     budget: buildBudget(
       nonCancelled,
-      paidDeliveries,
+      nonCancelledDeliveries,
       baseCurrencyCode,
       budgetAmountMinor,
       now,
       timeZone,
       budgetResetDayOfMonth,
     ),
-    spend: buildSpend(nonCancelled, paidDeliveries, baseCurrencyCode, range, now, timeZone),
+    spend: buildSpend(nonCancelled, nonCancelledDeliveries, baseCurrencyCode, range, now, timeZone),
+    committedTrend: buildCommittedTrend(nonCancelled, baseCurrencyCode, range),
     outstandingTrend: buildOutstandingTrend(openOrders, baseCurrencyCode, range),
     activity: buildActivity(nonCancelled, baseCurrencyCode, range, now, timeZone),
     collection: buildCollection(nonCancelled, baseCurrencyCode),
     paidVsOutstanding: buildPaidVsOutstanding(nonCancelled, baseCurrencyCode),
     // Computed from the FULL orders list — the only figure that reads cancelled orders (`BR-06-10`).
     lostOnCancelled: buildLostOnCancelled(orders, baseCurrencyCode),
+    // Computed from every non-cancelled order (open AND COMPLETED), then narrowed to COMPLETED
+    // inside: a COMPLETED order was never in `openOrders` to begin with (`FR-06-28`).
+    unrecordedPayments: buildUnrecordedPayments(nonCancelled, baseCurrencyCode),
   };
 }

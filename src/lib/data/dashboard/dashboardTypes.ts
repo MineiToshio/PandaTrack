@@ -139,34 +139,12 @@ export type CashObligationsBlock = {
   /** Forward per-month breakdown bucketed by expected-arrival month. */
   upcomingMonths: MonthlyObligation[];
   upcomingMonthsIsPartial: boolean;
-  /** Due after the last of `upcomingMonths`, so the dated and undated figures add up to the total. */
-  laterOutstanding: BaseCurrencyTotal;
   /** Total outstanding debt: outstanding across all non-cancelled orders. */
   totalOutstanding: BaseCurrencyTotal;
   /** Undated outstanding debt: outstanding of orders with no expected-arrival date. */
   noDateOutstanding: BaseCurrencyTotal;
   /** Per-order detail behind the aggregate obligation figures. */
   upcomingPayments: UpcomingPayment[];
-};
-
-/**
- * What was bought from one store and what is still owed to it. The totals of every row add up to
- * the committed value, and the debts to `CashSummary.totalOutstanding`.
- */
-export type StoreCashRow = {
-  storeId: string;
-  storeName: string;
-  storeSlug: string;
-  storeLogoUrl: string | null;
-  /** Value of everything bought there that was not cancelled, received products included. */
-  totalMinor: number;
-  /** Some of those products have no usable exchange rate and are missing from `totalMinor`. */
-  totalIsPartial: boolean;
-  outstandingMinor: number;
-  /** Some of the debt has no usable exchange rate and is missing from `outstandingMinor`. */
-  isPartial: boolean;
-  /** Products bought there that were not cancelled, received ones included. */
-  productCount: number;
 };
 
 /**
@@ -178,7 +156,6 @@ export type CashSummary = {
   totalOutstanding: BaseCurrencyTotal;
   /** Due this month, overdue included. */
   currentMonth: BaseCurrencyTotal;
-  overdue: BaseCurrencyTotal;
   /** `YYYY-MM` in the collector's time zone: the `due` value whose list adds up to `currentMonth`. */
   currentMonthDue: string;
   /** Counts of products, not of units. */
@@ -226,8 +203,6 @@ export type SpendBlock = {
   /** Disbursed this month: payments dated in the current calendar month. */
   currentMonthMinor: number;
   currentMonthIsPartial: boolean;
-  /** The part of `currentMonthMinor` that is shipping, which no product list can account for. */
-  currentMonthDeliveriesMinor: number;
   /** Spend by month: disbursed payments grouped by month across the range. */
   monthlySeries: MonthlySpend[];
   monthlySeriesIsPartial: boolean;
@@ -241,6 +216,17 @@ export type MonthlyOutstanding = MonthKey & {
 /** Outstanding debt trend: outstanding balance at each month-end across the range. */
 export type OutstandingTrendBlock = {
   series: MonthlyOutstanding[];
+  isPartial: boolean;
+};
+
+/** Total value of the orders placed in one month, in base currency. */
+export type MonthlyCommitted = MonthKey & {
+  totalMinor: number;
+};
+
+/** Committed-value trend: what the collector took on each month, the counterpart of `SpendBlock`. */
+export type CommittedTrendBlock = {
+  series: MonthlyCommitted[];
   isPartial: boolean;
 };
 
@@ -321,18 +307,41 @@ export type TypeCount = {
   quantity: number;
 };
 
+/** Product quantity grouped by item delivery state (its progress from store to collector). */
+export type DeliveryStateCount = {
+  state: OrderItemDeliveryState;
+  quantity: number;
+};
+
+export type TopStore = {
+  storeId: string;
+  storeName: string;
+  storeSlug: string;
+  storeLogoUrl: string | null;
+  committedMinor: number;
+  orderCount: number;
+};
+
 export type CollectionBlock = {
   totalOrders: number;
+  totalProducts: number;
+  /** Distinct stores the collector has bought from, across non-cancelled orders. */
+  totalStores: number;
   statusDistribution: StatusCount[];
   spendByType: TypeSpend[];
   spendByTypeIsPartial: boolean;
   productCountByType: TypeCount[];
+  /** Product quantity split by delivery state (how much of the collection has arrived). */
+  itemDeliveryStates: DeliveryStateCount[];
+  topStores: TopStore[];
+  topStoresIsPartial: boolean;
 };
 
-/** Committed value and how much of it has been paid. */
+/** Paid vs outstanding: committed value split into paid and outstanding. */
 export type PaidVsOutstandingBlock = {
   committedMinor: number;
   paidMinor: number;
+  outstandingMinor: number;
   isPartial: boolean;
   excludedOrderCount: number;
 };
@@ -349,11 +358,9 @@ export type DashboardData = {
   generatedAt: Date;
   range: DashboardRange;
   cashObligations: CashObligationsBlock;
-  cashSummary: CashSummary;
-  /** Every store with a product that was not cancelled, most bought first. */
-  stores: StoreCashRow[];
   budget: BudgetBlock;
   spend: SpendBlock;
+  committedTrend: CommittedTrendBlock;
   outstandingTrend: OutstandingTrendBlock;
   activity: ActivityBlock;
   collection: CollectionBlock;
@@ -365,4 +372,13 @@ export type DashboardData = {
    * order retains payments; the surface renders only when it is greater than 0.
    */
   lostOnCancelled: BaseCurrencyTotal;
+  /**
+   * "Pagos que no registraste" / "Payments you never recorded" (`FR-06-28`, `BR-06-13`): Σ
+   * `openBalanceMinor` over `COMPLETED` orders that still carry a balance — not debt, a thermometer
+   * of registration hygiene, since a store in this market never hands the product over unpaid
+   * (`ADR 0032`'s axiom). Base currency, FX-excluded like every other total (`FR-06-13`). `totalMinor` is 0 when no `COMPLETED`
+   * order carries a balance; the surface renders only when it is greater than 0, following the same
+   * placement pattern as `lostOnCancelled` (`BR-06-12`).
+   */
+  unrecordedPayments: BaseCurrencyTotal;
 };

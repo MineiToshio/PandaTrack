@@ -4,74 +4,40 @@
     "description": "Tu resumen de PandaTrack."
   },
   "title": "Resumen",
+  "welcome": "Tu colección, de un vistazo.",
   "page": {
+    "greeting": "Hola, {name}",
+    "greetingGuest": "Hola",
     "headingMeta": "{date} · todo en {currency}"
-  },
-  "totals": {
-    "owed": "Debes",
-    "paid": "Pagado",
-    "value": "Valor de productos",
-    "products": "Productos",
-    "productsWithArrivals": "Productos, <toArrive>{count} por llegar</toArrive>",
-    "linkLabel": "{label}: {value}",
-    "noBaseCurrency": "Los importes aparecen cuando eliges tu moneda base.",
-    "chooseCurrency": "Elegir moneda base",
-    "partialWarning": "{count, plural, one {# producto guardó su tipo de cambio con otra moneda base} other {# productos guardaron su tipo de cambio con otra moneda base}}. Sus importes quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales.",
-    "reconcileLink": "Reconciliar tipo de cambio"
-  },
-  "empty": {
-    "title": "Todavía no registraste productos",
-    "body": "Agrega tu primera compra y aquí verás cuánto debes, qué viene y cuánto llevas pagado."
   },
   "cash": {
     "eyebrow": "Caja y obligaciones",
     "title": "Lo que tienes que tener listo",
-    "seeOrders": "Ver lo que debes",
+    "seeOrders": "Ver pedidos",
     "currentMonthLabel": "A pagar este mes",
-    "overdueNote": "Incluye <link>{amount}</link> ya atrasados de productos cuya llegada estimada ya pasó.",
+    "overdueNote": "Incluye {amount} ya atrasados de productos cuya llegada estimada ya pasó.",
     "upcomingMonthsLabel": "Próximos meses",
     "upcomingMonthsHelper": "Obligaciones futuras por fecha estimada de pago.",
     "upcomingMonthsChartLabel": "Obligaciones de los próximos meses: {summary}",
-    "upcomingMonthsEmpty": "Sin pagos con fecha estimada en los próximos {count} meses.",
-    "laterNote": "Además, <link>{amount}</link> con fecha estimada después de {month}.",
-    "noDateNote": "Además, <link>{amount}</link> en productos sin fecha de llegada estimada, informativo y fuera de los totales por mes.",
+    "upcomingMonthsEmpty": "Sin obligaciones futuras con fecha estimada.",
+    "paidVsPendingLabel": "Pagado vs pendiente",
+    "committedLine": "Comprometido {amount} en toda la colección.",
+    "paidVsPendingChartLabel": "Del total comprometido {committed}, pagado {paid} y pendiente {pending}",
+    "paidLegend": "Pagado {amount}",
+    "pendingLegend": "Pendiente {amount}",
+    "noDateNote": "Además, {amount} en productos sin fecha de llegada estimada, informativo y fuera de los totales por mes.",
     "cancelledNote": "Además, {amount} que pagaste en productos cancelados y no recuperaste, fuera de las cifras de arriba.",
     "cancelledNotePartial": "Además, al menos {amount} que pagaste en productos cancelados y no recuperaste, fuera de las cifras de arriba. {count, plural, one {Excluye # producto con tipo de cambio pendiente} other {Excluye # productos con tipo de cambio pendiente}}.",
     "cancelledLink": "Ver cancelados",
+    "unrecordedNote": "Pagos que no registraste: {amount} en productos ya entregados con saldo pendiente.",
+    "unrecordedNotePartial": "Pagos que no registraste: al menos {amount} en productos ya entregados con saldo pendiente. {count, plural, one {Excluye # producto con tipo de cambio pendiente} other {Excluye # productos con tipo de cambio pendiente}}.",
+    "unrecordedLink": "Ver pedidos",
+    "partialWarning": "{count, plural, one {# producto guardó su tipo de cambio con otra moneda base} other {# productos guardaron su tipo de cambio con otra moneda base}}. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales.",
+    "reconcileLink": "Reconciliar tipo de cambio",
     "empty": {
       "title": "No debes nada por ahora",
       "body": "Cuando registres productos con pagos pendientes, verás aquí lo que te toca tener listo cada mes: totales, atrasos y próximos vencimientos."
     }
-  },
-  "byStore": {
-    "eyebrow": "Tus compras",
-    "title": "Por tienda y por categoría",
-    "storesLabel": "Por tienda",
-    "categoriesLabel": "Por categoría",
-    "owes": "Debes {amount}",
-    "owesAtLeast": "Debes al menos {amount}",
-    "owesUnconverted": "Debes, sin convertir",
-    "noDebt": "Sin deuda",
-    "otherStores": "{count, plural, one {# tienda más} other {# tiendas más}}",
-    "otherCategories": "Otros",
-    "uncategorized": "Sin categoría",
-    "units": "{count, plural, one {# unidad} other {# unidades}}",
-    "partialNote": "Solo cuenta productos con tipo de cambio reconciliado, así que las cifras son parciales.",
-    "empty": "Todavía no hay productos para agrupar.",
-    "atLeast": "Al menos {amount}",
-    "unconverted": "Sin convertir",
-    "storeLink": "{store}, {total} en compras",
-    "debtLink": "{debt}: ver lo pendiente de {store}"
-  },
-  "links": {
-    "dueThisMonth": "{amount}: ver lo que toca pagar este mes",
-    "overdue": "{amount}: ver lo atrasado",
-    "noDate": "{amount}: ver lo que no tiene fecha estimada",
-    "dueLater": "{amount}: ver lo que se paga más adelante",
-    "dueMonth": "{month}, {amount}: ver lo que vence ese mes",
-    "paidThisMonth": "{amount}: ver productos con pagos este mes",
-    "paidInMonth": "{month}, {amount}: ver productos con pagos ese mes",
-    "budget": "{amount}: ver productos con pagos en este ciclo"
   },
   "trends": {
     "eyebrow": "Gráficos",
@@ -95,24 +61,27 @@
       "subtitle": "Lo desembolsado cada mes: pagos de productos más costos de envío.",
       "currentMonthLabel": "Desembolsado este mes",
       "seriesName": "Gasto",
-      "chartAria": "Gasto por mes, {count} meses",
-      "includesDeliveries": "Incluye {amount} de envíos.",
-      "seePaid": "Productos con pagos este mes"
+      "chartAria": "Gasto por mes, {count} meses"
+    },
+    "committed": {
+      "title": "Comprometido por mes",
+      "subtitle": "El valor de los productos que hiciste cada mes, los pagues cuando los pagues.",
+      "totalLabel": "Comprometido en el rango",
+      "seriesName": "Comprometido",
+      "chartAria": "Comprometido por mes, {count} meses"
     },
     "debt": {
       "title": "Deuda viva",
       "subtitle": "Tu saldo pendiente al cierre de cada mes.",
       "seriesName": "Deuda viva",
-      "chartAria": "Deuda viva al cierre de cada mes, {count} meses",
-      "seeOwed": "Ver lo que debes"
+      "chartAria": "Deuda viva al cierre de cada mes, {count} meses"
     },
     "activity": {
       "title": "Productos hechos vs llegados",
       "subtitle": "Ritmo de compra frente a llegadas.",
       "placedName": "Hechos",
       "arrivedName": "Llegados",
-      "chartAria": "Productos hechos vs llegados, {count} meses",
-      "seeProducts": "Ver todos los productos"
+      "chartAria": "Productos hechos vs llegados, {count} meses"
     }
   },
   "activity": {
@@ -129,6 +98,7 @@
     "overdueDays": "atrasado {days} d",
     "rowLabel": "{code}, {store}",
     "seeAllOrders": "Ver todos los productos",
+    "goToDeliveries": "Ir a entregas",
     "reviewOverdue": "Revisar atrasados",
     "emptyRecent": "Todavía no hay productos recientes.",
     "emptyUpcoming": "No hay llegadas en los próximos 30 días.",
@@ -141,8 +111,42 @@
     "quickArrival": {
       "action": "Llegó",
       "ariaLabel": "Anotar la llegada de {code} de {store}"
-    },
-    "seeNotArrived": "Ver lo que falta llegar"
+    }
+  },
+  "kpi": {
+    "orders": "Compras",
+    "products": "Productos",
+    "committed": "Valor de productos",
+    "stores": "Tiendas donde compraste",
+    "committedPartial": "{count, plural, one {Excluye # producto con tipo de cambio pendiente} other {Excluye # productos con tipo de cambio pendiente}}.",
+    "committedPartialHint": "Cifra parcial",
+    "committedMeaning": "Suma del valor de todos tus productos activos: lo que ya pagaste más lo que aún debes.",
+    "committedInfoHint": "Qué significa"
+  },
+  "collection": {
+    "eyebrow": "Tu colección",
+    "title": "El panorama completo",
+    "seeStores": "Ver tiendas",
+    "statusLabel": "Por estado del producto",
+    "statusAria": "Productos por estado: {summary}",
+    "spendLabel": "Gasto por categoría · dinero",
+    "spendAria": "Gasto por categoría: {summary}",
+    "spendEmpty": "Todavía no hay gasto por categoría.",
+    "donutTotalLabel": "Total",
+    "stateLabel": "Productos por estado de entrega",
+    "stateAria": "Productos por estado de entrega: {summary}",
+    "stateEmpty": "Todavía no hay productos para mostrar.",
+    "stateCenterLabel": "Productos",
+    "countLabel": "Productos por categoría · conteo",
+    "topStoresLabel": "Tiendas top",
+    "otherCategory": "Otros",
+    "uncategorized": "Sin categoría",
+    "storeRowLabel": "{store}, {amount} en {count, plural, one {# producto} other {# productos}}",
+    "empty": {
+      "title": "Tu colección aparecerá aquí",
+      "body": "A medida que registres productos, verás el reparto por estado, categoría y tienda.",
+      "cta": "Explorar tiendas"
+    }
   },
   "punctuality": {
     "eyebrow": "Puntualidad",
@@ -151,18 +155,17 @@
     "onTime": "En plazo",
     "late": "Fuera de plazo",
     "aria": "Puntualidad de llegadas: {onTime}% en plazo, {late}% fuera de plazo",
-    "methodNote": "Comparamos la fecha en que te llegó cada producto con la llegada que se estimaba. Si llegó después de esa ventana, cuenta como fuera de plazo.",
+    "methodNote": "Medimos la llegada por la fecha en que anotaste que te llegó. Si la entrega tiene otra fecha de envío, cuenta esa: un producto que llegó a tiempo pero se envió tarde cuenta como fuera de plazo.",
     "methodNoteLabel": "Cómo medimos esto",
-    "unknownNote": "{count, plural, one {# llegada sin fecha o sin llegada estimada queda fuera del cálculo} other {# llegadas sin fecha o sin llegada estimada quedan fuera del cálculo}}.",
-    "empty": "Aún no hay entregas para medir la puntualidad.",
-    "seeDeliveries": "Ver entregas"
+    "unknownNote": "{count, plural, one {# llegada sin llegada estimada queda fuera del cálculo} other {# llegadas sin llegada estimada quedan fuera del cálculo}}.",
+    "empty": "Aún no hay entregas para medir la puntualidad."
   },
   "budget": {
     "eyebrow": "Presupuesto",
     "title": "Este ciclo",
     "ofGoal": "de {amount}",
     "titleUnset": "Aún sin definir",
-    "cycleHelper": "Consumido en el ciclo actual, contando envíos.",
+    "cycleHelper": "Consumido en el ciclo actual.",
     "meterAriaOk": "{percent}% del presupuesto consumido",
     "meterAriaOver": "{percent}% del presupuesto consumido, excedido",
     "chipUnder": "{percent}% · vas bien",

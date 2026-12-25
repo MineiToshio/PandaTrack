@@ -25,15 +25,6 @@ export type ProductSpec = {
   quantity?: number;
 };
 
-export type ShippingSpec = {
-  id: string;
-  cost: number;
-  on: string;
-  currency?: string;
-  rate?: number;
-  status?: "DELIVERED" | "IN_TRANSIT" | "CANCELLED";
-};
-
 type Row = Record<string, unknown>;
 
 const optionalDay = (iso: string | undefined) => (iso ? day(iso) : null);
@@ -140,30 +131,19 @@ function matches(row: Row, where: Row): boolean {
   });
 }
 
-export function fakeAccount(products: ProductSpec[], shipping: ShippingSpec[] = []) {
+export function fakeAccount(products: ProductSpec[]) {
   const rows = products.map(toRow);
   const allocations = rows.flatMap((row) =>
     (row.paymentAllocations as Row[]).map((line) => ({ ...line, purchasedProduct: row })),
   );
   const payments = allocations.map((line) => (line as unknown as { payment: Row }).payment);
-  const deliveries: Row[] = shipping.map((spec) => ({
-    id: spec.id,
-    userId: USER,
-    storeId: "s1",
-    cost: spec.cost,
-    currencyCode: spec.currency ?? "PEN",
-    exchangeRate: spec.rate ?? null,
-    exchangeRateBaseCode: spec.rate ? "PEN" : null,
-    deliveryDate: day(spec.on),
-    status: spec.status ?? "DELIVERED",
-  }));
   const find = (source: Row[]) => async (args: { where: Row }) => source.filter((row) => matches(row, args.where));
   return {
     purchasedProduct: {
       findMany: find(rows),
       findFirst: async (args: { where: Row }) => rows.find((row) => matches(row, args.where)) ?? null,
     },
-    delivery: { findMany: find(deliveries) },
+    delivery: { findMany: find([]) },
     storePayment: { findMany: find(payments) },
     paymentAllocation: {
       groupBy: async (args: { by: [string]; where: Row }) => {

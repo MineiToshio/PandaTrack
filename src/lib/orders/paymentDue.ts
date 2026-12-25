@@ -3,15 +3,6 @@ import { resolveOrderArrivalDueDate } from "./orderDerivedState";
 /** The product's own expected window. The parcel's dates never move when the money is needed. */
 export type PaymentDueInput = { expectedDeliveryFrom: Date | null; expectedDeliveryTo: Date | null };
 
-/** `month` is `YYYY-MM`. `after` takes every window that starts in a later month. */
-export type PaymentDueFilter =
-  | { kind: "overdue" }
-  | { kind: "none" }
-  | { kind: "month"; month: string }
-  | { kind: "after"; month: string };
-
-const AFTER_PREFIX = "after-";
-
 const MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
 /** First day of the window: when the money should be ready. One date alone is that single day. */
@@ -35,31 +26,18 @@ function monthOf(day: Date): string {
 }
 
 /**
- * The one rule behind every dated debt figure and the list it links to. A window belongs to the
+ * The one rule behind every monthly debt figure and the list it links to. A window belongs to the
  * month of its first day, so it never counts in two months. The current month also takes every
  * earlier one; any other month takes only the windows that start in it.
  */
-export function matchesPaymentDue(payment: PaymentDueInput, filter: PaymentDueFilter, todayStart: Date): boolean {
-  if (filter.kind === "overdue") return isPaymentOverdue(payment, todayStart);
+export function matchesPaymentDue(payment: PaymentDueInput, dueMonth: string, todayStart: Date): boolean {
   const start = resolvePaymentStartDate(payment);
-  if (filter.kind === "none") return start === null;
   if (start === null) return false;
   const month = monthOf(start);
-  if (filter.kind === "after") return month > filter.month;
-  return filter.month === monthOf(todayStart) ? month <= filter.month : month === filter.month;
+  return dueMonth === monthOf(todayStart) ? month <= dueMonth : month === dueMonth;
 }
 
-/** The `due` link parameter for everything that starts after a month. */
-export function formatPaymentDueAfter(month: { year: number; month: number }): string {
-  return `${AFTER_PREFIX}${formatPaymentDueMonth(month)}`;
-}
-
-/** Reads the `due` link parameter; anything unknown is `null`, which means no filter. */
-export function parsePaymentDue(value: string): PaymentDueFilter | null {
-  if (value === "overdue" || value === "none") return { kind: value };
-  if (value.startsWith(AFTER_PREFIX)) {
-    const month = value.slice(AFTER_PREFIX.length);
-    return MONTH_PATTERN.test(month) ? { kind: "after", month } : null;
-  }
-  return MONTH_PATTERN.test(value) ? { kind: "month", month: value } : null;
+/** Whether the `due` link parameter is a real month; anything else means no filter. */
+export function isPaymentDueMonth(value: string): boolean {
+  return MONTH_PATTERN.test(value);
 }

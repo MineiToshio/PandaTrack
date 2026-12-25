@@ -2,7 +2,7 @@ import { ROUTES } from "@/lib/constants";
 import { toListingSearchParams } from "@/lib/listingSearchParams";
 import type { ProductView } from "@/lib/data/orders/pendingProductsByStoreQueries";
 
-import { parsePaymentDue } from "@/lib/orders/paymentDue";
+import { isPaymentDueMonth } from "@/lib/orders/paymentDue";
 import { DEFAULT_STORE_VIEW_SORT, type StoreViewSort } from "@/lib/orders/storeViewSort";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,10 +21,10 @@ function dayParam(value: string | string[] | undefined): string {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day) ? day : "";
 }
 
-/** `overdue`, `none` or `YYYY-MM`, or `""` when absent or unknown. */
+/** A month (`YYYY-MM`), or `""` when absent or unknown. */
 function dueParam(value: string | string[] | undefined): string {
   const due = (Array.isArray(value) ? value[0] : value) ?? "";
-  return parsePaymentDue(due) ? due : "";
+  return isPaymentDueMonth(due) ? due : "";
 }
 
 /** Every product state, in the order the list shows them. */
@@ -77,10 +77,8 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
   const fx = raw.fxPending === "true";
   const ready = raw.ready === "true";
   const due = dueParam(raw.due);
-  const paidFrom = dayParam(raw.paidFrom);
-  const paidTo = dayParam(raw.paidTo);
   const views = readProductViews(raw);
-  const isRefined = balance || overdue || fx || ready || due || paidFrom || paidTo;
+  const isRefined = balance || overdue || fx || ready || due;
   const defaultViews = query && !isRefined ? PRODUCT_VIEWS : DEFAULT_VIEWS;
   return {
     views: views.length ? views : [...defaultViews],
@@ -98,10 +96,8 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
     fx,
     /** Pending and waiting at the store. */
     ready,
-    /** Open balances by when the money is needed: `overdue`, `none`, `YYYY-MM`, or `""`. */
+    /** Open balances by the month the money is needed (`YYYY-MM`), or `""`. */
     due,
-    paidFrom,
-    paidTo,
   };
 }
 
@@ -144,8 +140,7 @@ export function countProductListingFilters(filters: ProductListingFilters): numb
     (filters.balance ? 1 : 0) +
     (filters.fx ? 1 : 0) +
     (filters.ready ? 1 : 0) +
-    (filters.due ? 1 : 0) +
-    (filters.paidFrom || filters.paidTo ? 1 : 0)
+    (filters.due ? 1 : 0)
   );
 }
 
@@ -183,8 +178,6 @@ export function productListingHref(
   if (filters.fx) params.set("fxPending", "true");
   if (filters.ready) params.set("ready", "true");
   if (filters.due) params.set("due", filters.due);
-  if (filters.paidFrom) params.set("paidFrom", filters.paidFrom);
-  if (filters.paidTo) params.set("paidTo", filters.paidTo);
   if (sort !== DEFAULT_STORE_VIEW_SORT) params.set("sort", sort);
   const query = params.toString();
   return `/${locale}${ROUTES.orders}${query ? `?${query}` : ""}`;

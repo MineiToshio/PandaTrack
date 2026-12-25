@@ -6,7 +6,6 @@ import posthog from "posthog-js";
 import AppliedFilterChip from "@/components/core/AppliedFilterChip";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { formatDomainShortDate } from "@/lib/domainDate";
-import { parsePaymentDue } from "@/lib/orders/paymentDue";
 import type { StoreViewSort } from "@/lib/orders/storeViewSort";
 import {
   isAllProductViews,
@@ -85,41 +84,18 @@ export default function StoreViewFilterChips({
   }
   if (filters.fx) chips.push({ key: "fx", label: t("chips.fxPending"), change: { fx: false } });
   if (filters.ready) chips.push({ key: "ready", label: t("chips.ready"), change: { ready: false } });
-  const due = parsePaymentDue(filters.due);
-  if (due) {
-    const label =
-      due.kind === "month" || due.kind === "after"
-        ? t(due.kind === "month" ? "chips.dueMonth" : "chips.dueAfter", { month: formatMonth(`${due.month}-01`) })
-        : t(due.kind === "overdue" ? "chips.dueOverdue" : "chips.dueNone");
-    chips.push({ key: "due", label, change: { due: "" } });
-  }
-  if (filters.paidFrom || filters.paidTo) {
-    chips.push({
-      key: "paid",
-      label: paidLabel(filters.paidFrom, filters.paidTo),
-      change: { paidFrom: "", paidTo: "" },
-    });
+  if (filters.due) {
+    chips.push({ key: "due", label: t("chips.dueMonth", { month: formatMonth(filters.due) }), change: { due: "" } });
   }
 
-  /** The month of a day, with its year only when it is not this one. */
-  function formatMonth(day: string) {
-    const isThisYear = Number(day.slice(0, 4)) === new Date().getFullYear();
+  /** The name of a `YYYY-MM` month, with its year only when it is not this one. */
+  function formatMonth(month: string) {
+    const isThisYear = Number(month.slice(0, 4)) === new Date().getFullYear();
     return new Intl.DateTimeFormat(locale, {
       month: "long",
       year: isThisYear ? undefined : "numeric",
       timeZone: "UTC",
-    }).format(new Date(`${day}T00:00:00.000Z`));
-  }
-
-  function paidLabel(from: string, to: string) {
-    if (!to) return t("chips.paidFrom", { date: formatDay(from) });
-    if (!from) return t("chips.paidTo", { date: formatDay(to) });
-    if (from.slice(0, 7) !== to.slice(0, 7)) return t("chips.paidRange", { from: formatDay(from), to: formatDay(to) });
-    return t("chips.paidSameMonth", {
-      from: String(Number(from.slice(8))),
-      to: String(Number(to.slice(8))),
-      month: formatMonth(from),
-    });
+    }).format(new Date(`${month}-01T00:00:00.000Z`));
   }
 
   function rangeChip(from: string, to: string, kind: "purchase" | "delivery") {

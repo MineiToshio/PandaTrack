@@ -12,8 +12,6 @@ export type DashboardChartCardProps = {
   emptyTitle: string;
   /** Quiet note shown when the series excludes FX-unreconciled orders. */
   partialNote?: string;
-  /** Link to the list behind the chart, pinned to the foot. Hidden with an empty chart. */
-  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -26,7 +24,6 @@ export default function DashboardChartCard({
   emptyIcon,
   emptyTitle,
   partialNote,
-  footer,
   children,
 }: DashboardChartCardProps) {
   return (
@@ -44,8 +41,6 @@ export default function DashboardChartCard({
       ) : (
         children
       )}
-
-      {footer && !isEmpty && <div className="mt-auto pt-2">{footer}</div>}
 
       {partialNote && (
         <p className="mt-2 [font-size:12px] [line-height:1.5] [color:var(--text-muted)]">{partialNote}</p>

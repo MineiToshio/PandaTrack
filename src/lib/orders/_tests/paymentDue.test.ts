@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatPaymentDueAfter, formatPaymentDueMonth, isPaymentOverdue, matchesPaymentDue, parsePaymentDue } from "../paymentDue";
+import { formatPaymentDueMonth, isPaymentDueMonth, isPaymentOverdue, matchesPaymentDue } from "../paymentDue";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const payment = (from: string | null, to: string | null = null) => ({
   expectedDeliveryFrom: from ? day(from) : null,
   expectedDeliveryTo: to ? day(to) : null,
 });
-const month = (value: string) => ({ kind: "month", month: value }) as const;
 
 describe("isPaymentOverdue", () => {
   it("waits for the last day of the window to pass", () => {
@@ -33,51 +32,29 @@ describe("matchesPaymentDue", () => {
 
   it("counts a window across two months once, in the month it starts", () => {
     const window = payment("2026-08-25", "2026-09-05");
-    expect(matchesPaymentDue(window, month("2026-08"), today)).toBe(true);
-    expect(matchesPaymentDue(window, month("2026-09"), today)).toBe(false);
+    expect(matchesPaymentDue(window, "2026-08", today)).toBe(true);
+    expect(matchesPaymentDue(window, "2026-09", today)).toBe(false);
   });
 
   it("folds every earlier month into the current one, and only there", () => {
     const old = payment("2026-05-25", "2026-08-02");
-    expect(matchesPaymentDue(old, month("2026-07"), today)).toBe(true);
-    expect(matchesPaymentDue(old, { kind: "overdue" }, today)).toBe(false);
-    expect(matchesPaymentDue(old, month("2026-06"), today)).toBe(false);
-    expect(matchesPaymentDue(old, month("2026-05"), today)).toBe(true);
-    expect(matchesPaymentDue(payment("2026-08-01"), month("2026-07"), today)).toBe(false);
+    expect(matchesPaymentDue(old, "2026-07", today)).toBe(true);
+    expect(matchesPaymentDue(old, "2026-06", today)).toBe(false);
+    expect(matchesPaymentDue(old, "2026-05", today)).toBe(true);
+    expect(matchesPaymentDue(payment("2026-08-01"), "2026-07", today)).toBe(false);
   });
 
-  it("puts a payment without any date in its own group", () => {
-    expect(matchesPaymentDue(payment(null), { kind: "none" }, today)).toBe(true);
-    expect(matchesPaymentDue(payment(null), month("2026-07"), today)).toBe(false);
-    expect(matchesPaymentDue(payment(null, "2026-07-20"), { kind: "none" }, today)).toBe(false);
-    expect(matchesPaymentDue(payment(null, "2026-07-20"), month("2026-07"), today)).toBe(true);
+  it("leaves out a payment without any date, and reads the only end a window has", () => {
+    expect(matchesPaymentDue(payment(null), "2026-07", today)).toBe(false);
+    expect(matchesPaymentDue(payment(null, "2026-07-20"), "2026-07", today)).toBe(true);
   });
 });
 
-describe("a payment beyond a month", () => {
-  it("takes only the windows that start later, never one without a date", () => {
-    const after = { kind: "after", month: "2026-10" } as const;
-    const today = day("2026-07-15");
-    expect(matchesPaymentDue(payment("2026-11-01"), after, today)).toBe(true);
-    expect(matchesPaymentDue(payment("2027-04-01", "2027-09-30"), after, today)).toBe(true);
-    expect(matchesPaymentDue(payment("2026-10-31", "2026-11-15"), after, today)).toBe(false);
-    expect(matchesPaymentDue(payment(null), after, today)).toBe(false);
-  });
-
-  it("round-trips through the link parameter", () => {
-    expect(parsePaymentDue(formatPaymentDueAfter({ year: 2026, month: 9 }))).toEqual({ kind: "after", month: "2026-09" });
-    expect(parsePaymentDue("after-2026-13")).toBeNull();
-    expect(parsePaymentDue("after-")).toBeNull();
-  });
-});
-
-describe("parsePaymentDue", () => {
-  it("reads the three shapes and ignores anything else", () => {
-    expect(parsePaymentDue("overdue")).toEqual({ kind: "overdue" });
-    expect(parsePaymentDue("none")).toEqual({ kind: "none" });
-    expect(parsePaymentDue(formatPaymentDueMonth({ year: 2026, month: 8 }))).toEqual(month("2026-08"));
-    for (const invalid of ["", "month", "2026-13", "2026-00", "2026-8", "2026-08-01", "OVERDUE"]) {
-      expect(parsePaymentDue(invalid)).toBeNull();
+describe("isPaymentDueMonth", () => {
+  it("takes a real month and nothing else", () => {
+    expect(isPaymentDueMonth(formatPaymentDueMonth({ year: 2026, month: 8 }))).toBe(true);
+    for (const invalid of ["", "month", "overdue", "2026-13", "2026-00", "2026-8", "2026-08-01"]) {
+      expect(isPaymentDueMonth(invalid)).toBe(false);
     }
   });
 });

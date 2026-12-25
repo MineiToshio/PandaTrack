@@ -142,18 +142,3 @@ describe("DashboardBudgetZone - card foot", () => {
     expect(screen.queryByText(/^budget\.(pace|resetsOn|lastDay)/)).not.toBeInTheDocument();
   });
 });
-
-describe("DashboardBudgetZone - consumed figure", () => {
-  it("opens the products paid inside the cycle, both days included", async () => {
-    await renderZone(4000);
-
-    const link = screen.getByRole("link", { name: /^links\.budget/ });
-    expect(link).toHaveAttribute("href", "/es/orders?view=pending&view=received&paidFrom=2026-07-01&paidTo=2026-07-31");
-  });
-
-  it("stays plain text when nothing was spent", async () => {
-    await renderZone(0);
-
-    expect(screen.queryByRole("link", { name: /^links\.budget/ })).not.toBeInTheDocument();
-  });
-});

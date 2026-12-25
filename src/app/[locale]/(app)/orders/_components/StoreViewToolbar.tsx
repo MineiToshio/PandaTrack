@@ -193,13 +193,7 @@ export default function StoreViewToolbar({
     const query = value.trim();
     // A first search also looks into history, unless a refinement is narrowing the pending list.
     const isRefined = filters.balance || filters.overdue || filters.fx || filters.ready || filters.due;
-    const widen =
-      query &&
-      !filters.query &&
-      isDefaultProductViews(filters.views) &&
-      !isRefined &&
-      !filters.paidFrom &&
-      !filters.paidTo;
+    const widen = query && !filters.query && isDefaultProductViews(filters.views) && !isRefined;
     const views = widen ? PRODUCT_VIEWS : filters.views;
     posthog.capture(POSTHOG_EVENTS.ORDER.LIST_FILTERED, {
       view: "store",

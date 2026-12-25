@@ -58,14 +58,7 @@
     "remove": "Quitar filtro {label}",
     "allStates": "Todos los estados",
     "ready": "Listo en tienda",
-    "dueMonth": "Se paga en {month}",
-    "dueAfter": "Se paga después de {month}",
-    "dueOverdue": "Pago vencido",
-    "dueNone": "Sin fecha de pago",
-    "paidSameMonth": "Pagado del {from} al {to} de {month}",
-    "paidRange": "Pagado: {from} al {to}",
-    "paidFrom": "Pagado desde {date}",
-    "paidTo": "Pagado hasta {date}"
+    "dueMonth": "Se paga en {month}"
   },
   "card": {
     "paymentPercentage": "{pct}% pagado",

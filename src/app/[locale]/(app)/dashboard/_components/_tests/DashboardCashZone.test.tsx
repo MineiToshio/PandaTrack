@@ -2,71 +2,81 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl/server", () => ({
-  getTranslations: async ({ namespace }: { namespace: string }) =>
-    (await import("./dashboardTestData")).translator(namespace),
+  getTranslations: async () => (key: string, params?: Record<string, unknown>) =>
+    params ? `${key}:${JSON.stringify(params)}` : key,
 }));
 
 import DashboardCashZone from "../DashboardCashZone";
-import { buildData, makeOrder, utc } from "./dashboardTestData";
+import { buildDashboardData } from "@/lib/data/dashboard/dashboardAggregation";
 import type { DashboardOrderInput } from "@/lib/data/dashboard/dashboardTypes";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 
-const arrivesOn = (day: Date) => ({ expectedDeliveryFrom: day, expectedDeliveryTo: day });
+const NOW = new Date("2026-07-15T12:00:00Z");
+const utc = (year: number, monthIndex: number, day: number): Date => new Date(Date.UTC(year, monthIndex, day));
 
-async function renderZone(orders: DashboardOrderInput[]) {
-  render(await DashboardCashZone({ data: buildData(orders), locale: "es" }));
+function makeOrder(overrides: Partial<DashboardOrderInput> & { id: string }): DashboardOrderInput {
+  const base: DashboardOrderInput = {
+    id: overrides.id,
+    humanReadableId: `PT-${overrides.id}`,
+    orderDate: utc(2026, 6, 1),
+    expectedDeliveryFrom: null,
+    expectedDeliveryTo: null,
+    currencyCode: "USD",
+    exchangeRate: null,
+    exchangeRateBaseCode: "USD",
+    totalCost: 0,
+    status: "OPEN",
+    store: { id: "store-1", name: "Store One", slug: "store-one", logoUrl: null },
+    items: [],
+    payments: [],
+
+    openBalanceMinor: 0,
+  };
+  const merged = { ...base, ...overrides };
+  if (overrides.openBalanceMinor === undefined) {
+    const paidMinor = merged.payments.reduce((sum, payment) => sum + payment.amount, 0);
+    merged.openBalanceMinor = merged.totalCost - paidMinor;
+  }
+  return merged;
 }
 
-const hrefOf = (name: RegExp) => screen.getByRole("link", { name }).getAttribute("href");
-
-const DEBTS = [
-  makeOrder({ id: "late", totalCost: 1000, ...arrivesOn(utc(2026, 5, 10)) }),
-  makeOrder({ id: "august", totalCost: 2000, ...arrivesOn(utc(2026, 7, 10)) }),
-  makeOrder({ id: "undated", totalCost: 3000 }),
-];
-
-describe("DashboardCashZone - figure links", () => {
-  it("opens each dated or undated amount in the list filtered the same way", async () => {
-    await renderZone(DEBTS);
-
-    expect(hrefOf(/ver lo que toca pagar este mes/)).toBe("/es/orders?view=pending&due=2026-07");
-    expect(hrefOf(/ver lo atrasado/)).toBe("/es/orders?view=pending&due=overdue");
-    expect(hrefOf(/ver lo que no tiene fecha/)).toBe("/es/orders?view=pending&due=none");
-    expect(hrefOf(/agosto de 2026, .*ver lo que vence ese mes/)).toBe("/es/orders?view=pending&due=2026-08");
-    expect(hrefOf(/^Ver lo que debes$/)).toBe("/es/orders?view=pending&balance=true");
+async function renderZone(orders: DashboardOrderInput[]) {
+  const data = buildDashboardData({
+    orders,
+    deliveries: [],
+    now: NOW,
+    timezone: "UTC",
+    baseCurrencyCode: "USD",
+    budgetAmountMinor: null,
+    budgetResetDayOfMonth: null,
   });
+  const jsx = await DashboardCashZone({ data, locale: "es" });
+  render(jsx);
+}
 
-  it("does not hide a debt due after the last charted month", async () => {
-    await renderZone([makeOrder({ id: "far", totalCost: 4000, ...arrivesOn(utc(2027, 3, 1)) })]);
-
-    expect(hrefOf(/ver lo que se paga más adelante/)).toBe("/es/orders?view=pending&due=after-2026-10");
-    expect(screen.getByText("Sin pagos con fecha estimada en los próximos 3 meses.")).toBeInTheDocument();
-  });
-
-  it("links only the months that have something due", async () => {
-    await renderZone(DEBTS);
-
-    expect(screen.getAllByRole("link", { name: /ver lo que vence ese mes/ })).toHaveLength(1);
-  });
-
-  it("opens the money lost on cancelled products in the cancelled list", async () => {
+describe("DashboardCashZone - pagos que no registraste (WO-07)", () => {
+  it("does not render the diagnostic line when no COMPLETED order carries a balance", async () => {
     await renderZone([
-      makeOrder({
-        id: "gone",
-        status: "CANCELLED",
-        totalCost: 500,
-        payments: [{ amount: 500, paymentDate: utc(2026, 6, 2) }],
-      }),
-      makeOrder({ id: "open", totalCost: 100 }),
+      makeOrder({ id: "open", totalCost: 1000, payments: [{ amount: 1000, paymentDate: utc(2026, 6, 5) }] }),
     ]);
-
-    expect(hrefOf(/Ver cancelados/)).toBe("/es/orders?view=cancelled");
+    expect(screen.queryByText(/cash\.unrecordedNote/)).not.toBeInTheDocument();
   });
 
-  it("says nothing about received products without a payment, nor repeats paid against pending", async () => {
-    await renderZone([makeOrder({ id: "home", status: "COMPLETED", totalCost: 8000 })]);
+  it("renders the diagnostic line with the exact copy key and amount when positive", async () => {
+    await renderZone([
+      makeOrder({ id: "open", totalCost: 1000, payments: [{ amount: 1000, paymentDate: utc(2026, 6, 5) }] }),
+      makeOrder({ id: "delivered", status: "COMPLETED", totalCost: 8000, openBalanceMinor: 8000 }),
+    ]);
+    const note = screen.getByText(/cash\.unrecordedNote/);
+    expect(note.textContent).toContain("cash.unrecordedNote");
+    expect(note.textContent).toMatch(/\$?80/); // formatted amount embedded in the interpolation params
+  });
 
-    const hrefs = screen.getAllByRole("link").map((element) => element.getAttribute("href"));
-    expect(hrefs.filter((href) => href?.includes("view=received"))).toEqual([]);
-    expect(screen.queryByText(/pagado vs pendiente|paidVsPending/i)).not.toBeInTheDocument();
+  it("links the diagnostic line into COMPLETED orders with a balance, and carries the PostHog event", async () => {
+    await renderZone([makeOrder({ id: "delivered", status: "COMPLETED", totalCost: 8000, openBalanceMinor: 8000 })]);
+    const link = screen.getByRole("link", { name: "cash.unrecordedLink" });
+    expect(link).toHaveAttribute("href", expect.stringContaining("view=received"));
+    expect(link).toHaveAttribute("href", expect.stringContaining("balance=true"));
+    expect(link).toHaveAttribute("data-ph-event", POSTHOG_EVENTS.DASHBOARD.UNRECORDED_PAYMENTS_LINK_CLICKED);
   });
 });

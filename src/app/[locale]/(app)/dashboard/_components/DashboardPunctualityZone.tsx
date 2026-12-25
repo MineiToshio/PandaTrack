@@ -1,12 +1,10 @@
 import type { CSSProperties } from "react";
 import { getTranslations } from "next-intl/server";
 import { Clock } from "lucide-react";
-import { ROUTES } from "@/lib/constants";
 import type { DashboardData } from "@/lib/data/dashboard/dashboardTypes";
 import DashboardDonut from "./DashboardDonut";
 import DashboardZoneCard from "./DashboardZoneCard";
 import DashboardZoneInfoTooltip from "./DashboardZoneInfoTooltip";
-import DashboardZoneLink from "./DashboardZoneLink";
 
 export type DashboardPunctualityZoneProps = {
   data: DashboardData;
@@ -100,8 +98,6 @@ export default async function DashboardPunctualityZone({ data, locale }: Dashboa
             <span className="[color:var(--text-primary)] tabular-nums">{latePercent}%</span>
           </span>
         </div>
-
-        <DashboardZoneLink href={`/${locale}${ROUTES.deliveriesAll}`} label={t("punctuality.seeDeliveries")} />
 
         {unknownCount > 0 && (
           <p className="text-center [font-size:12px] [line-height:1.5] [color:var(--text-muted)]">

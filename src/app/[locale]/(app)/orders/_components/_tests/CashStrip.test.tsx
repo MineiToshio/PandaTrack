@@ -34,7 +34,6 @@ function summary(overrides: Partial<CashSummary> = {}): CashSummary {
     baseCurrencyCode: "PEN",
     totalOutstanding: total(85000),
     currentMonth: total(2000),
-    overdue: total(0),
     currentMonthDue: "2026-12",
     readyCount: 2,
     lateCount: 3,
