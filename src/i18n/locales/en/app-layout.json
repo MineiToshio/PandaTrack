@@ -1,11 +1,12 @@
 {
   "nav": {
-    "dashboard": "Dashboard",
+    "dashboard": "Summary",
     "stores": "Stores",
     "purchases": "Orders",
     "deliveries": "Deliveries",
     "progress": "Progress",
-    "settings": "Settings"
+    "settings": "Settings",
+    "more": "More"
   },
   "breadcrumb": {
     "detail": "Detail"
@@ -15,7 +16,7 @@
     "editStore": "Edit"
   },
   "orders": {
-    "newOrder": "Add by hand",
+    "newOrder": "Add purchase",
     "editOrder": "Edit product",
     "createFromImage": "Create from image"
   },
@@ -39,7 +40,8 @@
     "mainNavigation": "Main navigation",
     "breadcrumbNavigation": "Breadcrumb",
     "languageNavigation": "Language",
-    "primarySidebar": "Primary sidebar"
+    "primarySidebar": "Primary sidebar",
+    "bottomNavigation": "Sections"
   },
   "error": {
     "eyebrow": "Something went wrong",
@@ -52,8 +54,7 @@
     "eyebrow": "Error 404",
     "title": "This page doesn't exist",
     "description": "The link may be broken or the content may have moved. Let's get you back on track.",
-    "homeCta": "Back to home",
-    "ordersCta": "View my orders"
+    "homeCta": "Back to home"
   },
   "placeholder": "Content coming soon.",
   "pageHero": {

@@ -86,6 +86,10 @@
      toast inset and the list bottom padding on the routes where the FAB renders. */
   --fab-h: 3.5rem;
   --fab-offset: 1rem;
+  /* Phone bottom bar: its row (56px items plus the top border) and the height it takes right now,
+     which stays zero until the bar is on screen. */
+  --bottom-nav-row: calc(3.5rem + 1px);
+  --bottom-nav-height: 0px;
 
   /* Radius */
   --radius-xs: 0.25rem;
@@ -679,6 +683,19 @@
 
 .animate-selection-bar-in {
   animation: selection-bar-in var(--motion-base) var(--ease-out-expressive) both;
+}
+
+/* While the phone bottom bar is on screen, everything anchored to the bottom edge clears it. */
+@media (width < 64rem) {
+  :root:has([data-bottom-nav]) {
+    --bottom-nav-height: calc(var(--bottom-nav-row) + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--bottom-nav-height);
+  }
+
+  /* The selection bar already offsets itself by the safe area; only the row is missing. */
+  :root:has([data-bottom-nav]) .animate-selection-bar-in {
+    margin-bottom: var(--bottom-nav-row);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

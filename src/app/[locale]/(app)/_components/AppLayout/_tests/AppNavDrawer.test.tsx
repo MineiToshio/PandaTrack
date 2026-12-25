@@ -29,8 +29,10 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => translationMap[key] ?? key,
 }));
 
+const { route } = vi.hoisted(() => ({ route: { pathname: "/en/dashboard" } }));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/en/dashboard",
+  usePathname: () => route.pathname,
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 
@@ -144,6 +146,16 @@ describe("AppNavDrawer", () => {
     render(<AppNavDrawer locale="en" isOpen {...drawerProps} />);
     const dashboardLink = screen.getByRole("link", { name: "Dashboard" });
     expect(dashboardLink).toHaveAttribute("aria-current", "page");
+  });
+
+  it("marks no collector entry on the admin space", () => {
+    route.pathname = "/en/admin";
+    render(<AppNavDrawer locale="en" isOpen {...drawerProps} isAdmin />);
+
+    expect(screen.getByRole("link", { name: "Orders" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Moderation" })).toHaveAttribute("aria-current", "page");
+    route.pathname = "/en/dashboard";
   });
 
   it("adds centralized PostHog data attributes to nav links", () => {

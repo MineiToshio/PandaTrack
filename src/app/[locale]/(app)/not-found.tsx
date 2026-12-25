@@ -22,20 +22,15 @@ export default function AppNotFound() {
       title={t("title")}
       subtitle={t("description")}
       actions={
-        <>
-          <Button
-            as="a"
-            href={`/${locale}${ROUTES.dashboard}`}
-            variant="primary"
-            size="md"
-            leadingIcon={<Home size={16} aria-hidden />}
-          >
-            {t("homeCta")}
-          </Button>
-          <Button as="a" href={`/${locale}${ROUTES.ordersPending}`} variant="ghost" size="md">
-            {t("ordersCta")}
-          </Button>
-        </>
+        <Button
+          as="a"
+          href={`/${locale}${ROUTES.appHome}`}
+          variant="primary"
+          size="md"
+          leadingIcon={<Home size={16} aria-hidden />}
+        >
+          {t("homeCta")}
+        </Button>
       }
     />
   );

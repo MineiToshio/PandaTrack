@@ -1,11 +1,12 @@
 {
   "nav": {
-    "dashboard": "Panel",
+    "dashboard": "Resumen",
     "stores": "Tiendas",
     "purchases": "Pedidos",
     "deliveries": "Entregas",
     "progress": "Progreso",
-    "settings": "Ajustes"
+    "settings": "Ajustes",
+    "more": "Más"
   },
   "breadcrumb": {
     "detail": "Detalle"
@@ -15,7 +16,7 @@
     "editStore": "Editar"
   },
   "orders": {
-    "newOrder": "Agregar a mano",
+    "newOrder": "Agregar compra",
     "editOrder": "Editar producto",
     "createFromImage": "Crear desde imagen"
   },
@@ -39,7 +40,8 @@
     "mainNavigation": "Navegación principal",
     "breadcrumbNavigation": "Ruta de navegación",
     "languageNavigation": "Selector de idioma",
-    "primarySidebar": "Barra lateral principal"
+    "primarySidebar": "Barra lateral principal",
+    "bottomNavigation": "Secciones"
   },
   "error": {
     "eyebrow": "Algo falló",
@@ -52,8 +54,7 @@
     "eyebrow": "Error 404",
     "title": "Esta página no existe",
     "description": "Puede que el enlace esté roto o que el contenido se haya movido. Volvamos a un lugar conocido.",
-    "homeCta": "Volver al inicio",
-    "ordersCta": "Ver mis pedidos"
+    "homeCta": "Volver al inicio"
   },
   "placeholder": "Contenido próximamente.",
   "pageHero": {

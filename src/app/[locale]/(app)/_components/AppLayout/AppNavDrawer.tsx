@@ -1,6 +1,17 @@
 "use client";
 
-import { Image as ImageIcon, LayoutDashboard, Package, ScrollText, Shield, ShoppingBag, Store, TrendingUp, Trophy, X } from "lucide-react";
+import {
+  Image as ImageIcon,
+  LayoutDashboard,
+  Package,
+  ScrollText,
+  Shield,
+  ShoppingBag,
+  Store,
+  TrendingUp,
+  Trophy,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -15,7 +26,7 @@ import { cn } from "@/lib/styles";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import {
   getActiveAdminNavItemId,
-  getActiveNavItem,
+  getActiveNavItemId,
   getAdminNavItems,
   getPrivateAppNavItems,
   type AdminNavItemId,
@@ -80,7 +91,7 @@ export default function AppNavDrawer({
   const tAdmin = useTranslations("admin");
   const drawerRootRef = useRef<HTMLDivElement>(null);
   const navItems = getPrivateAppNavItems({ showProgression });
-  const activeItem = getActiveNavItem(pathname ?? "");
+  const activeNavId = getActiveNavItemId(pathname ?? "");
   const activeAdminId = getActiveAdminNavItemId(pathname ?? "");
   const appShellMainNavigationLabel = t("accessibility.mainNavigation");
   const appShellLanguageLabel = t("accessibility.languageNavigation");
@@ -146,10 +157,14 @@ export default function AppNavDrawer({
         >
           {navItems.map((item) => {
             const Icon = NAV_ICON_MAP[item.id as PrimaryNavItemId];
-            const isActive = activeItem.id === item.id;
+            const isActive = activeNavId === item.id;
             const href = item.id === "stores" && storesHref != null ? storesHref : item.href(locale);
             const storesHrefKind =
-              item.id === "stores" ? (href !== item.href(locale) && href.includes("?") ? "preference_filters" : "plain") : undefined;
+              item.id === "stores"
+                ? href !== item.href(locale) && href.includes("?")
+                  ? "preference_filters"
+                  : "plain"
+                : undefined;
             return (
               <Link
                 key={item.id}

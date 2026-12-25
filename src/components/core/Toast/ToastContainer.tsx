@@ -23,10 +23,13 @@ export default function ToastContainer({ toasts, onRemove, raiseForFab = false }
       <div
         aria-label={t("regionLabel")}
         className={cn(
-          "fixed right-4 bottom-4 left-4 z-50 flex flex-col gap-2 sm:right-6 sm:bottom-6 sm:left-auto sm:w-full sm:max-w-sm",
-          // The FAB only renders below 1024px (`lg:hidden`), so the raised inset matches it
-          // one-for-one with `max-lg:`. Above that breakpoint the toast keeps its default inset.
-          raiseForFab && "max-lg:bottom-[calc(var(--fab-offset)+var(--fab-h)+var(--space-3))]",
+          "fixed right-4 left-4 z-50 flex flex-col gap-2 sm:right-6 sm:left-auto sm:w-full sm:max-w-sm",
+          // `--bottom-nav-height` is zero unless the phone bottom bar is on screen.
+          "bottom-[calc(1rem+var(--bottom-nav-height,0px))] sm:bottom-[calc(1.5rem+var(--bottom-nav-height,0px))]",
+          // The FAB only renders below 1024px (`lg:hidden`), so the raised inset matches it with
+          // `max-lg:`. The `sm:` pair is what beats the tablet inset above.
+          raiseForFab &&
+            "max-lg:bottom-[calc(var(--bottom-nav-height,0px)+var(--fab-offset)+var(--fab-h)+var(--space-3))] sm:max-lg:bottom-[calc(var(--bottom-nav-height,0px)+var(--fab-offset)+var(--fab-h)+var(--space-3))]",
         )}
       >
         {toasts.map((toast) => (
