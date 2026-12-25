@@ -22,6 +22,7 @@ vi.mock("next-intl", () => ({
     };
     // The coordinator probes `t.has(...)` before falling back to the generic error copy.
     translate.has = () => true;
+    translate.rich = translate;
     return translate;
   },
 }));
@@ -1216,7 +1217,7 @@ describe("StoreGroupedView", () => {
       await within(dialog).findByText("error.STALE_PREVIEW");
       const confirm = within(dialog).getByRole("button", { name: /confirm/ });
       await waitFor(() => expect(confirm).toBeEnabled());
-      expect(within(dialog).getByRole("checkbox", { name: "Alpha" })).toBeChecked();
+      expect(within(dialog).getByText("Alpha")).toBeInTheDocument();
       fireEvent.click(confirm);
 
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

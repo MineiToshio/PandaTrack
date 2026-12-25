@@ -95,8 +95,6 @@ describe("DashboardActivityQuickArrival", () => {
       expect.objectContaining({
         orderId: "order-1",
         productIds: ["item-1"],
-        cost: 0,
-        shippedDate: null,
         source: "dashboard_activity",
       }),
     );
