@@ -97,7 +97,7 @@ As a collector, I want to mark products as already arrived at the store before I
 
 ### US-08-03 Correct delivery mistakes
 
-As a collector, I want to reopen, cancel, or edit a delivery when a recorded delivery needs correction so PandaTrack stays aligned with reality.
+As a collector, I want to correct the products or date on a received arrival, or undo it entirely, so my list reflects what arrived.
 
 ## Functional Requirements
 

@@ -136,14 +136,7 @@ The pattern that closes the gap has two halves, and both are needed:
    production functions the app calls (imported, never copied: a copy drifts and stops proving
    anything), that fail loudly with the provider's own error detail. The previous image-intake smoke script is absent from this checkout, although the package script still points to it.
 
-A smoke script against a model must also assert the DATA it gets back, not only that the request was
-accepted and the answer parsed. A schema proves the shape and says nothing about the unit, so a
-model answering `59` where `5990` was meant produces a valid draft and a wrong order. The image
-intake smoke renders synthetic receipts with known amounts and fails loudly when a returned figure
-is exactly a hundred times off, which is the only way that class of bug is visible at all.
-
-Smoke scripts live in `scripts/local/`, are documented in the README's script table with their real
-cost, and state which changes oblige a run.
+When restoring the smoke script, check known synthetic receipt amounts as well as the response schema. A valid integer such as `59` can still be wrong by two decimal places.
 
 ## Next.js App Router guidance
 
@@ -192,9 +185,7 @@ Mechanism:
 - `playwright.config.ts` follows the Next.js precedence: an exported variable, then `.env.local`
   (gitignored), then `.env`. The database that `scripts/e2e-local.sh` exports is therefore never
   replaced, and the Playwright process and spec files see the same values as the dev server.
-- `PLAYWRIGHT_PORT` (gitignored, in `.env`) selects the port for `baseURL` and the spawned dev
-  server. It defaults to `7100` — PandaTrack's fixed project dev port (see `.claude/launch.json`,
-  `.claude/dev-server.sh`) — instead of `3000`.
+- `PLAYWRIGHT_PORT` selects the spawned dev-server port and default base URL. Plain Playwright defaults to `3000`; `scripts/e2e-local.sh` defaults to `7100` and exports it. `PLAYWRIGHT_HOST` and `PLAYWRIGHT_BASE_URL` are optional Playwright overrides.
 - `BETTER_AUTH_EXTRA_ORIGINS` (gitignored, in `.env.local`) must list `http://localhost:<port>` for
   any non-3000 port used. `e2e/_helpers/auth.ts` exports `isAuthenticatedPortTrusted()`, which
   every authenticated spec calls (via `skipUnlessAuthenticatedEnv()`) to skip itself instead of
@@ -210,8 +201,7 @@ the variable names (`PLAYWRIGHT_PORT`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`,
 `BETTER_AUTH_EXTRA_ORIGINS`) with placeholders only — never commit real values.
 
 To run the full authenticated suite locally: ensure `.env`/`.env.local` have the vars above, stop
-the dev server, then run `npm run test:e2e:local` (`PLAYWRIGHT_PORT` already defaults to `7100` via
-`.env`).
+the dev server, then run `npm run test:e2e:local`. The wrapper defaults to port `7100`.
 
 ### Local runs use a disposable database
 

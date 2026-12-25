@@ -28,7 +28,7 @@ Ship the collector-facing `Progreso` section: the route, its three tabs (`Resume
 - `"Rangos"` tab content: the full ten-rank ladder from `WO-03`, current rank marked, past ranks legible, future ranks in silhouette with threshold and lore visible (not hidden, `FR-12-33`)
 - the disabled comparison placeholder (`FR-12-39`): `"Próximamente: compara con otros coleccionistas."`, no link, no opt-in, collects nothing
 - the honest empty state before any points exist (`FR-12-40`): `"Todavía no tienes puntos. Registra tu primer producto y empieza."`
-- dashboard widget `src/app/[locale]/(app)/dashboard/_components/DashboardProgressWidget.tsx`: compact strip (emblem, rank name, `"Rango N de 10"`, bar, points missing, last few unlocked medals), one link into `/progress`, no mutation (`FR-12-35`, `FR-06-15`)
+- dashboard widget `src/app/[locale]/(app)/dashboard/_components/DashboardProgressWidget.tsx`: the `Tu rango` card beside Presupuesto on desktop and after it on mobile. Its overlay opens `/progress`; its separate album action opens `/progress/medals`. Shows the rank, points, progress, and up to five recent medals (four on phones below `sm`). The card disappears when progression is hidden (`FR-12-35`, `FR-06-15`)
 - navigation entry into `Progreso`, hidden entirely while `ProgressionSettings.hideProgression` is `true` (`FR-12-38`, `AC-12-13`'s navigation-absence half; the toggle's write path itself is `WO-06`)
 - `Progreso` section unreachable (including direct URL access) while `hideProgression` is `true`
 - `ADR 0039`, the phased social surface (`FR-12-39`, `BR-12-21`)
@@ -50,7 +50,7 @@ Ship the collector-facing `Progreso` section: the route, its three tabs (`Resume
 - `FR-12-40` (honest empty state)
 - `FR-12-41` (permanent honesty line)
 - `FR-12-48` (the rules explainer, a subview of `Resumen` reached from a quiet inline link beside the honesty line; added 2026-08-26)
-- `FR-06-15` (dashboard stays read-only)
+- [FRD-06 · `FR-06-15`](../../../frd-06-dashboard/frd-06-dashboard.md#functional-requirements) (the progression widget only navigates)
 - `BR-12-02` (one collector's data is never shown to another; every query here is scoped to the session `userId`, with no user parameter anywhere in the route contract)
 - `BR-12-10` (no streaks/leagues/annual goals rendered)
 - `BR-12-21` (the placeholder collects nothing, no opt-in preference)

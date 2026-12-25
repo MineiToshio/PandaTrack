@@ -67,11 +67,11 @@ As a collector, I want to share the screenshot straight into PandaTrack from the
 
 ### US-03 Trust what got saved
 
-As a collector, I want to see exactly what the app read and what it assumed, quoted from my own chat, so I can confirm in one screen instead of auditing field by field.
+As a collector, I want to see what the photos filled, what is missing, and any reading notices so I can correct the purchase before saving.
 
 ### US-04 Receive half of what I bought
 
-As a collector, I want a purchase of five volumes to be five products, so that when the store only receives three of them I can still register a partial delivery.
+As a collector, I want to review separately listed products in the purchase form so I can record only the ones that actually reach me.
 
 ### US-05 Not be surprised by a limit
 
@@ -79,7 +79,7 @@ As a collector, I want to always see how many photos I have left, and to be inte
 
 ### US-06 Buy from a seller I never registered
 
-As a collector, I want the image method to create or match the store on my behalf, so a brand-new account can register its first order without creating a store by hand first.
+As a collector, I want the purchase form to suggest the store from the photos and let me create it there if it is missing.
 
 ## Functional Requirements
 

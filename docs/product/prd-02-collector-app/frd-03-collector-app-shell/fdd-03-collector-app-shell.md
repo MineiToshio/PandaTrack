@@ -9,7 +9,7 @@ last_updated: 2026-12-25
 prototype: ./prototype/collector-app-shell.html
 design_system: ../../../design/README.md
 demo_anchors:
-  - "#dashboard"
+  - "#pedidos"
 ---
 
 # FDD-03 · Collector App Shell — Feature Design Document
@@ -44,14 +44,13 @@ clarity over novelty, one predictable frame so a returning user always knows whe
 navigation, breadcrumbs, language, theme, and their account live.
 
 The collector lands on **Pedidos** (`/{locale}/orders?view=pending`) after signing in without a destination, on opening the installed app with a session, and from the "go home" actions of the error and not-found pages (`FR-03-13`). The
-shell has no content of its own; the prototype frames it around the `#dashboard` sketch, whose
-content belongs to [FDD-06](../frd-06-dashboard/fdd-06-dashboard.md).
+shell has no content of its own; the prototype frames it around pending **Pedidos**. Its **Resumen** link opens the [Resumen prototype](../frd-06-dashboard/prototype/dashboard.html).
 
 ### Screens in this FDD
 
 | #   | Screen                         | Route               | Prototype anchor |
 | --- | ------------------------------ | ------------------- | ---------------- |
-| 1   | App shell around one workspace | every `(app)` route | `#dashboard`     |
+| 1   | App shell around one workspace | every `(app)` route | `#pedidos`       |
 
 The shell has five regions: sidebar, top bar, content frame, bottom bar and drawer.
 
@@ -105,13 +104,10 @@ app-sidebar-footer       account affordance (avatar + username) + collapse contr
 | ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Expanded          | `240px` | Full nav with labels; default.                                                                                                                                                                                                                                                                                                  |
 | Collapsed (rail)  | `64px`  | Icons only; labels hidden (`font-size: 0`), brand mark compacts, footer compacts. The prototype rotates the collapse chevron `180deg`; the shipped control swaps `PanelLeftClose`/`PanelLeftOpen` icons instead (no rotation — see §3.3).                                                                                       |
-| Collapsed + hover | `240px` | In the **prototype** the rail pushes (`:has(.app-sidebar:hover)` grows the grid column). In the **shipped React shell** the collapsed rail **floats** on hover/focus: it widens to `240px`, raises its `z-index` and casts a shadow over the content, and does **not** shift the content column. Only the pinned toggle pushes. |
+| Collapsed + hover | `240px` | The collapsed rail **floats** on hover/focus: it widens to `240px`, raises its `z-index` and casts a shadow over the content, and does **not** shift the content column. Only the pinned toggle pushes. |
 
 The prototype's grid column animates (`grid-template-columns 220ms cubic-bezier(0.2,0,0,1)`)
-so the frame slides predictably. **Accepted divergence (Sergio confirmed 2026-06-16):** the shipped
-shell intentionally reflects only the pinned `expanded` state into `--sidebar-current-w` (so the
-toggle = PUSH), while hover/focus-expand is FLOAT (overlay). This is the desired behavior — the
-prototype/ADR 0003 PUSH-on-hover is superseded by the shipped FLOAT-on-hover; no change to `src/`.
+so the frame slides predictably. The pinned state sets `--sidebar-current-w`; hover and focus widen the rail over the content.
 See `frd-03-collector-app-shell.md · FR-03-03`. The pinned collapse state **persists in the browser**; FR-03-07 reflects it through the shared `--sidebar-current-w` CSS variable on the
 content grid.
 
@@ -240,8 +236,7 @@ to the design system and to the individual workspace FDDs, not to FRD-03.
   `180deg`; the **shipped** control swaps two distinct Lucide icons instead — `PanelLeftClose`
   (expanded) and `PanelLeftOpen` (collapsed) — with no rotation (§3.3).
 - **Hover/focus-expand:** while collapsed, hovering or focusing into the rail grows it to
-  `240px`. In the prototype this PUSHes the grid; **in the shipped shell it FLOATs** (overlays
-  the content with a raised `z-index` + shadow, content stays put). Leaving the hover / blurring
+  `240px` and floats over the content with a raised `z-index` and a shadow. Leaving the hover / blurring
   out returns it to the `64px` rail. Expansion is never hover-only — focus reveals it too.
 - **Persistence:** only the **pinned** collapse choice persists (`localStorage["appShellSidebarExpanded"]`,
   default expanded, read after mount) and is reflected on the content column through

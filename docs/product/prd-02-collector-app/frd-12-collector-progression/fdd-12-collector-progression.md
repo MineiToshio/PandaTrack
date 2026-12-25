@@ -121,8 +121,7 @@ shell is system chrome and is **not** redefined here.
 `FR-12-35` fixes the widget's content; its slot is the right half of the dashboard's second top
 row, beside `Presupuesto`, as recorded in
 [`fdd-06-dashboard.md § 2.2`](../frd-06-dashboard/fdd-06-dashboard.md#22-zone-anatomy).
-The prototype's `#p1` frame is a simplified dashboard built only to stage the widget in isolation,
-so its placement under the top bar is not the real one. This FDD specifies only the widget's own
+The prototype’s `#p1` frame places **Tu rango** beside Presupuesto on desktop and after it on mobile. This FDD specifies only the widget's own
 anatomy.
 
 ```

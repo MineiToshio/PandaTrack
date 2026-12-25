@@ -14,7 +14,7 @@ last_updated: 2026-10-29
 
 > **Update 2026-12-24.** Split and merge were removed with the review screen; this work order is history. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
 
-## Summary
+## Original scope summary
 
 Ship the bidirectional split and merge operation on the image-intake draft, with the canonical modal reachable only from review: a compact split action on each product row and merge on multi-product group bands, before saving.
 
@@ -22,7 +22,7 @@ This is not an enhancement. The breakdown rule dares to split on doubt only beca
 
 > **Scope corrected 2026-08-02 by [ADR 0023](../../../../../design/decisions/0023-split-merge-only-on-the-intake-review-screen.md).** As originally written and shipped, this work order also placed the operation on a saved order's detail and on order edit, backed by persisted `splitOrderItem` / `mergeOrderItems` mutations and a live-delivery guard. All of that is removed: in a form the collector writes the rows, so adding and removing rows is already the answer there, and split and merge exist to correct what a model inferred. The sections below describe the surviving scope. The accepted cost, a bad merge discovered after saving must now be fixed by rewriting the rows by hand and loses the automatic price split, is recorded in ADR 0023.
 
-## In Scope
+## Original scope
 
 - One modal (canonical `Modal` per ADR 0008) opened from review row split actions or group merge actions, and nowhere else.
 - Split flow: propose names deduced from a detected range ("Pack One Piece 1 al 3" proposes One Piece 1, One Piece 2, One Piece 3; "Tokyo Revengers 1-2" proposes both volumes). With no detectable range, ask how many to split into with a selector starting at 2. Proposed names and prices are editable before confirming.

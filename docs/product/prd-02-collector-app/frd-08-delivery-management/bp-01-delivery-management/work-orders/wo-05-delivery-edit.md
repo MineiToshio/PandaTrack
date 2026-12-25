@@ -16,7 +16,11 @@ implementation_status: IMPLEMENTED
 
 > **Update 2026-12-24.** The edit route also corrects a received delivery, without an expected window. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
 
-## Summary
+## Current behavior
+
+The same edit URL opens **Corregir llegada** for a received delivery or the edit form for a legacy in-transit delivery. A cancelled or undone record redirects to its detail. Correction lets the collector change the arrival date and product selection. It requires at least one product and revalidates the arrival and linked payment at save time.
+
+## Original implementation record
 
 Implement the delivery edit flow: modify the product membership (add or remove eligible products), change shipping date, expected arrival range, cost, currency, and FX. Every edit that changes product-to-delivery associations re-derives `OrderStatus` for each affected order within the same transaction.
 
@@ -29,7 +33,7 @@ This slice also defines the edit-time guardrails that keep the delivery lifecycl
 - [`WO-01`](wo-01-delivery-foundation.md) — persistence, eligibility, transition helpers, shared Zod schemas, `deriveOrderStatus` wrapper
 - [`WO-02`](wo-02-delivery-create.md) — the shared form implementation and the eligibility-driven product selector are first introduced by create; edit reuses them in a different mode
 
-## In Scope
+## Original scope
 
 - edit-delivery route and form, reusing the form implementation introduced in `WO-02` in edit mode
 - product membership changes: add eligible products from the same store; remove currently linked products
@@ -90,7 +94,7 @@ This slice also defines the edit-time guardrails that keep the delivery lifecycl
 - These errors should not be captured as unexpected Sentry exceptions. They should remain user-facing validation or form-level errors, except for the non-editable lifecycle guard that redirects back to detail with toast feedback.
 - Unexpected failures should still be captured once with delivery-safe context, without logging sensitive payloads.
 
-## E2E Acceptance Tests
+## Original E2E Acceptance Tests
 
 - Editing a delivery cannot be saved with zero selected products; the collector remains in the form and sees clear validation feedback.
 - Editing a delivery to add a newly eligible product marks that product as arrived at store when it was not previously there and re-derives the source order's `OrderStatus` accordingly.

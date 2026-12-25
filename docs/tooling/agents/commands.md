@@ -70,7 +70,7 @@ Creates a new `FRD` package under an existing `PRD` and mirrors it into GitHub u
 **You can pass context after the command**, e.g.:
 
 - `/create-frd-package prd-02-collector-app Add order tracking with partial payments and split shipments`
-- `/create-frd-package docs/product/prd-01-public-landing Add a public referral flow for the waitlist`
+- `/create-frd-package docs/product/prd-01-public-landing Add a public referral flow for sign-up`
 
 **What it does:**
 
