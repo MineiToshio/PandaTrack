@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,6 +24,30 @@ vi.mock("next-intl", () => ({
     t.has = () => true;
     return t;
   },
+}));
+
+// A native date field in place of the calendar popup: these tests only need to change the day.
+vi.mock("@/components/core/DatePickerInput", () => ({
+  default: ({
+    id,
+    value,
+    onChange,
+    autoFocus,
+  }: {
+    id: string;
+    value: Date | null;
+    onChange: (date: Date | null) => void;
+    autoFocus?: boolean;
+  }) => (
+    <input
+      id={id}
+      data-testid={id}
+      data-autofocus={autoFocus}
+      type="date"
+      value={value ? value.toLocaleDateString("en-CA") : ""}
+      onChange={(event) => onChange(event.target.value ? new Date(`${event.target.value}T00:00:00`) : null)}
+    />
+  ),
 }));
 
 type MockModalAction = { label: string; onClick: () => void; disabled?: boolean };
@@ -576,6 +600,37 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
     expect(payload.settlementIntents).toEqual([
       { orderId: "order-1", previewVersion: "a".repeat(64), branchHint: "not_settled" },
     ]);
+  });
+
+  it("keeps the payment unchecked when the arrival date changes afterwards", async () => {
+    getSettlementContextActionMock.mockResolvedValue({
+      ok: true,
+      contexts: [
+        {
+          orderId: "order-1",
+          previewVersion: "a".repeat(64),
+          currencyCode: "USD",
+          closesOrder: true,
+          unassignedMinor: 0,
+          plan: { kind: "computedFull", amountMinor: 5000, appliedUnassignedMinor: 0 },
+          defaultChecked: true,
+        },
+      ],
+    });
+    const { onSubmit } = renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
+    const checkbox = await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+    await userEvent.click(checkbox);
+
+    for (const [index, day] of ["2026-05-02", "2026-05-01"].entries()) {
+      fireEvent.change(screen.getByTestId("quick-arrival-received"), { target: { value: day } });
+      await waitFor(() => expect(getSettlementContextActionMock).toHaveBeenCalledTimes(index + 2));
+      await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+      expect(checkbox).not.toBeChecked();
+    }
+    await userEvent.click(screen.getByRole("button", { name: /confirm/ }));
+
+    expect(onSubmit.mock.calls[0][0].settleRemainder).toBe(false);
+    expect(onSubmit.mock.calls[0][0].receivedDate.toISOString()).toBe("2026-05-01T00:00:00.000Z");
   });
 
   // MAJOR F4, 2026-08-20 review: before the fix, the settlement-context effect was keyed on

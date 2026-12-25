@@ -68,7 +68,6 @@ export type QuickArrivalModalProps = {
    * size. Without this, a one-product selection silently drops to a different contract.
    */
   alwaysListItems?: boolean;
-  initiallySettled?: boolean;
   baseCurrencyCode: string | null;
   locale: string;
   /**
@@ -137,7 +136,6 @@ export default function QuickArrivalModal({
   subtitle,
   items,
   settledItemCount = 0,
-  initiallySettled = true,
   baseCurrencyCode,
   locale,
   orderId,
@@ -171,7 +169,9 @@ export default function QuickArrivalModal({
   const [settlementContexts, setSettlementContexts] = useState<SettlementOrderContext[] | null>(null);
   const needsFreshPreview = previewRefreshCount > 0 && !settlementContexts?.length;
   const [isLoadingSettlement, setIsLoadingSettlement] = useState(false);
-  const [settleRemainder, setSettleRemainder] = useState(initiallySettled);
+  // Null until the collector touches the checkbox. Kept apart from the preview's own proposal, so
+  // re-reading the amounts (another date, a stale preview) can never undo what they chose.
+  const [settleChoice, setSettleChoice] = useState<boolean | null>(null);
   const [settlementDate, setSettlementDate] = useState<Date | null>(startOfToday);
   const [settlementDateTouched, setSettlementDateTouched] = useState(false);
   const [manualAmounts, setManualAmounts] = useState<Record<string, string>>({});
@@ -227,8 +227,6 @@ export default function QuickArrivalModal({
             return;
           }
           setSettlementContexts(result.contexts);
-          const relevant = result.contexts.filter((context) => context.plan.kind !== "nothingToSettle");
-          setSettleRemainder(relevant.length === 0 || relevant.every((context) => context.defaultChecked));
         },
         () => {
           // A REJECTED promise (a thrown module-evaluation error, a dropped connection) is not an
@@ -253,6 +251,7 @@ export default function QuickArrivalModal({
     [settlementContexts],
   );
   const showSettlementBlock = relevantSettlementContexts.length > 0;
+  const settleRemainder = settleChoice ?? relevantSettlementContexts.every((context) => context.defaultChecked);
 
   const handleToggleItem = useCallback((itemId: string) => {
     setDeselectedIds((current) =>
@@ -278,7 +277,7 @@ export default function QuickArrivalModal({
     setErrors({});
     setSettlementContexts(null);
     setPreviewRefreshCount(0);
-    setSettleRemainder(true);
+    setSettleChoice(null);
     setSettlementDate(startOfToday());
     setSettlementDateTouched(false);
     setManualAmounts({});
@@ -578,7 +577,7 @@ export default function QuickArrivalModal({
             <Checkbox
               id="quick-arrival-settle-remainder"
               checked={settleRemainder}
-              onChange={() => setSettleRemainder((current) => !current)}
+              onChange={() => setSettleChoice(!settleRemainder)}
               label={t("settlement.checkboxLabel")}
               size="sm"
             />
