@@ -60,6 +60,20 @@ If the amount changes before confirmation, show the amount-changed notice and re
 
 ---
 
+## 0. Arrivals: shorter capture, correction and undo (2026-12-24)
+
+As built since 2026-12-24 ([FRD-08](frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24)). Where the sections below show cost and dispatch fields in "Ya me llegó", product checkboxes there, or reopening a received delivery, this section wins.
+
+**Ya me llegó.** Title, the simple list "Lo que llegó" with ×quantity (only the list scrolls), "¿Cuándo llegó?", and only when something is owed the checkbox **Ya pagué el saldo pendiente** with "Se registrará un pago total de {amount}, con fecha {date}." and **Cambiar fecha**; unchecked: "La llegada quedará sin pago registrado. Puedes registrarlo después." Single primary **Anotar llegada** / **Anotar llegada de N productos**.
+
+**Received delivery.** Actions card: **Corregir llegada** primary and **Deshacer llegada** with the helper "Si no llegó, deshazla: los productos vuelven a Pedidos y se quita el pago anotado con ella." On phones the sticky bar carries Deshacer (tonal) and Corregir llegada (primary).
+
+**Correction form.** Title "Corregir llegada", date "Fecha de llegada", exchange rate only with a cost. Each removed product says "Al guardar vuelve a Pedidos como pendiente", adding "y se quita su pago de {amount}" when it has one.
+
+**Undo.** Waits for the server, returns to the list and shows "Llegada deshecha. {amount} vuelven a tu deuda y los productos, a Pedidos." with **Deshacer**. The undone delivery's hero reads "Llegada deshecha".
+
+**List.** Cost and dispatch date are shown only when known; the table heads the date column "Llegó".
+
 ## 1. Overview & screens covered
 
 Delivery Management is the store-scoped workspace where a collector consolidates eligible
@@ -75,23 +89,23 @@ leads with "when does it land", and cost is demoted to a caption.
 
 ### Screens in this FDD
 
-| #   | Screen                         | Route                                      | Prototype anchor                     |
-| --- | ------------------------------ | ------------------------------------------ | ------------------------------------ |
-| 1   | Deliveries list (default)      | `/{locale}/deliveries?status=IN_TRANSIT`   | `#deliveries`                        |
-| 2   | List · empty (initial)         | `/{locale}/deliveries`                     | `#s9-deliveries-list-empty`          |
-| 3   | List · empty (filtered)        | `/{locale}/deliveries?…`                   | `#s9-deliveries-list-empty-filtered` |
-| 4   | List · loading                 | `/{locale}/deliveries`                     | `#s9-deliveries-list-loading`        |
-| 5   | Delivery detail · `IN_TRANSIT` | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail`                |
-| 6   | Delivery detail · `DELIVERED`  | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail-delivered`      |
-| 7   | Delivery detail · `CANCELLED`  | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail-cancelled`      |
-| 11  | Edit delivery                  | `/{locale}/deliveries/[id]/edit`           | `#s9-delivery-edit`                  |
-| 12  | Modal · mark delivered         | (detail overlay)                           | `#s9-delivery-mark-delivered-modal`  |
-| 13  | Modal · cancel delivery        | (detail overlay)                           | `#s9-delivery-cancel-modal`          |
-| 14  | Modal · delete delivery        | (detail overlay)                           | `#s9-delivery-delete-modal`          |
-| 15  | Mobile · list                  | `/{locale}/deliveries`                     | `#s9-deliveries-list-mobile`         |
-| 16  | Mobile · detail                | `/{locale}/deliveries/[id]`                | `#s9-delivery-detail-mobile`         |
-| 18  | Mobile · mark-delivered sheet  | (detail overlay)                           | `#s9-mark-delivered-sheet-mobile`    |
-| 19  | Mobile · more-actions sheet    | (detail overlay)                           | `#s9-delivery-actions-sheet-mobile`  |
+| #   | Screen                         | Route                                    | Prototype anchor                     |
+| --- | ------------------------------ | ---------------------------------------- | ------------------------------------ |
+| 1   | Deliveries list (default)      | `/{locale}/deliveries?status=IN_TRANSIT` | `#deliveries`                        |
+| 2   | List · empty (initial)         | `/{locale}/deliveries`                   | `#s9-deliveries-list-empty`          |
+| 3   | List · empty (filtered)        | `/{locale}/deliveries?…`                 | `#s9-deliveries-list-empty-filtered` |
+| 4   | List · loading                 | `/{locale}/deliveries`                   | `#s9-deliveries-list-loading`        |
+| 5   | Delivery detail · `IN_TRANSIT` | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail`                |
+| 6   | Delivery detail · `DELIVERED`  | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail-delivered`      |
+| 7   | Delivery detail · `CANCELLED`  | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail-cancelled`      |
+| 11  | Edit delivery                  | `/{locale}/deliveries/[id]/edit`         | `#s9-delivery-edit`                  |
+| 12  | Modal · mark delivered         | (detail overlay)                         | `#s9-delivery-mark-delivered-modal`  |
+| 13  | Modal · cancel delivery        | (detail overlay)                         | `#s9-delivery-cancel-modal`          |
+| 14  | Modal · delete delivery        | (detail overlay)                         | `#s9-delivery-delete-modal`          |
+| 15  | Mobile · list                  | `/{locale}/deliveries`                   | `#s9-deliveries-list-mobile`         |
+| 16  | Mobile · detail                | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail-mobile`         |
+| 18  | Mobile · mark-delivered sheet  | (detail overlay)                         | `#s9-mark-delivered-sheet-mobile`    |
+| 19  | Mobile · more-actions sheet    | (detail overlay)                         | `#s9-delivery-actions-sheet-mobile`  |
 
 Requirements traced throughout: `FR-08-01 … FR-08-34`, `BR-08-01 … BR-08-07`,
 `AC-08-01 … AC-08-05` (see [`frd-08-delivery-management.md`](./frd-08-delivery-management.md)).
@@ -222,17 +236,17 @@ system; the definitions live in
 
 ### 3.1 Color roles
 
-| Role in this FRD                                                | Token / class                        | Where                                  |
-| --------------------------------------------------------------- | ------------------------------------ | -------------------------------------- |
-| Primary CTA (`Marcar como llegada`, `Reabrir`) | `--accent` (Button primary)          | hero aside              |
-| Hero / Acciones surface accent                                  | `s8-card-accent` (top-accent border) | detail hero, Acciones card             |
-| Resumen / Productos surface                                     | `s8-card-cool` (`--accent-cool`)     | aside Resumen, Productos subcard       |
-| Private note surface                                            | `s8-card-warm` (`--accent-warm`)     | aside Tu nota privada                  |
-| `IN_TRANSIT` status                                             | `--info`                             | `Chip info` + `s7-istate transit`      |
-| Overdue (derived)                                               | `--warning`                          | `Chip warning` "Atrasada Nd"           |
-| `DELIVERED` status                                              | `--success`                          | `Chip success` + uppercase hero        |
-| `CANCELLED` status                                              | `--neutral` + `--text-muted`         | `Chip neutral` + dimmed hero           |
-| Destructive (delete)                                            | `--destructive`                      | Button destructive-ghost, delete modal |
+| Role in this FRD                               | Token / class                        | Where                                  |
+| ---------------------------------------------- | ------------------------------------ | -------------------------------------- |
+| Primary CTA (`Marcar como llegada`, `Reabrir`) | `--accent` (Button primary)          | hero aside                             |
+| Hero / Acciones surface accent                 | `s8-card-accent` (top-accent border) | detail hero, Acciones card             |
+| Resumen / Productos surface                    | `s8-card-cool` (`--accent-cool`)     | aside Resumen, Productos subcard       |
+| Private note surface                           | `s8-card-warm` (`--accent-warm`)     | aside Tu nota privada                  |
+| `IN_TRANSIT` status                            | `--info`                             | `Chip info` + `s7-istate transit`      |
+| Overdue (derived)                              | `--warning`                          | `Chip warning` "Atrasada Nd"           |
+| `DELIVERED` status                             | `--success`                          | `Chip success` + uppercase hero        |
+| `CANCELLED` status                             | `--neutral` + `--text-muted`         | `Chip neutral` + dimmed hero           |
+| Destructive (delete)                           | `--destructive`                      | Button destructive-ghost, delete modal |
 
 The **Chip-Eyebrow + Top-Accent** pattern (`s8-eyebrow-chip` + `s8-card-accent/cool/warm`)
 is the system's section-identity device — see [interface-patterns.md](../../../design/interface-patterns.md).

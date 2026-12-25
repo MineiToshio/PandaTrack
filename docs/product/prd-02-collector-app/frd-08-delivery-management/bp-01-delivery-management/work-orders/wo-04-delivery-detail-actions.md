@@ -14,6 +14,8 @@ implementation_status: IMPLEMENTED
 
 # WO-04 Delivery Detail Actions
 
+> **Update 2026-12-24.** A received delivery offers Corregir llegada and Deshacer llegada instead of reopen, edit or delete. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 ## Summary
 
 Implement every mutation that can be invoked from the delivery detail view in one coherent vertical slice: inline private note edit, mark delivered, reopen, cancel, and delete. Each action re-derives `OrderStatus` for every affected order within the same transaction and updates the UI optimistically.

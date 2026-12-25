@@ -14,6 +14,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # FRD-09 Reminders and Notifications
 
+> **Update 2026-12-24.** Reminders did not change with the last-day overdue rule of [ADR 0049](../../../design/decisions/0049-orders-home-and-figures-match-their-list.md): upcoming-payment and upcoming-arrival reminders still count from the first day of the window, the late reminder already used the last day, and the deduplication key still includes the date.
+
 > Payment reminders use pending product balances and active delivery links. Only store and delivery subjects are supported. Store reminders open the localized pending list filtered by store. The currency remains part of the deduplication key.
 
 ## Product model in development

@@ -13,6 +13,8 @@ implementation_status: IMPLEMENTED
 
 # WO-08 Settlement on Arrival
 
+> **Update 2026-12-24.** The settlement shows one total per currency, and undoing or correcting the arrival reverts the payments it created. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 > The formal creation wizard was retired on 2026-12-11. References to the wizard below describe its original implementation. The delivery detail’s "Marcar como llegada" correction action still consumes unassigned money on order close. Whether that action should also offer the settlement checkbox remains open under [`FR-08-45`](../../frd-08-delivery-management.md#settlement-on-arrival-added-2026-08-20-adr-0032).
 
 ## Summary

@@ -20,6 +20,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # BP-01 Delivery Management
 
+> **Update 2026-12-24.** `deliveryMutations` adds `correctArrival` and `undoArrival` (serializable; only payments with `settledByDeliveryId` of this delivery are removed); `markDeliveryDelivered` can restore an undone arrival; a `CANCELLED` delivery with `receivedDate` is an undone arrival; `recordArrival` sets cost and dispatch itself. Current behavior: [FRD-08 · Arrivals](../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 ## Purpose
 
 Define the end-to-end delivery experience: persistence, eligibility, product-state transitions, quick arrival and edit flows, detail view, detail actions, list, and filtering. One single blueprint covers the full vertical of the delivery domain for the collector app.

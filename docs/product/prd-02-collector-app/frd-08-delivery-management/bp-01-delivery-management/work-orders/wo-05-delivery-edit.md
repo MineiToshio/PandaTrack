@@ -14,6 +14,8 @@ implementation_status: IMPLEMENTED
 
 # WO-05 Delivery Edit
 
+> **Update 2026-12-24.** The edit route also corrects a received delivery, without an expected window. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 ## Summary
 
 Implement the delivery edit flow: modify the product membership (add or remove eligible products), change shipping date, expected arrival range, cost, currency, and FX. Every edit that changes product-to-delivery associations re-derives `OrderStatus` for each affected order within the same transaction.

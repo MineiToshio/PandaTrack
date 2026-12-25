@@ -3884,6 +3884,7 @@
         <div class="demo-nav-sep"></div>
         <a href="#s9-delivery-detail" data-screen="s9-delivery-detail">Detalle · En camino</a>
         <a href="#s9-delivery-detail-delivered" data-screen="s9-delivery-detail-delivered">Detalle · Llegó</a>
+        <a href="#s9-quick-arrival" data-screen="s9-quick-arrival">Ya me llegó</a>
         <a href="#s9-delivery-detail-cancelled" data-screen="s9-delivery-detail-cancelled">Detalle · Cancelada</a>
         <div class="demo-nav-sep"></div>
         <a href="#s9-delivery-edit" data-screen="s9-delivery-edit">Editar entrega</a>
@@ -4332,11 +4333,10 @@
           <div class="card elevated s8-card-accent" style="margin-top:14px;">
             <span class="s8-eyebrow-chip"><i data-lucide="zap"></i>Acciones</span>
             <div class="actions-list" style="margin-top:10px;">
-              <button class="btn primary"><i data-lucide="rotate-ccw"></i> Reabrir entrega</button>
-              <button class="btn ghost" disabled style="opacity:0.55;cursor:not-allowed;"><i data-lucide="pencil"></i> Editar entrega</button>
-              <button class="btn destructive-ghost" disabled style="opacity:0.55;cursor:not-allowed;"><i data-lucide="trash-2"></i> Eliminar entrega</button>
+              <button class="btn primary"><i data-lucide="pencil"></i> Corregir llegada</button>
+              <button class="btn ghost"><i data-lucide="undo-2"></i> Deshacer llegada</button>
             </div>
-            <p class="text-muted" style="font-size:12px;margin:10px 0 0;"><i data-lucide="info" style="width:12px;height:12px;vertical-align:-2px;"></i> Reabre la entrega para editarla o eliminarla.</p>
+            <p class="text-muted" style="font-size:12px;margin:10px 0 0;"><i data-lucide="info" style="width:12px;height:12px;vertical-align:-2px;"></i> Si no llegó, deshazla: los productos vuelven a Pedidos y se quita el pago anotado con ella.</p>
           </div>
 
           <div class="card elevated s8-card-warm" style="margin-top:14px;">
@@ -4496,6 +4496,19 @@
 </section>
 
 
+
+<!-- "Ya me llegó" (2026-12-24): products without checkboxes, no cost or dispatch date, one total. -->
+<section id="s9-quick-arrival" class="screen" aria-labelledby="s9-quick-arrival-title">
+  <div class="card elevated" style="max-width:420px;margin:32px auto;">
+    <h2 id="s9-quick-arrival-title">Ya me llegó</h2>
+    <p class="text-muted">Lo que llegó</p>
+    <ul><li>Figura A</li><li>Manga, tomo 3 ×2</li></ul>
+    <label>¿Cuándo llegó? <input class="input" value="24/12/2026"></label>
+    <p><label><input type="checkbox" checked> Ya pagué el saldo pendiente</label></p>
+    <p>Se registrará un pago total de S/ 120.00, con fecha 24 dic. <button type="button" class="btn link sm">Cambiar fecha</button></p>
+    <button type="button" class="btn primary">Anotar llegada de 2 productos</button>
+  </div>
+</section>
 
 <!-- ═══════════════════════════════════════════════════════════════
      S9 · MODAL — MARCAR COMO LLEGADA (FR-08-22)
