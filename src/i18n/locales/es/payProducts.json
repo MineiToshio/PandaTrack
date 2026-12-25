@@ -18,7 +18,7 @@
   "remaining": "falta",
   "rowFacts": "Precio {price}. Falta {remaining}.",
   "amountLabel": "Este pago: {name}",
-  "receivedHeading": "Ya recibidos, por pagar",
+  "receivedHeading": "Ya recibidos, sin pago registrado",
   "search": "Buscar producto",
   "noMatches": "Ningún producto coincide.",
   "willBePaid": "Quedará pagado",
@@ -100,5 +100,6 @@
   "undoFailed": "No sabemos si se deshizo. Reintenta para comprobarlo.",
   "notSavedToast": "No se guardó el pago a {store}.",
   "earlierNotSaved": "Tu pago anterior no se guardó.",
-  "reopen": "Volver al pago"
+  "reopen": "Volver al pago",
+  "unrecorded": "{amounts} sin pago registrado"
 }

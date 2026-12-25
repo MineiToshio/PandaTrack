@@ -194,8 +194,15 @@ export default function StoreViewToolbar({
 
   function handleSearch(value: string) {
     const query = value.trim();
-    const widen = query && !filters.query && isDefaultProductViews(filters.views)
-      && !filters.balance && !filters.overdue && !filters.fx;
+    // A first search also looks into history, unless a refinement is narrowing the pending list.
+    const isRefined = filters.balance || filters.overdue || filters.fx || filters.ready || filters.due;
+    const widen =
+      query &&
+      !filters.query &&
+      isDefaultProductViews(filters.views) &&
+      !isRefined &&
+      !filters.paidFrom &&
+      !filters.paidTo;
     const views = widen ? PRODUCT_VIEWS : filters.views;
     posthog.capture(POSTHOG_EVENTS.ORDER.LIST_FILTERED, {
       view: "store",

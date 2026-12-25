@@ -75,6 +75,8 @@ type StoreGroupedViewProps = {
   initialExpandedStoreId?: string | null;
   /** A search is active: pending rows show their purchase date, like the history rows always do. */
   datesByPurchase?: boolean;
+  /** The list is "received with a balance": paying a store starts with those products ticked. */
+  preselectUnrecorded?: boolean;
 };
 
 /** Received and cancelled rows of a group; absent when the scope is pending only. */
@@ -112,6 +114,7 @@ export default function StoreGroupedView({
   today,
   initialExpandedStoreId = null,
   datesByPurchase = false,
+  preselectUnrecorded = false,
 }: StoreGroupedViewProps) {
   const t = useTranslations("orderListing");
   const tPayment = useTranslations("orders.detail.storePayment");
@@ -228,8 +231,14 @@ export default function StoreGroupedView({
     selection.clearStore(storeId);
   };
 
-  const handleOpenPayment = ({ id, name }: PendingProductsByStoreGroup["store"]) =>
-    openPayment({ storeId: id, storeName: name, source: "orders" });
+  const handleOpenPayment = (group: PendingProductsByStoreGroup) => {
+    const products = preselectUnrecorded
+      ? historyOf(group)
+          .filter((row) => row.kind === "received" && row.totalMinor !== null && row.paidMinor < row.totalMinor)
+          .map((row) => ({ id: row.itemId, name: row.name }))
+      : undefined;
+    openPayment({ storeId: group.store.id, storeName: group.store.name, source: "orders", products });
+  };
 
   const handlePaySelection = () => {
     if (!selectionGroup || selectedProducts.length === 0) return;
@@ -638,7 +647,7 @@ export default function StoreGroupedView({
             store={group.store}
             debts={group.debts}
             locale={locale}
-            onRegisterPayment={() => handleOpenPayment(group.store)}
+            onRegisterPayment={() => handleOpenPayment(group)}
             className="flex flex-wrap items-center gap-2"
           />
         );

@@ -16,6 +16,7 @@ import { ROUTES } from "@/lib/constants";
 import { buildPageMetadata } from "@/lib/seo";
 import { parseStoreViewSort, sortStoreGroups } from "@/lib/orders/storeViewSort";
 import { filterStoreGroups, resolveAutoExpandedStoreId } from "@/lib/orders/storeViewSearch";
+import CashStrip from "./_components/CashStrip";
 import FxAnnouncer from "./_components/FxAnnouncer";
 import StoreGroupedView from "./_components/StoreGroupedView";
 import StoreGroupedViewLoadingSkeleton from "./_components/StoreGroupedViewLoadingSkeleton";
@@ -91,6 +92,14 @@ export default async function OrdersPage({ params, searchParams }: Props) {
             <OrdersHeadingCount locale={locale} userId={userId} />
           </Suspense>
         </div>
+        {/* Not keyed by the list address: filtering keeps the figures on screen while they reload. */}
+        {facets.stores.length > 0 && (
+          <Suspense
+            fallback={<div className="skeleton h-[228px] rounded-[var(--radius-xl)] lg:h-[150px]" aria-hidden />}
+          >
+            <CashStrip locale={locale} userId={userId} filters={filters} storeSort={storeSort} />
+          </Suspense>
+        )}
         <StoreViewToolbar
           locale={locale}
           photoCounter={photoCounter}
@@ -203,6 +212,7 @@ async function StoreViewDataSection({
           storeSort={storeSort}
           initialExpandedStoreId={resolveAutoExpandedStoreId(matched, filters.query)}
           datesByPurchase={Boolean(filters.query)}
+          preselectUnrecorded={filters.balance && filters.views.join() === "received"}
         />
       ) : (
         <StoreViewEmpty

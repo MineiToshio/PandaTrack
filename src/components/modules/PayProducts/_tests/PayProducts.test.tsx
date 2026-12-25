@@ -184,7 +184,7 @@ describe("the rows", () => {
     expect(screen.getByText("Different currency: needs its own payment")).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: "Kingdom 24" })).toBeNull();
     expect(screen.getByText("Not selected: u (different currency).")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /Already received, not paid yet/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Already received, no payment recorded/ })).toBeTruthy();
   });
 
   it("leaves for the product's page to set a price", async () => {
@@ -265,6 +265,18 @@ describe("a payment recovered after a reload", () => {
 });
 
 describe("the list", () => {
+  it("leaves what was already received out of the debt and names it apart", async () => {
+    await openPayment();
+    const dialog = screen.getByRole("dialog", { name: payProducts.title });
+    const text = () => dialog.textContent?.replaceAll("\u00a0", " ");
+    // PEN owes 304.00 as the server sends it, of which 54.00 were received with no payment recorded.
+    expect(text()).toContain("S/ 250.00 PEN and $24.00 USD left to pay");
+    expect(text()).toContain("S/ 54.00 PEN with no payment recorded");
+    expect(text()).not.toContain("304.00");
+    // The unassigned money notice counts debt the same way: 250.00 owed less 30.00 unassigned.
+    expect(screen.getByText(/unassigned/).textContent?.replaceAll("\u00a0", " ")).toContain("220.00");
+  });
+
   it("mentions unassigned money only in the currency being paid", async () => {
     const store = buildStore();
     store.currencies[1].unassignedMinor = 700;

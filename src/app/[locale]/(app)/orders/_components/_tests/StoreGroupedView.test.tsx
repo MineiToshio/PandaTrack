@@ -357,6 +357,20 @@ describe("StoreGroupedView", () => {
     expect(screen.getByText("Manga Corner")).toBeInTheDocument();
   });
 
+  it("starts the payment with what was received and not recorded, on the list that shows just that", () => {
+    const received = { quantity: 1, currencyCode: "PEN", isEstimated: false, orderDate: new Date("2026-01-05") };
+    const historyProducts = [
+      { ...received, itemId: "owed", name: "Owed", kind: "received" as const, totalMinor: 5000, paidMinor: 1000 },
+      { ...received, itemId: "paid", name: "Paid", kind: "received" as const, totalMinor: 5000, paidMinor: 5000 },
+      { ...received, itemId: "unpriced", name: "No price", kind: "received" as const, totalMinor: null, paidMinor: 0 },
+    ];
+    renderView({ groups: [makeGroup({ pendingProducts: [], historyProducts })], preselectUnrecorded: true });
+    fireEvent.click(registerPaymentButtons()[0]);
+    expect(openPayment).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ storeId: "store-1", source: "orders", products: [{ id: "owed", name: "Owed" }] }),
+    );
+  });
+
   it("opens the payment of the store from its header, with nothing chosen", () => {
     renderView({ groups: [makeGroup()] });
     fireEvent.click(registerPaymentButtons()[0]);
@@ -421,11 +435,13 @@ describe("StoreGroupedView", () => {
       expect(registerPaymentButtons()[0]).not.toBeDisabled();
     });
 
-    it("says nothing new in the header when only received products are unpaid", () => {
+    it("names what was received without a payment recorded, never as debt", () => {
       const debts = [{ currencyCode: "PEN", debtMinor: 30000, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 30000 }];
       renderView({ groups: [makeGroup({ debts })] });
-      expect(screen.getByText("storeView.noDebtLabel")).toBeInTheDocument();
-      expect(screen.queryByText(formatAmountSymbolOnly(30000, "PEN", "es"))).toBeNull();
+      expect(screen.getByText(formatAmountSymbolOnly(30000, "PEN", "es"))).toBeInTheDocument();
+      expect(screen.getByText("storeView.unrecordedLabel")).toBeInTheDocument();
+      expect(screen.queryByText("storeView.pendingLabel")).toBeNull();
+      expect(screen.queryByText("storeView.noDebtLabel")).toBeNull();
     });
 
     it("looks at every currency of the store", () => {

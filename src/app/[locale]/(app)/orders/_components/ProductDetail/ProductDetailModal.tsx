@@ -348,12 +348,20 @@ type ProductDetailBodyProps = {
 
 function ProductDetailBody({ product, locale, today, note, unassignedMinor, onUseUnassigned }: ProductDetailBodyProps) {
   const t = useTranslations("orders.products");
+  const tCash = useTranslations("cashStrip");
   const money = (minor: number) => formatAmountSymbolOnly(minor, product.currencyCode, locale);
   const isCancelled = Boolean(product.cancelledAt);
   // Same reading as the list: a gift owes nothing, a historical product with an unknown price might.
+  // Received with a balance means the payment was never recorded: it is not money still owed.
+  const isUnrecorded = !isCancelled && product.deliveryState === "DELIVERED" && product.balance > 0;
   const isPriceUnknown = product.unitPrice === null && product.isEstimated && product.lineTotal === 0;
   const isSettled = !isCancelled && !isPriceUnknown && product.balance <= 0;
   const summary = product.lineTotal > 0 ? calculatePaymentSummary(product.lineTotal, [{ amount: product.paid }]) : null;
+  const progressAmounts = {
+    paid: money(product.paid),
+    total: money(product.lineTotal),
+    remaining: money(Math.max(0, product.balance)),
+  };
 
   return (
     <div className="flex flex-col gap-5 pb-2">
@@ -390,7 +398,7 @@ function ProductDetailBody({ product, locale, today, note, unassignedMinor, onUs
             />
           ) : (
             <Figure
-              label={t("detail.remaining")}
+              label={isUnrecorded ? tCash("unrecordedLabel") : t("detail.remaining")}
               value={isSettled ? t("detail.settled") : money(Math.max(0, product.balance))}
               tone={isSettled ? "success" : product.balance > 0 ? "warning" : "default"}
             />
@@ -401,11 +409,11 @@ function ProductDetailBody({ product, locale, today, note, unassignedMinor, onUs
             value={summary.paymentPercentage}
             size="sm"
             label={t("detail.paymentProgress")}
-            valueText={t("detail.paymentProgressText", {
-              paid: money(product.paid),
-              total: money(product.lineTotal),
-              remaining: money(Math.max(0, product.balance)),
-            })}
+            valueText={
+              isUnrecorded
+                ? tCash("unrecordedValueText", progressAmounts)
+                : t("detail.paymentProgressText", progressAmounts)
+            }
             className="mt-4 w-full"
           />
         )}

@@ -8,6 +8,7 @@ import {
   productRow,
   productsPath,
   saveProducts,
+  storeGroup,
   waitForProductFormHydration,
 } from "./_helpers/purchasedProducts";
 import { createFixtureStore } from "./_helpers/storeFixtures";
@@ -71,7 +72,40 @@ test("searches by store or product and edits one product", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "E2E Search Edited" })).toBeVisible();
 });
 
-for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+test("corrects a product's price from Orders and shows the new amount", async ({ page }) => {
+  test.setTimeout(240_000);
+  skipUnlessAuthenticatedEnv();
+  await signInAndLandOnDashboard(page);
+  const store = `${fixtureStore} Price`;
+  const name = "E2E Price Fix";
+  await createFixtureStore(page, store);
+  await fillProductForm(page, store, [name]);
+  await saveProducts(page, [name], store);
+
+  const href = await productRow(page, name).getByRole("link", { name, exact: true }).getAttribute("href");
+  const productId = new URL(href!, "http://localhost").searchParams.get("product")!;
+  // Compiled ahead for the same reason as above.
+  await page.request.get(`/en/orders/${productId}/edit`);
+  await openProductDetail(page, name);
+  await page.getByRole("dialog", { name }).getByRole("button", { name: "Edit", exact: true }).click();
+  await waitForProductFormHydration(page);
+  await page.getByRole("textbox", { name: /^Unit price/ }).fill("25");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).not.toHaveURL(/\/edit/);
+
+  // Back on Orders, with the product open over its list.
+  await expect(page).toHaveURL(new RegExp(`/en/orders\\?.*product=${productId}`));
+  await expect(page.getByRole("dialog", { name })).toContainText("25.00");
+  await page.goto(productsPath(name));
+  await expandProductStore(page, store);
+  await expect(storeGroup(page, store).locator('[aria-controls^="store-group-body-"]')).toContainText("25.00");
+  await expect(productRow(page, name)).toContainText("25.00");
+});
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 375, height: 812 },
+]) {
   test(`shows the Orders store view at ${viewport.width}px`, async ({ page }) => {
     skipUnlessAuthenticatedEnv();
     await page.setViewportSize(viewport);

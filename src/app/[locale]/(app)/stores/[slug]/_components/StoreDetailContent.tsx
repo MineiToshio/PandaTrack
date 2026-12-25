@@ -48,12 +48,14 @@ import type {
 import type { AdminOpenStoreReport } from "@/lib/data/admin/adminStoreReportQueries";
 import type { AdminPendingStoreChangeRequest } from "@/lib/data/admin/adminStoreChangeRequestQueries";
 import type { StoreDebtRow, StorePaymentListRow } from "@/lib/data/orders/storePaymentQueries";
+import type { UnrecordedReceivedStore } from "@/lib/data/orders/unrecordedReceivedQueries";
 import {
   resolveStoreProductTypeName,
   type AuthoredStoreProductTypeNameMap,
 } from "@/lib/catalog/resolveStoreProductTypeName";
 import StoreHero from "../../_components/share/StoreHero";
 import CollapsibleSection from "@/components/modules/CollapsibleSection";
+import { UnrecordedReceivedNotice } from "@/components/modules/UnrecordedReceivedNotice";
 import StorePublicReviewsSection from "./StorePublicReviewsSection";
 import StoreReviewsStateProvider from "./StoreReviewsStateProvider";
 import StoreNoteForm from "./StoreNoteForm";
@@ -86,6 +88,8 @@ type StoreDetailContentProps = {
   storePayments: StorePaymentListRow[];
   /** True total behind `storePayments`, independent of the query's display cap. */
   storePaymentsTotalCount: number;
+  /** Received from this store with no payment recorded. Empty, or this store alone. */
+  unrecordedReceived: UnrecordedReceivedStore[];
   /**
    * Open reports with reporter identity and raw free-text, populated only when the viewer is an
    * administrator. Absent for every non-admin viewer, so no admin read is exposed to the client.
@@ -154,6 +158,7 @@ export default function StoreDetailContent({
   storeDebtByCurrency,
   storePayments,
   storePaymentsTotalCount,
+  unrecordedReceived,
   adminOpenReports,
   adminChangeRequests,
   canAccessEditRoute,
@@ -492,6 +497,11 @@ export default function StoreDetailContent({
                           totalCancelledByCurrency={viewerActivity.totalCancelledByCurrency}
                           activeOrdersByCurrency={viewerActivity.activeOrdersByCurrency}
                         />
+                        {unrecordedReceived.length > 0 && (
+                          <div className="mt-2">
+                            <UnrecordedReceivedNotice stores={unrecordedReceived} locale={locale} surface="store" />
+                          </div>
+                        )}
                       </div>
                       {/* Inline hyperlink recipe (playbook §1, `link` variant is legacy) — matches
                       the "Ver entregas" link in OrderItemsReadOnlyList. */}

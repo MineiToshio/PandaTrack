@@ -56,7 +56,15 @@
     "withBalance": "Con saldo pendiente",
     "fxPending": "Tipo de cambio pendiente",
     "remove": "Quitar filtro {label}",
-    "allStates": "Todos los estados"
+    "allStates": "Todos los estados",
+    "ready": "Listo en tienda",
+    "dueMonth": "Se paga en {month}",
+    "dueOverdue": "Pago vencido",
+    "dueNone": "Sin fecha de pago",
+    "paidSameMonth": "Pagado del {from} al {to} de {month}",
+    "paidRange": "Pagado: {from} al {to}",
+    "paidFrom": "Pagado desde {date}",
+    "paidTo": "Pagado hasta {date}"
   },
   "card": {
     "paymentPercentage": "{pct}% pagado",
@@ -146,7 +154,8 @@
       "pendingCount": "{count, plural, one {# pendiente} other {# pendientes}}",
       "receivedCount": "{count, plural, one {# recibido} other {# recibidos}}",
       "cancelledCount": "{count, plural, one {# cancelado} other {# cancelados}}"
-    }
+    },
+    "unrecordedLabel": "sin pago registrado"
   },
   "filters": {
     "openButton": "Filtrar",

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
+import cashStrip from "@/i18n/locales/en/cashStrip.json";
 import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
 import orderListing from "@/i18n/locales/en/orderListing.json";
@@ -86,7 +87,11 @@ function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDetail {
 
 function Intl({ children }: { children: ReactNode }) {
   return (
-    <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ orders, common, components, orderListing }}>
+    <NextIntlClientProvider
+      locale="en"
+      timeZone="UTC"
+      messages={{ orders, common, components, orderListing, cashStrip }}
+    >
       {children}
     </NextIntlClientProvider>
   );
@@ -148,6 +153,16 @@ describe("ProductDetailModal", () => {
     expect(screen.queryByText("Settled")).toBeNull();
     // Only the label of the paid figure is left, without the status chip.
     expect(screen.getAllByText("Paid")).toHaveLength(1);
+  });
+
+  it("calls what is missing on a received product not recorded, not remaining", () => {
+    renderModal({ product: buildProduct({ deliveryState: "DELIVERED" }) });
+    const dialog = screen.getByRole("dialog", { name: "Kingdom 23" });
+    expect(within(dialog).getByText("Not recorded")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Remaining")).toBeNull();
+    expect(within(dialog).getByRole("progressbar").getAttribute("aria-valuetext")).toContain(
+      "with no payment recorded",
+    );
   });
 
   it("asks what to do with the money before cancelling a paid product, then hands the choice up", () => {

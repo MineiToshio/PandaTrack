@@ -13,6 +13,7 @@ import {
   type StoreDebtRow,
   type StorePaymentsForStoreResult,
 } from "@/lib/data/orders/storePaymentQueries";
+import { getUnrecordedReceived } from "@/lib/data/orders/unrecordedReceivedQueries";
 import {
   getEditableStoreBySlug,
   getStoreGovernanceSummary,
@@ -76,6 +77,7 @@ export default async function StoreDetailPage({ params, searchParams }: StoreDet
     viewerActivity,
     storeDebtByCurrency,
     storePaymentsResult,
+    unrecordedReceived,
     adminOpenReports,
     adminChangeRequests,
     authoredProductTypeNames,
@@ -99,6 +101,7 @@ export default async function StoreDetailPage({ params, searchParams }: StoreDet
     session?.user?.id
       ? getStorePaymentsForStore(session.user.id, store.id)
       : ({ payments: [], totalCount: 0 } satisfies StorePaymentsForStoreResult),
+    session?.user?.id ? getUnrecordedReceived(session.user.id, store.id) : [],
     // Admin-only read of raw report free-text and reporter identity. Gated by `isAdmin` so a
     // non-admin request never triggers it; the public read model is never widened (BR-04-25).
     isAdmin ? getAdminOpenStoreReports(store.id) : undefined,
@@ -128,6 +131,7 @@ export default async function StoreDetailPage({ params, searchParams }: StoreDet
       storeDebtByCurrency={storeDebtByCurrency}
       storePayments={storePaymentsResult.payments}
       storePaymentsTotalCount={storePaymentsResult.totalCount}
+      unrecordedReceived={unrecordedReceived}
       adminOpenReports={adminOpenReports}
       adminChangeRequests={adminChangeRequests}
       canAccessEditRoute={canAccessEditRoute}
