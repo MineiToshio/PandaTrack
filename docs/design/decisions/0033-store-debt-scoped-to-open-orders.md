@@ -276,3 +276,7 @@ turned out to be the one that leaves better data.
 - **Parked money needs a home on screen** that is clearly not debt and clearly not credit ("a
   favor", ADR 0025 decision 4, already occupies the negative-debt slot). Three money states now
   coexist per store: owed, parked, in the collector's favour.
+
+## Update 2026-12-24
+
+Since 2026-12-24, the diagnostic line became a notice ("de algo que ya te llegó, sin pago registrado") shown on Pedidos, Resumen and the store page, with a "Registrar pago" action that leads to Pagar productos. It is still not debt.

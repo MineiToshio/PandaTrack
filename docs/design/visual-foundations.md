@@ -15,7 +15,6 @@ value round-trips through the parser (see "Decimal inputs" below).
   - `formatAmount(minorUnits, currencyCode)` → `{value} {code}` (e.g. `888.50 USD`, `43,000 CLP`)
   - `formatAmountSymbolOnly(minorUnits, currencyCode, locale)` → `{symbol}{value}` (e.g. `$496.00`, `S/ 51,248.00`)
   - `formatAmountWithSymbol(...)` → `{symbol}{value} {code}` when the symbol is ambiguous (e.g. `$496.00 USD`)
-  - `formatAmountSymbolOnlyCompact(minorUnits, currencyCode, locale)` → an **abbreviated** headline for space-constrained containers (e.g. a donut center): `S/ 234.3K`, `$1.2M`. Below `1000` major it keeps the exact value (`$888.50`); at/above it, it uses K/M/B/T compact notation with at most one decimal, so the string width stays bounded and always fits. Always pair it with the full `formatAmountSymbolOnly` value as a hover `title` so the exact amount stays reachable. Use it **only** where full grouping would overflow — never for list rows, table cells, or KPI tiles, which show the full grouped value.
 - All three full-layout display helpers force `"en"` locale + `useGrouping: true` in `Intl.NumberFormat`, so the
   decimal is always a period and thousands are grouped with commas, regardless of UI language. Large
   aggregates (dashboard totals, store totals) therefore stay readable.
@@ -131,7 +130,7 @@ If a border must do real separating work, escalate from `--border` to `--border-
 | `--text-primary`   | Body, headings, central dashboard numbers, the label of a focused input. Never for secondary metadata.                                                                                                                                                                                                                                 |
 | `--text-secondary` | Subtitles, field labels, short descriptions, breadcrumbs. **Code identifiers (`PT-XXXXXX` and derivatives) live here** — they are the outdoor-critical case and need the higher contrast (see [ADR 0007](decisions/0007-text-muted-outdoor-code-mono-reassignment.md)). Use only when a nearby `--text-primary` defines the hierarchy. |
 | `--text-muted`     | Timestamps, uppercase eyebrows, helper text 11–13px, non-identifier inline mono. Holds **4.5:1 even at 12–13px**. Never for primary body, the first visible label of a field, or code identifiers (those go in `--text-secondary`).                                                                                                    |
-| `--text-on-accent` | Foreground over solid accent fills (primary CTA, accent-solid badge, selected day/check) and the existing solid status controls. Near-white in light, dark violet ink in dark. Never use it over a translucent accent tint; tinted chips and selected navigation keep `--accent` text. |
+| `--text-on-accent` | Foreground over solid accent fills (primary CTA, accent-solid badge, selected day/check) and the existing solid status controls. Near-white in light, dark violet ink in dark. Never use it over a translucent accent tint; tinted chips and selected navigation keep `--accent` text.                                                 |
 
 `--text-on-accent` is `oklch(99% 0.005 285)` in light and `oklch(15% 0.02 290)` in dark. The dark ink preserves the bright Velvet accent used by links, progress bars, toggles, and selected states while making solid controls legible. This replaces the former near-white-in-dark exception: AA has no exception for the primary CTA. Components consume the token; nothing hardcodes `text-white`. See [ADR 0041](decisions/0041-solid-accent-foreground-contrast.md) for the alternatives and consumer review.
 
@@ -140,9 +139,9 @@ If a border must do real separating work, escalate from `--border` to `--border-
 The shared `Button` recipe uses `--accent` for the fill and `--text-on-accent` for text. Hover and active paint a `--text-primary` overlay using `--state-hover-mix` / `--state-pressed-mix` (light 6% / 12%, dark 8% / 14%). Its `::after` covers both the fill and the label; calculate both composites, not just text against an altered fill. The guard also checks an uncovered label in case content stacking changes.
 
 | Theme | Text, rest | Text, hover | Text, active | Fill / canvas, rest / hover / active | Focus / canvas |
-| ----- | ---------- | ----------- | ------------ | ----------------------------------- | -------------- |
-| Light | 7.62:1 | 7.15:1 | 6.67:1 | 6.37 / 6.73 / 7.11:1 | 3.46:1 |
-| Dark | 7.73:1 | 7.08:1 | 6.28:1 | 8.08 / 8.67 / 9.14:1 | 3.84:1 |
+| ----- | ---------- | ----------- | ------------ | ------------------------------------ | -------------- |
+| Light | 7.62:1     | 7.15:1      | 6.67:1       | 6.37 / 6.73 / 7.11:1                 | 3.46:1         |
+| Dark  | 7.73:1     | 7.08:1      | 6.28:1       | 8.08 / 8.67 / 9.14:1                 | 3.84:1         |
 
 These are full-precision OKLCH-to-sRGB calculations with channel clipping, then sRGB alpha compositing and WCAG relative luminance. They are reference calculations, not screenshot pixel measurements; browser gamut mapping and rasterization can differ slightly. The primary text minimum is 4.5:1 and fill/focus minimum is 3:1 on each of `--background`, `--surface`, and `--surface-elevated`. `src/test/primary-button-contrast-guard.test.ts` reads `globals.css` and the actual shared primary and destructive button recipes to enforce those thresholds in both themes, including hover and active.
 
@@ -278,13 +277,13 @@ The rank ladder (conquered, current, locked, top/cima) needs a state ramp, but n
 
 #### Focus and state layers
 
-| Token / state  | Recipe                                                                                                                                                                                       |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Token / state  | Recipe                                                                                                                                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--focus-ring` | Accent-derived ring (`oklch(46% 0.20 290 / 0.7)` light, `oklch(74% 0.19 290 / 0.65)` dark). Outline of any `:focus-visible`. Never a fill, never on `:hover`. Alpha is composited against the adjacent surface before checking 3:1. |
-| `hover`        | `color-mix(in oklab, var(--text-primary) 6%, transparent)` (light) / `8%` (dark), applied as an overlay above the control surface.                                                           |
-| `pressed`      | `color-mix(in oklab, var(--text-primary) 12%, transparent)` (light) / `14%` (dark), replacing the hover layer during `:active`.                                                              |
-| `selected`     | bg `color-mix(in oklch, var(--accent) 14%, var(--surface))`, border `color-mix(in oklch, var(--accent) 28%, var(--surface))`. Active filter chip, active sidebar item, selected list option. |
-| `disabled`     | text → `var(--text-muted)`, border → `var(--border)`. **Never `opacity`.** Low contrast is achieved with semantic tokens, not a global `opacity:.5`.                                         |
+| `hover`        | `color-mix(in oklab, var(--text-primary) 6%, transparent)` (light) / `8%` (dark), applied as an overlay above the control surface.                                                                                                  |
+| `pressed`      | `color-mix(in oklab, var(--text-primary) 12%, transparent)` (light) / `14%` (dark), replacing the hover layer during `:active`.                                                                                                     |
+| `selected`     | bg `color-mix(in oklch, var(--accent) 14%, var(--surface))`, border `color-mix(in oklch, var(--accent) 28%, var(--surface))`. Active filter chip, active sidebar item, selected list option.                                        |
+| `disabled`     | text → `var(--text-muted)`, border → `var(--border)`. **Never `opacity`.** Low contrast is achieved with semantic tokens, not a global `opacity:.5`.                                                                                |
 
 > **Color-space policy for this table.** `hover` and `pressed` mix the **neutral** `--text-primary`,
 > so they use `in oklab` — same rule as any other neutral mix (an `oklch` mix on a low-chroma
@@ -310,10 +309,7 @@ In the **trend charts**, nothing here is a category:
 - Only **pedidos hechos vs llegados** puts two series in one plot (`--accent` vs `--accent-cool`), and two is a contrast, not a scale.
 - Each chart is self-contained in its own card, so the **same accent repeating across separate cards is deliberate**, not a category collision: `--accent` means "spend" in one card and "placed" in another, and the two are never read against each other.
 
-The **collection zone is the exception, and it is a known deviation.** `CATEGORY_COLORS` in `DashboardCollectionZone.tsx` is a four-color categorical palette (`--accent`, `--accent-cool`, `--accent-warm`, `--success`) assigned **by rank** — `CATEGORY_COLORS[index]` over a list sorted by value, with a long tail folded into a neutral "other". Two consequences worth naming rather than leaving to be rediscovered:
-
-- It is the improvised categorical set ADR 0004 says should be designed from scratch, so it is debt, not precedent. Do not copy it into a new chart.
-- Assigning color by rank means **color does not follow the entity**: when one product type overtakes another, the two swap colors, and a reader comparing two dashboard visits sees the same hue meaning different things. The fix, when this is picked up, is to key color off a stable property of the category rather than its position in a sorted list.
+The former collection zone, whose donuts assigned a four-color categorical palette by rank, was removed on 2026-12-24; do not bring that set back.
 
 ADR 0004's forward-looking clause is unchanged and still governs: the day a single plot needs **N mutually distinguishable categories**, a fresh `--chart-1…N` set is to be **designed from scratch** with proper data-viz calibration (perceptual uniformity, color-blind safety, ordered sequences), not improvised from the accents above and not revived from any historical reserve. Until then, color in a chart still obeys the system rule that meaning never rests on hue alone: every series carries a text legend, a direct value label, or a hover tooltip naming it ([ADR 0006](decisions/0006-color-blindness-icon-label-contract.md)).
 

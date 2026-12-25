@@ -33,7 +33,6 @@ Both exits mark invalid payments individually and focus the first affected field
 
 > Current behavior, 2026-12-12. The method selector opens photo review or the single-screen manual form. Successful photo review returns to the store group after the atomic save.
 
-
 > **What this document is.** The FDD is "the prototype in words": the durable, text form of
 > the visual and interaction design for FRD-11. It pairs with the self-contained prototype at
 > [`./prototype/order-image-intake.html`](./prototype/order-image-intake.html) (the pixel
@@ -52,6 +51,18 @@ Both exits mark invalid payments individually and focus the first affected field
 > `src/i18n/locales/en/`.
 
 ---
+
+## 0. Photos inside the add form (2026-12-24)
+
+As built since 2026-12-24 ([FRD-11](frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24), [ADR 0047](../../../design/decisions/0047-single-add-purchase-form.md)). The method selector, the `/orders/new/image` screen, "Revisa y confirma", the group cards, the split and merge modal and the two-method floating button described below no longer exist; this section wins. The sections on attaching, processing, errors, quota and store disambiguation still describe the states, now drawn inside the block.
+
+**Block.** First card of "Agregar compra": title **Llenar con fotos** with an **Opcional** chip, subtitle "Sube las fotos de tu compra y completamos el formulario por ti." Drop, pick or paste; thumbnails ordered by capture time per batch and reorderable. Primary **Leer foto** / **Leer N fotos**. Limits line: "PNG, JPEG o WebP, hasta {cap} al día. Te quedan N este mes."
+
+**Reading.** The block turns into progress: "Suele tomar entre 20 y 40 segundos. No cierres esta pantalla."
+
+**After filling.** The photos fold behind **Ver las fotos** / **Ocultar fotos**; a summary "Llenamos el formulario con tu foto" lists what was found and what is missing, "Dejamos como estaba lo que ya habías escrito." and the notices. Actions: **Volver a leer**, **Quitar las fotos y lo que llenaron**. Errors keep the photos.
+
+**Entry.** The floating button and every "Add" control are links to the form. Sharing from another app opens it with the photos attached.
 
 ## 1. Overview and screens covered
 
@@ -578,16 +589,16 @@ The feature introduces no new tokens. It applies existing ones from
 
 ### 3.1 Colour roles
 
-| Role                                            | Token              | Where                                                                             |
+| Role                                  | Token                 | Where                                                                             |
 | ------------------------------------- | --------------------- | --------------------------------------------------------------------------------- |
-| Read value                                      | `--text-primary`   | Plain-text attribute values on the review screen                                  |
-| Supporting label and source quote               | `--text-secondary` | Attribute labels, the `De las fotos: "..."` line                                      |
+| Read value                            | `--text-primary`      | Plain-text attribute values on the review screen                                  |
+| Supporting label and source quote     | `--text-secondary`    | Attribute labels, the `De las fotos: "..."` line                                  |
 | Compact group provenance              | `--text-secondary`    | Multi-product source disclosure; clean single rows have none                      |
 | Optional/derived attribute provenance | `--text-muted`        | Neutral icon-and-word marker beside the field label                               |
 | Price-split warning                   | `--warning-chip-text` | One group-level explanation                                                       |
 | Doubtful group, quota overflow        | `--warning-chip-text` | Doubt label or overflow banner, always with words and icon                        |
-| Blocked or failed                               | `--destructive`    | Provider failure, the 200-product ceiling stop, no order found, validation errors |
-| Neutral information                             | `--info`           | The first-time quota explainer                                                    |
+| Blocked or failed                     | `--destructive`       | Provider failure, the 200-product ceiling stop, no order found, validation errors |
+| Neutral information                   | `--info`              | The first-time quota explainer                                                    |
 
 Amber is reserved for actionable grouping or money concerns, rather than optional missing
 attributes. Neutral provenance markers retain icon plus word, in both themes. Section icons use
@@ -616,25 +627,25 @@ pinned into it. The bottom sheet and the modal follow
 
 All from [components.md](../../../design/components.md) unless marked new.
 
-| Component                                 | Use here                                                                                                                                                                                                                                    |
+| Component                                                 | Use here                                                                                                                                                                                                                                    |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Modal` / `Sheet`                         | Selector overlay, split and merge modal                                                                                                                                                                                                     |
+| `Modal` / `Sheet`                                         | Selector overlay, split and merge modal                                                                                                                                                                                                     |
 | `Card` / `SectionTitleWithAccent`                         | Review form/list surfaces and canonical icon-led section headings                                                                                                                                                                           |
 | `Chip` / `Pill`                                           | Neutral attribute provenance and passive photo counter                                                                                                                                                                                      |
-| `StatusChip`                              | The saved order's status, unchanged                                                                                                                                                                                                         |
-| `AlertBanner`                             | Quota overflow, the 200-product ceiling stop, no order found, provider failure, the product-page naming offer, the totals mismatch notice                                                                                                   |
-| `EmptyState`                              | Hosts the inline selector cards                                                                                                                                                                                                             |
-| `Skeleton`                                | Not used: the processing screen names real steps instead                                                                                                                                                                                    |
-| `Toast`                                   | Not used by this feature today: the save navigates to the created order, and split and merge are local draft transforms with a visible inverse control rather than an undo window                                                           |
-| `Button` / `IconButton`                   | Primary CTA, group actions, remove-photo control                                                                                                                                                                                            |
+| `StatusChip`                                              | The saved order's status, unchanged                                                                                                                                                                                                         |
+| `AlertBanner`                                             | Quota overflow, the 200-product ceiling stop, no order found, provider failure, the product-page naming offer, the totals mismatch notice                                                                                                   |
+| `EmptyState`                                              | Hosts the inline selector cards                                                                                                                                                                                                             |
+| `Skeleton`                                                | Not used: the processing screen names real steps instead                                                                                                                                                                                    |
+| `Toast`                                                   | Not used by this feature today: the save navigates to the created order, and split and merge are local draft transforms with a visible inverse control rather than an undo window                                                           |
+| `Button` / `IconButton`                                   | Primary CTA, group actions, remove-photo control                                                                                                                                                                                            |
 | `Input` / `DatePickerInput` / `Select` / `Combobox`       | Editable draft attributes, payment dates and split modal. Provenance is a marker on the label, not a difference in editability                                                                                                              |
-| `Radio` / `ReportReasonPicker` pattern    | The store disambiguator's vertical single-select shape                                                                                                                                                                                      |
-| `StoreCombobox`                           | The "Cambiar" path on the store block                                                                                                                                                                                                       |
+| `Radio` / `ReportReasonPicker` pattern                    | The store disambiguator's vertical single-select shape                                                                                                                                                                                      |
+| `StoreCombobox`                                           | The "Cambiar" path on the store block                                                                                                                                                                                                       |
 | `OrderItemsGrid` / `OrderItemsMobileList`                 | Shared product cells/mobile editor; intake opts into no sorting, compact rows and row split actions. `OrderItemsTable` supplies the single desktop header                                                                                   |
-| `ItemTypePicker`                          | The per-product (and per-collapsed-group) category picker, in `chip` appearance and `adaptive` presentation: literally the manual item grid's own component, so `FR-11-93` holds at every width. It delegates to `MobilePicker` below 768px |
-| `ImageCropper`                            | Not used: intake never crops, it compresses                                                                                                                                                                                                 |
-| `Tooltip`                                 | Not used on mobile-critical affordances                                                                                                                                                                                                     |
-| `OrderPaymentBreakdownPanel` / `OrderPaymentBreakdownRow` | The per-payment-row product breakdown, shared verbatim with the order detail from `orders/_components/share/`. Takes `instanceId` (several panels are mounted at once here) and `percentBasis` |
+| `ItemTypePicker`                                          | The per-product (and per-collapsed-group) category picker, in `chip` appearance and `adaptive` presentation: literally the manual item grid's own component, so `FR-11-93` holds at every width. It delegates to `MobilePicker` below 768px |
+| `ImageCropper`                                            | Not used: intake never crops, it compresses                                                                                                                                                                                                 |
+| `Tooltip`                                                 | Not used on mobile-critical affordances                                                                                                                                                                                                     |
+| `OrderPaymentBreakdownPanel` / `OrderPaymentBreakdownRow` | The per-payment-row product breakdown, shared verbatim with the order detail from `orders/_components/share/`. Takes `instanceId` (several panels are mounted at once here) and `percentBasis`                                              |
 
 **Genuinely new reusable components** flagged for a `docs/design/` entry once they exist in
 `src/components/` (the component inventory guard keeps
@@ -787,7 +798,7 @@ the same word.
 
 ### 6.2 Quota
 
-| Surface       | es                                                                                                                  |
+| Surface                                             | es                                                                                                                                                                        |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Passive counter                                     | Te quedan 17 fotos este mes                                                                                                                                               |
 | First-time explainer                                | Cada foto que subes gasta una de tu bolsa mensual.                                                                                                                        |
@@ -820,47 +831,47 @@ The word is always **foto**. Never "extracción", "crédito", or "token".
 
 ### 6.3 Review screen
 
-| Surface       | es                                                                                                                  |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Header, with doubts          | Encontramos 6 productos por S/ 480.00. Revisa 2 datos y guarda.                                                                                                                                                                        |
-| Header, clean                | Todo salió limpio de las fotos. Revísalo y guarda.                                                                                                                                                                                         |
-| Split group                  | Vendidos juntos en la foto: «el pack chase de Gojo». Los vendieron juntos, pero pueden llegarte en días distintos. [Unir en uno]                                                                                            |
-| Sealed pack                  | Lo dejamos como un solo producto. Las fotos dicen "Pack Tokyo Revengers 1 y 2 sellado". Viene sellado de editorial, así que llega completo o no llega. [Separar en 2 productos]                                                           |
-| Split with doubt             | Lo separamos, pero no estamos seguros. De las fotos: "pack de Kenshin". Si viene sellado de editorial, únelo en uno. [Unir en uno]                                                                                                         |
-| Not nameable                 | No supimos qué trae. Las fotos dicen "pack de 5 chibis sorpresa" sin decir cuáles. Lo guardamos como un producto. [Separar]                                                                                                               |
-| Categories are suggestions   | Las categorías son sugerencias nuestras. Cámbialas si no encajan.                                                                                                                                                                      |
-| Category, absent             | Sin categoría                                                                                                                                                                                                                          |
-| Category, collapsed          | Manga · Se aplica a los 50 productos (or "Categorías distintas" when the rows disagree)                                                                                                                                                |
-| Reference link               | mercadolibre.com.pe (aria: Abrir el enlace del producto en mercadolibre.com.pe, en una pestaña nueva)                                                                                                                                  |
-| Naming offer, title          | Podemos nombrar mejor este producto                                                                                                                                                                                                    |
-| Naming offer, host-only name | Del enlace solo sacamos el dominio: "mercadolibre.com.pe". Las fotos no dicen qué producto es.                                                                                                                                            |
-| Naming offer, doubtful       | Leímos "Figura Gojo?" del enlace de mercadolibre.com.pe, pero no estamos seguros de qué es.                                                                                                                                            |
-| Naming offer, what helps     | Adjunta una captura de su ficha en la tienda y lo nombramos de ahí. El precio y el total siguen saliendo de la compra, nunca de la ficha.                                                                                                  |
-| Naming offer, cost           | Volver a leer gasta otra vez las 3 fotos que ya subiste, más la que añadas: la lectura es una sola pasada sobre todas las fotos. Te quedan 7 este mes.                                                                                 |
-| Naming offer, no balance     | Volver a leer costaría 4 fotos (las que ya subiste más la nueva) y te quedan 2 este mes.                                                                                                                                               |
-| Naming offer, action         | [Añadir la captura de la ficha]                                                                                                                                                                                                        |
-| Naming offer, way out        | No es obligatorio: puedes guardar así y cambiarle el nombre después.                                                                                                                                                                   |
-| Equal price split            | Repartimos S/ 180.00 en partes iguales. Ajusta si una pieza vale más que la otra                                                                                                                                                       |
-| Blank product name           | El producto 3 se quedó sin nombre. Escríbele uno para poder guardar el pedido.                                                                                                                                                         |
-| Totals mismatch              | Los productos no suman el total · Los productos suman S/ 480.00 y el total del pedido dice S/ 110.00. Guardamos el total tal como está: revisa cuál de los dos es el correcto. Pressing save then raises the shared `DiscrepancyModal` (`FR-11-58a`).                                                         |
-| Products' sum, matching      | Los productos suman S/ 150.00 · Coincide con el total (`FR-11-58d`)                                                                                                                                                                            |
-| Products' sum, partial       | Los productos con precio suman S/ 60.00 · 1 sin precio (no action, `FR-11-105`) |
-| Products' sum, none priced   | Ningún producto tiene precio todavía (no action) |
-| Unpriced share               | El producto sin precio recibirá S/ 20.00, marcado con ≈. · Repartiremos S/ 40.00 entre los 2 productos sin precio, marcados con ≈. |
-| Missing price, row           | Ponle un precio. Si es un regalo, escribe 0. |
-| Missing price, total         | El total no alcanza para los productos sin precio. Ponles precio o corrige el total. |
-| Total of zero beside a price | El total no puede ser 0 si hay productos con precio. Corrige el total o, si son regalos, pon sus precios en 0. |
-| Shipping cost, positive      | Costo de envío · Lo leímos de las fotos, pero se guarda recién cuando registres la entrega.                                                                                                                                                |
-| Breakdown cleared            | Cambiaste los productos, así que quitamos el desglose de los pagos. Vuelve a marcarlos.                                                                                                                                                |
-| Breakdown, missing amount    | Ponle importe a este pago para poder guardar su desglose.                                                                                                                                                                              |
-| Breakdown, missing date      | Ponle fecha a este pago para poder guardar su desglose.                                                                                                                                                                                |
-| Breakdown, date too early    | La fecha del pago no puede ser anterior a la del pedido.                                                                                                                                                                               |
-| Breakdown, date in future    | La fecha del pago no puede ser futura.                                                                                                                                                                                                 |
-| Breakdown, over the balance  | Con los pagos anteriores, este pago supera el total del pedido. Ajusta los importes.                                                                                                                                                   |
-| Breakdown lost on save       | No pudimos registrar 1 pago con desglose. Anótalo en el pedido con su desglose.                                                                                                                                                        |
-| Product ceiling              | Son demasiados productos para un pedido. Las fotos piden 240 y un pedido admite 200. Únelos en un solo producto o divide la compra en dos pedidos.                                                                                        |
-| No order found               | No encontramos ningún pedido en esas fotos. Suele pasar cuando la foto es solo del producto: necesitamos ver la conversación o el recibo, donde salgan los productos y los montos. Quita la foto que no corresponde y prueba con otra. |
-| Multiple orders              | Esas fotos parecen de varias compras distintas. Cada pedido se sube por separado, aunque tenga varios productos. Quita las fotos que sobran y deja solo las de una compra.                                                             |
+| Surface                      | es                                                                                                                                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header, with doubts          | Encontramos 6 productos por S/ 480.00. Revisa 2 datos y guarda.                                                                                                                                                                                       |
+| Header, clean                | Todo salió limpio de las fotos. Revísalo y guarda.                                                                                                                                                                                                    |
+| Split group                  | Vendidos juntos en la foto: «el pack chase de Gojo». Los vendieron juntos, pero pueden llegarte en días distintos. [Unir en uno]                                                                                                                      |
+| Sealed pack                  | Lo dejamos como un solo producto. Las fotos dicen "Pack Tokyo Revengers 1 y 2 sellado". Viene sellado de editorial, así que llega completo o no llega. [Separar en 2 productos]                                                                       |
+| Split with doubt             | Lo separamos, pero no estamos seguros. De las fotos: "pack de Kenshin". Si viene sellado de editorial, únelo en uno. [Unir en uno]                                                                                                                    |
+| Not nameable                 | No supimos qué trae. Las fotos dicen "pack de 5 chibis sorpresa" sin decir cuáles. Lo guardamos como un producto. [Separar]                                                                                                                           |
+| Categories are suggestions   | Las categorías son sugerencias nuestras. Cámbialas si no encajan.                                                                                                                                                                                     |
+| Category, absent             | Sin categoría                                                                                                                                                                                                                                         |
+| Category, collapsed          | Manga · Se aplica a los 50 productos (or "Categorías distintas" when the rows disagree)                                                                                                                                                               |
+| Reference link               | mercadolibre.com.pe (aria: Abrir el enlace del producto en mercadolibre.com.pe, en una pestaña nueva)                                                                                                                                                 |
+| Naming offer, title          | Podemos nombrar mejor este producto                                                                                                                                                                                                                   |
+| Naming offer, host-only name | Del enlace solo sacamos el dominio: "mercadolibre.com.pe". Las fotos no dicen qué producto es.                                                                                                                                                        |
+| Naming offer, doubtful       | Leímos "Figura Gojo?" del enlace de mercadolibre.com.pe, pero no estamos seguros de qué es.                                                                                                                                                           |
+| Naming offer, what helps     | Adjunta una captura de su ficha en la tienda y lo nombramos de ahí. El precio y el total siguen saliendo de la compra, nunca de la ficha.                                                                                                             |
+| Naming offer, cost           | Volver a leer gasta otra vez las 3 fotos que ya subiste, más la que añadas: la lectura es una sola pasada sobre todas las fotos. Te quedan 7 este mes.                                                                                                |
+| Naming offer, no balance     | Volver a leer costaría 4 fotos (las que ya subiste más la nueva) y te quedan 2 este mes.                                                                                                                                                              |
+| Naming offer, action         | [Añadir la captura de la ficha]                                                                                                                                                                                                                       |
+| Naming offer, way out        | No es obligatorio: puedes guardar así y cambiarle el nombre después.                                                                                                                                                                                  |
+| Equal price split            | Repartimos S/ 180.00 en partes iguales. Ajusta si una pieza vale más que la otra                                                                                                                                                                      |
+| Blank product name           | El producto 3 se quedó sin nombre. Escríbele uno para poder guardar el pedido.                                                                                                                                                                        |
+| Totals mismatch              | Los productos no suman el total · Los productos suman S/ 480.00 y el total del pedido dice S/ 110.00. Guardamos el total tal como está: revisa cuál de los dos es el correcto. Pressing save then raises the shared `DiscrepancyModal` (`FR-11-58a`). |
+| Products' sum, matching      | Los productos suman S/ 150.00 · Coincide con el total (`FR-11-58d`)                                                                                                                                                                                   |
+| Products' sum, partial       | Los productos con precio suman S/ 60.00 · 1 sin precio (no action, `FR-11-105`)                                                                                                                                                                       |
+| Products' sum, none priced   | Ningún producto tiene precio todavía (no action)                                                                                                                                                                                                      |
+| Unpriced share               | El producto sin precio recibirá S/ 20.00, marcado con ≈. · Repartiremos S/ 40.00 entre los 2 productos sin precio, marcados con ≈.                                                                                                                    |
+| Missing price, row           | Ponle un precio. Si es un regalo, escribe 0.                                                                                                                                                                                                          |
+| Missing price, total         | El total no alcanza para los productos sin precio. Ponles precio o corrige el total.                                                                                                                                                                  |
+| Total of zero beside a price | El total no puede ser 0 si hay productos con precio. Corrige el total o, si son regalos, pon sus precios en 0.                                                                                                                                        |
+| Shipping cost, positive      | Costo de envío · Lo leímos de las fotos, pero se guarda recién cuando registres la entrega.                                                                                                                                                           |
+| Breakdown cleared            | Cambiaste los productos, así que quitamos el desglose de los pagos. Vuelve a marcarlos.                                                                                                                                                               |
+| Breakdown, missing amount    | Ponle importe a este pago para poder guardar su desglose.                                                                                                                                                                                             |
+| Breakdown, missing date      | Ponle fecha a este pago para poder guardar su desglose.                                                                                                                                                                                               |
+| Breakdown, date too early    | La fecha del pago no puede ser anterior a la del pedido.                                                                                                                                                                                              |
+| Breakdown, date in future    | La fecha del pago no puede ser futura.                                                                                                                                                                                                                |
+| Breakdown, over the balance  | Con los pagos anteriores, este pago supera el total del pedido. Ajusta los importes.                                                                                                                                                                  |
+| Breakdown lost on save       | No pudimos registrar 1 pago con desglose. Anótalo en el pedido con su desglose.                                                                                                                                                                       |
+| Product ceiling              | Son demasiados productos para un pedido. Las fotos piden 240 y un pedido admite 200. Únelos en un solo producto o divide la compra en dos pedidos.                                                                                                    |
+| No order found               | No encontramos ningún pedido en esas fotos. Suele pasar cuando la foto es solo del producto: necesitamos ver la conversación o el recibo, donde salgan los productos y los montos. Quita la foto que no corresponde y prueba con otra.                |
+| Multiple orders              | Esas fotos parecen de varias compras distintas. Cada pedido se sube por separado, aunque tenga varios productos. Quita las fotos que sobran y deja solo las de una compra.                                                                            |
 
 Both "No order found" and "Multiple orders" fire from the upload phase (`FR-11-28b`,
 `FR-11-28c`): the review screen never renders for either, so both appear here only because they
@@ -886,13 +897,13 @@ product being inside a live delivery can block the operation.
 
 ### 6.5 Upload errors
 
-| Cause                               | es                                                                                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Too many images           | Son muchas fotos para una sola subida. Envía hasta 20 por vez.                                            |
-| Prepared photo too large  | Una de las fotos sigue pesando demasiado después de optimizarla. Recórtala o divídela en dos capturas.    |
-| Prepared batch too large  | Incluso optimizadas, estas fotos no entran en un solo envío. Envía las primeras {count} e inténtalo de nuevo. |
-| Unsupported format        | Solo se aceptan imágenes PNG, JPEG y WebP.                                                                |
-| Unreadable file           | No se pudo leer la foto. Prueba con otro archivo.                                                         |
+| Cause                    | es                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Too many images          | Son muchas fotos para una sola subida. Envía hasta 20 por vez.                                                |
+| Prepared photo too large | Una de las fotos sigue pesando demasiado después de optimizarla. Recórtala o divídela en dos capturas.        |
+| Prepared batch too large | Incluso optimizadas, estas fotos no entran en un solo envío. Envía las primeras {count} e inténtalo de nuevo. |
+| Unsupported format       | Solo se aceptan imágenes PNG, JPEG y WebP.                                                                    |
+| Unreadable file          | No se pudo leer la foto. Prueba con otro archivo.                                                             |
 
 The two weight rows say "después de optimizarla" because that is the only stage they can fire at.
 The photo a collector attaches is never refused for its own byte size (`FR-11-17c`): a
@@ -912,10 +923,10 @@ first photo fits on its own.
 Two provider failures, two different promises. The line between them is whether a retry can work,
 and the copy is never allowed to offer one that cannot.
 
-| Cause                               | es                                                                                                                                                             |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Provider unavailable (5xx, timeout) | No pudimos leer las fotos en este momento. Inténtalo de nuevo en un minuto.                                                                                    |
-| Answer cut off at the output ceiling | La lectura se hizo demasiado larga y se cortó. Envía menos fotos por vez, o registra el pedido a mano.                                                        |
+| Cause                                                      | es                                                                                                                                                             |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider unavailable (5xx, timeout)                        | No pudimos leer las fotos en este momento. Inténtalo de nuevo en un minuto.                                                                                    |
+| Answer cut off at the output ceiling                       | La lectura se hizo demasiado larga y se cortó. Envía menos fotos por vez, o registra el pedido a mano.                                                         |
 | Provider rejected the request (4xx, excluding 408 and 429) | Hubo un problema al leer las fotos. No se soluciona reintentando: ya estamos avisados y lo vamos a arreglar. Mientras tanto puedes registrar el pedido a mano. |
 
 `408` and `429` are deliberately NOT in that last row. A request the provider abandoned and a rate

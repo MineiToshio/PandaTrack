@@ -3849,7 +3849,13 @@
     section[id$="-mobile"].is-active .mk-burger { display: inline-grid !important; }
     section[id$="-mobile"].is-active .auth-card { box-shadow: none; border-radius: 16px; }
     section[id$="-mobile"].is-active .mk-footer-cols { gap: 32px; }
-  </style>
+      .app-bottom-nav { display: none; }
+    @media (max-width: 1023px) {
+      .app-bottom-nav { display: grid; grid-template-columns: repeat(5, 1fr); position: sticky; bottom: 0; background: var(--surface-elevated, inherit); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+      .app-bottom-nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font-size: 11px; background: none; border: 0; color: var(--text-secondary); text-decoration: none; }
+      .app-bottom-nav [aria-current] { color: var(--accent); }
+    }
+</style>
 </head>
 <body>
 
@@ -3870,7 +3876,7 @@
         Pantallas <i data-lucide="chevron-down"></i>
       </button>
       <div class="demo-nav-dropdown" id="demo-dropdown-frd" role="menu">
-        <a href="#dashboard" data-screen="dashboard">Dashboard</a>
+        <a href="#dashboard" data-screen="dashboard">Resumen</a>
       </div>
     </div>
     <span class="demo-nav-current" id="demo-nav-current" aria-live="polite"></span>
@@ -3945,10 +3951,11 @@
         <div class="demo-brand-mark">P</div>
         PandaTrack
       </div>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Hoy</a>
       <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
       <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <div class="app-sidebar-mascot">🐼</div>
@@ -3958,7 +3965,7 @@
 
     <div class="app-content">
       <div class="app-topbar">
-        <h2 id="dashboard-title">Dashboard</h2>
+        <h2 id="dashboard-title">Resumen</h2>
         <div class="app-topbar-spacer"></div>
         <span class="app-topbar-action"><i data-lucide="search"></i> ⌘K</span>
       </div>
@@ -4170,6 +4177,14 @@
     </div>
 
   </div>
+  <!-- Below lg: the bottom bar is the primary navigation; "Más" opens the drawer (2026-12-24) -->
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="package"></i>Pedidos</a>
+    <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="truck"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════

@@ -14,6 +14,8 @@ last_updated: 2026-08-03
 
 # WO-02 Cash and Obligations Zone
 
+> **Update 2026-12-24.** The cash zone links every figure to its list (`due=YYYY-MM`, `due=overdue`, `due=none`, cancelled view); the unrecorded-payments line moved out of it into a notice under the totals. Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
+
 ## Summary
 
 Implement the dashboard's cash-planning zone end-to-end: "a pagar este mes" (current-month outstanding with overdue folded in), the forward per-month obligations breakdown for the next two-plus months, "deuda viva total", and the separate "deuda en pedidos sin fecha" awareness figure. This is the highest-value surface for the collector and the first zone to replace the placeholder page shell.

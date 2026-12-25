@@ -67,13 +67,13 @@ This creates predictable problems:
 Deliver a collector-first system that makes it easy to:
 
 - sign up, recover access, and safely enter the private workspace
-- understand the product through a dashboard-first shell
+- understand what is pending and owed from the first screen, the orders list
 - understand current order status
 - understand payment obligations
 - track deliveries and partial deliveries
 - evaluate stores before buying again
 - receive timely reminders as web push notifications from an installable app ([`FRD-09`](frd-09-reminders-and-notifications/frd-09-reminders-and-notifications.md))
-- use one dashboard as the main decision surface
+- use the orders list as the main working surface, with a summary screen behind it
 
 ## Target Users
 
@@ -106,12 +106,12 @@ A collector with lower order volume who still wants:
 ## MVP Workflow Priority
 
 1. Account access and protected collector entry
-2. Dashboard-first collector workspace shell
+2. Collector workspace shell, opening on Pedidos
 3. Store discovery and trust signals
 4. Order tracking
 5. Payment tracking
 6. Delivery tracking
-7. Dashboard clarity ([`FRD-06`](frd-06-dashboard/frd-06-dashboard.md) is dashboard-only)
+7. Dashboard (Resumen) clarity ([`FRD-06`](frd-06-dashboard/frd-06-dashboard.md) is dashboard-only)
 8. Reminders and alerts (delivered by [`FRD-09`](frd-09-reminders-and-notifications/frd-09-reminders-and-notifications.md) as an installable PWA with Web Push; this is why reminders are no longer bundled into the dashboard FRD)
 9. User settings required to support the above
 10. Assisted order intake from an image ([`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md)). It sits after the core workflow because it depends on the order, store, and settings domains already existing, and because it is an acceleration of order tracking rather than a new tracked concept.
@@ -123,10 +123,10 @@ A collector with lower order volume who still wants:
 - Authenticated collector workspace
 - Account access, verification lifecycle, and password recovery
 - Risk-based testing baseline for critical workflows
-- Dashboard-first private navigation
+- Private navigation that opens on Pedidos, with a bottom bar on phones
 - Public store discovery and store trust layer
 - Orders as the primary tracked transaction entity with line items, derived totals, and private notes
-- Assisted order intake from an image (a chat screenshot, a store email, a web page, a photo of a receipt), including the extraction engine, the unskippable "Revisa y confirma" review screen, the product breakdown rule with split and merge, the single creation selector with its floating action button, the OS-level "Compartir a Panda" share target, and the monthly photo quota with its spend guards ([`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md))
+- Assisted order intake from an image (a chat screenshot, a store email, a web page, a photo of a receipt), including the extraction engine, the single add form that photos fill, the product breakdown rule, the floating add button, the OS-level "Compartir a Panda" share target, and the monthly photo quota with its spend guards ([`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md))
 - Partial and complete payment tracking per order
 - Delivery tracking as a store-scoped workflow that may group products from multiple orders
 - Monthly budget and dashboard reporting
@@ -173,7 +173,7 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 1. User signs up with email/password or Google.
 2. User can return through sign-in or password recovery.
 3. Email/password users complete a grace-based verification lifecycle.
-4. Authenticated users enter the collector workspace through the dashboard.
+4. Authenticated users enter the collector workspace through Pedidos.
 
 ### Discover and evaluate a store
 
@@ -185,29 +185,29 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 ### Create an order from an image
 
 1. User screenshots the chat, the store email, the web page, or photographs the paper receipt.
-2. User either shares it straight into PandaTrack from the system share sheet, or opens the app and picks "Desde una imagen" in the creation selector.
-3. The system extracts a draft (store, products, total, payments, delivery) and shows it on "Revisa y confirma", marking what it assumed and quoting the source phrase behind each product group.
-4. User corrects what needs correcting and presses "Crear pedido". Nothing is written before that ([`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md)).
+2. User either shares it straight into PandaTrack from the system share sheet, or presses **Agregar compra** and attaches it in the "Llenar con fotos" block at the top of the form.
+3. The user presses the button to read the photos. The system fills the same form used for typing (store, products, total, what was paid, dates) and says what it found and what is missing.
+4. User corrects what needs correcting and saves. Nothing is written before that ([`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md), [ADR 0047](../../design/decisions/0047-single-add-purchase-form.md)).
 
 ### Track a new order
 
-1. User creates an order linked to a store.
-2. User sets order currency, exchange-rate context when needed, key dates, and expected delivery window.
-3. User adds items with quantity, unit price (0 for a gift), and optional product type.
-4. User records payment progress over time from the order detail view.
+1. User presses **Agregar compra**, from any screen that offers it, and lands on the single add form. There is no method to choose.
+2. User picks or creates the store, sets the currency, exchange rate when needed, purchase date and expected arrival window.
+3. User adds products with quantity, unit price (0 for a gift) and optional product type.
+4. User says how much is already paid, per product or as a percentage or amount that fills the products, and records later payments with **Pagar productos**.
 
 ### Record and correct deliveries
 
-1. User records an arrival from an order, the dashboard, or the By store view. The arrival creates a delivered record for eligible products from one store.
-2. User opens Deliveries to browse all records or filter by status.
-3. User reopens a delivery when corrections are needed and marks it delivered again once the details are correct. See [FRD-08 Delivery Management](frd-08-delivery-management/frd-08-delivery-management.md).
-4. User sees which orders are fully or partially delivered and which delivered orders still have pending payment.
+1. User records an arrival with **Ya me llegó** from a product, Resumen or the store view: the products, the date and, when something is owed, whether the balance was paid.
+2. User opens Entregas to browse the records or filter by status.
+3. User corrects a received arrival (**Corregir llegada**) or undoes it (**Deshacer llegada**). Only the payments that arrival created are reverted. See [FRD-08 Delivery Management](frd-08-delivery-management/frd-08-delivery-management.md) and [ADR 0048](../../design/decisions/0048-correct-and-undo-an-arrival.md).
+4. User sees which products arrived and which of them have no recorded payment.
 
 ### Use the dashboard
 
-1. User opens the dashboard first after sign-in.
-2. User sees upcoming payments, delayed arrivals, budget usage, and delivery signals.
-3. User decides what to pay, follow up, or review next.
+1. User lands on **Pedidos** after sign-in: what is pending, what is owed, what is due this month.
+2. User opens **Resumen** for the monthly view: debt, upcoming payments, activity, stores, categories, trends and budget.
+3. Every figure that offers a link opens the list of exactly the products it adds up ([ADR 0049](../../design/decisions/0049-orders-home-and-figures-match-their-list.md)).
 
 ### Manage account settings
 
@@ -253,7 +253,7 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 - A weak testing baseline would make AI-assisted delivery brittle as the product expands.
 - Overdefining future domains too early could create brittle requirements.
 - Pending stores are publicly visible by design (to prevent duplicate creation), so removal speed and quality directly protect trust in the store layer.
-- Assisted intake introduces the first external AI dependency and the first variable cost. A model that invents a value the user cannot detect would corrupt every total and dashboard signal, so the mandatory review screen and the spend guards in [`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md) are load-bearing, not polish.
+- Assisted intake introduces the first external AI dependency and the first variable cost. A model that invents a value the user cannot detect would corrupt every total and dashboard signal, so showing every read value in the form before saving and the spend guards in [`FRD-11`](frd-11-order-image-intake/frd-11-order-image-intake.md) are load-bearing, not polish.
 
 ## Linked FRDs
 

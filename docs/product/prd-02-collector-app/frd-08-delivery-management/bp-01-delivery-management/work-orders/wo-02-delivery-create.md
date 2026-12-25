@@ -14,6 +14,8 @@ implementation_status: IMPLEMENTED
 
 # WO-02 Delivery Create
 
+> **Update 2026-12-24.** Quick arrival no longer captures cost, currency or dispatch date, and lists products without checkboxes. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 > **Wizard retired 2026-12-11.** The owner approved removal after zero measured production use. The remainder of this work order is a historical record. The shared persistence and eligibility rules continue to serve arrival and correction under [FRD-08](../../frd-08-delivery-management.md).
 
 ## Summary

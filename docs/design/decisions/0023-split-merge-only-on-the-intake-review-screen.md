@@ -123,3 +123,7 @@ item set behind a `router.refresh()`.
 - [ADR 0021 - Never auto-save extracted data, and the product breakdown rule](0021-no-autosave-and-product-breakdown-rule.md)
 - [FRD-11 Order Image Intake](../../product/prd-02-collector-app/frd-11-order-image-intake/frd-11-order-image-intake.md)
 - [WO-03 Product Split and Merge](../../product/prd-02-collector-app/frd-11-order-image-intake/bp-01-order-image-intake/work-orders/wo-03-product-split-and-merge.md)
+
+## Update 2026-12-24
+
+Since 2026-12-24, the image-intake review screen no longer exists, so "Separar en productos" and "Unir productos" are gone entirely ([ADR 0047](0047-single-add-purchase-form.md)). Rows are added, edited and removed in the form.

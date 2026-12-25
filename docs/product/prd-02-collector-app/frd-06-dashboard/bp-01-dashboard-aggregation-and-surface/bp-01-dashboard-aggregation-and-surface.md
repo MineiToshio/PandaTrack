@@ -19,6 +19,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # BP-01 Dashboard Aggregation and Surface
 
+> **Update 2026-12-24.** The screen is now **Resumen**: it is no longer the entry screen; the KPI strip, the status and delivery-state donuts, the committed-value chart, the paid-versus-outstanding bar and the collection zone are gone; `DashboardData` adds per-store cash rows and the cash summary shared with Pedidos; every dated figure uses `src/lib/orders/paymentDue.ts`, the predicate behind the list's `due` filter; figures link through `dashboard/_utils/dashboardLinks.ts`. Current behavior: [FRD-06 · Resumen (2026-12-24)](../frd-06-dashboard.md#resumen-2026-12-24).
+
 ## Purpose
 
 Define how the read-only collector dashboard is built: one shared aggregation/data layer that turns order, payment, and delivery data into base-currency, period-aware metrics, plus a set of vertical UI zones that render those metrics. One blueprint covers the full dashboard vertical for the collector app. The dashboard owns no domain mutations; it reads from the order, payment, and delivery domains and links into them.

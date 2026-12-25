@@ -20,6 +20,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # BP-01 Delivery Management
 
+> **Update 2026-12-24.** `deliveryMutations` adds `correctArrival` and `undoArrival` (serializable; only payments with `settledByDeliveryId` of this delivery are removed); `markDeliveryDelivered` can restore an undone arrival; a `CANCELLED` delivery with `receivedDate` is an undone arrival; `recordArrival` sets cost and dispatch itself. Current behavior: [FRD-08 · Arrivals](../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 ## Purpose
 
 Define the end-to-end delivery experience: persistence, eligibility, product-state transitions, quick arrival and edit flows, detail view, detail actions, list, and filtering. One single blueprint covers the full vertical of the delivery domain for the collector app.
@@ -51,7 +53,7 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
 - Delivery detail uses grouped source-order sections, one private note section, and no automatic history timeline in MVP, for visual and interaction parity with orders.
 - Source-order grouping in delivery detail exists for traceability of product origin, but the delivery remains the primary visual subject of the page.
 - Product-name search remains a list-filter concern rather than a separate top-level search surface.
-- The menu and bare list URL open in-transit deliveries at `?status=IN_TRANSIT`. Clearing the status opens all deliveries.
+- The menu and bare list URL open every non-cancelled delivery at `?status=all`.
 - Deliveries list filtering uses two distinct date concepts instead of one combined date control: shipping date (`Delivery.deliveryDate`) uses a manual range, while `expectedArrival` supports both a manual range and collector-oriented presets (`Overdue`, `Due today`, `Next 7 days`, `Next 14 days`, `This month`).
 - Expected-arrival presets and manual expected-arrival ranges are mutually exclusive within the same filter block. Choosing a preset updates the visible calendar range; manually editing that range clears the preset.
 - Expected-arrival manual range filtering uses interval-overlap semantics: a delivery matches when any portion of its expected-arrival range overlaps the user-selected filter range.
@@ -116,7 +118,7 @@ Define the end-to-end delivery experience: persistence, eligibility, product-sta
   - input: status, one store, product-name text, shipping-date range, `expectedArrival` manual range or `OVERDUE` toggle
   - output: URL-canonical filter state and removable chips patterned after `Stores`
   - URL params (actual): `q` (free text over delivery id + product name), `status` (repeatable), `store`, `product` (product-name-only text), `overdue` (boolean), `arrivalFrom` / `arrivalTo`, `shippedFrom` / `shippedTo`, `sort`, `page`
-  - default state: a bare URL resolves to `?status=IN_TRANSIT`. The unfiltered status is `?status=all`, including when normalizing legacy URLs with an empty `status=`.
+  - default state: a bare URL resolves to the unfiltered `?status=all`, including when normalizing legacy URLs with an empty `status=`.
   - product-name query matches any included product by substring, case-insensitive and accent-insensitive
   - expected-arrival manual range matches by interval overlap rather than full containment
   - expected-arrival presets (`Due today`, `Next 7 days`, `Next 14 days`, `This month`) only populate the manual `arrivalFrom` / `arrivalTo` range and do not persist as their own param; they are mutually exclusive with a manually edited range

@@ -30,3 +30,7 @@ Existing delivery records require no migration. The retirement ends emission of 
 
 - [Delivery Management FRD](../../product/prd-02-collector-app/frd-08-delivery-management/frd-08-delivery-management.md)
 - [Delivery Management design](../../product/prd-02-collector-app/frd-08-delivery-management/fdd-08-delivery-management.md)
+
+## Update 2026-12-24
+
+Since 2026-12-24, Quick Arrival no longer asks for delivery cost, currency, exchange rate or dispatch date: the server sets cost zero and dispatch equal to arrival. A received delivery is corrected or undone rather than reopened ([ADR 0048](0048-correct-and-undo-an-arrival.md)), and the menu and the bare list open all non-cancelled deliveries.

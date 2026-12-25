@@ -14,6 +14,8 @@ implementation_status: IMPLEMENTED
 
 # WO-03 Delivery Detail (Read-only)
 
+> **Update 2026-12-24.** The detail shows cost and dispatch date only when known, and an undone arrival has its own hero. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 ## Summary
 
 Build the read-only delivery detail surface: the summary header, the grouped-products section, and the display of status, expected arrival range, cost, currency, and note. This slice is intentionally read-only: it helps the collector inspect one delivery quickly and understand where each received product came from without introducing mutation behavior yet.

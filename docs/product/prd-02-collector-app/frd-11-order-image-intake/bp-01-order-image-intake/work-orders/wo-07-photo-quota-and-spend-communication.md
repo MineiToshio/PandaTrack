@@ -12,6 +12,8 @@ last_updated: 2026-07-29
 
 # WO-07 Photo Quota and Spend Communication
 
+> **Update 2026-12-24.** The counter and quota states are drawn inside the photo block; the quota rules are unchanged. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
+
 ## Summary
 
 Ship the user-facing side of consumption: a monthly bag of 20 photos, a permanent passive counter, exactly one interruption, an honest exhausted state that routes to the always-free manual method, and a per-user override an administrator can grant.

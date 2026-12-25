@@ -14,6 +14,8 @@ last_updated: 2026-08-03
 
 # WO-04 Disbursed Spend Zone
 
+> **Update 2026-12-24.** The committed-value chart is removed; the spend chart states how much of the month is shipping and its points open the products paid that month. Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
+
 ## Summary
 
 Implement the dashboard's spend zone end-to-end: the disbursed-this-month figure (sum of order payments plus delivery shipping cost in the current calendar month, including partial/advance payments) and a monthly disbursed-spend chart over a configurable date range. This slice introduces the shared client date-range control (default last 6 months; presets 3/6/12 months, year-to-date, all; custom range) that the order-activity charts reuse, and owns the scoped "Gráficos / Tendencias" section it lives in, which now carries four charts laid out two per row: gasto por mes, comprometido por mes, deuda viva, and (from [`WO-05`](wo-05-order-activity-zone.md)) hechos vs llegados.

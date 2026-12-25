@@ -129,3 +129,7 @@ Both "one tap" figures above describe the review screen, which since [ADR 0023](
 - [FRD-11 Order Image Intake](../../product/prd-02-collector-app/frd-11-order-image-intake/frd-11-order-image-intake.md)
 - [`docs/product/glossary.md`](../../product/glossary.md), "Producto / product is an atomic shippable unit"
 - [ADR 0020 - AI extraction provider, single-pass policy, and privacy posture](0020-ai-extraction-provider-and-privacy-posture.md)
+
+## Update 2026-12-24
+
+Since 2026-12-24, the "Revisa y confirma" screen and group-based review are replaced by one add form that photos fill ([ADR 0047](0047-single-add-purchase-form.md)). Nothing is still saved without the collector pressing save on a form that shows it, and the product breakdown rules remain in force.

@@ -34,9 +34,11 @@
 <div class="toolbar" role="search">
   <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó">
   <select aria-label="Ordenar por"><option>Próxima llegada</option><option>Tienda A–Z</option></select>
-  <button id="add" type="button" onclick="document.querySelector('dialog').showModal()">Agregar</button>
+  <a id="add" href="#agregar">Agregar compra</a>
 </div>
-<dialog><h2>Agregar productos</h2><p>Por foto</p><p>A mano</p><form method="dialog"><button>Volver</button></form></dialog>
+<p><strong>Debes en total <a href="#por-pagar">S/ 98.00</a></strong> · Este mes <a href="#este-mes">S/ 42.00</a>, contando lo atrasado</p>
+<p role="group" aria-label="Ver solo"><button type="button" aria-pressed="false">Listo en tienda 1</button> <button type="button" aria-pressed="false">Atrasado 0</button> <button type="button" aria-pressed="false">Por pagar 3</button></p>
+<p><strong>S/ 29.80</strong> de algo que ya te llegó, sin pago registrado. <button type="button">Registrar pago</button></p>
 <details>
   <summary><strong>Acorn Collectibles</strong><small>2 productos</small><span class="amount">S/ 42.00 <small>pendiente</small></span></summary>
   <div class="group-body">
@@ -66,4 +68,15 @@
 </details>
 <h2>Sin pendientes, con historial</h2>
 <p><strong>Sin productos pendientes</strong><br>Todo lo que compraste ya llegó o se canceló.<br><a href="#todos">Ver lo que ya llegó</a></p>
+<hr>
+<section id="agregar" aria-labelledby="agregar-title">
+  <h2 id="agregar-title">Agregar compra</h2>
+  <p><strong>Llenar con fotos</strong> <small>Opcional</small><br><small>Sube las fotos de tu compra y completamos el formulario por ti.</small><br><input type="file" multiple aria-label="Fotos de la compra"> <button type="button">Leer fotos</button></p>
+  <p><label>Tienda <input></label> <label>Moneda <select><option>PEN</option></select></label> <label>Fecha de compra <input type="date"></label> <label>Llegada estimada <input type="date"></label></p>
+  <p role="group" aria-label="¿Cuánto pagaste?">¿Cuánto pagaste? <button type="button">Nada</button> <button type="button">10%</button> <button type="button">20%</button> <button type="button">50%</button> <button type="button">Todo</button> <label><input inputmode="decimal" size="6"> %</label></p>
+  <p class="grid grid-labels"><span>Producto</span><span>Cantidad</span><span>Precio</span><span>Pagado</span></p>
+  <p class="grid"><span>Figura A</span><span>1</span><span>S/ 100.00</span><span><input aria-label="Pagado de Figura A" value="50.00" size="6"></span></p>
+  <p><strong>Total S/ 100.00</strong> · Pagado S/ 50.00 · Por pagar S/ 50.00</p>
+  <p><a href="#">Volver</a> <button type="button">Guardar</button></p>
+</section>
 </html>

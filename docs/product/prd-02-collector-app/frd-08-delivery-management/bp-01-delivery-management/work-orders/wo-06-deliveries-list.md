@@ -14,6 +14,8 @@ implementation_status: IMPLEMENTED
 
 # WO-06 Deliveries List
 
+> **Update 2026-12-24.** Without a status filter the list hides cancelled deliveries and shows cost only when known. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 ## Summary
 
 Implement the deliveries workspace list with expandable cards, summary metadata (store, shipping date, expected arrival range, status, received date when delivered), pagination, and Newest first by default. Expanded cards show a flat product list for that delivery. No filters in this slice; filters land in [`WO-07`](wo-07-deliveries-list-filters.md).

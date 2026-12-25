@@ -13,6 +13,8 @@ implementation_status: IMPLEMENTED
 
 # WO-03 Order Payments, Balances, and Payment Mutation Rules
 
+> **Update 2026-12-24.** A purchase can now be created with several dated payments read from photos, and the paid amounts arrive from the Pagado column of the add form. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+
 > ADR 0044 takes precedence over conflicting requirements below. Apply eligible credit before charging the remaining balance. Deleting a transfer removes its own assignments. Releasing a product to credit leaves sibling assignments unchanged.
 
 ## Summary

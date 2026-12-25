@@ -47,7 +47,8 @@ Build it once, in the **Shortcuts** app.
    https://pandatrack.app/es/orders/new/image?source=ios-shortcut
    ```
 
-   Use `/en/` instead of `/es/` for the English app.
+   Use `/en/` instead of `/es/` for the English app. Since 2026-12-24 this address redirects to the add
+   form (`/orders/new`) keeping `source`, so an installed shortcut needs no change.
 
 6. Name the shortcut **Compartir a Panda** (or "Share to Panda" in English). The name is what the
    user sees in the share sheet.

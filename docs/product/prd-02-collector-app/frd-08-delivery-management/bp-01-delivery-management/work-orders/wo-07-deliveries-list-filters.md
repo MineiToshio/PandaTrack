@@ -14,6 +14,8 @@ implementation_status: IMPLEMENTED
 
 # WO-07 Deliveries List Filters
 
+> **Update 2026-12-24.** The bare route and the menu open `?status=all`, not `IN_TRANSIT`, and a first search no longer changes the status. The overdue filter uses the first expected day when there is no last one. Current behavior: [FRD-08 · Arrivals](../../frd-08-delivery-management.md#arrivals-shorter-capture-correction-and-undo-2026-12-24).
+
 ## Summary
 
 Add URL-backed filters to the deliveries list with an in-transit default view using Newest first (in transit by newest shipping date), preserved return context, and two distinct date-filter blocks. The collector can narrow deliveries by status, one store, product-name free text, shipping-date range, and expected-arrival range or preset. Active filters render as removable chips using the same collector-workspace interaction pattern as `Stores`.

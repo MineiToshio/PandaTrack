@@ -15,6 +15,8 @@ implementation_status: IMPLEMENTED
 
 # BP-01 Collector Workspace Shell
 
+> **Update 2026-12-24.** `navigationConfig` orders Pedidos, Resumen, Entregas, Tiendas, Progreso, Ajustes; `BottomNav` is the primary mobile navigation below `lg`; the header's fallback title is Orders. Current behavior: [FRD-03 · Orders as home](../frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24).
+
 ## Purpose
 
 Describe the client-side shell that wraps private collector routes and gives PandaTrack a stable navigation frame.

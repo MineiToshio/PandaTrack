@@ -239,7 +239,7 @@ For detail-page hero headers, never place three standalone buttons side by side:
 
 **No generic floating action buttons.** The app shell does not mount FABs for arbitrary screens, and no module should introduce one of its own. The mobile primary CTA on detail-style screens still lives in each screen's **sticky bottom action bar** — see the _Sticky bottom action bar (mobile)_ rules under [Secondary actions on tinted panels](#secondary-actions-on-tinted-panels-mobile-detail-adr-0011). A labeled, state-aware bar keeps the primary action consistent with the desktop hierarchy instead of floating an unlabeled icon over the content.
 
-**Exactly one exception exists:** `<CreateOrderFab>` (`modules/CreateOrderFab/`), the single-action "Nuevo pedido" entry point defined by FRD-11. It is a labelled pill (icon plus text, never a bare circle), route- and breakpoint-gated (Dashboard and Orders list only, below `1024px` only — see `fabRouteGate.ts`), performs one action (open `OrderCreateMethodSelector`), and never fans out into a menu. Do not copy this pattern for other create flows without a new FRD-level decision; it exists because order creation specifically needed one door reachable from two list-like surfaces that otherwise have no bottom action bar.
+**Exactly one exception exists:** `<CreateOrderFab>` (`modules/CreateOrderFab/`), the "Agregar compra" button. It is a labelled pill (icon plus text, never a bare circle), route- and breakpoint-gated (Dashboard and Orders list only, below `1024px` only, see `fabRouteGate.ts`), links to the add form, never fans out into a menu and sits above the bottom bar. Do not copy this pattern for other create flows without a new FRD-level decision; it exists because adding a purchase needed one door reachable from two list-like surfaces.
 
 ### Form controls
 
@@ -383,6 +383,10 @@ options: sortOptions }]}`), rather than adding a parallel prop: the component al
 
 The shell top bar owns the breadcrumb chain: ancestors are links, the current segment is plain text. The breadcrumb is navigation; the back-link is a shortcut to the parent screen. Both can coexist; do not duplicate one as the other.
 
+### Bottom bar (phones and tablets)
+
+Below `lg` the primary navigation is a bottom bar with five equal targets (icon over label): Pedidos, Resumen, Entregas, Tiendas and Más, which opens the drawer ([FRD-03 · `FR-03-15`](../product/prd-02-collector-app/frd-03-collector-app-shell/frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24)). One bottom surface at a time: the bar leaves on detail, creation and edit screens, whose sticky action bar owns that edge, and while typing on a touch device. Content reserves its height and the safe area; floating elements sit above it.
+
 ### Back / up navigation
 
 Use `BackNavLink` (`src/components/core/BackNavLink.tsx`) — the canonical cross-app "back" control, placed as the first element above the page heading. Never wrap it in `Button`/`IconButton` or hand-roll a back-link.
@@ -470,6 +474,10 @@ The filter drawer (`src/components/modules/FilterDrawer/`) is a **separate, hand
 
 ---
 
+### Listing what a confirmation covers
+
+A confirmation that acts on several things lists them plainly (name and quantity), without checkboxes: the selection was made before opening it. Only the list scrolls; the question and the action stay visible.
+
 ## 6. Forms in Context
 
 ### Wizard accordion (creation flows with 3+ steps)
@@ -534,7 +542,7 @@ When a list of attached files is read as a **sequence** rather than as a set, th
 
 ### Costed re-do offer (asking for one more input after an expensive step)
 
-When a result screen can be improved by one more input, but getting it means re-running a step the user already paid for (a metered AI read, a paid lookup), offer it as a **priced, pointed, non-blocking** suggestion. Canonical implementation: the product-page-screenshot offer on the image-intake review screen (`IntakeReviewScreen`).
+When a result screen can be improved by one more input, but getting it means re-running a step the user already paid for (a metered AI read, a paid lookup), offer it as a **priced, pointed, non-blocking** suggestion. It has no live implementation since 2026-12-24: the image-intake review screen that offered it was removed.
 
 - **Point at the row, never at the screen.** The notice names the specific item it would fix and why that item is weak. A generic "some data may be incomplete" banner is noise, because the user cannot act on it without hunting.
 - **State the cost in the unit the user is metered in**, as a real number, in the same notice: not "this may use more of your quota" but "reading again spends the 3 photos you already uploaded once more, plus the new one". Say why, in one clause, when the cost is counter-intuitive (here: the read is a single pass over the whole batch).
@@ -565,11 +573,9 @@ Keep the primary submit CTA clean (label plus `Check` icon, no embedded chip). C
 ### Provenance is information before it is a warning
 
 An inferred, calculated or missing value must retain its icon and word. Use a neutral provenance
-marker for optional gaps or derived values that do not require corrective action
-(`ProvenanceValue markerTone="neutral"`). Reserve warning emphasis for actual uncertainty or
+marker for optional gaps or derived values that do not require corrective action. Reserve warning emphasis for actual uncertainty or
 money discrepancies, and destructive field treatment for validation failures. Repetition alone
-must never turn optional fields into an attention queue. Intake is the first opt-in consumer;
-existing callers keep the warning default.
+must never turn optional fields into an attention queue.
 
 ## 7. Chip-Eyebrow + Top-Accent Section Header Pattern (frozen)
 
@@ -855,6 +861,12 @@ A list is read in aggregate. Define the quantity each row's numbers partition, a
 When a control fills a computed amount, keep its accessible name in sync with the amount it writes. State a shared budget once, within its group. For an unavailable control whose reason the collector needs to inspect, keep the explanation visible or associate it with a focusable `aria-disabled` control using `aria-describedby`.
 
 ---
+
+### Figures that open their list
+
+A money or count figure that links must open a list holding exactly what it adds up, built with the list's own URL builder and predicate ([ADR 0049](decisions/0049-orders-home-and-figures-match-their-list.md)). A figure that no list explains stays plain text. The link's accessible name carries the label and the value.
+
+**Figure strip.** A one-line summary above a list: the figures as links, then pressed-state chips with counts (`aria-pressed`, grouped under one label) that narrow the list. A figure ignores the list's current filters, so it never changes under them. A missing base currency or exchange rate is stated, never shown as zero.
 
 ## 15. Progress Meters
 

@@ -646,15 +646,11 @@
   <select id="screen-select" class="screen-select mono">
     <option value="intake-entry-share">01 · Compartir a Panda</option>
     <option value="intake-fab">02 · FAB + toast</option>
-    <option value="intake-selector">03 · Selector (sheet)</option>
-    <option value="intake-empty">04 · Selector (vacío)</option>
     <option value="intake-desktop">05 · Desktop (sin FAB)</option>
     <option value="intake-upload">06 · Subir fotos</option>
     <option value="intake-quota-overflow">07 · Cuota insuficiente</option>
     <option value="intake-processing">08 · Procesando</option>
-    <option value="intake-review">09 · Revisar y confirmar</option>
-    <option value="intake-group-collapsed">10 · Grupo largo colapsado</option>
-    <option value="intake-split-modal">11 · Modal separar</option>
+    <option value="intake-review">09 · Formulario lleno</option>
     <option value="intake-store-new">12 · Tienda nueva</option>
     <option value="intake-store-ambiguous">13 · Tienda ambigua</option>
     <option value="intake-saved">14 · Pedido guardado</option>
@@ -763,105 +759,9 @@
   </div>
 </section>
 
-<!-- 3: Tapping the FAB opens the creation-mode bottom sheet over the dimmed
-     list: "Desde una imagen" (fast path, with quota context) vs "A mano". -->
-<section id="intake-selector" class="screen" aria-labelledby="intake-selector-title">
-  <div class="screen-head">
-    <span class="eyebrow screen-tag mono" id="intake-selector-title">#intake-selector</span>
-    <p class="screen-caption">El selector de modo de creación aparece como hoja inferior al tocar el FAB.</p>
-  </div>
-  <div class="stage">
-    <div class="phone-frame">
-      <div class="phone-screen" style="position: relative;">
-        <div class="phone-statusbar"><span>9:41</span><span>●●● Wi-Fi</span></div>
-        <div class="list-head" style="padding-left: 14px; padding-right: 14px;">
-          <span class="eyebrow">Hoy</span>
-          <h1>Tus pedidos</h1>
-        </div>
-        <div class="order-list is-dimmed">
-          <div class="order-card"><div class="order-avatar">P</div><div class="order-info"><strong>Pop Dealer</strong><span class="meta mono">ORD-20260722-04</span></div><div class="order-amount"><span class="num">S/ 250.00</span></div></div>
-          <div class="order-card"><div class="order-avatar">A</div><div class="order-info"><strong>Akiba Records</strong><span class="meta mono">ORD-20260718-02</span></div><div class="order-amount"><span class="num">S/ 180.00</span></div></div>
-          <div class="order-card"><div class="order-avatar">M</div><div class="order-info"><strong>Mercado Otaku</strong><span class="meta mono">ORD-20260710-11</span></div><div class="order-amount"><span class="num">S/ 96.00</span></div></div>
-        </div>
-        <div class="sheet-backdrop"></div>
-        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="new-order-sheet-title">
-          <div class="sheet-grabber"></div>
-          <h2 id="new-order-sheet-title">Nuevo pedido</h2>
-          <p class="sheet-sub">Elige cómo quieres registrarlo.</p>
-          <div class="selector-cards">
-            <button class="selector-card" type="button" data-screen-link="intake-upload">
-              <div class="selector-card-head">
-                <div class="selector-card-icon"><svg class="icon"><use href="#icon-image"/></svg></div>
-                <div style="flex:1; min-width:0;">
-                  <div class="selector-card-title">Desde una imagen <span class="chip success">Más rápido</span></div>
-                </div>
-                <svg class="icon sm text-muted"><use href="#icon-chevron-right"/></svg>
-              </div>
-              <p class="desc">Sube la captura del chat, el correo de la tienda o la foto del recibo. Nosotros llenamos el pedido y tú lo revisas.</p>
-              <div class="notes">
-                <span><svg class="icon sm"><use href="#icon-info"/></svg>No necesitas crear la tienda antes.</span>
-                <span><svg class="icon sm"><use href="#icon-image"/></svg>Te quedan 17 fotos este mes.</span>
-              </div>
-            </button>
-            <button class="selector-card" type="button">
-              <div class="selector-card-head">
-                <div class="selector-card-icon"><svg class="icon"><use href="#icon-edit"/></svg></div>
-                <div style="flex:1; min-width:0;"><div class="selector-card-title">A mano</div></div>
-                <svg class="icon sm text-muted"><use href="#icon-chevron-right"/></svg>
-              </div>
-              <p class="desc">El formulario de siempre, en tres pasos. Sin límite de uso.</p>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<!-- 4: Same two options rendered inline (not as a sheet) as the second form
-     of the selector, used on the empty-list state where there is no FAB context yet. -->
-<section id="intake-empty" class="screen" aria-labelledby="intake-empty-title">
-  <div class="screen-head">
-    <span class="eyebrow screen-tag mono" id="intake-empty-title">#intake-empty</span>
-    <p class="screen-caption">Sin pedidos aún, las mismas dos tarjetas del selector se muestran en línea dentro del estado vacío.</p>
-  </div>
-  <div class="stage">
-    <div class="phone-frame">
-      <div class="phone-screen">
-        <div class="phone-statusbar"><span>9:41</span><span>●●● Wi-Fi</span></div>
-        <div class="empty-state">
-          <div class="icon-tile"><svg class="icon lg"><use href="#icon-package"/></svg></div>
-          <h2>Aún no tienes pedidos</h2>
-          <p>Registra el primero desde una captura o a mano.</p>
-        </div>
-        <div style="padding: 0 16px 24px;">
-          <div class="selector-cards">
-            <button class="selector-card" type="button" data-screen-link="intake-upload">
-              <div class="selector-card-head">
-                <div class="selector-card-icon"><svg class="icon"><use href="#icon-image"/></svg></div>
-                <div style="flex:1; min-width:0;"><div class="selector-card-title">Desde una imagen <span class="chip success">Más rápido</span></div></div>
-                <svg class="icon sm text-muted"><use href="#icon-chevron-right"/></svg>
-              </div>
-              <p class="desc">Sube la captura del chat, el correo de la tienda o la foto del recibo. Nosotros llenamos el pedido y tú lo revisas.</p>
-              <div class="notes">
-                <span><svg class="icon sm"><use href="#icon-info"/></svg>No necesitas crear la tienda antes.</span>
-                <span><svg class="icon sm"><use href="#icon-image"/></svg>Te quedan 17 fotos este mes.</span>
-              </div>
-            </button>
-            <button class="selector-card" type="button">
-              <div class="selector-card-head">
-                <div class="selector-card-icon"><svg class="icon"><use href="#icon-edit"/></svg></div>
-                <div style="flex:1; min-width:0;"><div class="selector-card-title">A mano</div></div>
-                <svg class="icon sm text-muted"><use href="#icon-chevron-right"/></svg>
-              </div>
-              <p class="desc">El formulario de siempre, en tres pasos. Sin límite de uso.</p>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+
+
 
 <!-- 5: Desktop orders list. At >=1024px the FAB disappears entirely and the
      primary action moves into the list toolbar as a regular button. -->
@@ -1013,294 +913,37 @@
   </div>
 </section>
 
-<!-- 9: The key review screen. Demonstrates the confidence traffic light for
-     product groups (good/warn/doubtful, each with dot + icon + label, never
-     color alone) plus store attribution and a currency assumption chip. -->
+<!-- The add form after a reading (2026-12-24): there is no separate review screen. -->
 <section id="intake-review" class="screen" aria-labelledby="intake-review-title">
   <div class="screen-head">
     <span class="eyebrow screen-tag mono" id="intake-review-title">#intake-review</span>
-    <p class="screen-caption">Semáforo de confianza por grupo de productos: color + ícono + etiqueta, nunca solo color.</p>
+    <p class="screen-caption">Las fotos llenan el formulario «Agregar compra». Nada se guarda hasta pulsar Guardar.</p>
   </div>
   <div class="stage">
     <div class="phone-frame">
-      <div class="phone-screen" style="position: relative;">
-        <div class="phone-statusbar"><span>9:41</span><span>●●● Wi-Fi</span></div>
-        <div style="display:flex; align-items:center; gap:10px; padding: 6px 16px 4px;">
-          <svg class="icon"><use href="#icon-arrow-left"/></svg>
-          <strong style="font-size:16px;">Revisa y confirma</strong>
+      <div class="phone-screen" style="padding:16px;">
+        <h2>Agregar compra</h2>
+        <p><strong>Llenar con fotos</strong> <span class="chip">Opcional</span></p>
+        <div role="status">
+          <p><strong>Llenamos el formulario con tu foto</strong></p>
+          <p>Dejamos como estaba lo que ya habías escrito.</p>
+          <p><button type="button">Ver la foto</button> <button type="button">Volver a leer</button> <button type="button">Quitar las fotos y lo que llenaron</button></p>
         </div>
-        <div class="review-wrap">
-          <p class="review-summary">Encontramos 6 productos por S/ 480.00. Revisa 2 datos y guarda.</p>
-
-          <div class="attr-row">
-            <div class="attr-main"><span class="attr-label">Tienda</span><span class="attr-value">Pop Dealer</span></div>
-            <a href="#intake-store-ambiguous" class="btn text" data-screen-link="intake-store-ambiguous">Cambiar</a>
-          </div>
-          <p class="attr-note"><svg class="icon sm"><use href="#icon-phone"/></svg>Coincidencia por teléfono</p>
-
-          <div class="attr-row">
-            <div class="attr-main"><span class="attr-label">Moneda</span><span class="attr-value">PEN (S/) <span class="chip warning">Asumido</span></span></div>
-          </div>
-          <p class="attr-note"><svg class="icon sm"><use href="#icon-info"/></svg>No la leímos en la conversación, la asumimos según tu configuración de cuenta.</p>
-
-          <div class="section-label">Productos</div>
-
-          <div class="group-card">
-            <div class="group-status good"><span class="dot"></span><svg class="icon sm"><use href="#icon-check"/></svg>Coincide</div>
-            <h3>Lo separamos en 2 productos.</h3>
-            <p class="group-quote">De las fotos: "el pack chase de Gojo"</p>
-            <p class="group-body">Los vendieron juntos, pero pueden llegarte en días distintos.</p>
-            <div class="group-rows">
-              <div class="group-row"><span>Gojo</span><span class="num">S/ 90.00</span></div>
-              <div class="group-row"><span>Gojo (chase)</span><span class="num">S/ 60.00</span></div>
-            </div>
-            <button class="btn ghost sm" type="button"><svg class="icon sm"><use href="#icon-layers"/></svg>Unir en uno</button>
-          </div>
-
-          <div class="group-card">
-            <div class="group-status warn"><span class="dot"></span><svg class="icon sm"><use href="#icon-alert-triangle"/></svg>Verificar</div>
-            <h3>Repartimos S/ 180.00 en partes iguales.</h3>
-            <p class="group-body">Ajusta si una pieza vale más que la otra.</p>
-            <div class="group-rows">
-              <div class="group-row"><span id="rev-price-1-label">One Piece vol. 1</span><label class="visually-hidden" for="rev-price-1">Precio de One Piece vol. 1</label><input id="rev-price-1" class="price-input num" type="text" value="S/ 90.00" aria-labelledby="rev-price-1-label" /></div>
-              <div class="group-row"><span id="rev-price-2-label">One Piece vol. 2</span><label class="visually-hidden" for="rev-price-2">Precio de One Piece vol. 2</label><input id="rev-price-2" class="price-input num" type="text" value="S/ 90.00" aria-labelledby="rev-price-2-label" /></div>
-            </div>
-            <button class="btn ghost sm" type="button"><svg class="icon sm"><use href="#icon-layers"/></svg>Unir en uno</button>
-          </div>
-
-          <div class="group-card">
-            <div class="group-status doubt"><span class="dot"></span><svg class="icon sm"><use href="#icon-help-circle"/></svg>Dudoso, revisa</div>
-            <h3>Lo separamos, pero no estamos seguros.</h3>
-            <p class="group-quote">De las fotos: "pack de Kenshin"</p>
-            <p class="group-body">Si viene sellado de editorial, únelo en uno.</p>
-            <div class="group-rows">
-              <div class="group-row"><span>Kenshin, tomo A</span><span class="num">S/ 65.00</span></div>
-              <div class="group-row"><span>Kenshin, tomo B</span><span class="num">S/ 65.00</span></div>
-            </div>
-            <button class="btn ghost sm" type="button"><svg class="icon sm"><use href="#icon-layers"/></svg>Unir en uno</button>
-          </div>
-
-          <div class="section-label">Pagos</div>
-
-          <!-- Row 0. The panel lives INSIDE the payment row, under both fields, because the amount
-               has to exist before splitting it means anything (FR-11-103). -->
-          <div class="pay-row">
-            <div class="pay-fields">
-              <div class="pay-field"><span class="attr-label">Pago 1</span><input class="input" type="text" value="150.00" readonly></div>
-              <div class="pay-field"><span class="attr-label">Fecha del pago</span><input class="input" type="text" value="2026-08-14" readonly></div>
-            </div>
-
-            <button class="bd-toggle" type="button" aria-expanded="true" aria-controls="proto-bd-0">
-              <svg class="icon sm"><use href="#icon-chevron-down"/></svg>
-              <span>Desglose · 2 de 3 productos · S/ 150.00</span>
-            </button>
-
-            <section class="bd-panel" id="proto-bd-0">
-              <p class="bd-intro">Marca los productos que cubre este pago. Se reparte entre los marcados y puedes ajustar cada línea.</p>
-
-              <!-- Row 0's base IS the order total, so the label is literal here. -->
-              <p class="bd-budget">Por repartir S/ 0.00 · 31 % del pedido</p>
-
-              <div class="bd-modes">
-                <div class="chip-row">
-                  <span class="chip info">Por precio</span>
-                  <span class="chip neutral">Partes iguales</span>
-                </div>
-                <button class="bd-link" type="button">Marcar todos</button>
-              </div>
-              <p class="bd-caption">Cada producto recibe el mismo porcentaje de su precio.</p>
-
-              <div class="bd-list">
-                <div class="bd-line">
-                  <input type="checkbox" checked aria-label="Incluir Gojo en el desglose">
-                  <div><div class="bd-name">Gojo</div><div class="bd-fact">S/ 90.00</div></div>
-                  <button class="bd-link" type="button">Máx.</button>
-                  <input class="bd-amount" type="text" value="90.00" readonly>
-                </div>
-                <div class="bd-line">
-                  <input type="checkbox" checked aria-label="Incluir Gojo (chase) en el desglose">
-                  <div><div class="bd-name">Gojo (chase)</div><div class="bd-fact">S/ 60.00</div></div>
-                  <button class="bd-link" type="button">Máx.</button>
-                  <input class="bd-amount" type="text" value="60.00" readonly>
-                </div>
-                <div class="bd-line">
-                  <input type="checkbox" aria-label="Incluir Kenshin, tomo A en el desglose">
-                  <div><div class="bd-name">Kenshin, tomo A</div><div class="bd-fact">S/ 65.00</div></div>
-                  <button class="bd-link" type="button">Máx.</button>
-                  <input class="bd-amount" type="text" value="" readonly>
-                </div>
-              </div>
-
-              <div class="bd-foot">
-                <p>Desglosado S/ 150.00 de S/ 150.00 · Sin desglosar S/ 0.00</p>
-                <div class="row"><span>Este pedido quedará debiendo S/ 330.00</span><button class="bd-link" type="button">Limpiar</button></div>
-              </div>
-            </section>
-          </div>
-
-          <!-- Row 1. Two things change and only two: a product row 0 covered outright is not offered
-               at all (E5), and the budget line names the remaining balance instead of the order. -->
-          <div class="pay-row">
-            <div class="pay-fields">
-              <div class="pay-field"><span class="attr-label">Pago 2</span><input class="input" type="text" value="100.00" readonly></div>
-              <div class="pay-field"><span class="attr-label">Fecha del pago</span><input class="input" type="text" value="2026-08-15" readonly></div>
-            </div>
-
-            <button class="bd-toggle" type="button" aria-expanded="true" aria-controls="proto-bd-1">
-              <svg class="icon sm"><use href="#icon-chevron-down"/></svg>
-              <span>Desglosar entre productos</span>
-            </button>
-
-            <section class="bd-panel" id="proto-bd-1">
-              <p class="bd-intro">Marca los productos que cubre este pago. Se reparte entre los marcados y puedes ajustar cada línea.</p>
-              <p class="bd-budget">Por repartir S/ 100.00 · 30 % de lo que falta</p>
-
-              <div class="bd-modes">
-                <div class="chip-row">
-                  <span class="chip info">Por precio</span>
-                  <span class="chip neutral">Partes iguales</span>
-                </div>
-                <button class="bd-link" type="button">Marcar todos</button>
-              </div>
-
-              <div class="bd-list">
-                <div class="bd-line settled">
-                  <span aria-hidden="true"></span>
-                  <div><div class="bd-name">Gojo</div></div>
-                  <span class="chip success" style="grid-column: span 2; justify-self: end;">Saldado</span>
-                </div>
-                <div class="bd-line settled">
-                  <span aria-hidden="true"></span>
-                  <div><div class="bd-name">Gojo (chase)</div></div>
-                  <span class="chip success" style="grid-column: span 2; justify-self: end;">Saldado</span>
-                </div>
-                <div class="bd-line">
-                  <input type="checkbox" aria-label="Incluir Kenshin, tomo A en el desglose">
-                  <div><div class="bd-name">Kenshin, tomo A</div><div class="bd-fact">S/ 65.00</div></div>
-                  <button class="bd-link" type="button">Máx.</button>
-                  <input class="bd-amount" type="text" value="" readonly>
-                </div>
-              </div>
-
-              <div class="bd-foot">
-                <p>Desglosado S/ 0.00 de S/ 100.00 · Sin desglosar S/ 100.00</p>
-                <div class="row"><span>Este pedido quedará debiendo S/ 230.00</span><button class="bd-link" type="button">Limpiar</button></div>
-              </div>
-            </section>
-          </div>
-
-          <div class="totals">
-            <div class="totals-row"><span>Adelanto pagado</span><span class="num">S/ 250.00</span></div>
-            <div class="totals-row strong"><span>Total del pedido</span><span class="num">S/ 480.00</span></div>
-          </div>
-        </div>
-        <div class="sticky-bar">
-          <button class="btn primary block" type="button" data-screen-link="intake-saved">Crear pedido</button>
-          <button class="btn text" type="button">Completar a mano</button>
-        </div>
+        <p><label>Tienda <input value="Pop Dealer"></label></p>
+        <p><label>Fecha de compra <input value="24/12/2026"></label></p>
+        <p role="group" aria-label="¿Cuánto pagaste?">¿Cuánto pagaste? <button type="button">Nada</button> <button type="button">10%</button> <button type="button">20%</button> <button type="button">50%</button> <button type="button">Todo</button> <label><input size="5" value="150"> S/</label></p>
+        <p><label>Figura A <input value="240.00" size="7" aria-label="Precio de Figura A"></label> <label>Pagado <input value="75.00" size="7"></label></p>
+        <p><label>Figura B <input value="240.00" size="7" aria-label="Precio de Figura B"></label> <label>Pagado <input value="75.00" size="7"></label></p>
+        <p><strong>Total S/ 480.00</strong> · Pagado S/ 150.00 · Por pagar S/ 330.00</p>
+        <p><button type="button">Guardar</button></p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 10: Contrasts the 2-5 vs 6+ product expansion rule. A 50-item group stays
-     collapsed behind a summary row; a 3-item group arrives fully expanded. -->
-<section id="intake-group-collapsed" class="screen" aria-labelledby="intake-group-collapsed-title">
-  <div class="screen-head">
-    <span class="eyebrow screen-tag mono" id="intake-group-collapsed-title">#intake-group-collapsed</span>
-    <p class="screen-caption">Grupos de 6+ productos llegan colapsados en un resumen; de 2 a 5, se expanden automáticamente.</p>
-  </div>
-  <div class="stage">
-    <div class="phone-frame">
-      <div class="phone-screen">
-        <div class="phone-statusbar"><span>9:41</span><span>●●● Wi-Fi</span></div>
-        <div class="review-wrap" style="padding-top: 16px;">
-          <div class="section-label">Colapsado (6 o más productos)</div>
-          <div class="group-card group-collapsed">
-            <div class="group-summary">
-              <div>
-                <strong>One Piece 1 a 50</strong>
-                <div class="group-meta">50 productos · S/ 12.00 c/u · S/ 600.00</div>
-              </div>
-            </div>
-            <div class="group-actions mt-16">
-              <button class="btn ghost sm" type="button">Ver los 50</button>
-              <button class="btn ghost sm" type="button"><svg class="icon sm"><use href="#icon-layers"/></svg>Unir en uno</button>
-            </div>
-          </div>
 
-          <div class="section-label">Expandido (2 a 5 productos)</div>
-          <div class="group-card">
-            <div class="group-status good"><span class="dot"></span><svg class="icon sm"><use href="#icon-check"/></svg>Coincide</div>
-            <h3>Detectamos 3 productos.</h3>
-            <p class="group-quote">De las fotos: "las 3 figuras de la promo"</p>
-            <div class="group-rows">
-              <div class="group-row"><span>Figura Luffy</span><span class="num">S/ 120.00</span></div>
-              <div class="group-row"><span>Figura Zoro</span><span class="num">S/ 120.00</span></div>
-              <div class="group-row"><span>Figura Sanji</span><span class="num">S/ 120.00</span></div>
-            </div>
-            <button class="btn ghost sm" type="button"><svg class="icon sm"><use href="#icon-layers"/></svg>Unir en uno</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<!-- 11: Split modal for a 3-item group, with editable name/price rows. Opened from the review
-     screen's group chip and nowhere else (ADR 0023): it reshapes the in-memory draft, so there
-     is no blocked state (a draft has no deliveries) and nothing is persisted. -->
-<section id="intake-split-modal" class="screen" aria-labelledby="intake-split-modal-title">
-  <div class="screen-head">
-    <span class="eyebrow screen-tag mono" id="intake-split-modal-title">#intake-split-modal</span>
-    <p class="screen-caption">Separar siempre pide confirmación y precios editables. Solo se ofrece mientras revisas el borrador, antes de guardar el pedido.</p>
-  </div>
-  <div class="stage">
-    <div class="phone-frame">
-      <div class="phone-screen" style="position: relative;">
-        <div class="phone-statusbar"><span>9:41</span><span>●●● Wi-Fi</span></div>
-        <div class="review-wrap" style="padding-top: 16px;">
-          <div class="group-card">
-            <div class="group-status good"><span class="dot"></span><svg class="icon sm"><use href="#icon-check"/></svg>Coincide</div>
-            <h3>One Piece 1, 2 y 3</h3>
-            <p class="group-quote">De las fotos: "los 3 tomos de One Piece"</p>
-            <button class="btn ghost sm" type="button">Separar en 3</button>
-          </div>
-        </div>
 
-        <div class="modal-backdrop">
-          <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="split-modal-title">
-            <h2 id="split-modal-title">¿Separar en 3 productos?</h2>
-            <p class="body">Cada uno se podrá entregar por su cuenta.</p>
-            <div class="split-row">
-              <label class="visually-hidden" for="split-name-1">Nombre del producto 1</label>
-              <input id="split-name-1" type="text" value="One Piece 1" />
-              <label class="visually-hidden" for="split-price-1">Precio del producto 1</label>
-              <input id="split-price-1" type="text" class="price num" value="S/ 12.00" />
-            </div>
-            <div class="split-row">
-              <label class="visually-hidden" for="split-name-2">Nombre del producto 2</label>
-              <input id="split-name-2" type="text" value="One Piece 2" />
-              <label class="visually-hidden" for="split-price-2">Precio del producto 2</label>
-              <input id="split-price-2" type="text" class="price num" value="S/ 12.00" />
-            </div>
-            <div class="split-row">
-              <label class="visually-hidden" for="split-name-3">Nombre del producto 3</label>
-              <input id="split-name-3" type="text" value="One Piece 3" />
-              <label class="visually-hidden" for="split-price-3">Precio del producto 3</label>
-              <input id="split-price-3" type="text" class="price num" value="S/ 12.00" />
-            </div>
-            <p class="modal-note">Dividimos el precio en partes iguales, ajústalo si alguno vale más.</p>
-            <div class="modal-actions">
-              <button class="btn ghost" type="button">Cancelar</button>
-              <button class="btn primary" type="button">Separar</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <!-- 12: Inline store creation inside the review flow. Nothing navigates away;
      the store is created as pending directly from the prefilled fields. -->

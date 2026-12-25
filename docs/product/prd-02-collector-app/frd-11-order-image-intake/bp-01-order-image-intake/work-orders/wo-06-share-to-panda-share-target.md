@@ -12,6 +12,8 @@ last_updated: 2026-07-29
 
 # WO-06 Compartir a Panda: Share Target and iOS Shortcut
 
+> **Update 2026-12-24.** A shared image opens the add form with the photos attached; reading waits for the button. Current behavior: [FRD-11 · Photos fill the add form](../../frd-11-order-image-intake.md#photos-fill-the-add-form-2026-12-24).
+
 ## Summary
 
 Let the user share a screenshot straight from WhatsApp (or any app) into PandaTrack and land on "Revisa y confirma" with the extraction already running.

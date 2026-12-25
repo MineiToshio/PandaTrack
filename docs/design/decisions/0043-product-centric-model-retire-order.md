@@ -85,3 +85,7 @@ continues to group intake, points and split arrivals without a parent record. Fo
 
 - [Order domain foundation](../../product/prd-02-collector-app/frd-05-order-payment-shipment/bp-01-order-domain-foundation/bp-01-order-domain-foundation.md)
 - [Database schema](../../development/database-schema.md#orders-and-deliveries)
+
+## Update 2026-12-24
+
+Since 2026-12-24, there is no "prices are approximate" checkbox and no multi-product photo review; `isEstimated` is set only by the system when a price or a payment split is derived ([ADR 0047](0047-single-add-purchase-form.md)).

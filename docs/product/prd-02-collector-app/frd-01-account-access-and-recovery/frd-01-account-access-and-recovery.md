@@ -79,7 +79,7 @@ As a returning collector, I want Google and email/password to map to the same ac
 - `FR-01-02`: The system must support Google sign-in from day one.
 - `FR-01-03`: Public routes must remain accessible without authentication.
 - `FR-01-04`: Private routes must require a valid session.
-- `FR-01-05`: `/sign-up` and `/sign-in` must be dedicated entry pages and must redirect authenticated users to the dashboard.
+- `FR-01-05`: `/sign-up` and `/sign-in` must be dedicated entry pages and must redirect authenticated users to Pedidos (`/{locale}/orders?view=pending`).
 - `FR-01-06`: Email/password accounts must follow a verification lifecycle with a grace period and a blocking gate after seven days.
 - `FR-01-07`: A resend-verification action must exist for blocked or grace-state users.
 - `FR-01-08`: Authenticated users must sync non-blockingly to Kit as app users.
@@ -88,8 +88,8 @@ As a returning collector, I want Google and email/password to map to the same ac
 - `FR-01-11`: Password-reset success must allow the user to return to sign-in with updated credentials.
 - `FR-01-12`: Existing accounts must link to Google on matching email rather than creating duplicates.
 - `FR-01-13`: Every new user must receive a unique, auto-generated `username` at account creation; the username is never collected on the sign-up form (sign-up captures only email + password per `BR-01-03`). If username generation fails, the account creation is rejected.
-- `FR-01-14`: Authenticated users who land on `/sign-up`, `/sign-in`, or `/forgot-password` must be redirected to their resolved callback URL (`returnTo` when safe, otherwise the dashboard).
-- `FR-01-15`: A `returnTo` callback target must be sanitized before use: only same-origin absolute paths are honored, protocol-relative (`//`) and cross-origin targets are rejected, a mismatched locale prefix collapses to the dashboard, and the auth entry routes themselves (`/sign-in`, `/sign-up`, `/forgot-password`) are never used as a post-auth destination.
+- `FR-01-14`: Authenticated users who land on `/sign-up`, `/sign-in`, or `/forgot-password` must be redirected to their resolved callback URL (`returnTo` when safe, otherwise Pedidos).
+- `FR-01-15`: A `returnTo` callback target must be sanitized before use: only same-origin absolute paths are honored, protocol-relative (`//`) and cross-origin targets are rejected, a path written for the other locale keeps its path and takes the active locale, and the auth entry routes themselves (`/sign-in`, `/sign-up`, `/forgot-password`) are never used as a post-auth destination.
 - `FR-01-16`: While an email/password account is in the grace window, the private workspace must remain usable but must display a persistent verification banner with an inline resend action above the app shell.
 - `FR-01-17`: A one-time day-6 reminder verification email must be sent automatically during the grace window (between day 6 and day 7) the first time the user loads the private workspace inside that window; it must never be sent more than once per grace window.
 - `FR-01-18`: An emailed verification link must resolve through a dedicated confirm route that completes verification and then routes the user to a status screen: success continues to the callback target; an expired token shows the expired state; any other failure shows the invalid state. Both failure states offer resend (when signed in) and a path back to sign-in.
@@ -125,7 +125,7 @@ As a returning collector, I want Google and email/password to map to the same ac
 
 - Given an authenticated user opens `/sign-up` or `/sign-in`
 - When the page resolves
-- Then the user is redirected to the dashboard.
+- Then the user is redirected to Pedidos.
 
 ### `AC-01-03`
 
@@ -183,7 +183,7 @@ As a returning collector, I want Google and email/password to map to the same ac
 
 - Given a `returnTo` value that is cross-origin, protocol-relative, or points at an auth entry route
 - When an auth page resolves its callback URL
-- Then the unsafe target is discarded and the dashboard is used instead.
+- Then the unsafe target is discarded and Pedidos is used instead.
 
 ## Implementation Notes
 
@@ -249,7 +249,7 @@ All auth pages live under the public route group `src/app/[locale]/(auth)/*` and
 ### Day-7 gate — `/{locale}/verify-email-required` (optional `returnTo`)
 
 - **Purpose:** block the workspace for an unverified credential account past the grace deadline.
-- **Data loaded:** requires a session (else → sign-in); re-reads `getVerificationSnapshot` and redirects to the dashboard unless `state === "blocked"` (defends against direct navigation).
+- **Data loaded:** requires a session (else → sign-in); re-reads `getVerificationSnapshot` and redirects to Pedidos unless `state === "blocked"` (defends against direct navigation).
 - **Actions:** `VerificationResend` (primary), with `shownEvent` firing `auth_private_access_blocked_unverified`. The gate renders only the status card + resend; it has no sign-out affordance (the `verifyGate.signOut` i18n key is unused/dead).
 - **States:** warning-tone status card; resend pending/success/error.
 
@@ -257,7 +257,7 @@ All auth pages live under the public route group `src/app/[locale]/(auth)/*` and
 
 - **Purpose:** the always-on access + verification gate for the whole collector workspace.
 - **Data loaded:** `getSession()`; `getVerificationSnapshot(userId)`; in `grace`, `maybeSendDaySixVerificationReminder`.
-- **States:** no session → redirect to sign-in; `blocked` → redirect to the day-7 gate (carrying `returnTo=dashboard`); `grace` → render the shell **plus** the pinned `VerifyEmailBanner`; otherwise → render the shell normally.
+- **States:** no session → redirect to sign-in; `blocked` → redirect to the day-7 gate (carrying the app home as `returnTo`); `grace` → render the shell **plus** the pinned `VerifyEmailBanner`; otherwise → render the shell normally.
 
 ## State Model
 

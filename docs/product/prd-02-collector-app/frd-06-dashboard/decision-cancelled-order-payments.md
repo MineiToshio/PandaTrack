@@ -1,5 +1,7 @@
 # Decision — Payments on cancelled orders
 
+> **Update 2026-12-24.** The record below stands. The dashboard is now called Resumen and its cancelled line links to the cancelled products. Current behavior: [FRD-06 · Resumen (2026-12-24)](frd-06-dashboard.md#resumen-2026-12-24).
+
 **Status:** **Approved** (Option A). Owner signed off on both forks in §5 (make cancelled money visible via the dedicated figure, and the opt-in payment-removal branch on cancel). Implemented in the dashboard aggregation + surface and the cancel flow.
 
 **Owner constraint recorded at sign-off:** the "Perdido en cancelados" / "Lost on cancelled" figure is a ~1-in-500 corner case, so it must render **conditionally — only when its value is greater than 0**. When there is no lost money the surface renders nothing at all: it must not occupy dashboard space, reserve a slot, or show an empty/zero state.

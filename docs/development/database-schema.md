@@ -263,10 +263,10 @@ The composite key pairs a delivery and a product. A collector may mix batches fr
 - **storeId** – Store that ships this delivery.
 - **userId** – Owner id for direct authorization checks.
 - **humanReadableId** – Collector-facing identifier generated as `DLV-YYYYMMDD-NN`; unique per user (`[userId, humanReadableId]`), since the daily sequence is per user and two collectors may share the same code.
-- **status** – Delivery lifecycle state: IN_TRANSIT, DELIVERED, or CANCELLED.
-- **deliveryDate** – Required shipping date; create flow defaults to today and allows past or current dates.
+- **status** – Delivery lifecycle state: IN_TRANSIT, DELIVERED, or CANCELLED. A `CANCELLED` delivery that keeps its `receivedDate` is an undone arrival; without it, a parcel cancelled in transit.
+- **deliveryDate** – Required shipping date. An arrival recorded with "Ya me llegó" sets it to the arrival date, and a value equal to `receivedDate` means the dispatch date is unknown.
 - **expectedArrivalFrom / expectedArrivalTo** – Optional expected arrival window.
-- **cost / currencyCode / exchangeRate** – Required delivery cost and currency, with optional FX context when it differs from the user base currency.
+- **cost / currencyCode / exchangeRate** – Required delivery cost and currency, with optional FX context when it differs from the user base currency. An arrival recorded with "Ya me llegó" stores cost `0`, which means unknown.
 - **exchangeRateBaseCode** – The base currency `exchangeRate` converts INTO, mirroring `purchased_product.exchangeRateBaseCode`; the delivery's FX-pending state is derived from it the same way, and per-delivery edit is the reconciliation path that re-stamps it.
 - **note** – Optional private note, edited by later delivery-detail actions.
 
