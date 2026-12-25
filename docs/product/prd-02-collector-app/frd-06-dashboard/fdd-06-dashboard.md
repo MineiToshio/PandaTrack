@@ -73,7 +73,7 @@ content column is specified here. The active navigation item is **Resumen**.
 
 **Header.** `<h1>` "Resumen" with a meta line: the weekday, day and month in the collector's time
 zone, then "todo en {currency}" (date only while there is no base currency). From `1024px` up it
-carries **Agregar compra** on the right; below that the floating action button covers it.
+carries **Agregar** on the right; below that the floating action button covers it.
 
 **Grid.** One column below `1024px`, twelve columns from there. DOM order is the reading order and
 the stacking order.
@@ -298,7 +298,7 @@ skeleton in an `aria-busy` column; errors use the app group's error boundary.
 ### 5.2 Empty states (`FR-06-22`)
 
 **Empty account**: "Todavía no registraste productos" / "Agrega tu primera compra y aquí verás
-cuánto debes, qué viene y cuánto llevas pagado." with **Agregar compra**.
+cuánto debes, qué viene y cuánto llevas pagado." with **Agregar**.
 
 Once any product exists, the grid renders and each zone handles its own gap:
 
@@ -361,7 +361,7 @@ See [interface-patterns.md → Responsive](../../../design/interface-patterns.md
 - The totals are one column below `360px`, two from there and four from `1024px`. Tile icons hide
   below `640px` and between `1024px` and `1280px` to leave room for long amounts.
 - Store and category rows wrap their amount under a long name.
-- The shell shows the bottom bar and the floating **Agregar compra** button.
+- The shell shows the bottom bar and the floating **Agregar** button.
 
 ---
 

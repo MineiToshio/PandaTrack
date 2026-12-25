@@ -1017,27 +1017,6 @@
     /* ─────────────────────────────────────────────────────────────
        Mascota
        ───────────────────────────────────────────────────────────── */
-    .panda-bubble {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      width: 56px;
-      height: 56px;
-      border-radius: 999px;
-      background: color-mix(in oklch, var(--accent-cool) 16%, var(--surface));
-      border: 1px solid color-mix(in oklch, var(--accent-cool) 28%, var(--border));
-      box-shadow: var(--shadow-2);
-      display: grid;
-      place-items: center;
-      font-size: 28px;
-      cursor: pointer;
-      z-index: 50;
-      transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);
-    }
-    [data-theme="dark"] .panda-bubble {
-      box-shadow: 0 0 0 1px color-mix(in oklch, var(--accent-cool) 28%, transparent), 0 0 20px color-mix(in oklch, var(--accent-cool) 12%, transparent);
-    }
-    .panda-bubble:hover { transform: translateY(-2px); }
 
     .walking-strip {
       display: none;
@@ -4477,7 +4456,7 @@
           <h1>Resumen</h1>
           <span class="page-heading-meta">jueves, 24 jun · todo en PEN</span>
         </div>
-        <span class="btn primary sm"><i data-lucide="plus"></i> Agregar compra</span>
+        <span class="btn primary sm"><i data-lucide="plus"></i> Agregar</span>
       </div>
 
       <div class="dash-grid">
@@ -4955,9 +4934,10 @@
       <div class="dash-grid">
 
         <section class="card dash-span-12" style="text-align:center;">
+          <span aria-hidden="true" style="display:inline-grid;place-items:center;width:56px;height:56px;border-radius:16px;color:var(--accent);background:color-mix(in oklch,var(--accent) 12%,transparent);"><i data-lucide="package-plus"></i></span>
           <h2>Todavía no registraste productos</h2>
           <p class="kpi-sub">Agrega tu primera compra y aquí verás cuánto debes, qué viene y cuánto llevas pagado.</p>
-          <a href="#dashboard" class="btn primary sm">Agregar compra</a>
+          <a href="#dashboard" class="btn primary sm"><i data-lucide="plus"></i> Agregar</a>
         </section>
       </div>
     </div>
@@ -5285,7 +5265,7 @@
         </section>
 
       </div>
-      <div style="display:flex;justify-content:flex-end;margin:14px 0 0;"><span class="btn primary"><i data-lucide="plus"></i> Agregar compra</span></div>
+      <div style="display:flex;justify-content:flex-end;margin:14px 0 0;"><span class="btn primary"><i data-lucide="plus"></i> Agregar</span></div>
     </div>
     <nav aria-label="Secciones" style="display:flex;border-top:1px solid var(--border);background:var(--surface);"><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="package"></i>Pedidos</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--accent);"><i data-lucide="layout-dashboard"></i>Resumen</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="truck"></i>Entregas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="store"></i>Tiendas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="menu"></i>Más</span></nav>
   </div>
@@ -5294,7 +5274,6 @@
 </main>
 
 <!-- Bubble panda · siempre visible (registro celebratorio/vacío, decálogo #6) -->
-<button class="panda-bubble" aria-label="Pan, asistente PandaTrack">🐼</button>
 
 <!-- Stub toast (links fuera del demo) -->
 <div class="neutral-toast is-hidden" id="stub-toast" role="status" aria-live="polite">
@@ -5484,7 +5463,6 @@
       if (!document.getElementById(id)) { e.preventDefault(); showStubToast(el.textContent.trim()); }
     });
   });
-  document.querySelector('.panda-bubble')?.addEventListener('click', () => showStubToast('Pan'));
 
   // ── Dashboard · range preset control (FR-06-12) ──────────────
   // Read-only demo: toggles the active preset and re-randomizes the bars of
