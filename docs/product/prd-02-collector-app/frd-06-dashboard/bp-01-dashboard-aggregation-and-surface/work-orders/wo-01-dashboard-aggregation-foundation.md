@@ -14,7 +14,7 @@ last_updated: 2026-08-03
 
 # WO-01 Dashboard Aggregation Foundation
 
-> **Update 2026-12-24.** Overdue is measured from the last day of the arrival window (`paymentDue.ts`), free deliveries add nothing and never mark totals partial, and the aggregation also returns per-store rows. Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
+> **Update 2026-12-24.** Overdue starts after the last day of the arrival window (`paymentDue.ts`), free deliveries add nothing and never mark totals partial, and the aggregation also returns per-store rows. Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
 
 ## Summary
 

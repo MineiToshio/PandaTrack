@@ -31,7 +31,7 @@ implementation_status: IMPLEMENTED
 
 Both exits mark invalid payments individually and focus the first affected field. Currency changes display the exact extracted or edited amounts in the new currency. Keep unsupported fractions visible for correction and recheck each field. A matching photo total tracks valid edits immediately, including the amount available to allocate per product. While a price is missing or invalid, both screens show the original photo total. Backspacing and clearing a selection give the same result. An explicitly entered total stays in the field. Before combining payments, ask the collector to complete any partial split on its own row. **Completar a mano** opens the manual form with the reviewed **Total**, unit prices, exchange rate and manual split. The help text explains when the total updates or stays fixed. On phones, an unnamed product appears as **Sin nombre** or **Unnamed** and opens the edit sheet. Adding another product preserves this row. Show the shared discrepancy dialog when changes leave a mismatch. A split that can no longer be applied requires review or explicit approval of automatic allocation. In **Pago inicial**, a detected payment selects **Adelanto** and fills the editable amount and date. For several payments a status message linked to the amount field announces that the sum will be saved as one payment. The date picker shows the latest known payment day, using the purchase day for an older handoff without a date. One impossible day leaves the date blank for correction even when another day is valid. If a legacy draft contains amounts that cannot be combined, the notice lists them and the collector enters the corrected payment. Keep invalid fractions visible and explain how to recover an unlinked draft. The collector can change the amount, date or total, or choose **Nada** to omit the payment. The breakdown reflects the corrected total, including discounts and charges.
 
-> Current behavior, 2026-12-12. The method selector opens photo review or the single-screen manual form. Successful photo review returns to the store group after the atomic save.
+> Current behavior, 2026-12-12. The method selector opens photo review or the single-screen manual form. Successful photo review returns to the store group after the atomic save. Superseded by §0.
 
 > **What this document is.** The FDD is "the prototype in words": the durable, text form of
 > the visual and interaction design for FRD-11. It pairs with the self-contained prototype at
@@ -660,6 +660,7 @@ here and added there in the change that creates them):
 3. **`ProvenanceValue`** (`core/`): provenance icon and word attached to an editable control's
    label. Read values have no marker; assumed, missing and calculated values retain one. Intake
    opts into `markerTone="neutral"`; the warning default for other callers is preserved.
+   Removed on 2026-12-24 with the review screen: the component no longer exists.
 
 `ItemTypePicker` is not new to the codebase, but it is newly shared: it was defined inside
 `OrderItemsGrid.tsx` and not exported, which is why the review screen had grown a second, phone-only

@@ -190,8 +190,9 @@ server, so Playwright needs to run on a different port that Better Auth is told 
 
 Mechanism:
 
-- `playwright.config.ts` loads `.env` then `.env.local` (gitignored) directly, so both the
-  Playwright process and the spec files see the same env vars the Next.js dev server sees.
+- `playwright.config.ts` follows the Next.js precedence: an exported variable, then `.env.local`
+  (gitignored), then `.env`. The database that `scripts/e2e-local.sh` exports is therefore never
+  replaced, and the Playwright process and spec files see the same values as the dev server.
 - `PLAYWRIGHT_PORT` (gitignored, in `.env`) selects the port for `baseURL` and the spawned dev
   server. It defaults to `7100` — PandaTrack's fixed project dev port (see `.claude/launch.json`,
   `.claude/dev-server.sh`) — instead of `3000`.

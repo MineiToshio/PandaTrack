@@ -52,7 +52,7 @@ This section describes the screen as built since 2026-12-24 ([ADR 0049](../../..
 **Zones, in a 12-column grid.**
 
 1. Totals: **Debes**, **Pagado**, **Valor de productos**, **Productos, N por llegar**, each a link to its list. Under them, only when something applies, the notice "**{amount}** de algo que ya te llegó, sin pago registrado." followed by "No cuenta como deuda. Por eso Debes y Pagado no llegan a sumar el Valor de productos." and **Registrar pago**.
-2. Cash (6): "Ver lo que debes"; "A pagar este mes"; the overdue amount inside its note as a link; next months as linked bars; the undated amount; what was lost on cancelled products.
+2. Cash (6): "Ver lo que debes"; "A pagar este mes"; the overdue amount inside its note as a link; next months as linked bars; the debt dated after those months in its own line ("Además, {importe} con fecha estimada después de {mes}."), linked to its list; the undated amount; what was lost on cancelled products.
 3. Próximos pagos (6): overdue rows first.
 4. Product activity (6): tabs Últimos, Próximas llegadas, Atrasados; footers "Ver todos los productos" and "Ver lo que falta llegar"; arrival rows carry **Llegó**.
 5. By store and category (6): up to six stores ("Debes X", "Sin deuda", "Debes al menos" when partial, "Debes, sin convertir"); up to six categories plus "Otros" in units. "Sin categoría" has no link.
@@ -615,29 +615,25 @@ Dashboard keeps the canonical glossary (`pedido ↔ order`, `entrega ↔ deliver
 
 Key strings (es), by surface and tone:
 
-| Surface               | Tone                   | String                                                                                                                                    |
-| --------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Greeting              | warm, personal         | `"Hola, Sergio"` + meta `"jueves 18 jun · todo en S/ (soles)"`                                                                            |
-| Cash zone title       | direct, plain          | `"Lo que tienes que tener listo"`                                                                                                         |
-| A pagar — overdue sub | concrete               | `"Incluye S/ 520,00 ya atrasados de pedidos cuya llegada estimada ya pasó."`                                                              |
-| Deuda sin fecha note  | reassuring             | `"Además, S/ 760,00 en pedidos sin fecha de llegada estimada — informativo, fuera de los totales por mes."`                               |
-| Budget OK chip        | encouraging            | `"65% · vas bien"` + `"Quedan S/ 710"`                                                                                                    |
-| Budget over chip      | factual, not scolding  | `"122% · pasado"` + `"S/ 430 de más"`                                                                                                     |
-| Budget cycle helper   | clarifying             | `"Consumido en el ciclo actual."` (the reset date moved to the card's foot)                                                               |
-| Budget foot           | concrete, forward      | `"Hasta S/ 30.76 por día para no pasarte"` + `"Reinicia el 1 ene, en 13 días."` → `"Ajustar presupuesto"`                                 |
-| No-budget CTA         | inviting               | `"Pon un tope mensual y te avisamos con color cuando te acerques."` → `"Configurar presupuesto"`                                          |
-| Punctuality helper    | plain                  | `"De cada 10 pedidos, unos 8 llegan dentro de la ventana estimada."`                                                                      |
-| Trends scope note     | clarifying             | `"El rango de la derecha aplica solo a estos gráficos."`                                                                                  |
-| Trends clamped window | matter-of-fact         | `"Tu historial empieza en {month}, así que los gráficos parten de ahí."`                                                                  |
-| Comprometido card     | plain, non-accounting  | `"Comprometido por mes"` + `"El valor de los pedidos que hiciste cada mes, los pagues cuando los pagues."` + `"Comprometido en el rango"` |
-| FX warning            | calm, actionable       | `"… Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales."` → `"Reconciliar tipo de cambio"`   |
-| Overdue activity chip | neutral-urgent         | `"atrasado 12 d"`                                                                                                                         |
-| Nearest payment chip  | gentle-urgent          | `"vence pronto"`                                                                                                                          |
-| Empty · cash          | reassuring             | `"No debes nada por ahora"`                                                                                                               |
-| Empty · movimiento    | encouraging            | `"Todavía no registraste pedidos"` → `"Crear tu primer pedido"`                                                                           |
-| Empty · colección     | inviting               | `"Tu colección aparecerá aquí"` → `"Explorar tiendas"`                                                                                    |
-| Collection zone title | celebratory-restrained | `"El panorama completo"`                                                                                                                  |
-| Order-value KPI label | distinct from spend    | `"Valor de pedidos"` (+ tooltip: `"Suma del valor de todos tus pedidos activos: lo que ya pagaste más lo que aún debes."`)                |
+| Surface               | Tone                  | String                                                                                                                                             |
+| --------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header                | plain                 | `"Resumen"` + meta `"jueves, 24 jun · todo en PEN"`                                                                                                |
+| Cash zone title       | direct, plain         | `"Lo que tienes que tener listo"`                                                                                                                  |
+| A pagar — overdue sub | concrete              | `"Incluye S/ 520,00 ya atrasados de productos cuya llegada estimada ya pasó."`                                                                     |
+| Deuda sin fecha note  | reassuring            | `"Además, S/ 760,00 en productos sin fecha de llegada estimada, informativo y fuera de los totales por mes."`                                      |
+| Budget OK chip        | encouraging           | `"65% · vas bien"` + `"Quedan S/ 710"`                                                                                                             |
+| Budget over chip      | factual, not scolding | `"122% · pasado"` + `"S/ 430 de más"`                                                                                                              |
+| Budget cycle helper   | clarifying            | `"Consumido en el ciclo actual, contando envíos."` (the reset date is in the card's foot)                                                          |
+| Budget foot           | concrete, forward     | `"Hasta S/ 30.76 por día para no pasarte"` + `"Reinicia el 1 ene, en 13 días."` → `"Ajustar presupuesto"`                                          |
+| No-budget CTA         | inviting              | `"Pon un tope mensual y te avisamos con color cuando te acerques."` → `"Configurar presupuesto"`                                                   |
+| Punctuality method    | plain                 | `"Comparamos la fecha en que te llegó cada producto con la llegada que se estimaba. Si llegó después de esa ventana, cuenta como fuera de plazo."` |
+| Trends scope note     | clarifying            | `"El rango de la derecha aplica solo a estos gráficos."`                                                                                           |
+| Trends clamped window | matter-of-fact        | `"Tu historial empieza en {month}, así que los gráficos parten de ahí."`                                                                           |
+| FX warning            | calm, actionable      | `"… Sus importes quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales."` → `"Reconciliar tipo de cambio"`          |
+| Overdue activity chip | neutral-urgent        | `"atrasado 12 d"`                                                                                                                                  |
+| Nearest payment chip  | gentle-urgent         | `"vence pronto"`                                                                                                                                   |
+| Empty · cash          | reassuring            | `"No debes nada por ahora"`                                                                                                                        |
+| Empty · movimiento    | encouraging           | `"Todavía no registraste productos"` → `"Agregar productos"`                                                                                       |
 
 Tone rule for this FRD: the Dashboard is **read-only**, so it carries **no confirmations or
 errors**; the mascot register applies only to the empty/celebratory edges (the floating panda
@@ -651,24 +647,15 @@ Mobile-first; desktop is extra room (decálogo #10). Breakpoint behavior is the 
 [interface-patterns.md → Responsive](../../../design/interface-patterns.md). FRD-06 specifics:
 
 - **Grid → single column** below `1024px`: the 12-col grid collapses so every zone is full width,
-  stacked in reading order (KPI → cash → punctuality → budget → tu rango → trends → movimiento →
-  próximos pagos → colección). The stack follows the DOM, which follows the desktop rows, so the
+  stacked in reading order (totals → cash → próximos pagos → movimiento → por tienda →
+  trends → puntualidad → presupuesto → tu rango). The stack follows the DOM, which follows the desktop rows, so the
   visual order and the keyboard / screen-reader order never disagree. The cash zone stays first because it carries the decision the collector
   opens the app to make.
 - **Mobile** (`#d6-dashboard-mobile`): the full stack, rebuilt for a ~390px column (rendered in a
   412px phone frame). Same zones and same values, restacked:
-  - **KPI strip** goes **2×2** (`grid-template-columns: repeat(2, 1fr)`).
-  - **Cash zone** keeps its mini bar chart, paidbar (with the dot legend stacked vertically),
-    deuda-sin-fecha note, and FX warning.
-  - **Puntualidad**, **Presupuesto** and **Tu rango** become separate stacked cards; the
-    punctuality donut is a fixed `170px` centered ring (the adaptive rule is a desktop-row concern
-    only).
-  - **Tendencias**: the four line charts render **full width, stacked**, as static SVG; the range
-    picker degrades to a **read-only** `range-trigger` (an `img`-labelled "Últimos 6 meses" chip),
-    no popover.
-  - **Movimiento de pedidos**: same tabs, made horizontally scrollable (`overflow-x:auto`).
-  - **Colección**: the status bar + the three distribution blocks stack in a single column.
-    No zone is hidden on mobile — density is reduced, not content.
+  - the four totals go **2×2**, followed by cash, próximos pagos, product activity, stores and
+    categories, trends (stacked, with a read-only range chip), punctuality, budget and progress;
+  - the shell shows the bottom bar and **Agregar compra**. No zone is hidden on mobile.
 
 ---
 
@@ -719,6 +706,8 @@ specifically here:
 ## 10. Implementation deviations from this record
 
 The dashboard shipped across [`BP-01 · WO-01…WO-06`](bp-01-dashboard-aggregation-and-surface/bp-01-dashboard-aggregation-and-surface.md). Where the built screen departs from the prototype above, it is recorded here so this document stays the truth of what exists. Each deviation is argued in its owning Work Order.
+
+The prototype was redrawn from the built screen after 2026-12-24. The entries below record departures from the earlier one and apply only to elements that [§0](#0-resumen-2026-12-24) keeps.
 
 - **Zone tone `cool`, not `info`** (`WO-05`, Movimiento). The prototype uses a `top-info` edge, but the design system's `Eyebrow` / top-accent vocabulary has no `info` tone, and `PLAYBOOK §9.17` forbids inventing one without an ADR. The zone uses the frozen `cool` tone, whose meaning ("system / data") fits an activity list. **Update the prototype, not the code**, unless an ADR adds `info` to the tone vocabulary.
 

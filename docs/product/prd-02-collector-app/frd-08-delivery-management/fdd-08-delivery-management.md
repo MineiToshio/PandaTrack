@@ -91,23 +91,23 @@ leads with "when does it land", and cost is demoted to a caption.
 
 ### Screens in this FDD
 
-| #   | Screen                         | Route                                    | Prototype anchor                     |
-| --- | ------------------------------ | ---------------------------------------- | ------------------------------------ |
-| 1   | Deliveries list (default)      | `/{locale}/deliveries?status=all`        | `#deliveries`                        |
-| 2   | List · empty (initial)         | `/{locale}/deliveries`                   | `#s9-deliveries-list-empty`          |
-| 3   | List · empty (filtered)        | `/{locale}/deliveries?…`                 | `#s9-deliveries-list-empty-filtered` |
-| 4   | List · loading                 | `/{locale}/deliveries`                   | `#s9-deliveries-list-loading`        |
-| 5   | Delivery detail · `IN_TRANSIT` | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail`                |
-| 6   | Delivery detail · `DELIVERED`  | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail-delivered`      |
-| 7   | Delivery detail · `CANCELLED`  | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail-cancelled`      |
-| 11  | Edit delivery                  | `/{locale}/deliveries/[id]/edit`         | `#s9-delivery-edit`                  |
-| 12  | Modal · mark delivered         | (detail overlay)                         | `#s9-delivery-mark-delivered-modal`  |
-| 13  | Modal · cancel delivery        | (detail overlay)                         | `#s9-delivery-cancel-modal`          |
-| 14  | Modal · delete delivery        | (detail overlay)                         | `#s9-delivery-delete-modal`          |
-| 15  | Mobile · list                  | `/{locale}/deliveries`                   | `#s9-deliveries-list-mobile`         |
-| 16  | Mobile · detail                | `/{locale}/deliveries/[id]`              | `#s9-delivery-detail-mobile`         |
-| 18  | Mobile · mark-delivered sheet  | (detail overlay)                         | `#s9-mark-delivered-sheet-mobile`    |
-| 19  | Mobile · more-actions sheet    | (detail overlay)                         | `#s9-delivery-actions-sheet-mobile`  |
+| #   | Screen                         | Route                             | Prototype anchor                     |
+| --- | ------------------------------ | --------------------------------- | ------------------------------------ |
+| 1   | Deliveries list (default)      | `/{locale}/deliveries?status=all` | `#deliveries`                        |
+| 2   | List · empty (initial)         | `/{locale}/deliveries`            | `#s9-deliveries-list-empty`          |
+| 3   | List · empty (filtered)        | `/{locale}/deliveries?…`          | `#s9-deliveries-list-empty-filtered` |
+| 4   | List · loading                 | `/{locale}/deliveries`            | `#s9-deliveries-list-loading`        |
+| 5   | Delivery detail · `IN_TRANSIT` | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail`                |
+| 6   | Delivery detail · `DELIVERED`  | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-delivered`      |
+| 7   | Delivery detail · `CANCELLED`  | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-cancelled`      |
+| 11  | Edit delivery                  | `/{locale}/deliveries/[id]/edit`  | `#s9-delivery-edit`                  |
+| 12  | Modal · mark delivered         | (detail overlay)                  | `#s9-delivery-mark-delivered-modal`  |
+| 13  | Modal · cancel delivery        | (detail overlay)                  | `#s9-delivery-cancel-modal`          |
+| 14  | Modal · delete delivery        | (detail overlay)                  | `#s9-delivery-delete-modal`          |
+| 15  | Mobile · list                  | `/{locale}/deliveries`            | `#s9-deliveries-list-mobile`         |
+| 16  | Mobile · detail                | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-mobile`         |
+| 18  | Mobile · mark-delivered sheet  | (detail overlay)                  | `#s9-mark-delivered-sheet-mobile`    |
+| 19  | Mobile · more-actions sheet    | (detail overlay)                  | `#s9-delivery-actions-sheet-mobile`  |
 
 Requirements traced throughout: `FR-08-01 … FR-08-34`, `BR-08-01 … BR-08-07`,
 `AC-08-01 … AC-08-05` (see [`frd-08-delivery-management.md`](./frd-08-delivery-management.md)).
@@ -148,7 +148,7 @@ The list reuses the Orders tabular pattern verbatim. **Desktop columns** (left�
 
 Each row is `data-expandable`; the chevron expands an inline **flat** product list (no
 source-order grouping at list level — FR-08-32) ending in an `"Abrir detalle →"` link. The
-default selects **En camino** in the drawer and shows its removable chip. Removing that chip or clearing the filters opens `?status=all`. A first search from the default view searches all statuses. The trigger badge shows the number of applied chips, while the drawer’s Apply count previews the chips its selections will produce. The search query stays in the search field and is excluded from both counts. Clearing filters preserves page size. The default sort is **Newest first** (FR-08-30). In-transit deliveries appear first by newest shipping date, then delivered deliveries by newest arrival date, then cancelled deliveries. The expected-arrival sort keeps missing estimates last because it prioritizes deliveries with a known arrival window. Oldest and store sorts use shipping date and store name respectively.
+default selects no status and shows no chip: every delivery except cancelled ones. Removing the status chips or clearing the filters returns to `?status=all`, and a search keeps the chosen status. The trigger badge shows the number of applied chips, while the drawer’s Apply count previews the chips its selections will produce. The search query stays in the search field and is excluded from both counts. Clearing filters preserves page size. The default sort is **Newest first** (FR-08-30). In-transit deliveries appear first by newest shipping date, then delivered deliveries by newest arrival date, then cancelled deliveries. The expected-arrival sort keeps missing estimates last because it prioritizes deliveries with a known arrival window. Oldest and store sorts use shipping date and store name respectively.
 
 A thin right-aligned row above the list (below `orders-filter-chips`, shown only from 2 rows
 up) carries a single `Expand all` / `Collapse all` toggle (`ExpandAllToggle`), the same
@@ -368,11 +368,11 @@ tienda` (arrived).
 
 One primary, one secondary, destructive in overflow — identical grammar to orders.
 
-| State        | Primary                                   | Rest                                                                                         |
-| ------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `IN_TRANSIT` | **Marcar como llegada** (`package-check`) | Editar (ghost) · Cancelar (ghost) · Eliminar (destructive-ghost)                             |
-| `DELIVERED`  | **Reabrir entrega** (`rotate-ccw`)        | Editar + Eliminar **disabled** with helper `"Reabre la entrega para editarla o eliminarla."` |
-| `CANCELLED`  | **Reabrir entrega**                       | Eliminar (enabled) + helper `"Al reabrir, los productos vuelven a En camino."`               |
+| State        | Primary                                   | Rest                                                                    |
+| ------------ | ----------------------------------------- | ----------------------------------------------------------------------- |
+| `IN_TRANSIT` | **Marcar como llegada** (`package-check`) | Editar (ghost) · Cancelar (ghost) · Eliminar (destructive-ghost)        |
+| `DELIVERED`  | **Corregir llegada**                      | Deshacer llegada (§0); no reopen, edit as parcel or delete              |
+| `CANCELLED`  | **Reabrir entrega** (cancelled parcel)    | Eliminar. An undone arrival (with a received date) offers only Eliminar |
 
 **Mark delivered** opens a modal (§5.4). **Reopen carries no modal** (non-destructive,
 decision S9-D3): it runs directly with a neutral-undo toast (ADR 0001 D4).

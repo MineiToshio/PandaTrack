@@ -21,6 +21,8 @@ Use the immutable intake batch for purchase credits and direct allocations for c
 
 [ADR 0043](../../../design/decisions/0043-product-centric-model-retire-order.md) supersedes the order-based data rules below on the product branch. Use the immutable intake batch for creation points and completion eligibility. Retain creation credit after cancellation and apply existing caps. A split arrival requires products from the same batch in different received deliveries.
 
+Restoring an undone arrival is not a new arrival and credits nothing (`FRD-08 · FR-08-54`).
+
 ## Overview
 
 Define the personal progression layer that sits on top of what the collector already does in PandaTrack: registering orders, logging payments, receiving deliveries, discovering stores and keeping product records complete. Every server-verifiable fact appends an entry to a points ledger; the balance is **derived** from those entries; the accumulated total drives a **permanent private rank**; and, in parallel, the collector fills a **medal album** of 28 collectible pieces that grant status and never grant points.

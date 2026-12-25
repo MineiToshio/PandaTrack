@@ -53,11 +53,12 @@ extends: "0021, 0023, 0029, 0046 (partially supersedes them)"
 ### Negative / tradeoffs
 
 - A long reading is edited as a list of rows, with no grouping by source phrase.
+- A repeated save is recognized by its key and stored once. The key changes with the content, so changing anything before retrying saves another purchase.
 - ADR 0021's "read values are plain text" and group-based review no longer apply.
 
 ## Rollout notes
 
-- Migration or implementation notes: no schema change. Drafts stashed by the old "register by hand" path are no longer read.
+- Migration or implementation notes: no schema change. A typed purchase derives its batch id from the owner and the save key; a photo purchase keeps its attempt receipt. Drafts stashed by the old "register by hand" path are no longer read.
 - Monitoring considerations: photo conversion is still `image_intake_result_confirmed`, now emitted by the order creation action. See `docs/development/posthog.md` for retired events.
 
 ## References

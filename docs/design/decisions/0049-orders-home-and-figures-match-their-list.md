@@ -25,7 +25,7 @@ Collectors open the app to see what they are waiting for and what they owe. That
 - **Pedidos (`/orders?view=pending`) is the screen the app opens on**: after signing in, from the installed app and from "go home" actions.
 - The dashboard stays, simplified, as **Resumen**. It is a destination, not the entrance.
 - **A money or count figure that offers a link uses the same predicate as the list it opens**, so the number and the rows agree. A figure with no list that could explain it is plain text.
-- **Debt is overdue from the last day of its arrival window**, not the first. On the last day it is not overdue yet.
+- **Debt is overdue only after the last day of its arrival window**, not from its first. On the last day it is not overdue yet.
 - What was received without a recorded payment is shown apart and is never added to a debt figure (ADR 0033).
 
 ## Alternatives considered

@@ -28,7 +28,7 @@ A received delivery was corrected by reopening it to "In transit" and marking it
 - A product added by a correction arrives as received without payment. No money is invented for it.
 - Correcting the date never moves the date of a payment.
 - A cost of zero and a dispatch date equal to the arrival date are treated as "unknown" and are not shown.
-- Undo can itself be undone, which restores the exact payments that were removed.
+- Undo can itself be undone, which restores the exact payments that were removed. Restoring credits no points: the arrival keeps the ones it had, and one imported before points existed still has none.
 
 ## Alternatives considered
 

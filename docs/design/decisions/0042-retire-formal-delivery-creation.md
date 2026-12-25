@@ -7,6 +7,8 @@ status: accepted
 # 0042: Record deliveries on receipt
 
 > [ADR 0044](0044-direct-product-allocations.md) supersedes order-level delivery membership. The original decision below is historical for that scope.
+>
+> [ADR 0048](0048-correct-and-undo-an-arrival.md) replaces reopening a received delivery, and `FRD-08 · FR-08-55` replaces the `status=IN_TRANSIT` default: the list opens on every delivery except cancelled ones.
 
 ## Context
 
