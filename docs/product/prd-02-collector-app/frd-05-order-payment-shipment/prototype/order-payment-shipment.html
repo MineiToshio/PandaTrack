@@ -1,82 +1,330 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pedidos</title>
+<title>FRD-05 · Pedidos y Agregar compra</title>
+<link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light dark; font: 1rem system-ui; }
-  body { margin: 2rem auto; max-width: 58rem; padding-inline: 1rem; }
-  header, .toolbar, .actions, summary { align-items: center; display: flex; flex-wrap: wrap; gap: .75rem; }
-  small { color: GrayText; }
+  :root { --background: oklch(93% 0.020 285); --surface: oklch(96.5% 0.014 285); --elevated: oklch(95% 0.016 285); --border: oklch(85% 0.024 285); --strong: oklch(74% 0.030 285);
+    --text: oklch(22% 0.030 285); --text2: oklch(44% 0.024 285); --muted: oklch(50% 0.022 285); --accent: oklch(46% 0.20 290); --on-accent: oklch(99% 0.01 290);
+    --ok: oklch(46% 0.12 152); --warn: oklch(48% 0.11 75); --info: oklch(48% 0.10 230); color-scheme: light; }
+  :root[data-theme="dark"] { --background: oklch(10% 0.028 265); --surface: oklch(13% 0.028 265); --elevated: oklch(16% 0.030 265); --border: rgba(200,200,255,0.10); --strong: rgba(200,200,255,0.22);
+    --text: oklch(96% 0.012 280); --text2: oklch(76% 0.020 280); --muted: oklch(66% 0.020 280); --accent: oklch(74% 0.19 290); --on-accent: oklch(16% 0.06 290);
+    --ok: oklch(74% 0.16 152); --warn: oklch(82% 0.15 75); --info: oklch(76% 0.12 230); color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--background); color: var(--text); font: 14px/1.5 Inter, system-ui, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  button, input, select, .btn { font: inherit; color: inherit; min-height: 40px; padding: 0 12px; border: 1px solid var(--strong); border-radius: 10px; background: var(--surface); }
+  button, .btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type="checkbox"] { min-height: 0; width: 18px; height: 18px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .demo { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .demo nav { display: flex; flex-wrap: wrap; gap: 4px 14px; flex: 1; }
+  .shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+  .side { border-right: 1px solid var(--border); background: var(--surface); padding: 16px 8px; }
+  .side strong { display: block; padding: 0 10px 14px; font-size: 18px; }
+  .side a, .bottom a { display: flex; align-items: center; gap: 10px; color: var(--text2); font-weight: 500; }
+  .side a { padding: 10px; border-radius: 8px; }
+  .side a[aria-current] { background: color-mix(in oklch, var(--accent) 16%, transparent); color: var(--accent); }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .bottom { display: none; }
+  .top { padding: 14px 32px; border-bottom: 1px solid var(--border); font-weight: 600; }
+  main { padding: 24px 32px 96px; min-width: 0; }
+  .screen { max-width: 68rem; margin: 0 auto; display: none; }
+  .screen.on { display: block; }
+  .heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+  h1 { margin: 0 0 16px; font-size: 34px; line-height: 1.2; }
+  h2 { margin: 0; font-size: 17px; }
+  small, .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .warn { color: var(--warn); }
+  .eyebrow { display: block; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
+  .strip, .group, .card, aside.sum { border: 1px solid var(--border); border-radius: 16px; background: var(--elevated); }
+  .strip { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; padding: 20px; }
+  .strip p { margin: 4px 0 0; color: var(--text2); }
+  .strip p a { color: var(--text); }
+  .total { display: block; font-size: 34px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 120px)); gap: 10px; }
+  .quick button { flex-direction: column; align-items: flex-start; gap: 0; padding: 10px; line-height: 1.3; text-align: left; font-size: 13px; }
+  .quick b { font-size: 20px; }
+  .notice { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .toolbar { display: flex; gap: 10px; margin: 16px 0 12px; }
   .toolbar input { flex: 1; min-width: 0; }
-  a { color: LinkText; }
-  button, input, select { padding: .55rem; font: inherit; }
-  details { background: Canvas; border: 1px solid GrayText; border-radius: 1rem; margin-block: 1rem; }
-  summary { cursor: pointer; padding: 1rem; }
-  summary::before { content: "▸"; }
-  [open] summary::before { content: "▾"; }
-  .amount, .actions { margin-inline-start: auto; }
-  .group-body { border-top: 1px solid GrayText; padding: 1rem; }
-  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem 9rem 8.75rem; gap: .75rem; margin: 0; padding: .65rem 0; }
-  .grid + .grid { border-top: 1px solid GrayText; }
-  .grid span:not(:first-child) { text-align: right; }
-  .grid small { display: block; }
-  .band { font: .7rem ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: GrayText; margin: 1rem 0 .25rem; }
-  .tile { display: inline-block; width: 1rem; }
-  @media (max-width: 48rem) {
-    body { margin-block-start: 1rem; }
-    .grid { grid-template-columns: 1fr auto; }
-    .grid-labels { display: none; }
-    #add { position: fixed; inset: auto 1rem 1rem auto; }
+  .toolbar b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 11px; }
+  .chips { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip { min-height: 28px; border-radius: 999px; color: var(--accent); font-size: 12px; }
+  .group { margin-bottom: 10px; }
+  summary { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .avatar { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: color-mix(in oklch, var(--accent) 16%, transparent); color: var(--accent); font-weight: 600; }
+  .who { flex: 1; min-width: 0; }
+  .who strong, .who small, .amount strong, .amount small { display: block; }
+  .amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .chev::before { content: "▾"; color: var(--muted); }
+  [open] .chev::before { content: "▴"; }
+  .acts { display: flex; gap: 10px; align-items: center; }
+  .acts.inside { display: none; }
+  .body { border-top: 1px solid var(--border); padding: 0 20px 8px; }
+  .row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 7rem 11rem 5rem; gap: 12px; align-items: center; padding: 10px 0; }
+  .row + .row, .band + .row { border-top: 1px solid var(--border); }
+  .cols, .band { font: 11px ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .what a { display: block; color: var(--text); font-weight: 500; }
+  .what small { display: block; }
+  .price, .paid { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .pill.ok { color: var(--ok); } .pill.wait { color: var(--warn); } .pill.info { color: var(--info); }
+  .tick { color: var(--ok); text-align: center; }
+  .band { margin: 16px 0 4px; }
+  .selbar { position: sticky; bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--strong); border-radius: 12px; background: var(--surface); }
+  .selbar span { flex: 1; }
+  .empty { text-align: center; padding: 48px 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--elevated); }
+  .phone-only { display: none; }
+  .back { display: inline-block; margin-bottom: 12px; color: var(--text2); }
+  .form { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 20px; align-items: start; }
+  .card { margin-bottom: 16px; }
+  .card > header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .card h2 { color: var(--accent); }
+  .pad { padding: 4px 20px 16px; }
+  .drop { display: grid; place-items: center; min-height: 96px; border: 1px dashed var(--strong); border-radius: 14px; cursor: pointer; font-weight: 500; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; }
+  label > input, label > select { display: block; width: 100%; margin-top: 4px; }
+  em { color: var(--warn); font-style: normal; }
+  .line { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 8rem 8rem; gap: 8px; margin-bottom: 8px; }
+  .line span { font-size: 12px; color: var(--muted); }
+  .paidq, .free { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .paidq > button { border-radius: 999px; }
+  .totals { margin: 16px 0 0; border-top: 1px solid var(--border); padding-top: 8px; }
+  .totals div, aside.sum div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+  .totals dd, aside.sum dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .totals .strong { font-weight: 700; font-size: 17px; }
+  aside.sum { padding: 16px 20px; position: sticky; top: 16px; }
+  .footer { display: flex; justify-content: flex-end; gap: 10px; }
+  @media (max-width: 1023px) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side { display: none; }
+    .top, main { padding-left: 16px; padding-right: 16px; }
+    .bottom { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0 0; background: var(--surface); border-top: 1px solid var(--border); }
+    .bottom a { flex-direction: column; gap: 2px; padding: 8px 0; font-size: 11px; }
+    .bottom a[aria-current] { color: var(--accent); }
+    .form-on .bottom { display: none; }
   }
+  @media (max-width: 767px) {
+    h1, .heading small { display: none; }
+    .strip { padding: 14px; }
+    .total { font-size: 28px; }
+    .quick { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .toolbar { position: sticky; top: 0; z-index: 2; background: var(--background); padding: 8px 0; margin-bottom: 4px; gap: 6px; }
+    .toolbar button { font-size: 0; } .toolbar button b { font-size: 11px; } .toolbar button::before { content: "☰"; font-size: 16px; }
+    .toolbar select { width: 44px; padding: 0; appearance: none; color: transparent; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7699' stroke-width='2'%3E%3Cpath d='m3 8 4-4 4 4M7 4v16m14-4-4 4-4-4m4 4V4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center; background-size: 18px; }
+    .toolbar select option { color: var(--text); }
+    .toolbar .btn { position: fixed; right: 16px; bottom: 72px; z-index: 5; border-radius: 999px; min-height: 48px; padding: 0 20px; }
+    summary { padding: 12px 14px; }
+    summary .acts { display: none; }
+    .acts.inside { display: flex; flex-wrap: wrap; padding: 10px 0; }
+    .body { padding: 0 14px 8px; }
+    .cols, .price, .paid, .pick { display: none; }
+    .selecting .pick { display: block; }
+    body:has(.selecting) .toolbar .btn { display: none; }
+    .selbar { bottom: 64px; }
+    .selecting .row { grid-template-columns: 20px minmax(0, 1fr) auto; }
+    .row { grid-template-columns: minmax(0, 1fr) auto; }
+    .row.hist { grid-template-columns: 20px minmax(0, 1fr); }
+    .row.hist .state { display: none; }
+    .row:not(.hist) > span:empty { display: none; }
+    .phone-only { display: inline; }
+    .form { grid-template-columns: minmax(0, 1fr); }
+    aside.sum, .footer { display: none; }
+    .two { grid-template-columns: 1fr; }
+    .line { grid-template-columns: 1fr 1fr 1fr; } .line .n { grid-column: 1 / -1; }
+    .sticky { display: flex !important; }
+  }
+  .sticky { display: none; position: fixed; inset: auto 0 0 0; gap: 8px; padding: 10px 16px; background: var(--elevated); border-top: 1px solid var(--border); z-index: 4; }
+  .sticky .primary { flex: 1; }
 </style>
-<header><h1>Pedidos</h1><small>2 activos · 0 cerrados</small></header>
-<div class="toolbar" role="search">
-  <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó">
-  <select aria-label="Ordenar por"><option>Próxima llegada</option><option>Tienda A–Z</option></select>
-  <a id="add" href="#agregar">Agregar compra</a>
+<body>
+<div class="demo">
+  <strong>Prototipo FRD-05</strong>
+  <nav aria-label="Pantallas"><a href="#pedidos">Pedidos</a><a href="#busqueda">Búsqueda con historial</a><a href="#vacio">Sin pendientes</a><a href="#agregar">Agregar compra</a></nav>
+  <span><button type="button" data-set="light">Claro</button> <button type="button" data-set="dark">Oscuro</button></span>
 </div>
-<p><strong>Debes en total <a href="#por-pagar">S/ 98.00</a></strong> · Este mes <a href="#este-mes">S/ 42.00</a>, contando lo atrasado</p>
-<p role="group" aria-label="Ver solo"><button type="button" aria-pressed="false">Listo en tienda 1</button> <button type="button" aria-pressed="false">Atrasado 0</button> <button type="button" aria-pressed="false">Por pagar 3</button></p>
-<p><strong>S/ 29.80</strong> de algo que ya te llegó, sin pago registrado. <button type="button">Registrar pago</button></p>
-<details>
-  <summary><strong>Acorn Collectibles</strong><small>2 productos</small><span class="amount">S/ 42.00 <small>pendiente</small></span></summary>
-  <div class="group-body">
-    <div class="actions"><button>Registrar pago</button><a href="#tienda">Ver tienda</a></div>
-    <p class="grid grid-labels"><span>Producto</span><span>Precio</span><span>Estado</span><span>Pagado</span></p>
-    <p class="grid"><span><label><input type="checkbox" aria-label="Seleccionar Pin esmaltado"></label> <a href="#producto">Pin esmaltado</a><small>Llega 16–20 dic</small></span><span>S/ 60.00</span><span>Pendiente en tienda</span><span>30%</span></p>
-    <p class="grid"><span><label><input type="checkbox" aria-label="Seleccionar Libro de ilustraciones"></label> <a href="#producto">Libro de ilustraciones</a><small>Ya está en tienda</small></span><span>S/ 80.00</span><span>Listo en tienda</span><span>Liquidado</span></p>
+<div class="shell">
+  <nav class="side" aria-label="Navegación principal"><strong>PandaTrack</strong><a href="#pedidos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Pedidos</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Resumen</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.3 9 5.1M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>Entregas</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 4.5 4h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M5 12v9h14v-9M9 21v-5h6v5"/></svg>Tiendas</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4a2 2 0 0 1 0-5h2M18 9h2a2 2 0 0 0 0-5h-2M4 22h16M10 15v3l-2 4M14 15v3l2 4M18 2H6v7a6 6 0 0 0 12 0Z"/></svg>Progreso</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 .1-6l2-1.5-2-3.4-2.4 1a8 8 0 0 0-5.2-3h-.1L9.5 4.2a8 8 0 0 0-3 1.8l-2.4-1-2 3.4 2 1.5a8 8 0 0 0 0 6l-2 1.5 2 3.4 2.4-1a8 8 0 0 0 5.2 3l2.3-2.6a8 8 0 0 0 3-1.8l2.4 1 2-3.4Z"/></svg>Ajustes</a></nav>
+  <div>
+    <div class="top" id="crumb">Pedidos</div>
+    <main>
+      <div class="screen on" id="pedidos">
+        <div class="heading"><h1>Pedidos</h1><small>5 activos · 3 cerrados</small></div>
+        <div class="strip">
+  <div><small class="eyebrow">Debes en total</small><a class="total" href="#pedidos">S/ 210.00</a><p>Este mes <a href="#pedidos"><strong>S/ 70.00</strong></a>, contando lo atrasado</p></div>
+  <div class="quick" role="group" aria-label="Ver solo">
+    <button type="button" aria-pressed="false"><b>1</b>Listo en tienda</button>
+    <button type="button" aria-pressed="false"><b>1</b>Atrasado</button>
+    <button type="button" aria-pressed="false"><b>3</b>Por pagar</button>
   </div>
+</div>
+<p class="notice"><span><strong>S/ 30.00</strong> de algo que ya te llegó, sin pago registrado.</span><button type="button">Registrar pago</button></p>
+        <div class="toolbar" role="search">
+  <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó" value="">
+  <button type="button" aria-label="Filtrar">Filtrar <b>1</b></button>
+  <select aria-label="Ordenar por"><option>Llegada más próxima</option><option>Más recientes</option><option>Más antiguas</option><option>Tienda A–Z</option><option>Tienda Z–A</option><option>Total: mayor</option></select>
+  <a class="btn primary" href="#agregar">+ Agregar</a>
+</div>
+        <div class="chips"><button type="button" class="chip" aria-label="Quitar filtro Pendientes">Pendientes ×</button><button type="button" id="expand">Expandir todo</button></div>
+        <details class="group" open>
+<summary><span class="avatar">T</span><span class="who"><strong>Tienda Aurora</strong><small class="warn">1 de 2 atrasado</small></span><span class="acts"><button type="button">Pagar productos</button><a href="#pedidos">Ver tienda</a></span><span class="amount"><strong>S/ 70.00</strong><small>pendiente</small></span><span class="chev" aria-hidden="true"></span></summary>
+<div class="body">
+<div class="acts inside"><button type="button">Pagar productos</button><a href="#pedidos">Ver tienda</a><button type="button" data-select aria-pressed="false">Seleccionar</button></div>
+<div class="row cols" aria-hidden="true"><span></span><span>Producto</span><span class="price">Precio</span><span class="state">Estado</span><span class="paid">Pagado</span></div>
+<div class="row">
+  <input type="checkbox" class="pick" aria-label="Seleccionar Figura Nova">
+  <div class="what"><a href="#pedidos">Figura Nova</a><small class="warn"><span class="phone-only">S/ 140.00 · </span>Atrasado 4 días</small></div>
+  <span class="price">S/ 140.00</span><span class="state"><span class="pill wait">Pendiente en tienda</span></span><span class="paid">50%</span>
+</div>
+<div class="row">
+  <input type="checkbox" class="pick" aria-label="Seleccionar Manga Aurora, tomo 3">
+  <div class="what"><a href="#pedidos">Manga Aurora, tomo 3</a><small class=""><span class="phone-only">S/ 60.00 · </span>Ya llegó a la tienda</small></div>
+  <span class="price">S/ 60.00</span><span class="state"><span class="pill ok">Listo en tienda</span></span><span class="paid">Saldado</span>
+</div>
+<div class="selbar" hidden><span role="status"></span><button type="button">Cancelar</button><button type="button">Pagar</button><button type="button" class="primary">Ya me llegó</button></div>
+</div></details>
+        <details class="group">
+<summary><span class="avatar">A</span><span class="who"><strong>Akiba Records</strong><small>2 productos</small></span><span class="acts"><button type="button">Pagar productos</button><a href="#pedidos">Ver tienda</a></span><span class="amount"><strong>S/ 140.00</strong><small>pendiente</small></span><span class="chev" aria-hidden="true"></span></summary>
 </details>
-<h2>Búsqueda "chainsaw" (cubre todos los estados)</h2>
-<p><button type="button" aria-label="Quitar filtro chainsaw">"chainsaw" ✕</button> <small role="status">8 productos encontrados</small></p>
-<details open>
-  <summary><strong>Nakamanga Store</strong><small>1 pendiente · 7 recibidos</small><span class="amount">S/ 0.00 <small>sin deuda</small></span></summary>
-  <div class="group-body">
-    <p class="grid grid-labels"><span>Producto</span><span>Precio</span><span>Estado</span><span>Pagado</span></p>
-    <p class="grid"><span><label><input type="checkbox" aria-label="Seleccionar Chainsaw Man 18"></label> <a href="#producto">Chainsaw Man 18</a><small>Comprado el 2 nov 2026</small></span><span>S/ 45.00</span><span>Pendiente en tienda</span><span>40%</span></p>
-    <p class="band" id="band-received">Ya recibidos · 7</p>
-    <div role="list" aria-labelledby="band-received">
-      <p class="grid" role="listitem"><span><span class="tile"></span> <a href="#producto">Chainsaw Man 9</a><small>Comprado el 23 dic 2021</small></span><span><span aria-hidden="true">≈ </span><span hidden>Precio estimado</span>S/ 29.80</span><span>Entregado</span><span>Saldado</span></p>
-      <p class="grid" role="listitem"><span><span class="tile"></span> <a href="#producto">Chainsaw Man 1 ×2</a><small>Comprado el 29 ene 2022</small></span><span>S/ 59.60</span><span>Entregado</span><span>Saldado</span></p>
-    </div>
-    <p class="band" id="band-cancelled">Cancelados · 1</p>
-    <div role="list" aria-labelledby="band-cancelled">
-      <p class="grid" role="listitem"><span><span class="tile"></span> <a href="#producto">Chainsaw Man 2</a><small>Comprado el 4 feb 2022</small></span><span>S/ 29.80</span><span>Cancelado</span><span></span></p>
-    </div>
+        <details class="group">
+<summary><span class="avatar">R</span><span class="who"><strong>Rincón Cometa</strong><small>1 producto</small></span><span class="acts"><button type="button">Pagar productos</button><a href="#pedidos">Ver tienda</a></span><span class="amount"><strong>S/ 0.00</strong><small>sin deuda</small></span><span class="chev" aria-hidden="true"></span></summary>
+</details>
+      </div>
+      <div class="screen" id="busqueda">
+        <div class="heading"><h1>Pedidos</h1><small>5 activos · 3 cerrados</small></div>
+        <div class="toolbar" role="search">
+  <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó" value="cometa">
+  <button type="button" aria-label="Filtrar">Filtrar <b>2</b></button>
+  <select aria-label="Ordenar por"><option>Llegada más próxima</option><option>Más recientes</option><option>Más antiguas</option><option>Tienda A–Z</option><option>Tienda Z–A</option><option>Total: mayor</option></select>
+  <a class="btn primary" href="#agregar">+ Agregar</a>
+</div>
+        <div class="chips"><button type="button" class="chip" aria-label="Quitar búsqueda cometa">"cometa" ×</button><small role="status">3 productos encontrados</small></div>
+        <details class="group" open>
+<summary><span class="avatar">R</span><span class="who"><strong>Rincón Cometa</strong><small>1 pendiente · 1 recibido · 1 cancelado</small></span><span class="amount"><strong>S/ 0.00</strong><small>sin deuda</small></span><span class="chev" aria-hidden="true"></span></summary>
+<div class="body">
+<div class="acts inside"><a href="#busqueda">Ver tienda</a></div>
+<div class="row cols" aria-hidden="true"><span></span><span>Producto</span><span class="price">Precio</span><span class="state">Estado</span><span class="paid">Pagado</span></div>
+<div class="row">
+  <input type="checkbox" class="pick" aria-label="Seleccionar Peluche Cometa, serie 2">
+  <div class="what"><a href="#pedidos">Peluche Cometa, serie 2</a><small class=""><span class="phone-only">S/ 80.00 · </span>Llega 16–20 ene</small></div>
+  <span class="price">S/ 80.00</span><span class="state"><span class="pill info">En camino</span></span><span class="paid">Saldado</span>
+</div>
+<p class="band">Ya recibidos · 1</p>
+<div class="row hist">
+  <span class="tick" aria-hidden="true">✓</span><div class="what"><a href="#busqueda">Peluche Cometa, serie 1</a><small><span class="phone-only">≈ S/ 30.00 · </span>Entregado · compra 3 mar 2026</small></div>
+  <span class="price"><span aria-hidden="true">≈ </span><span class="sr">Precio estimado </span>S/ 30.00</span><span class="state"><span class="pill ok">Entregado</span></span><span class="paid">Saldado</span>
+</div>
+<p class="band">Cancelados · 1</p>
+<div class="row hist">
+  <span></span><div class="what"><a href="#busqueda">Llavero Cometa</a><small><span class="phone-only">S/ 20.00 · </span>Comprado el 4 feb 2026</small></div>
+  <span class="price">S/ 20.00</span><span class="state"><span class="pill">Cancelado</span></span><span class="paid"></span>
+</div>
+</div></details>
+      </div>
+      <div class="screen" id="vacio">
+        <div class="heading"><h1>Pedidos</h1><small>5 activos · 3 cerrados</small></div>
+        <div class="empty"><h2>Sin productos pendientes</h2><p>Todo lo que compraste ya llegó o se canceló.</p><a class="btn" href="#busqueda">Ver lo que ya llegó</a></div>
+        <p><a class="btn primary" href="#agregar">+ Agregar</a></p>
+      </div>
+      <div class="screen" id="agregar">
+        <a class="back" href="#pedidos">← Volver a Pedidos</a>
+        <h1>Agregar compra</h1>
+        <form class="form" onsubmit="return false">
+          <div><section class="card"><header><h2>Llenar con fotos</h2><small>Opcional</small></header><div class="pad">
+<p><strong>Qué puedes subir:</strong> capturas del chat, del correo o de la página de la tienda, o una foto de la boleta. Una compra a la vez.</p>
+<p><strong>Qué llenamos:</strong> la tienda, los productos, los precios, lo que adelantaste y las fechas, si se ven en la foto.</p>
+<p class="muted">Puedes revisar y cambiar todo antes de guardar.</p>
+<label class="drop">Agregar fotos<input type="file" accept="image/png,image/jpeg,image/webp" multiple class="sr"></label>
+<p>¿No tienes foto? Llena el formulario de abajo.</p>
+<p class="muted small">PNG, JPEG o WebP, hasta 10 al día. Te quedan 20 este mes.</p></div></section><section class="card"><header><h2>Datos de la compra</h2></header><div class="pad"><div class="two">
+<label>Tienda <em>*</em><input placeholder="Buscar tienda" value="Tienda Aurora"></label>
+<label>Moneda <em>*</em><select><option>PEN</option></select></label>
+<label>Fecha de compra<input value="24 dic 2026"></label>
+<label>Llegada estimada<input placeholder="Elegir fecha" value="5 ene al 10 ene"></label>
+</div></div></section><section class="card"><header><h2>Productos</h2></header><div class="pad"><p class="muted">Agrega cada producto con su precio. Si es un regalo, escribe 0.</p>
+<div class="line"><label class="n"><span>Nombre</span><input value="Figura Cometa"></label><label><span>Cant.</span><input value="1" inputmode="numeric"></label><label><span>Precio unit. (PEN)</span><input class="unit" value="100.00" inputmode="decimal"></label><label><span>Pagado (PEN)</span><input class="got" value="20.00" inputmode="decimal"></label></div>
+<div class="line"><label class="n"><span>Nombre</span><input value="Manga Aurora, tomo 4"></label><label><span>Cant.</span><input value="1" inputmode="numeric"></label><label><span>Precio unit. (PEN)</span><input class="unit" value="40.00" inputmode="decimal"></label><label><span>Pagado (PEN)</span><input class="got" value="8.00" inputmode="decimal"></label></div>
+<p><button type="button">+ Agregar producto</button></p>
+<div class="paidq" role="group" aria-label="¿Cuánto pagaste?"><span>¿Cuánto pagaste?</span>
+<button type="button" data-pct="0">Nada</button><button type="button" data-pct="10">10%</button><button type="button" data-pct="20" aria-pressed="true">20%</button><button type="button" data-pct="50">50%</button><button type="button" data-pct="100">Todo</button>
+<span class="free"><input id="pct" aria-label="Otro porcentaje" inputmode="decimal" size="5"><button type="button" aria-pressed="true" aria-label="En porcentaje">%</button><button type="button" aria-label="En dinero">S/</button></span></div>
+<dl class="totals" aria-live="polite"><div><dt>Total</dt><dd data-t>S/ 140.00</dd></div><div><dt>Pagado</dt><dd data-p>S/ 28.00</dd></div><div class="strong"><dt>Te falta pagar</dt><dd data-r>S/ 112.00</dd></div></dl></div></section>
+            <div class="footer"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">✓ Guardar</button></div>
+          </div>
+          <aside class="sum" aria-label="Resumen"><small class="eyebrow">Resumen</small><dl>
+            <div><dt>Tienda</dt><dd>Tienda Aurora</dd></div><div><dt>Fecha</dt><dd>24 dic 2026</dd></div><div><dt>Productos</dt><dd>2</dd></div>
+            <div><dt>Total</dt><dd data-st>S/ 140.00</dd></div><div><dt>Pagado al comprar</dt><dd data-sp>S/ 28.00</dd></div><div><dt>Te falta pagar</dt><dd data-sr>S/ 112.00</dd></div>
+          </dl></aside>
+          <div class="sticky" role="toolbar" aria-label="Agregar compra"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">✓ Guardar</button></div>
+        </form>
+      </div>
+    </main>
   </div>
-</details>
-<h2>Sin pendientes, con historial</h2>
-<p><strong>Sin productos pendientes</strong><br>Todo lo que compraste ya llegó o se canceló.<br><a href="#todos">Ver lo que ya llegó</a></p>
-<hr>
-<section id="agregar" aria-labelledby="agregar-title">
-  <h2 id="agregar-title">Agregar compra</h2>
-  <p><strong>Llenar con fotos</strong> <small>Opcional</small><br><small>Sube las fotos de tu compra y completamos el formulario por ti.</small><br><input type="file" multiple aria-label="Fotos de la compra"> <button type="button">Leer fotos</button></p>
-  <p><label>Tienda <input></label> <label>Moneda <select><option>PEN</option></select></label> <label>Fecha de compra <input type="date"></label> <label>Llegada estimada <input type="date"></label></p>
-  <p role="group" aria-label="¿Cuánto pagaste?">¿Cuánto pagaste? <button type="button">Nada</button> <button type="button">10%</button> <button type="button">20%</button> <button type="button">50%</button> <button type="button">Todo</button> <label><input inputmode="decimal" size="6"> %</label></p>
-  <p class="grid grid-labels"><span>Producto</span><span>Cantidad</span><span>Precio</span><span>Pagado</span></p>
-  <p class="grid"><span>Figura A</span><span>1</span><span>S/ 100.00</span><span><input aria-label="Pagado de Figura A" value="50.00" size="6"></span></p>
-  <p><strong>Total S/ 100.00</strong> · Pagado S/ 50.00 · Por pagar S/ 50.00</p>
-  <p><a href="#">Volver</a> <button type="button">Guardar</button></p>
-</section>
+</div>
+<nav class="bottom" aria-label="Secciones"><a href="#pedidos" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Pedidos</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Resumen</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 4.3 9 5.1M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7Z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>Entregas</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 4.5 4h15L21 9a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M5 12v9h14v-9M9 21v-5h6v5"/></svg>Tiendas</a><a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Más</a></nav>
+<script>
+  const root = document.documentElement;
+  const setTheme = t => { root.dataset.theme = t; document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', b.dataset.set === t)); };
+  setTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => setTheme(b.dataset.set));
+  const show = () => {
+    const id = document.getElementById(location.hash.slice(1))?.matches('.screen') ? location.hash.slice(1) : 'pedidos';
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+    document.body.classList.toggle('form-on', id === 'agregar');
+    document.getElementById('crumb').textContent = id === 'agregar' ? 'Pedidos › Agregar compra' : 'Pedidos';
+    scrollTo(0, 0);
+  };
+  addEventListener('hashchange', show); show();
+  if (matchMedia('(max-width: 767px)').matches) document.querySelectorAll('input[type=search]').forEach(i => i.placeholder = 'Tienda o producto');
+  document.querySelectorAll('.body').forEach(body => {
+    const bar = body.querySelector('.selbar');
+    if (!bar) return;
+    const toggle = body.querySelector('[data-select]');
+    toggle.onclick = () => {
+      const on = body.classList.toggle('selecting');
+      toggle.setAttribute('aria-pressed', on);
+      toggle.textContent = on ? 'Cancelar selección' : 'Seleccionar';
+      if (!on) { body.querySelectorAll('.pick').forEach(c => c.checked = false); update(); }
+    };
+    const update = () => {
+      const n = body.querySelectorAll('.pick:checked').length;
+      bar.hidden = !n;
+      bar.querySelector('[role=status]').textContent = n === 1 ? '1 producto seleccionado' : n + ' productos seleccionados';
+    };
+    body.addEventListener('change', update);
+    bar.querySelector('button').onclick = () => { body.querySelectorAll('.pick').forEach(c => c.checked = false); update(); };
+  });
+  const money = v => 'S/ ' + v.toFixed(2);
+  const totals = () => {
+    let t = 0, p = 0;
+    document.querySelectorAll('.line').forEach(l => { t += +l.querySelector('.unit').value || 0; p += +l.querySelector('.got').value || 0; });
+    document.querySelector('[data-t]').textContent = money(t);
+    document.querySelector('[data-p]').textContent = money(p);
+    document.querySelector('[data-r]').textContent = money(t - p);
+    document.querySelector('[data-st]').textContent = money(t);
+    document.querySelector('[data-sp]').textContent = money(p);
+    document.querySelector('[data-sr]').textContent = money(t - p);
+  };
+  const spread = pct => { document.querySelectorAll('.line').forEach(l => l.querySelector('.got').value = ((+l.querySelector('.unit').value || 0) * pct / 100).toFixed(2)); totals(); };
+  const presets = document.querySelectorAll('[data-pct]');
+  presets.forEach(b => b.onclick = () => { presets.forEach(x => x.setAttribute('aria-pressed', x === b)); spread(+b.dataset.pct); });
+  document.getElementById('pct').oninput = e => { presets.forEach(x => x.setAttribute('aria-pressed', 'false')); spread(Math.min(100, +e.target.value || 0)); };
+  document.querySelectorAll('.line input').forEach(i => i.addEventListener('input', totals));
+
+  document.getElementById('expand').onclick = e => {
+    const groups = document.querySelectorAll('#pedidos .group');
+    const openAll = ![...groups].every(g => g.open);
+    groups.forEach(g => g.open = openAll);
+    e.target.textContent = openAll ? 'Colapsar todo' : 'Expandir todo';
+  };
+</script>
+</body>
 </html>
