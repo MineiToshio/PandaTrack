@@ -4456,8 +4456,8 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Hoy</a>
       <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
       <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
@@ -4468,26 +4468,27 @@
     </aside>
     <div class="app-content">
       <div class="app-topbar">
-        <div class="app-topbar-left"><p class="app-topbar-title" id="dashboard-title">Hoy</p></div>
+        <div class="app-topbar-left"><p class="app-topbar-title" id="dashboard-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
       <div class="page-heading">
         <div class="page-heading-title">
-          <h1>Hola, Sergio</h1>
-          <span class="page-heading-meta">jueves 18 jun · todo en S/ (soles)</span>
+          <h1>Resumen</h1>
+          <span class="page-heading-meta">jueves 24 dic · todo en S/ (soles)</span>
         </div>
       </div>
 
       <div class="dash-grid">
 
-        <!-- ── KPI overview strip (full width, low weight) ──────────── -->
-        <section class="dash-span-12" aria-label="Resumen general">
+        <!-- ── Totales: cada cifra abre su lista ──────────────────────── -->
+        <section class="dash-span-12" aria-label="Totales">
           <div class="kpi-strip">
-            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v">38</span><span class="l">Pedidos</span></span></div>
-            <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v">112</span><span class="l">Productos</span></span></div>
-            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v">S/ 18.4k</span><span class="l">Comprometido</span></span></div>
-            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v">9</span><span class="l">Tiendas</span></span></div>
+            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 4.610</a></span><span class="l">Debes</span></span></div>
+            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="check"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 13.590</a></span><span class="l">Pagado</span></span></div>
+            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 18.400</a></span><span class="l">Valor de productos</span></span></div>
+            <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">112</a></span><span class="l">Productos, 17 por llegar</span></span></div>
           </div>
+          <p class="kpi-sub" style="margin-top:10px;"><strong>S/ 200,00</strong> de algo que ya te llegó, sin pago registrado. No cuenta como deuda. Por eso Debes y Pagado no llegan a sumar el Valor de productos. <a href="#orders" data-screen-link="orders" class="btn link sm">Registrar pago</a></p>
         </section>
 
         <!-- ── ZONA 1 · Caja y obligaciones (FR-06-02…05, 13) ───────── -->
@@ -4497,7 +4498,7 @@
               <span class="s8-eyebrow-chip"><i data-lucide="wallet"></i> Caja y obligaciones</span>
               <h2 id="z1-title">Lo que tienes que tener listo</h2>
             </div>
-            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a>
+            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver lo que debes <i data-lucide="arrow-right"></i></a>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr;gap:18px;">
@@ -4530,19 +4531,7 @@
               </div>
             </div>
 
-            <div class="paidbar-wrap">
-              <div class="kpi-label" style="margin-bottom:8px;">Pagado vs pendiente</div>
-              <p class="paidbar-label">Comprometido <strong>S/ 18.400</strong> en toda la colección.</p>
-              <div class="paidbar" role="img" aria-label="Del total comprometido S/ 18.400, pagado S/ 13.790 y pendiente S/ 4.610">
-                <span class="seg-paid" style="width:75%;"></span>
-                <span class="seg-pending" style="width:25%;"></span>
-              </div>
-              <div class="paidbar-ends">
-                <span class="pe"><span class="dot" style="background:var(--success);"></span>Pagado <strong>S/ 13.790</strong></span>
-                <span class="pe"><span class="dot" style="background:color-mix(in oklch, var(--warning) 82%, var(--text-primary));"></span>Pendiente · deuda viva <strong>S/ 4.610</strong></span>
-              </div>
-              <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760,00</strong> en pedidos <strong>sin fecha de llegada estimada</strong> — informativo, fuera de los totales por mes.</p>
-            </div>
+            <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760,00</strong> en productos <strong>sin fecha de llegada estimada</strong>: informativo, fuera de los totales por mes.</p>
           </div>
 
           <!-- FX partial-totals warning (FR-06-13 · AC-06-05) -->
@@ -4785,110 +4774,26 @@
           </a>
 
           <div style="margin-top:10px;">
-            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a>
+            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver lo que debes <i data-lucide="arrow-right"></i></a>
           </div>
         </section>
 
-        <!-- ── ZONA 5 · Estado de la colección (FR-06-11) ───────────── -->
+        <!-- ── Por tienda y categoría ─────────────────────────────── -->
         <section class="card s8-card-warm top-warm dash-span-12" aria-labelledby="z5-title">
-          <div class="dash-card-head">
-            <div>
-              <span class="s8-eyebrow-chip tone-warm"><i data-lucide="boxes"></i> Tu colección</span>
-              <h2 id="z5-title">El panorama completo</h2>
-            </div>
-            <a href="#stores" class="btn link sm" data-screen-link="stores">Ver tiendas <i data-lucide="arrow-right"></i></a>
-          </div>
-
-          <div>
-            <div class="kpi-label" style="margin-bottom:10px;">Por estado del pedido</div>
-            <div class="status-bar" role="img" aria-label="Pedidos por estado: Abierto 16, En camino 9, Completo 11, Cancelado 2">
-              <span class="sg-open" style="width:42%;"></span>
-              <span class="sg-transit" style="width:24%;"></span>
-              <span class="sg-done" style="width:29%;"></span>
-              <span class="sg-cancel" style="width:5%;"></span>
-            </div>
-            <div class="status-legend">
-              <span class="chip accent"><i data-lucide="circle-dot"></i> Abierto <span class="n">16</span></span>
-              <span class="chip info"><i data-lucide="truck"></i> En camino <span class="n">9</span></span>
-              <span class="chip success"><i data-lucide="circle-check"></i> Completo <span class="n">11</span></span>
-              <span class="chip neutral"><i data-lucide="ban"></i> Cancelado <span class="n">2</span></span>
-            </div>
-          </div>
-
-          <!-- Row 1: two donuts — spend by category (money) + products by delivery state -->
+          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-warm"><i data-lucide="store"></i> Compras</span><h2 id="z5-title">Por tienda y categoría</h2></div></div>
           <div class="coll-row">
             <div>
-              <div class="kpi-label" style="margin-bottom:12px;">Gasto por categoría <span style="text-transform:none;letter-spacing:0;color:var(--text-muted);font-weight:400;">· dinero</span></div>
-              <div class="donut-block">
-                <div class="donut is-thin">
-                  <svg viewBox="0 0 42 42" role="img" aria-label="Gasto por categoría: Figuras S/ 6.9k, Manga S/ 4.8k, Vinilos S/ 2.9k, Cards S/ 1.9k">
-                    <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
-                    <!-- 4 slices, dasharray = pct of circumference (100). accent / cool / warm / success -->
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--accent);"       stroke-dasharray="41.8 58.2" stroke-dashoffset="0"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--accent-cool);"  stroke-dasharray="29.1 70.9" stroke-dashoffset="-41.8"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--accent-warm);"  stroke-dasharray="17.6 82.4" stroke-dashoffset="-70.9"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);"      stroke-dasharray="11.5 88.5" stroke-dashoffset="-88.5"></circle>
-                  </svg>
-                  <div class="donut-center">
-                    <div>
-                      <div class="dc-total" title="S/ 16,540.00">S/ 16.5K</div>
-                      <div class="dc-label">Total</div>
-                    </div>
-                  </div>
-                </div>
-                <div class="donut-legend">
-                  <div class="dl-row"><span class="dl-dot" style="background:var(--accent);"></span><span class="dl-name">Figuras</span><span class="dl-val">S/ 6.9k</span></div>
-                  <div class="dl-row"><span class="dl-dot" style="background:var(--accent-cool);"></span><span class="dl-name">Manga</span><span class="dl-val">S/ 4.8k</span></div>
-                  <div class="dl-row"><span class="dl-dot" style="background:var(--accent-warm);"></span><span class="dl-name">Vinilos</span><span class="dl-val">S/ 2.9k</span></div>
-                  <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">Cards</span><span class="dl-val">S/ 1.9k</span></div>
-                </div>
-              </div>
+              <div class="kpi-label" style="margin-bottom:12px;">Tiendas</div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">A</span><span>AmiAmi</span></span><div class="dist-bar"><span style="width:100%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 7.900</a> · <a href="#orders" data-screen-link="orders">Debes S/ 2.400</a></span></div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">S</span><span>Surugaya</span></span><div class="dist-bar"><span style="width:65%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 5.100</a> · <a href="#orders" data-screen-link="orders">Debes S/ 1.310</a></span></div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">C</span><span>CDJapan</span></span><div class="dist-bar"><span style="width:35%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 2.800</a> · <a href="#orders" data-screen-link="orders">Sin deuda</a></span></div>
             </div>
-
             <div>
-              <div class="kpi-label" style="margin-bottom:12px;">Productos por estado de entrega</div>
-              <div class="donut-block">
-                <div class="donut is-thin">
-                  <svg viewBox="0 0 42 42" role="img" aria-label="Productos por estado de entrega: Entregado 96, En camino 8, Pendiente en tienda 5, Listo en tienda 3">
-                    <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
-                    <!-- delivered / in transit / arrived-at-store / none, colours success / info / accent-warm / neutral -->
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);"    stroke-dasharray="85.7 14.3" stroke-dashoffset="0"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--info);"       stroke-dasharray="7.1 92.9"  stroke-dashoffset="-85.7"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--accent-warm);" stroke-dasharray="2.7 97.3"  stroke-dashoffset="-92.8"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:color-mix(in oklab, var(--text-primary) 26%, transparent);" stroke-dasharray="4.5 95.5" stroke-dashoffset="-95.5"></circle>
-                  </svg>
-                  <div class="donut-center">
-                    <div>
-                      <div class="dc-total">112</div>
-                      <div class="dc-label">Productos</div>
-                    </div>
-                  </div>
-                </div>
-                <div class="donut-legend">
-                  <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">Entregado</span><span class="dl-val">96</span></div>
-                  <div class="dl-row"><span class="dl-dot" style="background:var(--info);"></span><span class="dl-name">En camino</span><span class="dl-val">8</span></div>
-                  <div class="dl-row"><span class="dl-dot" style="background:var(--accent-warm);"></span><span class="dl-name">Listo en tienda</span><span class="dl-val">3</span></div>
-                  <div class="dl-row"><span class="dl-dot" style="background:color-mix(in oklab, var(--text-primary) 26%, transparent);"></span><span class="dl-name">Pendiente en tienda</span><span class="dl-val">5</span></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2: two ranked bar lists — product count by category + top stores (long aligned bars) -->
-          <div class="coll-row">
-            <div>
-              <div class="kpi-label" style="margin-bottom:12px;">Productos por categoría <span style="text-transform:none;letter-spacing:0;color:var(--text-muted);font-weight:400;">· conteo</span></div>
-              <div class="dist-row"><span class="d-label"><span title="Figuras">Figuras</span></span><div class="dist-bar is-count"><span style="width:83%;"></span></div><span class="d-val num">34</span></div>
-              <div class="dist-row"><span class="d-label"><span title="Manga">Manga</span></span><div class="dist-bar is-count"><span style="width:100%;"></span></div><span class="d-val num">41</span></div>
-              <div class="dist-row"><span class="d-label"><span title="Vinilos">Vinilos</span></span><div class="dist-bar is-count"><span style="width:54%;"></span></div><span class="d-val num">22</span></div>
-              <div class="dist-row"><span class="d-label"><span title="Cards">Cards</span></span><div class="dist-bar is-count"><span style="width:37%;"></span></div><span class="d-val num">15</span></div>
-            </div>
-
-            <div>
-              <div class="kpi-label" style="margin-bottom:12px;">Tiendas top</div>
-              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">A</span><span title="AmiAmi">AmiAmi</span></span><div class="dist-bar"><span style="width:100%;"></span></div><span class="d-val num">S/ 5.2k</span></div>
-              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">S</span><span title="Surugaya">Surugaya</span></span><div class="dist-bar"><span style="width:79%;"></span></div><span class="d-val num">S/ 4.1k</span></div>
-              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">C</span><span title="CDJapan">CDJapan</span></span><div class="dist-bar"><span style="width:54%;"></span></div><span class="d-val num">S/ 2.8k</span></div>
+              <div class="kpi-label" style="margin-bottom:12px;">Categorías</div>
+              <div class="dist-row"><span class="d-label"><span>Manga</span></span><div class="dist-bar is-count"><span style="width:100%;"></span></div><a href="#orders" data-screen-link="orders">48 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Figuras</span></span><div class="dist-bar is-count"><span style="width:83%;"></span></div><a href="#orders" data-screen-link="orders">40 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Vinilos</span></span><div class="dist-bar is-count"><span style="width:30%;"></span></div><a href="#orders" data-screen-link="orders">14 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Otros</span></span><div class="dist-bar is-count"><span style="width:21%;"></span></div><a href="#orders" data-screen-link="orders">10 unidades</a></div>
             </div>
           </div>
         </section>
@@ -4906,8 +4811,8 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Hoy</a>
       <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
       <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
@@ -4918,7 +4823,7 @@
     </aside>
     <div class="app-content">
       <div class="app-topbar">
-        <div class="app-topbar-left"><p class="app-topbar-title" id="ob-title">Hoy</p></div>
+        <div class="app-topbar-left"><p class="app-topbar-title" id="ob-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
       <div class="page-heading"><div class="page-heading-title"><h1>Hola, Sergio</h1><span class="page-heading-meta">presupuesto excedido este ciclo</span></div></div>
@@ -4955,8 +4860,8 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Hoy</a>
       <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
       <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
@@ -4967,7 +4872,7 @@
     </aside>
     <div class="app-content">
       <div class="app-topbar">
-        <div class="app-topbar-left"><p class="app-topbar-title" id="nb-title">Hoy</p></div>
+        <div class="app-topbar-left"><p class="app-topbar-title" id="nb-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
       <div class="page-heading"><div class="page-heading-title"><h1>Hola, Sergio</h1><span class="page-heading-meta">aún sin presupuesto configurado</span></div></div>
@@ -4998,8 +4903,8 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Hoy</a>
       <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
       <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
@@ -5010,7 +4915,7 @@
     </aside>
     <div class="app-content">
       <div class="app-topbar">
-        <div class="app-topbar-left"><p class="app-topbar-title" id="emp-title">Hoy</p></div>
+        <div class="app-topbar-left"><p class="app-topbar-title" id="emp-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
       <div class="page-heading">
@@ -5021,167 +4926,16 @@
       </div>
 
       <div class="dash-grid">
-
-        <!-- ── KPI overview strip · todo en cero (bordes + iconos, cifras apagadas) ── -->
-        <section class="dash-span-12" aria-label="Resumen general">
-          <div class="kpi-strip">
-            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Pedidos</span></span></div>
-            <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Productos</span></span></div>
-            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">S/ 0</span><span class="l">Comprometido</span></span></div>
-            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Tiendas</span></span></div>
-          </div>
+        <section class="card dash-span-12" style="text-align:center;">
+          <h2>Todavía no registraste productos</h2>
+          <p class="kpi-sub">Agrega tu primera compra y aquí verás cuánto debes, qué viene y cuánto llevas pagado.</p>
+          <a href="#dashboard" class="btn sm">Agregar compra</a>
         </section>
-
-        <!-- ── ZONA 1 · Caja y obligaciones · vacío calmado ── -->
-        <section class="card s8-card-accent top-accent dash-span-8 dash-stretch" aria-labelledby="emp-z1-title">
-          <div class="dash-card-head">
-            <div>
-              <span class="s8-eyebrow-chip"><i data-lucide="wallet"></i> Caja y obligaciones</span>
-              <h2 id="emp-z1-title">Lo que tienes que tener listo</h2>
-            </div>
-          </div>
-
-          <div class="kpi-label">A pagar este mes</div>
-          <div class="kpi-amount" style="color:var(--text-muted);">S/ 0,00</div>
-
-          <div class="empty-zone" style="margin-top:16px;">
-            <span class="ez-ic"><i data-lucide="piggy-bank"></i></span>
-            <span class="ez-title">No debes nada por ahora</span>
-            <p>Cuando registres pedidos con pagos pendientes, verás aquí lo que te toca tener listo cada mes: totales, atrasos y próximos vencimientos.</p>
-          </div>
-        </section>
-
-        <!-- ── ZONA 2 · Presupuesto (sin configurar) + Puntualidad (vacío) ── -->
-        <div class="dash-span-4 dash-stretch right-stack">
-          <section class="card s8-card-cool top-cool rc-grow" aria-labelledby="emp-z2-title">
-            <div class="dash-card-head">
-              <div>
-                <span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span>
-                <h2 id="emp-z2-title">Aún sin definir</h2>
-              </div>
-            </div>
-            <div class="config-cta">
-              <div style="width:48px;height:48px;border-radius:14px;background:color-mix(in oklch,var(--accent-cool) 12%,transparent);display:grid;place-items:center;color:var(--accent-cool);"><i data-lucide="target" style="width:24px;height:24px;"></i></div>
-              <p class="text-secondary" style="margin:0;font-size:13.5px;line-height:1.55;">Aún no configuraste tu presupuesto mensual. Pon un tope y te avisamos con color cuando te acerques.</p>
-              <a href="#settings" class="btn primary" data-screen-link="settings"><i data-lucide="sliders-horizontal"></i> Configurar presupuesto</a>
-            </div>
-          </section>
-
-          <section class="card top-success rc-grow" aria-labelledby="emp-z2b-title">
-            <div class="dash-card-head">
-              <div>
-                <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
-                <h2 id="emp-z2b-title">Llegadas a tiempo</h2>
-              </div>
-            </div>
-            <div class="empty-zone" style="border:none;background:transparent;padding:14px 8px;">
-              <div class="empty-ring"><i data-lucide="clock"></i></div>
-              <p>Aún no hay entregas para medir la puntualidad.</p>
-            </div>
-          </section>
-        </div>
-
-        <!-- ── ZONA 3 · Gráficos · sin datos suficientes (picker inerte) ── -->
-        <section class="card top-warm dash-span-12" aria-labelledby="emp-z3-title">
-          <div class="charts-head">
-            <div>
-              <span class="s8-eyebrow-chip tone-warm"><i data-lucide="line-chart"></i> Gráficos</span>
-              <h2 id="emp-z3-title" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Tendencias</h2>
-              <p style="color:var(--text-secondary);font-size:12.5px;margin:2px 0 0;">El rango de la derecha aplica sólo a estos tres gráficos.</p>
-            </div>
-            <div class="range-picker">
-              <button type="button" class="range-trigger" disabled aria-disabled="true" style="opacity:0.55;cursor:not-allowed;">
-                <i data-lucide="calendar" class="rt-cal"></i>
-                <span>Últimos 6 meses</span>
-                <i data-lucide="chevron-down" class="rt-chev"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="charts-grid">
-            <div class="lc-card" aria-labelledby="emp-z3a-title">
-              <div class="dash-card-head">
-                <div>
-                  <h2 id="emp-z3a-title">Gasto por mes</h2>
-                  <p>Lo desembolsado cada mes, por fecha de pago.</p>
-                </div>
-              </div>
-              <div class="empty-zone sm"><span class="ez-ic"><i data-lucide="line-chart"></i></span><p>Aún no hay datos suficientes.</p></div>
-            </div>
-
-            <div class="lc-card" aria-labelledby="emp-z3b-title">
-              <div class="dash-card-head">
-                <div>
-                  <h2 id="emp-z3b-title">Pedidos hechos vs llegados</h2>
-                  <p>Ritmo de compra frente a llegadas.</p>
-                </div>
-              </div>
-              <div class="empty-zone sm"><span class="ez-ic"><i data-lucide="activity"></i></span><p>Aún no hay datos suficientes.</p></div>
-            </div>
-
-            <div class="lc-card" aria-labelledby="emp-z3c-title">
-              <div class="dash-card-head">
-                <div>
-                  <h2 id="emp-z3c-title">Deuda viva</h2>
-                  <p>Saldo pendiente al cierre de cada mes.</p>
-                </div>
-              </div>
-              <div class="empty-zone sm"><span class="ez-ic"><i data-lucide="trending-down"></i></span><p>Aún no hay datos suficientes.</p></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ── ZONA 4b · Movimiento de pedidos · vacío + CTA primaria ── -->
-        <section class="card top-info dash-span-6 dash-stretch" aria-labelledby="emp-z4b-title">
-          <div class="dash-card-head" style="margin-bottom:14px;">
-            <div>
-              <span class="s8-eyebrow-chip"><i data-lucide="list"></i> Movimiento de pedidos</span>
-              <h2 id="emp-z4b-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Movimiento de pedidos</h2>
-            </div>
-          </div>
-          <div class="empty-zone" style="min-height:220px;justify-content:center;">
-            <span class="ez-ic"><i data-lucide="package-plus"></i></span>
-            <span class="ez-title">Todavía no registraste pedidos</span>
-            <p>Registra tu primer pedido y aquí verás los últimos movimientos, las próximas llegadas y los atrasos.</p>
-            <a href="#orders" class="btn primary" data-screen-link="orders"><i data-lucide="plus"></i> Crear tu primer pedido</a>
-          </div>
-        </section>
-
-        <!-- ── ZONA 4c · Próximos pagos · vacío ── -->
-        <section class="card top-warning dash-span-6 dash-stretch" aria-labelledby="emp-z4c-title">
-          <div class="dash-card-head">
-            <div>
-              <span class="s8-eyebrow-chip"><i data-lucide="alarm-clock"></i> Próximos pagos</span>
-              <h2 id="emp-z4c-title">Lo que toca pagar</h2>
-            </div>
-          </div>
-          <div class="empty-zone" style="min-height:220px;justify-content:center;">
-            <span class="ez-ic"><i data-lucide="calendar-check"></i></span>
-            <span class="ez-title">No tienes pagos próximos</span>
-            <p>Cuando un pedido tenga un pago con fecha, aparecerá aquí ordenado por lo que vence primero.</p>
-          </div>
-        </section>
-
-        <!-- ── ZONA 5 · Colección · vacío + CTA secundaria ── -->
-        <section class="card s8-card-warm top-warm dash-span-12" aria-labelledby="emp-z5-title">
-          <div class="dash-card-head">
-            <div>
-              <span class="s8-eyebrow-chip tone-warm"><i data-lucide="boxes"></i> Tu colección</span>
-              <h2 id="emp-z5-title">El panorama completo</h2>
-            </div>
-          </div>
-          <div class="empty-zone">
-            <span class="ez-ic"><i data-lucide="sparkles"></i></span>
-            <span class="ez-title">Tu colección aparecerá aquí</span>
-            <p>A medida que registres pedidos, verás el reparto por estado, categoría y tienda. ¿No sabes por dónde empezar? Explora tiendas de confianza.</p>
-            <a href="#stores" class="btn ghost" data-screen-link="stores"><i data-lucide="store"></i> Explorar tiendas</a>
-          </div>
-        </section>
-
       </div>
     </div>
   </div>
 </section>
+
 
 <!-- ═══════════════════════════════════════════════════════════════════
      PANTALLA · DASHBOARD · CARGANDO (skeleton SSR, sin fallback cliente)
@@ -5190,8 +4944,8 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Hoy</a>
       <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
       <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
@@ -5202,7 +4956,7 @@
     </aside>
     <div class="app-content" aria-busy="true">
       <div class="app-topbar">
-        <div class="app-topbar-left"><p class="app-topbar-title" id="ld-title">Hoy</p></div>
+        <div class="app-topbar-left"><p class="app-topbar-title" id="ld-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
       <div class="page-heading"><div class="page-heading-title"><div class="skeleton" style="height:26px;width:180px;border-radius:8px;"></div></div></div>
@@ -5221,12 +4975,13 @@
 <!-- ═══════════════════════════════════════════════════════════════════
      PANTALLA · DASHBOARD · MÓVIL (zonas apiladas, ancho 390px simulado)
      ═══════════════════════════════════════════════════════════════════ -->
+<!-- Kept from before 2026-12-24: the over-budget, no-budget, loading and phone frames still draw the previous zones. FDD-06 prose is authoritative. -->
 <section id="d6-dashboard-mobile" class="screen" aria-labelledby="mb-title">
   <div style="max-width:412px;margin:0 auto;border:1px solid var(--border);border-radius:24px;overflow:hidden;background:var(--background);box-shadow:var(--shadow-2);">
     <div class="app-content" style="padding:0 14px 24px;">
       <div class="app-topbar" style="padding:14px 0;">
         <button class="topbar-iconbtn" type="button" aria-label="Menú"><i data-lucide="menu"></i></button>
-        <p class="app-topbar-title" id="mb-title" style="flex:1;">Hoy</p>
+        <p class="app-topbar-title" id="mb-title" style="flex:1;">Resumen</p>
         <span class="app-lang-toggle">ES</span>
       </div>
       <div class="page-heading" style="padding:4px 0 14px;"><div class="page-heading-title" style="flex-direction:column;align-items:flex-start;gap:2px;"><h1 style="font-size:22px;">Hola, Sergio</h1><span class="page-heading-meta">todo en S/ (soles)</span></div></div>

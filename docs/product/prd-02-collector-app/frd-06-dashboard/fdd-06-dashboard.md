@@ -43,6 +43,26 @@ demo_anchors:
 
 ---
 
+## 0. Resumen (2026-12-24)
+
+This section describes the screen as built since 2026-12-24 ([ADR 0049](../../../design/decisions/0049-orders-home-and-figures-match-their-list.md), [FRD-06 · Resumen](frd-06-dashboard.md#resumen-2026-12-24)). Where the sections below differ (KPI strip, greeting and "Hoy" title, paid-versus-pending bar, collection zone with donuts, committed-value chart, the diagnostic line inside the cash zone), this section wins.
+
+**Header.** Title "Resumen", meta line with the date and "todo en {currency}". **Agregar compra** on desktop.
+
+**Zones, in a 12-column grid.**
+
+1. Totals: **Debes**, **Pagado**, **Valor de productos**, **Productos, N por llegar**, each a link to its list. Under them, only when something applies, the notice "**{amount}** de algo que ya te llegó, sin pago registrado." followed by "No cuenta como deuda. Por eso Debes y Pagado no llegan a sumar el Valor de productos." and **Registrar pago**.
+2. Cash (6): "Ver lo que debes"; "A pagar este mes"; the overdue amount inside its note as a link; next months as linked bars; the undated amount; what was lost on cancelled products.
+3. Próximos pagos (6): overdue rows first.
+4. Product activity (6): tabs Últimos, Próximas llegadas, Atrasados; footers "Ver todos los productos" and "Ver lo que falta llegar"; arrival rows carry **Llegó**.
+5. By store and category (6): up to six stores ("Debes X", "Sin deuda", "Debes al menos" when partial, "Debes, sin convertir"); up to six categories plus "Otros" in units. "Sin categoría" has no link.
+6. Trends (12): spend (with "Incluye {amount} de envíos." when there is shipping), debt, placed against arrived.
+7. Punctuality ("Ver entregas"), budget ("Consumido en el ciclo actual, contando envíos.", consumed amount links to the cycle), progress widget.
+
+**Empty.** With no products at all, one empty state replaces the grid: "Todavía no registraste productos" / "Agrega tu primera compra y aquí verás cuánto debes, qué viene y cuánto llevas pagado."
+
+**Links and accessibility.** A linked figure has an accessible name with its label and value. A bar chart whose months are links is a group rather than an image. A figure that no list explains is plain text.
+
 ## 1. Overview & screens covered
 
 The Dashboard ("Hoy") is the **first private screen after sign-in** (`FR-06-01`). Its job

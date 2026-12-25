@@ -14,6 +14,8 @@ last_updated: 2026-12-19
 
 # WO-03 Budget Consumption Zone
 
+> **Update 2026-12-24.** Budget consumption links to the products paid in the cycle (`paidFrom`/`paidTo`) and its helper says it counts shipping. Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
+
 ## Summary
 
 Implement the dashboard's budget zone end-to-end: how much the collector has disbursed in the current budget cycle versus their configured monthly budget, with a status color (green below 80%, amber 80–100%, red above 100%) and a configure-budget affordance when no budget is set.
