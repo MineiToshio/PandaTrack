@@ -37,7 +37,7 @@ The surface is embedded in the same repository and deployment as the rest of Pan
 
 The store domain (PRD-02, FRD-04) shipped the "citizen" half of governance: any authenticated collector can create a store, report a store, propose changes to an approved store as a diff-based change request, and suggest a new product type. Every one of those records has a lifecycle with terminal states (`APPROVED`, `REJECTED`, `REVIEWED`, `DISMISSED`) defined in the schema. (The schema also carried a `FLAGGED` store status at the time; it is removed, because the public "has reports" signal is derived from open reports rather than persisted as a moderation state, see [ADR 0019](../../design/decisions/0019-derived-trust-signals-moderation-status-lifecycle-only.md).)
 
-Before this PRD, admin identity used an environment allowlist and the collector app had no privileged moderation routes. The branch now reads the database role and ships both inline store moderation and the administration workspace.
+Before this PRD, admin identity used an environment allowlist and the collector app had no privileged moderation routes. The app now reads the database role and ships both inline store moderation and the administration workspace.
 
 A key product decision shapes this PRD: pending stores stay publicly visible. Approval gates search-engine indexing and trust signals, not in-app visibility. This is intentional, to prevent duplicate store creation (two collectors creating the same store because they cannot see each other's pending one). Because unmoderated stores are therefore live the moment they are created, this PRD treats a working removal (takedown) as a first-release requirement, not a later refinement.
 

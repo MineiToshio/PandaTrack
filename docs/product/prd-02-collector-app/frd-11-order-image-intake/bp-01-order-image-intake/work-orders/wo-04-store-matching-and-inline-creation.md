@@ -54,6 +54,7 @@ The scope and implementation notes below retain the original delivery record.
 
 - One phone match selects the store. Several candidates appear below the store picker with none selected.
 - A new name can be created inline. A duplicate asks before proceeding; a missing country can be selected there.
+- Choosing the store for a read phone teaches the matcher that number, only for stores the collector created or has bought from, so the next photo with it matches.
 - Editing a Persona leaves its hidden matching contact intact.
 
 ## Implementation Notes

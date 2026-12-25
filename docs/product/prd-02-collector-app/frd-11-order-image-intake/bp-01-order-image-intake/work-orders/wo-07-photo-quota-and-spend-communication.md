@@ -64,6 +64,9 @@ The scope and implementation notes below retain the original delivery record.
 - Attaching five photos with three left shows the inline overflow and disables reading. Removing two enables it.
 - A daily overflow shows the daily message. At zero monthly balance the block gives the renewal date and the purchase form works by hand.
 - A provider failure restores any reserved photos. Concurrent reservations respect quota.
+- An administrator has no monthly or daily photo cap, but the 30 daily attempts apply and their reads still write ledger rows.
+- An administrator can set a per-user monthly limit from the console; the affected counter reflects it and the change appears in the audit log.
+- A new calendar month resets the balance with no job having run.
 
 ## Implementation Notes
 

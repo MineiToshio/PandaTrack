@@ -548,7 +548,7 @@ Payment progress is tracked separately from `OrderStatus` (`FR-05-33`) and is **
 
 - whether future post-MVP finance reporting should move exchange-rate context from order level to payment level
 - whether `createStorePayment` should take an idempotency/request key, so an unanswered submission can be resent without the chance of a duplicate payment (the known seam recorded in `FR-05-42b`)
-- Whether the delivery-triggered settlement checkbox should also appear on the delivery detail’s `Marcar como llegada` correction action remains open under [`FRD-08 · FR-08-45`](../frd-08-delivery-management/frd-08-delivery-management.md#settlement-on-arrival-added-2026-08-20-adr-0032).
+- Whether the delivery-triggered settlement checkbox should also appear on the delivery detail’s `Marcar como llegada` action remains open under [`FRD-08 · FR-08-45`](../frd-08-delivery-management/frd-08-delivery-management.md#historical-order-based-settlement-2026-08-20-adr-0032).
 
 ## Cross-domain requirements delivered here
 

@@ -240,6 +240,7 @@ The four counters map to the four persisted categories (Reportes, Tiendas, Cambi
 | ---------------- | ----- | --------------------------------------------------------------- |
 | Audit header     | plain | "Registro"                                         |
 | Audit pagination | plain | "Más antiguos"                                                  |
+| Access denied    | plain | "Acceso restringido", "Esta área es solo para administradores." |
 
 
 ## 7. Responsive

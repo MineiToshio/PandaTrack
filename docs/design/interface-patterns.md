@@ -870,7 +870,7 @@ When a control fills a computed amount, keep its accessible name in sync with th
 
 On Pedidos, a money or count figure that links must open a list holding exactly what it adds up, built with the list's own URL builder and predicate ([ADR 0049](decisions/0049-orders-home-and-figures-match-their-list.md)). A figure that no list explains stays plain text. The link's accessible name carries the label and the value. Resumen's cards are not held to this rule.
 
-**Figure strip.** In Pedidos the debt summary sits beside the shortcut chips on desktop and above them on mobile. **Debes en total** opens the pending balances, and **Este mes** includes earlier unpaid amounts. The chips **Listo en tienda**, **Atrasado** and **Por pagar** show their counts and expose pressed state in the **Ver solo** group. Switching one on resets search and filters so its rows match the count. Received products with a balance appear in a separate notice and are excluded from debt. Missing currency or exchange rates have an explicit message.
+**Figure strip.** In Pedidos the debt summary sits beside the shortcut chips on desktop and above them on mobile. **Debes en total** opens the pending balances, and **Este mes** includes earlier unpaid amounts. The chips **Listo en tienda**, **Atrasado** and **Por pagar** show their counts and expose pressed state in the **Ver solo** group. Switching one on resets search and filters so its rows match the count. Received products with a balance appear in a separate notice and are excluded from debt. The figures ignore the list's current search and filters. A missing base currency or exchange rate is stated, never shown as zero.
 
 ## 15. Progress Meters
 

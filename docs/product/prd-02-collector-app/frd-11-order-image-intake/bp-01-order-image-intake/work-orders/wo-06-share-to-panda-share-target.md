@@ -57,6 +57,7 @@ The scope and implementation notes below retain the original delivery record.
 - A new sign-in returns to the add form and prompts for attachment again.
 - The iOS Shortcut opens the form with instructions to attach the photos.
 - A failed share shows the fallback message.
+- Shared photos are compressed on the client before upload, consume quota and write a ledger row like in-app photos, with the entry source distinguishable.
 
 ## Implementation Notes
 

@@ -286,7 +286,7 @@ Owned by the system — see [states.md](../../../design/states.md) and
 The single, deliberate error mock. On failed sign-in: the `auth-form-error` banner
 (`role="alert"`) appears at the top of the card with
 `"Correo o contraseña incorrectos."`, both fields
-take the shared error styling and `aria-invalid="true"`. The shown copy is the fallback when no server message is available.
+take the shared error styling and `aria-invalid="true"`. The shown copy is the fallback when no server message is available. The message stays **generic**: it never says whether the email exists (`BR-01-07`).
 
 ### 5.4 Flow-specific behaviors
 
