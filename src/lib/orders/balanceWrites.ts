@@ -1,11 +1,18 @@
+/**
+ * How long a write may hold a read back, counted from its own start. The router can drop a Server
+ * Action when a navigation crosses it, and that one never answers: without a limit, nothing could be
+ * read again in this tab.
+ */
+export const WRITE_WAIT_MS = 10_000;
+
 export type BalanceWrites = {
   /** Follows a write until the server answers, well or badly. Returns the same promise. */
   track: <Result>(write: Promise<Result>) => Promise<Result>;
-  /** Some write has no answer yet, so whatever the server says now may already be old. */
+  /** Some recent write has no answer yet, so whatever the server says now may already be old. */
   hasPending: () => boolean;
-  /** Grows whenever a write starts or ends: two equal values mean nothing happened in between. */
+  /** Grows with every change `subscribe` tells: two equal values mean nothing happened in between. */
   getVersion: () => number;
-  /** Told on every start and every end. */
+  /** Told when a write starts, when it is given up and when it ends, even after being given up. */
   subscribe: (listener: () => void) => () => void;
 };
 
@@ -14,18 +21,25 @@ export function createBalanceWrites(): BalanceWrites {
   let version = 0;
   const listeners = new Set<() => void>();
 
-  function move(change: 1 | -1): void {
-    pending += change;
+  function announce(): void {
     version += 1;
     [...listeners].forEach((listener) => listener());
   }
 
   return {
     track(write) {
-      move(1);
-      const end = () => move(-1);
+      let isBlocking = true;
+      const release = () => {
+        if (isBlocking) pending -= 1;
+        isBlocking = false;
+        clearTimeout(timer);
+        announce();
+      };
+      const timer = setTimeout(release, WRITE_WAIT_MS);
+      pending += 1;
+      announce();
       // First in line, so the write is over by the time its own caller hears the answer.
-      write.then(end, end);
+      write.then(release, release);
       return write;
     },
     hasPending: () => pending > 0,

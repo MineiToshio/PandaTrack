@@ -7,7 +7,7 @@ import type {
   PayProductsRequest,
   PayProductsResult,
 } from "@/lib/orders/payProducts.types";
-import { createBalanceWrites } from "@/lib/orders/balanceWrites";
+import { createBalanceWrites, WRITE_WAIT_MS } from "@/lib/orders/balanceWrites";
 import {
   buildPaymentInput,
   evaluateDraft,
@@ -20,12 +20,13 @@ import {
   toggleDraftProduct,
 } from "@/lib/orders/payProductsDraft";
 import { showReadStore } from "@/lib/orders/payProductsShownStore";
-import { createPayProductsController, WRITE_WAIT_MS, type PayProductsApi } from "../payProductsController";
+import { createPayProductsController, type PayProductsApi } from "../payProductsController";
 
 /**
  * Whatever the collector does while the server answers in its own time, the payment only holds what
  * they asked for, with the amounts they wrote, and the bar, the rows and what is sent say the same.
- * Other writes of the same tab start, end and fail meanwhile, and no balance from before one shows up.
+ * Other writes of the same tab start, end, fail or never answer meanwhile: no balance from before one
+ * that ended shows up, and none keeps the list waiting for long without a word.
  */
 
 const TODAY = "2026-12-23";
@@ -98,8 +99,18 @@ const step = fc.oneof(
   { weight: 3, arbitrary: fc.constant({ do: "readArrives" as const }) },
   { weight: 1, arbitrary: fc.constant({ do: "readFails" as const }) },
   { weight: 2, arbitrary: fc.record({ do: fc.constant("writeStarts" as const), id }) },
-  { weight: 3, arbitrary: fc.record({ do: fc.constant("writeEnds" as const), isConfirmed: fc.boolean() }) },
-  { weight: 1, arbitrary: fc.constant({ do: "waits" as const }) },
+  {
+    weight: 3,
+    arbitrary: fc.record({
+      do: fc.constant("writeEnds" as const),
+      isConfirmed: fc.boolean(),
+      which: fc.nat({ max: 3 }),
+    }),
+  },
+  {
+    weight: 3,
+    arbitrary: fc.record({ do: fc.constant("waits" as const), ms: fc.constantFrom(500, 3_000, WRITE_WAIT_MS) }),
+  },
   { weight: 2, arbitrary: fc.constant({ do: "save" as const }) },
   { weight: 2, arbitrary: fc.constant({ do: "review" as const }) },
 );
@@ -109,6 +120,8 @@ const scenario = fc.record({
   requested: fc.subarray(IDS),
   /** Written from the surface behind just before opening, and already on it. */
   unanswered: fc.subarray(IDS, { maxLength: 2 }),
+  /** The writes still open at the end stay so for good. */
+  neverEnds: fc.boolean(),
   steps: fc.array(step, { minLength: 1, maxLength: 25 }),
 });
 
@@ -118,25 +131,27 @@ async function run({
   seeded,
   requested,
   unanswered,
+  neverEnds,
   steps,
 }: typeof scenario extends fc.Arbitrary<infer T> ? T : never) {
   const server = createServer();
   const writes = createBalanceWrites();
   let confirmed = 0;
-  const openWrites: Array<{ id: string; end: (isConfirmed: boolean) => void }> = [];
+  const openWrites: Array<{ id: string; startedAt: number; end: (isConfirmed: boolean) => void }> = [];
   const startWrite = (productId: string) =>
     void writes
       .track(
         new Promise<void>((resolve, reject) => {
           openWrites.push({
             id: productId,
+            startedAt: Date.now(),
             end: (isConfirmed) => (isConfirmed ? resolve() : reject(new Error("refused"))),
           });
         }),
       )
       .catch(() => {});
-  const endWrite = async (isConfirmed: boolean) => {
-    const write = openWrites.shift();
+  const endWrite = async (isConfirmed: boolean, which = 0) => {
+    const [write] = openWrites.splice(which, 1);
     if (!write) return;
     const product = server.get(write.id);
     if (isConfirmed && product) server.set(write.id, { ...product, balanceMinor: product.balanceMinor - 100 });
@@ -146,23 +161,26 @@ async function run({
   };
   // Each read sees the store as it is when asked, says how many writes it includes, and may be
   // answered long after it was given up.
-  let openReads: Array<(isAnswered: boolean) => void> = [];
+  let openReads: Array<{ signal: AbortSignal; answer: (isAnswered: boolean) => void }> = [];
   const answerReads = async (isAnswered: boolean) => {
     const answers = openReads;
     openReads = [];
-    answers.forEach((answer) => answer(isAnswered));
+    answers.forEach(({ answer }) => answer(isAnswered));
     await settle();
   };
   const sent: PayProductsRequest[] = [];
   const api: PayProductsApi = {
-    read: () => {
+    read: (_request, signal) => {
       const store = readStore(server);
       const result: PayableProductsResult = {
         ok: true,
         store: { ...store, store: { id: "s1", name: `${confirmed}` } },
       };
       return new Promise((resolve) =>
-        openReads.push((isAnswered) => resolve(isAnswered ? result : { ok: false, error: "server_error" })),
+        openReads.push({
+          signal,
+          answer: (isAnswered) => resolve(isAnswered ? result : { ok: false, error: "server_error" }),
+        }),
       );
     },
     pay: async (request): Promise<PayProductsResult> => {
@@ -217,7 +235,8 @@ async function run({
     const name = screen().store?.store.name;
     if (name !== undefined && name !== shownName) {
       expect(name, "a read from before a confirmed write was shown").toBe(`${confirmed}`);
-      expect(openWrites, "a read was shown with a write unanswered").toHaveLength(0);
+      const recent = openWrites.filter(({ startedAt }) => Date.now() - startedAt < WRITE_WAIT_MS);
+      expect(recent, "a read was shown with a recent write unanswered").toHaveLength(0);
       shownName = name;
     }
   }
@@ -265,6 +284,19 @@ async function run({
   const onlyWhatIsTicked = () => {
     for (const productId of asked)
       if (!screen().draft?.lines.some((line) => line.productId === productId)) asked.delete(productId);
+  };
+
+  let heldSince: number | null = null;
+  function checkWait() {
+    const isHeld = screen().isReading && !openReads.some(({ signal }) => !signal.aborted);
+    heldSince = isHeld ? (heldSince ?? Date.now()) : null;
+    if (heldSince !== null) expect(Date.now() - heldSince).toBeLessThan(WRITE_WAIT_MS);
+  }
+  const wait = async (ms: number) => {
+    for (let passed = 0; passed < ms; passed += 500) {
+      await vi.advanceTimersByTimeAsync(500);
+      checkWait();
+    }
   };
 
   check(false);
@@ -330,10 +362,10 @@ async function run({
         startWrite(action.id);
         break;
       case "writeEnds":
-        await endWrite(action.isConfirmed);
+        await endWrite(action.isConfirmed, action.which);
         break;
       case "waits":
-        await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+        await wait(action.ms);
         break;
       case "save": {
         const view = screen().store && screen().draft && evaluateDraft(screen().draft!, screen().store!);
@@ -350,10 +382,14 @@ async function run({
         break;
     }
     check(isByHand);
+    // What the collector sends or reviews asks again, so it is another wait.
+    if (action.do === "save" || action.do === "review") heldSince = null;
+    checkWait();
   }
 
-  // Once everything has answered, what is on screen is the last of it.
-  while (openWrites.length > 0) await endWrite(true);
+  // Once everything has answered, or been given up, what is on screen is the last of it.
+  if (neverEnds) await wait(WRITE_WAIT_MS);
+  else while (openWrites.length > 0) await endWrite(true);
   await answerReads(true);
   controller.retryRefresh();
   await answerReads(true);

@@ -40,11 +40,16 @@ const actions = files
 
 const count = (source: string, pattern: string) => [...source.matchAll(new RegExp(pattern, "g"))].length;
 
-/** Uses of an imported action that nobody tracks. */
+/**
+ * Uses of an imported action that nobody tracks. Any mention but the import and a tracked call counts,
+ * so storing it, passing it on or renaming it on import does too. It reads text: an action that comes
+ * through another module, or a namespace import, is out of its sight.
+ */
 function findUntracked(source: string, name: string): boolean {
   const imports = [...source.matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*"[^"]*"/g)];
   const statement = imports.find((match) => new RegExp(`\\b${name}\\b`).test(match[1]));
   if (!statement) return false;
+  if (new RegExp(`\\b${name}\\s+as\\b`).test(statement[1])) return true;
   const code = source.replace(statement[0], "").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   return count(code, `\\b${name}\\b`) !== count(code, `\\btrackBalanceWrite\\(\\s*${name}\\(`);
 }
@@ -72,6 +77,9 @@ describe("balance writes guard", () => {
     expect(find("await cancelOrderAction(id);")).toBe(true);
     expect(find("trackBalanceWrite(cancelOrderAction(id)); void cancelOrderAction(other);")).toBe(true);
     expect(find("<Form action={cancelOrderAction} />")).toBe(true);
+    expect(find("const run = cancelOrderAction; await run(id);")).toBe(true);
+    const renamed = header.replace("cancelOrderAction,", "cancelOrderAction as cancel,");
+    expect(findUntracked(`${renamed}await cancel(id);`, "cancelOrderAction")).toBe(true);
   });
 
   it("has every one of them tracked wherever it is called", () => {
@@ -89,6 +97,8 @@ describe("balance writes guard", () => {
       const source = files.find((file) => file.path === path)?.source ?? "";
       expect(source, path).toMatch(/\btrackBalanceWrite\(\s*action\(/);
       expect(count(source, "\\baction\\("), path).toBe(count(source, "\\btrackBalanceWrite\\(\\s*action\\("));
+      // Nor kept in a variable or handed over to something else that would call it.
+      expect(source, path).not.toMatch(/[=(]\s*action\s*[;,)]/);
     }
   });
 

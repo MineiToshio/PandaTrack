@@ -10,11 +10,10 @@ import {
   createPayProductsController,
   SLOW_ANSWER_MS,
   SLOW_READ_MS,
-  WRITE_WAIT_MS,
   type OpenPaymentRequest,
   type PayProductsApi,
 } from "../payProductsController";
-import { createBalanceWrites } from "@/lib/orders/balanceWrites";
+import { createBalanceWrites, WRITE_WAIT_MS } from "@/lib/orders/balanceWrites";
 import {
   clearPendingAttempt,
   createAttemptKey,
@@ -1242,46 +1241,101 @@ describe("next to other writes that move the balances", () => {
     expect(context.reads).toHaveLength(2);
   });
 
-  it("says so when the write never ends, lets ask again and recovers by itself if it does", async () => {
+  it("reads by itself once a write without an answer is given up", async () => {
     const context = openDuringWrite();
     const endWrite = context.startWrite();
     context.open();
+    context.writeAmount();
     await vi.advanceTimersByTimeAsync(SLOW_READ_MS);
     expect(context.screen().refresh).toBe("slow");
-    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
-    expect(context.screen()).toMatchObject({ phase: "editing", refresh: "failed", isReading: false });
-    context.controller.retryRefresh();
-    expect(context.screen()).toMatchObject({ refresh: "slow", isReading: true });
-    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
-    expect(context.screen().refresh).toBe("failed");
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS - SLOW_READ_MS - 1);
     expect(context.reads).toHaveLength(0);
-    expect(context.effects.report).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(context.reads).toHaveLength(1);
+    // The write did reach the server, so the balance is the one on screen and nothing is unticked.
     await endWrite(true);
-    await context.reads[0].answer();
-    expect(context.screen()).toMatchObject({ refresh: "idle", isReading: false });
+    expect(context.reads[0].signal.aborted).toBe(true);
+    await context.reads[1].answer();
+    expect(context.seen()).toEqual({ lines: [["a", "15"]], balance: 6000 });
+    expect(context.screen()).toMatchObject({ notice: null, refresh: "idle", isReading: false });
   });
 
-  it("says so too under a list already confirmed", async () => {
+  it("unticks only what the server has with another balance when it reads without waiting any more", async () => {
+    const context = openDuringWrite();
+    const endWrite = context.startWrite();
+    context.open();
+    context.controller.editDraft((draft, { products }) => toggleDraftProduct(draft, products, "b"));
+    context.controller.editDraft((draft) => setDraftAmount(draft, "b", "35"));
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    await context.reads[0].answer();
+    expect(context.seen()).toEqual({ lines: [["b", "35"]], balance: 15000 });
+    expect(context.screen().notice).toEqual({ kind: "changed", names: ["Chopper"], skipped: [] });
+    // It ended after all: what was read is from before it.
+    await endWrite(true);
+    await context.reads[1].answer();
+    expect(context.seen()).toEqual({ lines: [["b", "35"]], balance: 6000 });
+  });
+
+  it("does not hold back another store, nor another try, once it is given up", async () => {
+    const context = openDuringWrite();
+    context.startWrite();
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    context.controller.open(OTHER_REQUEST);
+    expect(context.reads).toHaveLength(1);
+    context.controller.requestClose();
+    context.api.read.mockResolvedValueOnce({ ok: false, error: "server_error" });
+    context.open(null);
+    await settle();
+    expect(context.screen()).toMatchObject({ phase: "loadError", loadError: { kind: "read" } });
+    context.controller.retryLoad();
+    expect(context.reads).toHaveLength(2);
+  });
+
+  /** One write after another, so that there is always a recent one without an answer. */
+  async function keepWriting(context: ReturnType<typeof openDuringWrite>, times: number) {
+    for (let count = 0; count < times; count += 1) {
+      context.startWrite();
+      await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS / 4);
+    }
+  }
+
+  it("says so after the same time however many writes follow, and goes on by itself when they stop", async () => {
     const context = openDuringWrite();
     context.open(buildSeed());
     await context.reads[0].answer();
-    context.startWrite();
-    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
-    expect(context.screen()).toMatchObject({ phase: "editing", refresh: "failed" });
+    await keepWriting(context, 3);
+    expect(context.screen()).toMatchObject({ refresh: "slow", isReading: true });
+    await keepWriting(context, 1);
+    expect(context.screen()).toMatchObject({ phase: "editing", refresh: "failed", isReading: false });
+    await keepWriting(context, 5);
+    expect(context.screen()).toMatchObject({ refresh: "failed", isReading: false });
+    expect(context.effects.report).not.toHaveBeenCalled();
+    expect(context.reads).toHaveLength(1);
     context.controller.retryRefresh();
-    expect(context.screen().isReading).toBe(true);
+    expect(context.screen()).toMatchObject({ refresh: "slow", isReading: true });
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    await context.reads[1].answer();
+    expect(context.screen()).toMatchObject({ refresh: "idle", isReading: false });
   });
 
-  it("offers another try when there is no list yet, and shows it once the write ends", async () => {
+  it("gives the whole time to a write that comes long after the list was read", async () => {
     const context = openDuringWrite();
-    const endWrite = context.startWrite();
+    context.open(buildSeed());
+    await context.reads[0].answer();
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS * 2);
+    context.startWrite();
+    expect(context.screen()).toMatchObject({ refresh: "idle", isReading: true });
+  });
+
+  it("offers another try when there is no list yet, and shows it once nothing holds it back", async () => {
+    const context = openDuringWrite();
+    context.startWrite();
     context.open(null);
-    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    await keepWriting(context, 4);
     expect(context.screen()).toMatchObject({ phase: "loadError", loadError: { kind: "read" } });
-    await endWrite(true);
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
     await context.reads[0].answer();
     expect(context.screen().phase).toBe("editing");
-    expect(context.seen().balance).toBe(6000);
   });
 
   it("treats taking a payment back as one more of those writes", async () => {

@@ -26,7 +26,7 @@ import type {
   PayProductsResult,
   UndoPaymentResult,
 } from "@/lib/orders/payProducts.types";
-import type { BalanceWrites } from "@/lib/orders/balanceWrites";
+import { WRITE_WAIT_MS, type BalanceWrites } from "@/lib/orders/balanceWrites";
 import { mergeReadStore, showReadStore, type ShownStore } from "@/lib/orders/payProductsShownStore";
 import {
   clearPendingAttempt,
@@ -202,8 +202,6 @@ const NO_EFFECTS: PayProductsEffects = {
 export const SLOW_ANSWER_MS = 10_000;
 /** A read faster than this is not worth a word, and saying it would only flicker. */
 export const SLOW_READ_MS = 1_000;
-/** How long a read waits for the writes before it. Past this it is said, and can be asked again. */
-export const WRITE_WAIT_MS = 10_000;
 const RESOLVE_RETRY_MS = [1_000, 2_000, 5_000, 10_000];
 /** With no screen open there is nobody waiting: stop, and resume when one is opened. */
 const MAX_BACKGROUND_TRIES = 5;
@@ -222,7 +220,8 @@ export type PayProductsController = ReturnType<typeof createPayProductsControlle
  *      was tapped. So its answer always has a place to go, and no other payment can start.
  *   3. Whichever answer arrives first claims the attempt. Later ones, and any that reach a controller
  *      already disposed of, are ignored: the stored key is left for whoever comes next.
- *   4. A read only counts if no other write that moves balances was pending or ended while it ran.
+ *   4. A read only counts if no other write that moves balances started or ended while it ran. It
+ *      waits for the ones before it, except those given up after `WRITE_WAIT_MS`.
  *      Payments need no watching for this (rule 2: nothing is read while one is unanswered), and they
  *      never wait: the server checks every balance.
  */
@@ -240,7 +239,9 @@ export function createPayProductsController(
   let resolvingKey: string | null = null;
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let slowReadTimer: ReturnType<typeof setTimeout> | undefined;
-  let writeWaitTimer: ReturnType<typeof setTimeout> | undefined;
+  let longWaitTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The list has been behind for `WRITE_WAIT_MS`: from then on it is said instead of waiting more. */
+  let hasWaitedTooLong = false;
   let stopWatchingWrites: (() => void) | undefined;
   /** The writes as they were in the last read shown. */
   let shownVersion: number | null = null;
@@ -252,10 +253,6 @@ export function createPayProductsController(
 
   function setReading(next: AbortController | null): void {
     reading = next;
-    if (next === null) {
-      clearTimeout(slowReadTimer);
-      clearTimeout(writeWaitTimer);
-    }
     if (state.screen && state.screen.isReading !== (next !== null)) patch({ isReading: next !== null });
   }
 
@@ -265,10 +262,42 @@ export function createPayProductsController(
     return next;
   }
 
-  function cancelRead(): void {
+  /** Gives up the read, not the wait it belongs to: another one may follow. */
+  function dropRead(): void {
     readToken += 1;
     reading?.abort();
     setReading(null);
+  }
+
+  function endWait(): void {
+    clearTimeout(slowReadTimer);
+    clearTimeout(longWaitTimer);
+    hasWaitedTooLong = false;
+  }
+
+  function cancelRead(): void {
+    dropRead();
+    endWait();
+  }
+
+  /** One clock for the whole wait: reads dropped along the way do not start it again. */
+  function startWait(): void {
+    slowReadTimer = setTimeout(() => {
+      if (state.screen?.store && isBehind()) patch({ refresh: "slow" });
+    }, SLOW_READ_MS);
+    longWaitTimer = setTimeout(() => {
+      hasWaitedTooLong = true;
+      if (writes.hasPending()) stopWaiting();
+    }, WRITE_WAIT_MS);
+  }
+
+  /** Says that the list could not be updated. It is still read once no write holds it back. */
+  function stopWaiting(): void {
+    dropRead();
+    clearTimeout(slowReadTimer);
+    failRead("read");
+    // With no list to show, the next read starts over, and so does its wait.
+    if (state.screen?.phase === "loadError") endWait();
   }
 
   function setState(next: PayProductsState): void {
@@ -337,13 +366,13 @@ export function createPayProductsController(
   }
 
   /**
-   * A write started or ended somewhere: a read on its way may hold the balances from before it, and
-   * so may the list on screen. `load` gives that one up and waits its turn.
+   * A write started, ended or was given up somewhere: a read on its way may hold the balances from
+   * before it, and so may the list on screen. `load` gives that one up and waits its turn.
    */
   function handleWritesChange(): void {
     const { screen } = state;
     if (!state.isOpen || !screen) return;
-    if (reading) return void load();
+    if (reading || hasWaitedTooLong) return void load({ isSameWait: true });
     switch (screen.phase) {
       case "editing":
       case "confirmExit":
@@ -360,20 +389,18 @@ export function createPayProductsController(
    * underneath a screen that is being edited: whatever did not change keeps the amount written, and
    * every row keeps its place.
    */
-  async function load(): Promise<void> {
+  async function load({ isSameWait = false } = {}): Promise<void> {
     if (!state.screen) return;
-    cancelRead();
+    if (isSameWait) dropRead();
+    else {
+      cancelRead();
+      startWait();
+    }
+    // Whoever holds it back tells when it no longer does.
+    if (writes.hasPending() && hasWaitedTooLong) return stopWaiting();
     const token = readToken;
     const { signal } = startReading();
-    if (state.screen.store && isBehind()) slowReadTimer = setTimeout(() => patch({ refresh: "slow" }), SLOW_READ_MS);
-    if (writes.hasPending()) {
-      // The end of the write reads again, also after giving up here.
-      writeWaitTimer = setTimeout(() => {
-        cancelRead();
-        failRead("read");
-      }, WRITE_WAIT_MS);
-      return;
-    }
+    if (writes.hasPending()) return;
     let result: PayableProductsResult;
     try {
       result = await api.read({ storeId: state.screen.request.storeId, userId }, signal);
@@ -385,6 +412,7 @@ export function createPayProductsController(
     }
     if (token !== readToken) return;
     setReading(null);
+    endWait();
     const { phase, store: shown, awaited, hasActed, draft: previousDraft, notice: previousNotice } = state.screen;
     const heldRows = holdRows(state.screen);
     if (!result.ok) return failRead(result.error === "unauthorized" ? "signedOut" : "read");
@@ -556,7 +584,8 @@ export function createPayProductsController(
   /** Asks again for a list that could not be completed, with everything written still on screen. */
   function retryRefresh(): void {
     const { screen } = state;
-    if (screen?.phase !== "editing" || screen.refresh === "idle") return;
+    // While it is only slow there is nothing to ask again, and doing it would start the wait over.
+    if (screen?.phase !== "editing" || screen.refresh === "idle" || screen.refresh === "slow") return;
     patch({ refresh: "slow" });
     void load();
   }

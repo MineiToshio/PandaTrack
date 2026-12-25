@@ -1,7 +1,38 @@
-import { describe, expect, it, vi } from "vitest";
-import { createBalanceWrites } from "../balanceWrites";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createBalanceWrites, WRITE_WAIT_MS } from "../balanceWrites";
 
 describe("the writes still without an answer", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("gives up each one after its own time, and still tells if it ends later", async () => {
+    vi.useFakeTimers();
+    const writes = createBalanceWrites();
+    let end = () => {};
+    void writes.track(new Promise<void>((resolve) => (end = resolve)));
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS - 1);
+    void writes.track(new Promise(() => {}));
+    const listener = vi.fn();
+    writes.subscribe(listener);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(writes.hasPending()).toBe(true);
+    end();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(listener).toHaveBeenCalledTimes(2);
+    // The late end takes nothing from the one still waiting.
+    expect(writes.hasPending()).toBe(true);
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    expect(writes.hasPending()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps nothing of a write once it has ended", async () => {
+    vi.useFakeTimers();
+    const writes = createBalanceWrites();
+    await writes.track(Promise.resolve());
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("counts each one from the call until its answer, good or bad, and tells both", async () => {
     const writes = createBalanceWrites();
     const listener = vi.fn();

@@ -473,7 +473,7 @@ API surface: `tone`, `size` (`md | lg`), `primaryAction` (`variant: primary | de
 - Read for the account that opened the window, and refuse any other.
 - Mention the read only when it is slow, and offer another try when it fails.
 - Do not read with a Server Action if the window can send one meanwhile: they run one at a time. Use a Route Handler and abort the read when nobody waits for it.
-- Outside that queue a read can overtake an optimistic write. Hold it until the write ends, and discard it if one starts or ends meanwhile, or the old data will undo what the user just did. Limit that wait and treat its end as a failed read.
+- Outside that queue a read can overtake an optimistic write. Hold it until the write ends, and discard it if one starts or ends meanwhile, or the old data will undo what the user just did. Limit how long each write can hold it, since one may never answer, and say so when the whole wait is long. New writes must not start that clock again.
 - Without enough data, use the skeleton.
 
 ### Modal vs right sidebar / drawer
