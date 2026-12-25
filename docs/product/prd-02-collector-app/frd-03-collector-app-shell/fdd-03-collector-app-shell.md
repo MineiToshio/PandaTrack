@@ -5,7 +5,7 @@ slug: collector-app-shell
 title: Collector App Shell — Feature Design Document
 status: ACTIVE
 parent: FRD-03
-last_updated: 2026-06-16
+last_updated: 2026-12-25
 prototype: ./prototype/collector-app-shell.html
 design_system: ../../../design/README.md
 demo_anchors:
@@ -18,31 +18,20 @@ demo_anchors:
 > form of the visual and interaction design for FRD-03, so the feature's design is
 > reconstructible without depending on the redesign subproject. It
 > pairs with the self-contained prototype at [`./prototype/collector-app-shell.html`](./prototype/collector-app-shell.html)
-> (the pixel truth) and is governed by the design system in
+> (a non-authoritative sketch) and is governed by the design system in
 > [`docs/design/`](../../../design/README.md) (the system rules).
 >
 > **Three-source rule.** This document **references** the design system for system-wide
 > rules (tokens, components, motion, states, copy voice), **describes** what is specific
-> to the Collector App Shell, and **cites the prototype** for the exact pixel. When this
-> FDD and the design system disagree on a system-wide rule, `docs/design/` wins. When this
-> FDD and the prototype disagree on a shell-specific visual, the prototype wins until this
-> FDD is corrected in the same change.
+> to the Collector App Shell, and **cites the prototype** for visual reference. When this
+> FDD and the design system disagree on a system-wide rule, `docs/design/` wins. The shipped
+> shell wins over this FDD, and this FDD over the prototype.
 >
 > **Language.** Prose is English (repository docs convention); user-facing copy is quoted
 > verbatim in Spanish (`es` is the default locale). The `en` equivalents live in the shell
 > and dashboard namespaces under `src/i18n/locales/en/*.json`.
 
 ---
-
-## 0. Orders as home and bottom bar (2026-12-24)
-
-As built since 2026-12-24 ([FRD-03](frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24)). Where the sections below say the dashboard is the entry, order the navigation differently or make the burger the only mobile navigation, this section wins.
-
-- **Order.** Sidebar and drawer: Pedidos, Resumen, Entregas, Tiendas, Progreso; Ajustes stays in the account area.
-- **Bottom bar (below `lg`).** `nav` labelled "Secciones" with five equal targets, icon over label: Pedidos, Resumen, Entregas, Tiendas, Más. The current item uses the accent and `aria-current`. Más opens the existing drawer. The header hamburger is not drawn while the bar is.
-- **When it leaves.** Detail, creation and edit screens (their sticky action bar owns the bottom edge) and while typing on a touch device.
-- **Stacking.** Content keeps bottom padding; the floating add button sits above the bar; safe-area inset included.
-- **Home.** "Volver al inicio" on the not-found and error screens goes to the pending orders.
 
 ## 1. Overview & screens covered
 
@@ -54,32 +43,26 @@ detail / wizard grammar, they render _inside this shell_. The shell's job is to 
 clarity over novelty, one predictable frame so a returning user always knows where
 navigation, breadcrumbs, language, theme, and their account live.
 
-Because the shell has no content of its own, the prototype renders it around a **single
-representative screen** — the **dashboard placeholder** (`#dashboard`). The dashboard is
-**out of scope for the MVP as a feature**: it is a placeholder that exists only to give the
-shell something to frame. The bento of KPIs, the "Anotar pago" inline flow, the activity
-feed, and the mascot that the dashboard placeholder (out of MVP scope) — explored in the
-redesign subproject (historical) — describes
-are **not** FRD-03 deliverables and are documented here only as the placeholder content the
-prototype happens to show. **The real subject of this FDD is the shell itself.**
+The collector lands on **Pedidos** (`/{locale}/orders?view=pending`) after signing in, from the
+installed app and from the "go home" actions of the error and not-found pages (`FR-03-13`). The
+shell has no content of its own; the prototype frames it around the `#dashboard` sketch, whose
+content belongs to [FDD-06](../frd-06-dashboard/fdd-06-dashboard.md).
 
 ### Screens in this FDD
 
-| #   | Screen                            | Route                 | Prototype anchor |
-| --- | --------------------------------- | --------------------- | ---------------- |
-| 1   | App shell + dashboard placeholder | `/{locale}/dashboard` | `#dashboard`     |
+| #   | Screen                         | Route               | Prototype anchor |
+| --- | ------------------------------ | ------------------- | ---------------- |
+| 1   | App shell around one workspace | every `(app)` route | `#dashboard`     |
 
-The single anchor frames the four shell regions described in §2: the sidebar, the top bar,
-the content frame, and (functionally, not in the desktop-only prototype markup) the mobile
-burger drawer.
+The shell has five regions: sidebar, top bar, content frame, bottom bar and drawer.
 
 Workspaces feed the shell a per-page title / middle crumb through `SetHeaderTitle.tsx` (a
 client component that writes the current header title via context and clears it on unmount),
 so the otherwise route-derived top-bar title can be made dynamic (e.g. a store name on a
 detail route).
 
-Requirements traced throughout: `FR-03-01 … FR-03-08`, `BR-03-01 … BR-03-05`,
-`AC-03-01 … AC-03-04` (see [`frd-03-collector-app-shell.md`](./frd-03-collector-app-shell.md)).
+Requirements traced throughout: `FR-03-01 … FR-03-15`, `BR-03-01 … BR-03-05`,
+`AC-03-01 … AC-03-08` (see [`frd-03-collector-app-shell.md`](./frd-03-collector-app-shell.md)).
 The shell's layout, sidebar push behavior, and breadcrumb top bar are governed by
 [ADR 0003](../../../design/decisions/0003-demo-decisions.md); the constrained content header
 by [ADR 0011](../../../design/decisions/0011-mobile-detail-secondary-actions.md); the
@@ -103,26 +86,19 @@ A vertical column on `bg-surface-elevated` with a `border-right`, top to bottom 
 
 ```
 app-sidebar-brand        Logo mark (demo-brand-mark "P") + "PandaTrack"
-app-nav-link (×5)        Hoy · Pedidos · Entregas · Tiendas · Ajustes
+app-nav-link (×6)        Pedidos · Resumen · Entregas · Tiendas · Progreso · Ajustes
 app-sidebar-footer       account affordance (avatar + username) + collapse control beneath
 ```
 
 - **Brand (top):** the `Logo` wordmark — the one place Zilla Slab appears
   ([components.md](../../../design/components.md)).
-- **Navigation:** five `app-nav-link`s, each an icon + label. The active route carries
-  `is-active` (accent-tinted state layer + `aria-current`). The **shipped** icons (lucide,
-  `Sidebar.tsx` / `AppNavDrawer.tsx`) are `LayoutDashboard` (`"Panel"`), `Store` (`"Tiendas"`),
-  `ShoppingBag` (`"Pedidos"`), `Package` (`"Entregas"`), `Settings` (`"Ajustes"`), in that nav
-  order (Dashboard · Stores · Orders · Deliveries · Settings). The disposable prototype uses
-  placeholder glyphs (`package`/`truck`) and a different ordering/label (`"Hoy"`); the shipped
-  copy/icons above are authoritative. **`Settings` is a row in the desktop sidebar but is
-  omitted from the mobile drawer's primary list** — it is reached from the lower account menu
-  (FR-03-06 / BR-03-06), which keeps account actions in the lower shell, not the header.
+- **Navigation:** each link is an icon and a label; the active one carries an accent-tinted state
+  layer and `aria-current`. Icons: `ShoppingBag` (Pedidos), `LayoutDashboard` (Resumen), `Package`
+  (Entregas), `Store` (Tiendas), `Trophy` (Progreso), `Settings` (Ajustes). **Progreso** disappears
+  while the collector hides their progression. Administrators also get a grouped admin section.
 - **User footer (`.app-sidebar-footer` / `ShellAccountMenu`):** the account trigger
   (avatar + username) with the **collapse control (`.app-sidebar-collapse-btn`) directly
-  beneath it.** The avatar never moves to the top bar (BR-03-04). The prototype's placeholder
-  footer also shows the legacy mascot status chip (`🐼 Pan · ON`); that mascot affordance is
-  **not** an FRD-03 deliverable and is retained only as placeholder dressing.
+  beneath it.** The avatar never moves to the top bar (BR-03-04).
 
 **Three sidebar states (FR-03-03 — shipped: PUSH toggle + FLOAT hover; cf. ADR 0003):**
 
@@ -150,46 +126,40 @@ Contextual actions (secondary actions, back links, CTAs) belong to `<main>`, not
 header.
 
 ```
-app-topbar     [☰ burger (mobile)] · breadcrumb chain · presentational title │ spacer │ lang · theme
+app-topbar     [☰ only when there is no bottom bar] · breadcrumb chain · presentational title │ spacer │ lang · theme
 ```
 
 - **Breadcrumbs:** ancestors are links (`--text-muted`, hover to `--text-primary`), the
   current segment is plain `--text-primary` `font-weight 500`, separators are chevrons at
   `opacity 0.5`. The breadcrumb is navigation; a screen's back-link is a separate shortcut
-  inside `<main>` (interface-patterns.md → Breadcrumbs). At the root, the prototype shows the
-  presentational title (`"Dashboard"`) rather than a breadcrumb chain.
+  inside `<main>` (interface-patterns.md → Breadcrumbs).
 - **The title is presentational, not a document heading** — exactly one primary `h1` lives in
   `<main>`, so the outline keeps one title per view.
-- **Language toggle (`.lang-toggle`)** and **compact theme toggle (`.theme-toggle-compact`)**
-  sit on the right after the spacer. In the prototype's placeholder the right slot is a
-  `⌘K`-search affordance (`.app-topbar-action`); the functional contract puts lang + theme
-  there (FR-03-06).
+- **Language** and **theme** toggles sit on the right from `lg`; below it they live in the drawer.
 
 ### 2.3 The content frame (`.app-content`)
 
 The single main content column to the right of the sidebar. It owns the page: a constrained
-width (`max-width: 1280px` on `main`, generous `padding`), and it is where every workspace's
-hero, list, detail, and wizard render. The shell guarantees the frame, not its contents. In
-the prototype it holds the dashboard placeholder bento — out of scope per §1.
+width (`max-width: 1280px` on `main`, generous `padding`), and it is where every workspace
+renders. It keeps bottom padding so the bottom bar and the floating add button never cover the
+end of a page.
 
-### 2.4 Mobile navigation (burger drawer)
+### 2.4 Bottom bar and drawer (below `lg`)
 
-Below `1024px` the `.app-sidebar` is `display: none` and the **burger-triggered drawer
-(`AppNavDrawer`) is the single primary navigation surface** (FR-03-04). The `[☰]` control in
-the top bar opens it; the **same account affordance that lives in the expanded sidebar footer
-appears in the drawer** (do not split core account actions between header and drawer —
-BR-03-05). The drawer is a **fixed-position overlay dialog** (`role="dialog"`,
-`aria-modal="true"`, `fixed inset-0 z-50` with a backdrop button and a left-anchored sliding
-`<aside>` panel), not an anchored inline expansion.
+**Bottom bar** (`FR-03-15`): a `nav` labelled "Secciones" with five equal targets, icon over label:
+**Pedidos**, **Resumen**, **Entregas**, **Tiendas**, **Más**. The current item uses the accent and
+`aria-current`; **Más** is current on Progreso and Ajustes and opens the drawer. While the bar
+shows, the header has no menu button.
 
-> **Removed during the redesign (do not reintroduce):** the 4-tab `MobileTabBar` (its token
-> `--mobile-tab-bar-h` and `mobileTabBar.*` i18n keys were dropped — S5.2), and the floating
-> action button (`FAB`) + idle `MascotBubble`. The generic `FAB` component and its
-> route-to-action helper were deleted, along with the `--fab-size` token; the narrower
-> `CreateOrderFab` that replaced it **is** mounted by `AppLayout` on eligible routes and still
-> uses `--fab-h` / `--fab-offset` / `--z-fab`. The `MascotBubble` component file has since been
-> deleted outright (with its i18n keys, `--z-mascot`, and its motion rules). The burger drawer
-> is the sole primary mobile navigation.
+The bar is hidden below the orders and deliveries lists (detail, creation and edit screens, whose
+own action bar owns the bottom edge), on the new store form, and while the collector types on a
+touch device. It sits above the safe-area inset, and the floating add button (Resumen and Pedidos)
+sits above it.
+
+**Drawer** (`AppNavDrawer`): a left panel dialog with backdrop listing Pedidos, Resumen, Entregas,
+Tiendas and Progreso, then preferences and the account affordance, where **Ajustes** lives
+(BR-03-05, BR-03-06). Closing it returns focus to whatever opened it. The header's `[☰]` opens it
+on the screens without a bottom bar.
 
 ---
 
@@ -209,7 +179,7 @@ _applies_ the system.
 | Sidebar surface                          | `--surface-elevated` (`bg-surface-elevated`) | `.app-sidebar`                           |
 | Shell card / content surface             | `--surface`                                  | `.app-shell` body, `.app-content`        |
 | Sidebar / top-bar dividers               | `--border`                                   | sidebar `border-right`, top-bar edge     |
-| Active nav row + focus                   | `--accent`                                   | `app-nav-link.is-active`, `--focus-ring` |
+| Active nav row, bottom bar item, focus   | `--accent`                                   | `app-nav-link.is-active`, `--focus-ring` |
 | Nav / control hover state layer          | `color-mix(--text-primary, --state-hover)`   | nav link, collapse btn, lang/theme hover |
 | Active-route / current-crumb text        | `--text-primary`                             | active nav label, breadcrumb `.current`  |
 | Ancestor crumb, inactive nav, muted meta | `--text-muted` / `--text-secondary`          | breadcrumb links, idle nav labels        |
@@ -224,8 +194,7 @@ so the navigation reads as chrome distinct from the page.
   `font-weight 500`.
 - The top-bar title is a presentational line, not an `h1` ramp — it must not compete with the
   page's single primary heading.
-- The shell itself carries no large display numerals; the dashboard placeholder's hero uses
-  the system display ramp, but that is placeholder content, not shell typography.
+- The shell itself carries no large display numerals.
 
 ### 3.3 Shape, radius & elevation
 
@@ -246,21 +215,17 @@ Everything below already exists in the catalog — see
 [components.md](../../../design/components.md). The shell is an **assembly of existing module
 components**; it must not fork or reinvent any of them.
 
-| Component          | Tier   | Role in FRD-03                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sidebar`          | module | The PUSH sidebar — collapsed rail expands on hover; burger drawer on mobile ([ADR 0003](../../../design/decisions/0003-demo-decisions.md))                                                                                                                                                                                                                                 |
-| `Header`           | module | The top bar — breadcrumbs + lang + theme                                                                                                                                                                                                                                                                                                                                   |
-| `Logo`             | core   | Brand wordmark at the sidebar top (the only Zilla Slab surface)                                                                                                                                                                                                                                                                                                            |
-| `ShellAccountMenu` | module | Lower-shell account trigger (avatar + username), shared between desktop sidebar footer and mobile drawer                                                                                                                                                                                                                                                                   |
-| `AppNavDrawer`     | module | Mobile burger drawer — the single primary mobile navigation                                                                                                                                                                                                                                                                                                                |
-| `ThemeToggle`      | core   | Light/dark control in the top bar, compact (26px segments) from `md` up and 44px segments below it, where the touch floor applies                                                                                                                                                                                                                                          |
-| `LangToggle`       | core   | `es` / `en` switch in the top bar                                                                                                                                                                                                                                                                                                                                          |
-| (page hero)        | n/a    | Private-app page intro header, rendered by the workspaces _inside_ the content frame (not by the shell). The shared `AppPageHero` component was removed as dead code: listing pages now use a bare `h1` at the shared hero scale and detail pages use a route-local hero (e.g. `OrderDetailHero.tsx`) — see [interface-patterns.md](../../../design/interface-patterns.md) |
-
-> **Deleted, not merely unmounted:** `FAB` and `MobileTabBar` — see the removed list in §2.4.
-> Neither component exists in the repo any more, and neither appears in the component catalog.
-> Do not reintroduce either one; the mobile primary CTA belongs in the screen's sticky action
-> bar and primary mobile navigation belongs in the burger drawer.
+| Component          | Tier    | Role in FRD-03                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sidebar`          | module  | The PUSH sidebar; collapsed rail expands on hover ([ADR 0003](../../../design/decisions/0003-demo-decisions.md))                                                                                                                                                                                                                                                           |
+| `Header`           | module  | The top bar — breadcrumbs + lang + theme                                                                                                                                                                                                                                                                                                                                   |
+| `BottomNav`        | private | The phone and tablet bar (§2.4)                                                                                                                                                                                                                                                                                                                                            |
+| `Logo`             | core    | Brand wordmark at the sidebar top (the only Zilla Slab surface)                                                                                                                                                                                                                                                                                                            |
+| `ShellAccountMenu` | module  | Lower-shell account trigger (avatar + username), shared between desktop sidebar footer and mobile drawer                                                                                                                                                                                                                                                                   |
+| `AppNavDrawer`     | module  | The drawer behind **Más** and `[☰]`                                                                                                                                                                                                                                                                                                                                       |
+| `ThemeToggle`      | core    | Light/dark control in the top bar, compact (26px segments) from `md` up and 44px segments below it, where the touch floor applies                                                                                                                                                                                                                                          |
+| `LangToggle`       | core    | `es` / `en` switch in the top bar                                                                                                                                                                                                                                                                                                                                          |
+| (page hero)        | n/a     | Private-app page intro header, rendered by the workspaces _inside_ the content frame (not by the shell). The shared `AppPageHero` component was removed as dead code: listing pages now use a bare `h1` at the shared hero scale and detail pages use a route-local hero (e.g. `OrderDetailHero.tsx`) — see [interface-patterns.md](../../../design/interface-patterns.md) |
 
 The cross-app redesign patterns the shell **hosts but does not own** — the adaptive `Modal`,
 the single-primary sticky action bar, and the Chip-Eyebrow + Top-Accent section card — belong
@@ -297,23 +262,16 @@ to the design system and to the individual workspace FDDs, not to FRD-03.
 ### 5.3 Top-bar controls
 
 - **Theme toggle:** light/dark; the workshop's decision keeps `localStorage["theme"]` with
-  `default system`, synced with settings (placeholder behavior — implementation detail, not a
-  shell-specific design rule).
+  `default system`, synced with settings (implementation detail, not a shell-specific design rule).
 - **Language toggle:** switches `es` ⇄ `en`; the routed locale segment drives copy.
-- **Mobile burger:** `[☰]` opens the `AppNavDrawer`; the drawer carries the same account
-  affordance as the desktop footer.
-- **Lang + theme on small screens (FR-03-06):** the header's lang and theme toggles are
-  `lg:flex` (hidden below `1024px`); on mobile/tablet they live in the drawer's preferences
-  section instead, so the controls are always reachable.
+- **Más and `[☰]`:** open the drawer.
 
 ### 5.4 Cross-cutting states
 
 The shell is persistent chrome and has **no list/empty/error states of its own** — those
 belong to the workspaces it frames. System-wide state rules live in
 [states.md](../../../design/states.md) and
-[ADR 0013](../../../design/decisions/0013-cross-cutting-state-system.md). The dashboard
-placeholder's empty / loading / per-bento-error behaviors documented in the workshop spec are
-**out of scope** for FRD-03.
+[ADR 0013](../../../design/decisions/0013-cross-cutting-state-system.md).
 
 ### 5.5 Motion
 
@@ -341,19 +299,17 @@ Key strings (es), by surface:
 
 | Surface                | Tone              | String (es)                | i18n key (`appLayout`) |
 | ---------------------- | ----------------- | -------------------------- | ---------------------- |
-| Nav · dashboard        | glossary noun     | `"Panel"`                  | `nav.dashboard`        |
-| Nav · stores           | glossary noun     | `"Tiendas"`                | `nav.stores`           |
 | Nav · orders           | glossary noun     | `"Pedidos"`                | `nav.purchases`        |
+| Nav · dashboard        | glossary noun     | `"Resumen"`                | `nav.dashboard`        |
 | Nav · deliveries       | glossary noun     | `"Entregas"`               | `nav.deliveries`       |
+| Nav · stores           | glossary noun     | `"Tiendas"`                | `nav.stores`           |
+| Nav · progression      | glossary noun     | `"Progreso"`               | `nav.progress`         |
 | Nav · settings         | glossary noun     | `"Ajustes"`                | `nav.settings`         |
+| Bottom bar, last item  | quiet, functional | `"Más"`                    | `nav.more`             |
 | Collapse control label | quiet, functional | `"Contraer barra lateral"` | `sidebar.collapse`     |
 | Expand control label   | quiet, functional | `"Expandir barra lateral"` | `sidebar.expand`       |
 
-The **shipped** dashboard label is `"Panel"` (`en`: `"Dashboard"`) — the workshop's earlier
-`"Hoy"` was not adopted in the locale files; `"Panel"` is authoritative. The shipped orders
-label maps through the `nav.purchases` key (`"Pedidos"` / `"Orders"`). The top-bar title shown
-by the placeholder is the same presentational `nav.*` label and is not a separate user-voice
-string the shell owns.
+The top-bar title is the same `nav.*` label.
 
 ---
 
@@ -367,10 +323,8 @@ responsive story **is the desktop ⇄ mobile navigation transformation**:
   (`240px 1fr`); the `.app-sidebar` is `display: flex` and persistent; the top bar shows the
   breadcrumb chain, lang, and theme. Collapse / hover-expand (§5.1) is a desktop-only
   affordance.
-- **Mobile / tablet (`<1024px`):** the `.app-sidebar` is `display: none`; navigation moves
-  entirely into the **burger-triggered `AppNavDrawer`** reached from the top-bar `[☰]`. The
-  drawer carries the same account affordance as the desktop footer (BR-03-05). There is **no
-  bottom tab bar and no FAB** — both were removed (§2.4).
+- **Mobile / tablet (`<1024px`):** the sidebar is hidden; navigation is the bottom bar plus the
+  drawer (§2.4).
 - The content frame is full-width on mobile and constrained (`max-width`) on desktop; each
   workspace owns its own internal responsive collapse (e.g. tables → cards), not the shell.
 
@@ -397,8 +351,8 @@ specifically for the shell:
   the experience never depends on hover).
 - **Breadcrumb is real navigation:** ancestor crumbs are focusable links; the current segment
   is plain text, not a link.
-- **Burger drawer:** the `[☰]` trigger exposes its expanded state; the drawer manages focus and
-  is dismissible by keyboard; it does not trap focus permanently.
+- **Bottom bar and drawer:** the bar is a labelled `nav`; **Más** and `[☰]` expose the drawer's
+  expanded state; the drawer manages focus, closes with the keyboard and returns focus.
 - **One primary heading per view:** the top-bar title is presentational, leaving the single
   `h1` to `<main>` so the heading outline stays correct for screen-reader navigation.
 - **Skip link:** a skip-to-content link targets `#main-content` (`AppLayout`). Known gap: its
@@ -409,17 +363,11 @@ specifically for the shell:
 
 ## 9. Sources & provenance
 
-> **Dead code (removed):** the three files this note used to warn about are gone. `AppLayout/AppSidebar.tsx`
-> had no importers; `AppLayout/ContentHeader.tsx` had none either (the shell mounts
-> `src/components/modules/Header.tsx`, and the similarly named `*SegmentContentHeader` components are
-> unrelated); `AppLayout/useSidebarState.ts` was a stale local copy lacking `floatingOpen`, imported
-> only by its own test, which therefore passed against a hook that shipped nowhere. The live hook is
-> `src/hooks/useSidebarState.ts`. Read that one.
-
-- **Pixel truth:** [`./prototype/collector-app-shell.html`](./prototype/collector-app-shell.html)
+- **Prototype:** [`./prototype/collector-app-shell.html`](./prototype/collector-app-shell.html)
   (self-contained; opens standalone in light + dark; default palette Velvet; renders the full
   shell — `.app-shell`, `.app-sidebar`, `.app-nav-link`, `.app-sidebar-collapse-btn`,
-  `.app-topbar`, breadcrumbs — around the `#dashboard` placeholder).
+  `.app-topbar`, breadcrumbs. It predates the current navigation order and the bottom bar, so
+  this document wins there.
 - **System rules:** [`docs/design/`](../../../design/README.md) — interface-patterns (the
   normative collector app shell), visual-foundations, tokens-css, components, motion, states,
   ux-copy, and ADRs
@@ -427,7 +375,8 @@ specifically for the shell:
   [0006](../../../design/decisions/0006-color-blindness-icon-label-contract.md),
   [0011](../../../design/decisions/0011-mobile-detail-secondary-actions.md),
   [0012](../../../design/decisions/0012-account-destructive-action-styling.md), and
-  [0013](../../../design/decisions/0013-cross-cutting-state-system.md).
+  [0013](../../../design/decisions/0013-cross-cutting-state-system.md) and
+  [0049](../../../design/decisions/0049-orders-home-and-figures-match-their-list.md).
 - **Functional contract:** [`frd-03-collector-app-shell.md`](./frd-03-collector-app-shell.md)
   and its linked blueprint.
 - **Workshop raw material (historical):** distilled from the redesign subproject; see git history. This FDD + the
