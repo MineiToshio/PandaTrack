@@ -17,10 +17,11 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # BP-02 Order Workspace and List Experience
 
+> **Update 2026-12-24.** One add form (`ProductForm` with `PaidAmountField`, `usePaidColumn`, `useIntakeDraft`, `OrderStoreField` and `photoIntake/`) replaces the method chooser and the photo review; the list gains the cash strip (`getCashSummary`), the received-without-payment notice and the `ready`, `due`, `paidFrom`/`paidTo` filters backed by `src/lib/orders/paymentDue.ts` and `productArrivalWindow.ts`. Current behavior: [FRD-05 · Adding a purchase and reading the list](../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+
 > Current contract under ADR 0044. An assignment always funds one product with positive minor units. An intake can distribute money over several products. Unassigned cash stays at the store, and received balances stay separate from pending obligations. Manual paid marks, header remainders and account write-offs are retired. This takes precedence over the original order workflow below.
 
 > ADR 0043 replaces the earlier order workspace and payment controls. Use the current requirements in the owning FRD for implementation. This blueprint records the prior delivery scope.
-
 
 ## Purpose
 

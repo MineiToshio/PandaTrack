@@ -13,10 +13,11 @@ implementation_status: IMPLEMENTED
 
 # WO-04 Order Create and Edit Form With Spreadsheet-Style Item Entry
 
+> **Update 2026-12-24.** Creation is one form with optional photo filling and a Pagado column; the approximate-prices box, the deposit breakdown and the method chooser are gone. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+
 > ADR 0044 takes precedence over conflicting requirements below. Save products and any advances atomically. Explicit amounts reserve capacity before distributing the rest. Never infer a payment from a paid flag.
 
 > Current behavior, 2026-12-16. Manual intake is a single page with inline store creation, priced lines, calculated total and optional initial payment, built from the shared Orders form anatomy (section cards, field labels, product grid or mobile product sheet, `AsideSummary`, sticky mobile action bar). A deposit over two or more priced products shows its per-product breakdown (`FR-05-73`): automatic by default (the create transaction's own `allocateProducts` split, previewed through `orders/_utils/initialPaymentSplit.ts`), or typed by hand behind **Repartir manualmente**; a manual split travels as `initialPaymentLines` (`[{ position, amountMinor }]`), is validated by `orderCreateSchema` (`initialPayment.lines`: known position once each, at most the product's price, sum equal to the deposit) and is stored as explicit allocations by `createOrder`, which already refuses before its first write. Since 2026-12-24, `FR-05-86` requires a price for every product entered by hand, accepts `0` for a gift, offers the approximate-prices box on creation and keeps an existing price from being cleared on edit. One product is edited at `/orders/{id}/edit`, reached from the product detail modal. FRD-05’s current requirements and FDD-05 replace the wizard and batch edit below.
-
 
 ## Summary
 
