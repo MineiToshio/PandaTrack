@@ -52,7 +52,6 @@ Added:
 | `orders_cash_strip_clicked`        | `target`, `active`                                      | The figures and chips above the Orders list             |
 | `order_paid_preset_selected`       | `preset`                                                | "¿Cuánto pagaste?" in the add form                      |
 | `orders_unrecorded_notice_clicked` | `surface`, `store_count`                                | "Registrar pago" on the received-without-payment notice |
-| `dashboard_figure_link_clicked`    | `figure`                                                | Any Resumen figure that opens its list                  |
 | `delivery_arrival_corrected`       | `added`, `removed`, `date_changed`, `reverted_payments` | Saving a corrected arrival                              |
 
 Changed meaning:
@@ -62,7 +61,7 @@ Changed meaning:
 - Undoing an arrival emits `delivery_reopened`, and undoing that emits `delivery_reopen_undone`.
 - Quick arrival events no longer carry `had_shipped_date`, `currencyCode` or `hasExchangeRate`.
 
-Retired on 2026-12-24, constants removed (old rows remain in PostHog): `order_create_method_selected`, `order_prices_approximate_toggled`, `order_initial_payment_split_toggled`, `order_split_merge_modal_opened`, `product_inline_store_opened`, `image_intake_group_split`, `image_intake_group_merged`, `image_intake_group_evidence_toggled`, `image_intake_group_rows_toggled`, `image_intake_product_add_opened`, `image_intake_product_sheet_hint_shown`, `image_intake_product_sheet_requested`, `image_intake_category_set` and `dashboard_unrecorded_payments_link_clicked`.
+Retired on 2026-12-24, constants removed (old rows remain in PostHog): `order_create_method_selected`, `order_prices_approximate_toggled`, `order_initial_payment_split_toggled`, `order_split_merge_modal_opened`, `product_inline_store_opened`, `image_intake_group_split`, `image_intake_group_merged`, `image_intake_group_evidence_toggled`, `image_intake_group_rows_toggled`, `image_intake_product_add_opened`, `image_intake_product_sheet_hint_shown`, `image_intake_product_sheet_requested` and `image_intake_category_set`.
 
 ## Pending emission
 

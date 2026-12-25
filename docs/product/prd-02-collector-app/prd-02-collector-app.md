@@ -206,8 +206,8 @@ Store moderation is split across two PRDs by ownership, not by feature: [PRD-03]
 ### Use the dashboard
 
 1. User lands on **Pedidos** after sign-in: what is pending, what is owed, what is due this month.
-2. User opens **Resumen** for the monthly view: debt, upcoming payments, activity, stores, categories, trends and budget.
-3. Every figure that offers a link opens the list of exactly the products it adds up ([ADR 0049](../../design/decisions/0049-orders-home-and-figures-match-their-list.md)).
+2. User opens **Resumen** for the monthly view: debt, upcoming payments, delayed arrivals, budget usage, delivery signals, stores, categories and trends.
+3. User decides what to pay, follow up, or review next, and opens the related list from there ([ADR 0049](../../design/decisions/0049-orders-home-and-figures-match-their-list.md)).
 
 ### Manage account settings
 

@@ -14,8 +14,6 @@ last_updated: 2026-07-10
 
 # WO-06 Collection Overview Zone
 
-> **Update 2026-12-24.** The collection overview zone (donuts and paid-versus-outstanding bar) is replaced by "By store and category" (`DashboardByStoreZone`). Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
-
 ## Summary
 
 Implement the dashboard's collection-overview zone end-to-end: total non-cancelled orders, total products (sum of item quantity), order-status distribution, spend by product type, and top stores by spend / order count.

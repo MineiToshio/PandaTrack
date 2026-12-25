@@ -14,8 +14,6 @@ last_updated: 2026-07-10
 
 # WO-05 Order Activity Zone
 
-> **Update 2026-12-24.** The activity footers open "all products" and "what has not arrived"; upcoming payments are ordered overdue first. Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
-
 ## Summary
 
 Implement the dashboard's activity zone end-to-end: the orders-placed-vs-orders-arrived chart by month (reusing the date-range control from the spend zone), the recent-orders list (latest ~10 by order date), the upcoming-arrivals list (next 30 days), and the overdue-on-arrival list.

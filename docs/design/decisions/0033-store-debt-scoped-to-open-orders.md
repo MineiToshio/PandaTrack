@@ -279,4 +279,4 @@ turned out to be the one that leaves better data.
 
 ## Update 2026-12-24
 
-Since 2026-12-24, the diagnostic line became a notice ("de algo que ya te llegó, sin pago registrado") shown on Pedidos, Resumen and the store page, with a "Registrar pago" action that leads to Pagar productos. It is still not debt.
+Since 2026-12-24, the diagnostic line became a notice ("de algo que ya te llegó, sin pago registrado") shown on Pedidos, Resumen and the store page, with a "Registrar pago" action that leads to Pagar productos. It is still not debt. On 2026-12-25 Resumen went back to its diagnostic line inside the cash zone ([ADR 0049](0049-orders-home-and-figures-match-their-list.md)); the notice stays on Pedidos and the store page.

@@ -15,6 +15,7 @@ value round-trips through the parser (see "Decimal inputs" below).
   - `formatAmount(minorUnits, currencyCode)` → `{value} {code}` (e.g. `888.50 USD`, `43,000 CLP`)
   - `formatAmountSymbolOnly(minorUnits, currencyCode, locale)` → `{symbol}{value}` (e.g. `$496.00`, `S/ 51,248.00`)
   - `formatAmountWithSymbol(...)` → `{symbol}{value} {code}` when the symbol is ambiguous (e.g. `$496.00 USD`)
+  - `formatAmountSymbolOnlyCompact(minorUnits, currencyCode, locale)` → an **abbreviated** headline for space-constrained containers (e.g. a donut center): `S/ 234.3K`, `$1.2M`. Below `1000` major it keeps the exact value (`$888.50`); at/above it, it uses K/M/B/T compact notation with at most one decimal, so the string width stays bounded and always fits. Always pair it with the full `formatAmountSymbolOnly` value as a hover `title` so the exact amount stays reachable. Use it **only** where full grouping would overflow — never for list rows, table cells, or KPI tiles, which show the full grouped value.
 - All three full-layout display helpers force `"en"` locale + `useGrouping: true` in `Intl.NumberFormat`, so the
   decimal is always a period and thousands are grouped with commas, regardless of UI language. Large
   aggregates (dashboard totals, store totals) therefore stay readable.
@@ -309,7 +310,10 @@ In the **trend charts**, nothing here is a category:
 - Only **pedidos hechos vs llegados** puts two series in one plot (`--accent` vs `--accent-cool`), and two is a contrast, not a scale.
 - Each chart is self-contained in its own card, so the **same accent repeating across separate cards is deliberate**, not a category collision: `--accent` means "spend" in one card and "placed" in another, and the two are never read against each other.
 
-The former collection zone, whose donuts assigned a four-color categorical palette by rank, was removed on 2026-12-24; do not bring that set back.
+The **collection zone is the exception, and it is a known deviation.** `CATEGORY_COLORS` in `DashboardCollectionZone.tsx` is a four-color categorical palette (`--accent`, `--accent-cool`, `--accent-warm`, `--success`) assigned **by rank** — `CATEGORY_COLORS[index]` over a list sorted by value, with a long tail folded into a neutral "other". Two consequences worth naming rather than leaving to be rediscovered:
+
+- It is the improvised categorical set ADR 0004 says should be designed from scratch, so it is debt, not precedent. Do not copy it into a new chart.
+- Assigning color by rank means **color does not follow the entity**: when one product type overtakes another, the two swap colors, and a reader comparing two dashboard visits sees the same hue meaning different things. The fix, when this is picked up, is to key color off a stable property of the category rather than its position in a sorted list.
 
 ADR 0004's forward-looking clause is unchanged and still governs: the day a single plot needs **N mutually distinguishable categories**, a fresh `--chart-1…N` set is to be **designed from scratch** with proper data-viz calibration (perceptual uniformity, color-blind safety, ordered sequences), not improvised from the accents above and not revived from any historical reserve. Until then, color in a chart still obeys the system rule that meaning never rests on hue alone: every series carries a text legend, a direct value label, or a hover tooltip naming it ([ADR 0006](decisions/0006-color-blindness-icon-label-contract.md)).
 
