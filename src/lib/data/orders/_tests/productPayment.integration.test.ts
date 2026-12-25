@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { Prisma } from "../../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  getPayableProductsAction,
   payProductsAction,
   resolvePaymentAttemptAction,
   undoPaymentAction,
@@ -16,6 +15,13 @@ import { applyProductCredit, deleteStorePayment } from "../storePaymentMutations
 import { getStoreDebtByCurrency } from "../storePaymentQueries";
 import { applyProductCreditAction, deleteStorePaymentAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
 import { localDatabase, paymentDay, paymentFixture } from "./paymentFixtures";
+import { GET } from "@/app/api/stores/[storeId]/payable-products/route";
+import { EXPECTED_ACCOUNT_HEADER } from "@/lib/orders/payableProductsRequest";
+
+const readFromRoute = async ({ storeId, userId }: { storeId: string; userId: string }) => {
+  const request = new Request("https://app.test", { headers: { [EXPECTED_ACCOUNT_HEADER]: userId } });
+  return (await GET(request, { params: Promise.resolve({ storeId }) })).json();
+};
 
 const effects = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -583,7 +589,7 @@ describe.skipIf(!localDatabase)("product payments in PostgreSQL", () => {
     const f = await paymentFixture();
     const input = f.input(await f.product());
     effects.auth.mockResolvedValue(null);
-    expect(await getPayableProductsAction(f)).toEqual({ ok: false, error: "unauthorized" });
+    expect(await readFromRoute(f)).toEqual({ ok: false, error: "unauthorized" });
     expect(await payProductsAction({ ...input, userId: f.userId })).toEqual({ ok: false, error: "unauthorized" });
     expect(await resolvePaymentAttemptAction({ key: input.key, userId: f.userId })).toEqual({ status: "unverified" });
     expect(await undoPaymentAction({ key: input.key, userId: f.userId })).toEqual({ ok: false, error: "unauthorized" });

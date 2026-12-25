@@ -465,7 +465,68 @@ describe("what the collector already touched", () => {
   it("asks for the store of the account the screen was opened with", async () => {
     const context = setup();
     await openReady(context);
-    expect(context.api.read).toHaveBeenCalledExactlyOnceWith({ storeId: "s1", userId: USER_ID });
+    expect(context.api.read).toHaveBeenCalledExactlyOnceWith(
+      { storeId: "s1", userId: USER_ID },
+      expect.any(AbortSignal),
+    );
+  });
+});
+
+describe("a read nobody waits for any more", () => {
+  /** Reads that only end when they are aborted, as a slow `fetch` does. */
+  function setupSlowReads() {
+    const signals: AbortSignal[] = [];
+    const read = vi.fn<PayProductsApi["read"]>((_request, signal) => {
+      signals.push(signal);
+      return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason)));
+    });
+    const context = setup({ read });
+    return { ...context, isAborted: () => signals.map((signal) => signal.aborted) };
+  }
+
+  it("ends when the payment is sent, which goes out at once", async () => {
+    const context = setupSlowReads();
+    context.api.pay.mockImplementation(() => {
+      expect(context.isAborted()).toEqual([true]);
+      return never();
+    });
+    context.controller.open({ ...REQUEST, seed: buildSeed() });
+    expect(context.isAborted()).toEqual([false]);
+    context.controller.save();
+    expect(context.api.pay).toHaveBeenCalledOnce();
+    await settle();
+    expect(context.screen().phase).toBe("saving");
+    expect(context.effects.report).not.toHaveBeenCalled();
+  });
+
+  it("ends on closing, and leaves the next store alone", async () => {
+    const context = setupSlowReads();
+    context.controller.open(REQUEST);
+    context.controller.requestClose();
+    expect(context.isAborted()).toEqual([true]);
+    context.controller.open(OTHER_REQUEST);
+    await settle();
+    expect(context.isAborted()).toEqual([true, false]);
+    expect(context.screen()).toMatchObject({ phase: "loading", request: { storeId: "s2" }, loadError: null });
+    expect(context.effects.report).not.toHaveBeenCalled();
+  });
+
+  it("ends with the screen's owner", async () => {
+    const context = setupSlowReads();
+    context.controller.open({ ...REQUEST, seed: buildSeed() });
+    context.controller.dispose();
+    await settle();
+    expect(context.isAborted()).toEqual([true]);
+    expect(context.screen().refresh).toBe("idle");
+    expect(context.effects.report).not.toHaveBeenCalled();
+  });
+
+  it("still reports a read that failed by itself", async () => {
+    const context = setup({ read: vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))) });
+    context.controller.open({ ...REQUEST, seed: buildSeed() });
+    await settle();
+    expect(context.effects.report).toHaveBeenCalledExactlyOnceWith(expect.any(TypeError), "read");
+    expect(context.screen().refresh).toBe("failed");
   });
 });
 

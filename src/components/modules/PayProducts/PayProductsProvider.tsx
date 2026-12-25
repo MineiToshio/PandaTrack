@@ -16,7 +16,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  getPayableProductsAction,
   payProductsAction,
   resolvePaymentAttemptAction,
   undoPaymentAction,
@@ -25,6 +24,7 @@ import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
 import { ENTITY_DELETE_UNDO_DURATION_MS, useToast } from "@/contexts/ToastContext";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { formatAmountWithSymbol } from "@/lib/currency";
+import { readPayableProducts } from "@/lib/orders/payableProductsRequest";
 import PayProductsModal from "./PayProductsModal";
 import { createPayProductsController, type OpenPaymentRequest } from "./payProductsController";
 import { createMoneyFormatter, keepTogether } from "./payProductsFormat";
@@ -64,7 +64,7 @@ export function PayProductsProvider({ userId, children }: { userId: string; chil
   const [controller] = useState(() =>
     createPayProductsController(
       {
-        read: getPayableProductsAction,
+        read: readPayableProducts,
         pay: payProductsAction,
         resolve: resolvePaymentAttemptAction,
         undo: undoPaymentAction,

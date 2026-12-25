@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Prisma } from "../../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  getPayableProductsAction,
   payProductsAction,
   resolvePaymentAttemptAction,
   undoPaymentAction,
@@ -14,6 +13,13 @@ import { upsertStoreReview } from "../../stores/storeMutations";
 import { payProducts, resolvePaymentAttempt, undoPayment } from "../productPaymentMutations";
 import { applyProductCredit } from "../storePaymentMutations";
 import { localDatabase, paymentFixture } from "./paymentFixtures";
+import { GET } from "@/app/api/stores/[storeId]/payable-products/route";
+import { EXPECTED_ACCOUNT_HEADER } from "@/lib/orders/payableProductsRequest";
+
+const readFromRoute = async ({ storeId, userId }: { storeId: string; userId: string }) => {
+  const request = new Request("https://app.test", { headers: { [EXPECTED_ACCOUNT_HEADER]: userId } });
+  return (await GET(request, { params: Promise.resolve({ storeId }) })).json();
+};
 
 const stubs = vi.hoisted(() => ({
   session: vi.fn(),
@@ -105,13 +111,13 @@ describe.skipIf(!localDatabase)("recovering product payments in PostgreSQL", { t
   it("tells an expired session and a failed read apart from a store with nothing to pay", async () => {
     const f = await paymentFixture();
     stubs.session.mockResolvedValue(null);
-    expect(await getPayableProductsAction(f)).toEqual({ ok: false, error: "unauthorized" });
+    expect(await readFromRoute(f)).toEqual({ ok: false, error: "unauthorized" });
     stubs.session.mockResolvedValue({ user: { id: f.userId } });
-    expect(await getPayableProductsAction(f)).toEqual({ ok: true, store: null });
+    expect(await readFromRoute(f)).toEqual({ ok: true, store: null });
     const id = await f.product();
-    expect(await getPayableProductsAction(f)).toMatchObject({ ok: true, store: { products: [{ id }] } });
+    expect(await readFromRoute(f)).toMatchObject({ ok: true, store: { products: [{ id }] } });
     const read = vi.spyOn(prisma, "$transaction").mockRejectedValueOnce(new Error("Injected failure"));
-    expect(await getPayableProductsAction(f)).toEqual({ ok: false, error: "server_error" });
+    expect(await readFromRoute(f)).toEqual({ ok: false, error: "server_error" });
     read.mockRestore();
     expect(stubs.report).toHaveBeenCalledOnce();
   });

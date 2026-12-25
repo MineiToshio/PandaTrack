@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { isAllowedCollectorBaseCurrency } from "@/lib/catalog/collectorCountries";
 import { domainDateSchema } from "@/lib/domainDateSchema";
+import type { ItemDeliveryState } from "./orderState";
 import { MAX_PAYMENT_AMOUNT } from "./orderValidation";
+import type { PayableProductsResult } from "./payProducts.types";
 
 export const paymentAttemptKeySchema = z.uuid().toLowerCase();
 export const paymentStoreIdSchema = z.string().min(1).max(200);
@@ -53,3 +55,45 @@ export const paymentReceiptSchema = z.object({
     .min(1)
     .max(MAX_LINES),
 });
+
+// These days come from the server as they are stored. They are read back exactly, not checked like
+// one a collector enters: refusing an old row would hide the whole store.
+const storedDay = z.iso.datetime().transform((value) => new Date(value));
+
+/** The answer of the payable products endpoint, which travels as JSON. */
+export const payableProductsResultSchema: z.ZodType<PayableProductsResult> = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    store: z
+      .object({
+        store: z.object({ id: z.string(), name: z.string() }),
+        today: z.iso.date(),
+        currencies: z.array(z.object({ currencyCode: z.string(), owedMinor: z.int(), unassignedMinor: z.int() })),
+        products: z.array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            quantity: z.number(),
+            currencyCode: z.string(),
+            lineTotalMinor: z.int().nullable(),
+            paidMinor: z.int(),
+            balanceMinor: z.int(),
+            isEstimated: z.boolean(),
+            canEditPrice: z.boolean(),
+            isReceived: z.boolean(),
+            deliveryState: z.enum([
+              "open",
+              "arrived_at_store",
+              "in_transit",
+              "delivered",
+            ] satisfies ItemDeliveryState[]),
+            purchaseDate: storedDay,
+            expectedDeliveryFrom: storedDay.nullable(),
+            expectedDeliveryTo: storedDay.nullable(),
+          }),
+        ),
+      })
+      .nullable(),
+  }),
+  z.object({ ok: z.literal(false), error: z.enum(["unauthorized", "server_error"]) }),
+]);

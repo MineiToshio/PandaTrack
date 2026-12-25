@@ -22,11 +22,11 @@ const { actions, router, capture } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/[locale]/(app)/_actions/productPaymentActions", () => ({
-  getPayableProductsAction: actions.read,
   payProductsAction: actions.pay,
   resolvePaymentAttemptAction: actions.resolve,
   undoPaymentAction: actions.undo,
 }));
+vi.mock("@/lib/orders/payableProductsRequest", () => ({ readPayableProducts: actions.read }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => router,

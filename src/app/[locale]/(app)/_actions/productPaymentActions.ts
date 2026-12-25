@@ -1,42 +1,22 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { getSession } from "@/lib/auth/auth-server";
+import { getExpectedUserId } from "@/lib/auth/expectedUser";
 import { revalidateCollectionSurfaces } from "@/lib/cache/revalidateCollectionSurfaces";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { trackPaymentEvent } from "@/lib/data/orders/paymentAnalytics";
 import { payProducts, resolvePaymentAttempt, undoPayment } from "@/lib/data/orders/productPaymentMutations";
-import { getPayableProducts } from "@/lib/data/orders/productPaymentQueries";
 import { afterPaymentCommit } from "@/lib/data/orders/storePaymentMutations";
 import type {
-  PayableProductsRequest,
-  PayableProductsResult,
   PaymentAttemptRequest,
   PaymentAttemptResult,
   PayProductsRequest,
   PayProductsResult,
   UndoPaymentResult,
 } from "@/lib/orders/payProducts.types";
-import { paymentAttemptKeySchema, paymentStoreIdSchema, payProductsSchema } from "@/lib/orders/payProductsValidation";
+import { paymentAttemptKeySchema, payProductsSchema } from "@/lib/orders/payProductsValidation";
 
 const events = POSTHOG_EVENTS.STORE;
-
-/** The signed-in account, only when it is the one the request was made for. */
-async function getExpectedUserId(expected: unknown): Promise<string | null> {
-  const userId = (await getSession())?.user?.id;
-  return userId && userId === expected ? userId : null;
-}
-
-export async function getPayableProductsAction(request: PayableProductsRequest): Promise<PayableProductsResult> {
-  try {
-    const userId = await getExpectedUserId(request.userId);
-    if (!userId) return { ok: false, error: "unauthorized" };
-    return { ok: true, store: await getPayableProducts(userId, paymentStoreIdSchema.parse(request.storeId)) };
-  } catch (error) {
-    Sentry.captureException(error, { tags: { feature: "product_payment", action: "read" } });
-    return { ok: false, error: "server_error" };
-  }
-}
 
 export async function payProductsAction({
   userId: expected,

@@ -472,6 +472,7 @@ API surface: `tone`, `size` (`md | lg`), `primaryAction` (`variant: primary | de
 - Never select again something that was already on screen: the user may have left it out.
 - Read for the account that opened the window, and refuse any other.
 - Mention the read only when it is slow, and offer another try when it fails.
+- Do not read with a Server Action if the window can send one meanwhile: they run one at a time. Use a Route Handler and abort the read when nobody waits for it.
 - Without enough data, use the skeleton.
 
 ### Modal vs right sidebar / drawer

@@ -62,6 +62,7 @@ describe("proxy", () => {
     "/sitemap.xml",
     "/manifest.webmanifest",
     "/xx/algo",
+    "/api/stores/clstore000000000000000001/payable-products",
   ])("keeps unrelated routes outside the proxy matcher: %s", (path) => {
     expect(unstable_doesMiddlewareMatch({ config, url: `https://pandatrack.app${path}` })).toBe(false);
   });

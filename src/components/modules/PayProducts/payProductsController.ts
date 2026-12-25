@@ -127,7 +127,8 @@ export type UndoablePayment = Omit<RecordedPayment, "progression">;
 
 /** The server calls, injected so the whole flow can be exercised without one. */
 export type PayProductsApi = {
-  read: (request: PayableProductsRequest) => Promise<PayableProductsResult>;
+  /** Must not wait behind anything else, nor hold a payment back. The signal ends it for good. */
+  read: (request: PayableProductsRequest, signal: AbortSignal) => Promise<PayableProductsResult>;
   pay: (request: PayProductsRequest) => Promise<PayProductsResult>;
   resolve: (request: PaymentAttemptRequest) => Promise<PaymentAttemptResult>;
   undo: (request: PaymentAttemptRequest) => Promise<UndoPaymentResult>;
@@ -220,13 +221,14 @@ export function createPayProductsController(
   let slowReadTimer: ReturnType<typeof setTimeout> | undefined;
   /** Bumped whenever the screen opens, closes or reads again, so a late read cannot land on it. */
   let readToken = 0;
-  let isReading = false;
+  let reading: AbortController | null = null;
   let isDisposed = false;
   const listeners = new Set<() => void>();
 
   function cancelRead(): void {
     readToken += 1;
-    isReading = false;
+    reading?.abort();
+    reading = null;
     clearTimeout(slowReadTimer);
   }
 
@@ -288,17 +290,19 @@ export function createPayProductsController(
     if (!state.screen) return;
     cancelRead();
     const token = readToken;
-    isReading = true;
+    const { signal } = (reading = new AbortController());
     if (state.screen.store?.isUnread) slowReadTimer = setTimeout(() => patch({ refresh: "slow" }), SLOW_READ_MS);
     let result: PayableProductsResult;
     try {
-      result = await api.read({ storeId: state.screen.request.storeId, userId });
+      result = await api.read({ storeId: state.screen.request.storeId, userId }, signal);
     } catch (error) {
+      // Nobody waits for a read that was given up: neither its end nor its failure is news.
+      if (signal.aborted) return;
       effects.report(error, "read");
       result = { ok: false, error: "server_error" };
     }
     if (token !== readToken) return;
-    isReading = false;
+    reading = null;
     clearTimeout(slowReadTimer);
     const { phase, store: shown, awaited, draft: previousDraft, notice: previousNotice } = state.screen;
     const heldRows = holdRows(state.screen);
@@ -503,7 +507,7 @@ export function createPayProductsController(
     };
     attempt = sent;
     writePendingAttempt(userId, sent);
-    // What was sent is frozen: a read still on its way must not change it.
+    // What was sent is frozen: a read still on its way ends here and must not change it.
     cancelRead();
     patch({
       phase: "saving",
@@ -614,7 +618,7 @@ export function createPayProductsController(
       return;
     }
     patch({ phase: "loading", conflicts: [] });
-    if (!isReading) void load();
+    if (!reading) void load();
   }
 
   /** Esc and the close button. `href` leaves the screen for another page. */
