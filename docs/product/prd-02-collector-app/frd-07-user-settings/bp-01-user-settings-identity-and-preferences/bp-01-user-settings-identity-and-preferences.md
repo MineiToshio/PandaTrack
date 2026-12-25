@@ -67,7 +67,7 @@ Describe the technical layer that powers profile editing, account-management con
 - `User.budgetAmount` is stored in **minor units**, matching every other money column in the app (`Order.totalCost`, `OrderPayment.amount`), so cross-domain consumers never have to ask which unit a money field carries. The collector still budgets in whole currency units: `src/lib/user-settings/budgetAmount.ts` is the only conversion boundary (`×100` on save, `÷100` on prefill), and the whole-unit contract is enforced twice — a Zod multiple-of-`100` refinement and the `user_budgetAmount_minor_units_check` database constraint. The ceiling (`999_999_900` minor) is set by the `INTEGER` column, not by product preference.
 - Preference-driven store defaults should be implemented as URL generation from navigation entry points rather than hidden server-side filtering so the listing remains URL-canonical.
 - Privacy Policy and Terms and Conditions links stay visible inside the user menu as shell-level trust and compliance exits.
-- `Settings` should live in the account menu rather than in the primary shell navigation once this slice ships.
+- `Settings` lives in the shell menu, as its last entry, and stays reachable from the account menu (2026-12-24).
 - Settings mutations use a split feedback pattern: validation errors and field-level errors appear **inline** — **below** the affected control (after label and helper), with **live username feedback** (availability / format / taken hints) **directly under** the username input and **submit or server-only errors** (for example rate limit after save) **after** that live-feedback block so the failure sits just above the save button; see `docs/design/interface-patterns.md` — _Success vs. Error Feedback Placement_. Confirmed successful saves (username, display name, avatar upload/replace/remove, password) surface as transient toast notifications via the app-wide `ToastProvider`. This keeps forms clean and avoids layout shifts from success copy appearing and disappearing inside the form body.
 
 ## Contracts
@@ -142,7 +142,7 @@ Describe the technical layer that powers profile editing, account-management con
 - the rate limit for email change must be enforced server-side; a missing or bypassable check exposes the system to spam and enumeration via the new-email verification flow
 - the informational Resend call to the old address can fail silently after the email row is updated; observability must cover this path so changes without notification are detectable
 - the lower-shell account trigger can feel inconsistent if expanded sidebar, collapsed hover state, and mobile drawer do not share the same interaction and menu ordering
-- removing `Settings` from primary navigation can hurt discoverability if the account trigger is not visually obvious in both expanded and collapsed states
+- `Settings` has two entry points (shell menu and account menu), so both must keep the same label and destination
 
 ## Extension Points
 

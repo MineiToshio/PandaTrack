@@ -26,7 +26,7 @@ Replace the shell sign-out-only account affordance with a reusable lower-shell i
 - upward-opening menu interaction with `Settings`, `Sign out`, `Privacy Policy`, and `Terms and Conditions`
 - route wiring from menu to settings
 - replacement of the current drawer sign-out-only control
-- removal of `Settings` from primary shell navigation
+- `Settings` in the account menu (it also returned to the shell menu on 2026-12-24)
 - reuse of one account-menu component across shell surfaces
 
 ## Out of Scope
@@ -74,7 +74,7 @@ Replace the shell sign-out-only account affordance with a reusable lower-shell i
   2. `Sign out`
   3. `Privacy Policy`
   4. `Terms and Conditions`
-- `Settings` must be removed from the primary shell navigation once this slice ships.
+- `Settings` must be reachable from the account menu; since 2026-12-24 it is also the last entry of the shell menu.
 - On desktop, the menu is a floating panel anchored above the trigger.
 - The desktop floating panel may be a bit wider than the trigger row so the legal footer fits on one compact line.
 - On mobile/tablet drawer, the same menu content opens inline within the drawer instead of as a floating overlay.
@@ -97,4 +97,4 @@ Replace the shell sign-out-only account affordance with a reusable lower-shell i
 - Hovering or focusing the collapsed desktop rail still allows access to the same lower account trigger and upward floating menu.
 - Mobile drawer replaces the sign-out-only footer control with the same identity surface and inline menu actions.
 - User menu links to settings, still allows sign-out, and shows visible links to Privacy Policy and Terms and Conditions.
-- Primary shell navigation no longer shows `Settings` after the lower account menu is available.
+- `Settings` is reachable from the account menu and, since 2026-12-24, from the shell menu.
