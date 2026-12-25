@@ -34,6 +34,16 @@ demo_anchors:
 
 ---
 
+## 0. Orders as home and bottom bar (2026-12-24)
+
+As built since 2026-12-24 ([FRD-03](frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24)). Where the sections below say the dashboard is the entry, order the navigation differently or make the burger the only mobile navigation, this section wins.
+
+- **Order.** Sidebar and drawer: Pedidos, Resumen, Entregas, Tiendas, Progreso; Ajustes stays in the account area.
+- **Bottom bar (below `lg`).** `nav` labelled "Secciones" with five equal targets, icon over label: Pedidos, Resumen, Entregas, Tiendas, Más. The current item uses the accent and `aria-current`. Más opens the existing drawer. The header hamburger is not drawn while the bar is.
+- **When it leaves.** Detail, creation and edit screens (their sticky action bar owns the bottom edge) and while typing on a touch device.
+- **Stacking.** Content keeps bottom padding; the floating add button sits above the bar; safe-area inset included.
+- **Home.** "Volver al inicio" on the not-found and error screens goes to the pending orders.
+
 ## 1. Overview & screens covered
 
 The Collector App Shell is **not a screen — it is the chrome every other collector
@@ -236,15 +246,15 @@ Everything below already exists in the catalog — see
 [components.md](../../../design/components.md). The shell is an **assembly of existing module
 components**; it must not fork or reinvent any of them.
 
-| Component          | Tier   | Role in FRD-03                                                                                                                             |
-| ------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Sidebar`          | module | The PUSH sidebar — collapsed rail expands on hover; burger drawer on mobile ([ADR 0003](../../../design/decisions/0003-demo-decisions.md)) |
-| `Header`           | module | The top bar — breadcrumbs + lang + theme                                                                                                   |
-| `Logo`             | core   | Brand wordmark at the sidebar top (the only Zilla Slab surface)                                                                            |
-| `ShellAccountMenu` | module | Lower-shell account trigger (avatar + username), shared between desktop sidebar footer and mobile drawer                                   |
-| `AppNavDrawer`     | module | Mobile burger drawer — the single primary mobile navigation                                                                                |
-| `ThemeToggle`      | core   | Light/dark control in the top bar, compact (26px segments) from `md` up and 44px segments below it, where the touch floor applies          |
-| `LangToggle`       | core   | `es` / `en` switch in the top bar                                                                                                          |
+| Component          | Tier   | Role in FRD-03                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sidebar`          | module | The PUSH sidebar — collapsed rail expands on hover; burger drawer on mobile ([ADR 0003](../../../design/decisions/0003-demo-decisions.md))                                                                                                                                                                                                                                 |
+| `Header`           | module | The top bar — breadcrumbs + lang + theme                                                                                                                                                                                                                                                                                                                                   |
+| `Logo`             | core   | Brand wordmark at the sidebar top (the only Zilla Slab surface)                                                                                                                                                                                                                                                                                                            |
+| `ShellAccountMenu` | module | Lower-shell account trigger (avatar + username), shared between desktop sidebar footer and mobile drawer                                                                                                                                                                                                                                                                   |
+| `AppNavDrawer`     | module | Mobile burger drawer — the single primary mobile navigation                                                                                                                                                                                                                                                                                                                |
+| `ThemeToggle`      | core   | Light/dark control in the top bar, compact (26px segments) from `md` up and 44px segments below it, where the touch floor applies                                                                                                                                                                                                                                          |
+| `LangToggle`       | core   | `es` / `en` switch in the top bar                                                                                                                                                                                                                                                                                                                                          |
 | (page hero)        | n/a    | Private-app page intro header, rendered by the workspaces _inside_ the content frame (not by the shell). The shared `AppPageHero` component was removed as dead code: listing pages now use a bare `h1` at the shared hero scale and detail pages use a route-local hero (e.g. `OrderDetailHero.tsx`) — see [interface-patterns.md](../../../design/interface-patterns.md) |
 
 > **Deleted, not merely unmounted:** `FAB` and `MobileTabBar` — see the removed list in §2.4.

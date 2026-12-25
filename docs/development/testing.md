@@ -204,7 +204,8 @@ Mechanism:
   Playwright reuses it instead of spawning a conflicting second instance on the same port.
 
 Credentials: `E2E_USER_EMAIL` / `E2E_USER_PASSWORD` (gitignored, in `.env`) must be a real account's
-credentials; `signInAndLandOnDashboard()` drives the actual sign-in form. `.env.example` documents
+credentials. The sign-in form lands on Pedidos (`ROUTES.appHome`): `signInAndLandOnHome()` stays there and
+`signInAndLandOnDashboard()` then opens `/dashboard`. `.env.example` documents
 the variable names (`PLAYWRIGHT_PORT`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`,
 `BETTER_AUTH_EXTRA_ORIGINS`) with placeholders only — never commit real values.
 
