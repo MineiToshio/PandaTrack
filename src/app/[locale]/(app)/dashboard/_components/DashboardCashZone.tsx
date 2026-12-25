@@ -3,7 +3,7 @@ import { PiggyBank, Wallet } from "lucide-react";
 import EmptyState from "@/components/modules/EmptyState";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import type { DashboardData, MonthKey } from "@/lib/data/dashboard/dashboardTypes";
-import { formatPaymentDueMonth } from "@/lib/orders/paymentDue";
+import { formatPaymentDueAfter, formatPaymentDueMonth } from "@/lib/orders/paymentDue";
 import { dashboardListHref } from "../_utils/dashboardLinks";
 import { formatDashboardMoney } from "../_utils/dashboardMoney";
 import DashboardFigureLink from "./DashboardFigureLink";
@@ -82,6 +82,8 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
   const chartSummary = chartMonths.map((month) => `${month.label} ${money(month.value)}`).join(", ");
   const currentMonth = money(cashObligations.currentMonth.totalMinor);
   const overdue = money(cashObligations.overdue.totalMinor);
+  const lastMonth = cashObligations.upcomingMonths.at(-1);
+  const later = money(cashObligations.laterOutstanding.totalMinor);
   const noDate = money(cashObligations.noDateOutstanding.totalMinor);
 
   return (
@@ -132,9 +134,27 @@ export default async function DashboardCashZone({ data, locale }: DashboardCashZ
           <DashboardMiniBarChart
             months={chartMonths}
             ariaLabel={t("cash.upcomingMonthsChartLabel", { summary: chartSummary })}
-            emptyLabel={t("cash.upcomingMonthsEmpty")}
+            emptyLabel={t("cash.upcomingMonthsEmpty", { count: chartMonths.length })}
           />
         </div>
+
+        {lastMonth && cashObligations.laterOutstanding.totalMinor > 0 && (
+          <p className="[font-size:var(--text-body)] [color:var(--text-secondary)]">
+            {t.rich("cash.laterNote", {
+              amount: later,
+              month: formatMonthLabel(lastMonth, locale, { month: "long", year: "numeric" }),
+              link: (chunks) => (
+                <DashboardFigureLink
+                  href={dashboardListHref(locale, { due: formatPaymentDueAfter(lastMonth) })}
+                  figure="due_later"
+                  label={t("links.dueLater", { amount: later })}
+                >
+                  {chunks}
+                </DashboardFigureLink>
+              ),
+            })}
+          </p>
+        )}
 
         {cashObligations.noDateOutstanding.totalMinor > 0 && (
           <p className="[font-size:var(--text-body)] [color:var(--text-secondary)]">

@@ -139,6 +139,8 @@ export type CashObligationsBlock = {
   /** Forward per-month breakdown bucketed by expected-arrival month. */
   upcomingMonths: MonthlyObligation[];
   upcomingMonthsIsPartial: boolean;
+  /** Due after the last of `upcomingMonths`, so the dated and undated figures add up to the total. */
+  laterOutstanding: BaseCurrencyTotal;
   /** Total outstanding debt: outstanding across all non-cancelled orders. */
   totalOutstanding: BaseCurrencyTotal;
   /** Undated outstanding debt: outstanding of orders with no expected-arrival date. */

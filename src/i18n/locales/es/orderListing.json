@@ -59,6 +59,7 @@
     "allStates": "Todos los estados",
     "ready": "Listo en tienda",
     "dueMonth": "Se paga en {month}",
+    "dueAfter": "Se paga después de {month}",
     "dueOverdue": "Pago vencido",
     "dueNone": "Sin fecha de pago",
     "paidSameMonth": "Pagado del {from} al {to} de {month}",

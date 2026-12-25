@@ -59,6 +59,7 @@
     "allStates": "All states",
     "ready": "Ready at store",
     "dueMonth": "Due in {month}",
+    "dueAfter": "Due after {month}",
     "dueOverdue": "Payment overdue",
     "dueNone": "No payment date",
     "paidSameMonth": "Paid {month} {from} to {to}",

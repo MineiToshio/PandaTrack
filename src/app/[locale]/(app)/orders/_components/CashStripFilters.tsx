@@ -23,9 +23,8 @@ type CashStripFiltersProps = {
 };
 
 /**
- * The three shortcuts beside the debt. Pressing one lists exactly what it counts (every other
- * refinement is dropped, search, stores, product types and order stay); pressing it again takes it
- * off.
+ * The three shortcuts beside the debt. Pressing one lists exactly what it counts, so the
+ * current search and filters are dropped and only the order stays; pressing it again takes it off.
  */
 export default function CashStripFilters({ locale, filters, storeSort, counts }: CashStripFiltersProps) {
   const t = useTranslations("cashStrip");
@@ -61,14 +60,7 @@ export default function CashStripFilters({ locale, filters, storeSort, counts }:
 
   function handleToggle(chip: (typeof chips)[number]) {
     posthog.capture(POSTHOG_EVENTS.ORDER.CASH_STRIP_CLICKED, { target: chip.key, active: !chip.isActive });
-    const base = chip.isActive
-      ? filters
-      : {
-          ...parseProductListing({}),
-          query: filters.query,
-          stores: filters.stores,
-          productTypes: filters.productTypes,
-        };
+    const base = chip.isActive ? filters : parseProductListing({});
     router.push(productListingHref(locale, { ...base, [chip.flag]: !chip.isActive }, storeSort), { scroll: false });
   }
 

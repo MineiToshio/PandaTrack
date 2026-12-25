@@ -3,8 +3,14 @@ import { resolveOrderArrivalDueDate } from "./orderDerivedState";
 /** The product's own expected window. The parcel's dates never move when the money is needed. */
 export type PaymentDueInput = { expectedDeliveryFrom: Date | null; expectedDeliveryTo: Date | null };
 
-/** `month` is `YYYY-MM`. */
-export type PaymentDueFilter = { kind: "overdue" } | { kind: "none" } | { kind: "month"; month: string };
+/** `month` is `YYYY-MM`. `after` takes every window that starts in a later month. */
+export type PaymentDueFilter =
+  | { kind: "overdue" }
+  | { kind: "none" }
+  | { kind: "month"; month: string }
+  | { kind: "after"; month: string };
+
+const AFTER_PREFIX = "after-";
 
 const MONTH_PATTERN = /^\d{4}-(?:0[1-9]|1[0-2])$/;
 
@@ -39,11 +45,21 @@ export function matchesPaymentDue(payment: PaymentDueInput, filter: PaymentDueFi
   if (filter.kind === "none") return start === null;
   if (start === null) return false;
   const month = monthOf(start);
+  if (filter.kind === "after") return month > filter.month;
   return filter.month === monthOf(todayStart) ? month <= filter.month : month === filter.month;
+}
+
+/** The `due` link parameter for everything that starts after a month. */
+export function formatPaymentDueAfter(month: { year: number; month: number }): string {
+  return `${AFTER_PREFIX}${formatPaymentDueMonth(month)}`;
 }
 
 /** Reads the `due` link parameter; anything unknown is `null`, which means no filter. */
 export function parsePaymentDue(value: string): PaymentDueFilter | null {
   if (value === "overdue" || value === "none") return { kind: value };
+  if (value.startsWith(AFTER_PREFIX)) {
+    const month = value.slice(AFTER_PREFIX.length);
+    return MONTH_PATTERN.test(month) ? { kind: "after", month } : null;
+  }
   return MONTH_PATTERN.test(value) ? { kind: "month", month: value } : null;
 }

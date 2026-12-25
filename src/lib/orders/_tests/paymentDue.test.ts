@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPaymentDueMonth, isPaymentOverdue, matchesPaymentDue, parsePaymentDue } from "../paymentDue";
+import { formatPaymentDueAfter, formatPaymentDueMonth, isPaymentOverdue, matchesPaymentDue, parsePaymentDue } from "../paymentDue";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const payment = (from: string | null, to: string | null = null) => ({
@@ -51,6 +51,23 @@ describe("matchesPaymentDue", () => {
     expect(matchesPaymentDue(payment(null), month("2026-07"), today)).toBe(false);
     expect(matchesPaymentDue(payment(null, "2026-07-20"), { kind: "none" }, today)).toBe(false);
     expect(matchesPaymentDue(payment(null, "2026-07-20"), month("2026-07"), today)).toBe(true);
+  });
+});
+
+describe("a payment beyond a month", () => {
+  it("takes only the windows that start later, never one without a date", () => {
+    const after = { kind: "after", month: "2026-10" } as const;
+    const today = day("2026-07-15");
+    expect(matchesPaymentDue(payment("2026-11-01"), after, today)).toBe(true);
+    expect(matchesPaymentDue(payment("2027-04-01", "2027-09-30"), after, today)).toBe(true);
+    expect(matchesPaymentDue(payment("2026-10-31", "2026-11-15"), after, today)).toBe(false);
+    expect(matchesPaymentDue(payment(null), after, today)).toBe(false);
+  });
+
+  it("round-trips through the link parameter", () => {
+    expect(parsePaymentDue(formatPaymentDueAfter({ year: 2026, month: 9 }))).toEqual({ kind: "after", month: "2026-09" });
+    expect(parsePaymentDue("after-2026-13")).toBeNull();
+    expect(parsePaymentDue("after-")).toBeNull();
   });
 });
 

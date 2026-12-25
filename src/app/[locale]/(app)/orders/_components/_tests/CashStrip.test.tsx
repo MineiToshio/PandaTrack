@@ -157,11 +157,11 @@ describe("the shortcuts", () => {
     [/Listo en tienda/, "ready=true", "ready"],
     [/Atrasado/, "delLate=true", "late"],
     [/Por pagar/, "balance=true", "balance"],
-  ])("lists exactly what %s counts, keeping search, stores, types and order", async (name, param, target) => {
+  ])("lists exactly what %s counts, clearing the search and every other filter", async (name, param, target) => {
     await renderStrip({ sq: "king", store: "s1", productType: "manga", view: "all", deliveryFrom: "2026-01-01" });
     fireEvent.click(chip(name));
 
-    expect(pushMock).toHaveBeenCalledWith(`/es/orders?view=pending&sq=king&store=s1&productType=manga&${param}`, {
+    expect(pushMock).toHaveBeenCalledWith(`/es/orders?view=pending&${param}`, {
       scroll: false,
     });
     expect(captureMock).toHaveBeenCalledWith(POSTHOG_EVENTS.ORDER.CASH_STRIP_CLICKED, { target, active: true });

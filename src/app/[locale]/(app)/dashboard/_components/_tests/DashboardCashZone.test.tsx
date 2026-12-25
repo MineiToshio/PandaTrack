@@ -35,6 +35,13 @@ describe("DashboardCashZone - figure links", () => {
     expect(hrefOf(/^Ver lo que debes$/)).toBe("/es/orders?view=pending&balance=true");
   });
 
+  it("does not hide a debt due after the last charted month", async () => {
+    await renderZone([makeOrder({ id: "far", totalCost: 4000, ...arrivesOn(utc(2027, 3, 1)) })]);
+
+    expect(hrefOf(/ver lo que se paga más adelante/)).toBe("/es/orders?view=pending&due=after-2026-10");
+    expect(screen.getByText("Sin pagos con fecha estimada en los próximos 3 meses.")).toBeInTheDocument();
+  });
+
   it("links only the months that have something due", async () => {
     await renderZone(DEBTS);
 

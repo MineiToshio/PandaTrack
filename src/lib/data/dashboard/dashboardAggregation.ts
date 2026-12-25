@@ -178,6 +178,9 @@ export function buildCashObligations(
     upcomingMonths.push({ ...monthKey, totalMinor: monthTotal.totalMinor });
   }
 
+  const lastUpcomingMonth = formatPaymentDueMonth(getMonthKeyAhead(now, timeZone, DASHBOARD_UPCOMING_MONTHS));
+  const laterOutstanding = sumDue({ kind: "after", month: lastUpcomingMonth });
+
   const totalOutstanding = rollUpToBaseCurrency(
     outstandingOrders.map((order) => toRollupItem(order.input, order.openBalanceMinor)),
     baseCurrencyCode,
@@ -192,6 +195,7 @@ export function buildCashObligations(
     overdue,
     upcomingMonths,
     upcomingMonthsIsPartial,
+    laterOutstanding,
     totalOutstanding,
     noDateOutstanding,
     upcomingPayments,

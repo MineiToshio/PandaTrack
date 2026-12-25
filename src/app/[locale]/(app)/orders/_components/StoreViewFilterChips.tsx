@@ -88,8 +88,8 @@ export default function StoreViewFilterChips({
   const due = parsePaymentDue(filters.due);
   if (due) {
     const label =
-      due.kind === "month"
-        ? t("chips.dueMonth", { month: formatMonth(`${due.month}-01`) })
+      due.kind === "month" || due.kind === "after"
+        ? t(due.kind === "month" ? "chips.dueMonth" : "chips.dueAfter", { month: formatMonth(`${due.month}-01`) })
         : t(due.kind === "overdue" ? "chips.dueOverdue" : "chips.dueNone");
     chips.push({ key: "due", label, change: { due: "" } });
   }

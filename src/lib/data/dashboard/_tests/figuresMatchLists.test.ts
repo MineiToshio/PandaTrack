@@ -97,6 +97,7 @@ describe("a dated debt figure equals the sum of the list it links to", () => {
       ["due=overdue", cashObligations.overdue.totalMinor],
       ["due=2026-07", cashObligations.currentMonth.totalMinor],
       ["due=none", cashObligations.noDateOutstanding.totalMinor],
+      ["due=after-2026-10", cashObligations.laterOutstanding.totalMinor],
       ["view=pending&balance=true", cashObligations.totalOutstanding.totalMinor],
     ] as const;
     for (const [query, figure] of cases) {
