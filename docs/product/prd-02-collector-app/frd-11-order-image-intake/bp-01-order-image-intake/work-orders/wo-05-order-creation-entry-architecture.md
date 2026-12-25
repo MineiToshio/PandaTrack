@@ -16,9 +16,9 @@ last_updated: 2026-07-29
 
 ## Summary
 
-Give order creation one door with two ways through it: a single "Nuevo pedido" selector, reachable from a floating action button on mobile and a primary bar button on desktop, with the navigation menus staying flat.
+**Agregar / Add** opens `/{locale}/orders/new` directly from Pedidos and Resumen. The floating link appears below `1024px` on those routes. Desktop uses the toolbar or header link. The first-purchase card also links to the form.
 
-This slice also closes a real gap that exists today: a user with orders already registered, standing on the Dashboard, has no button to create another one. They have to open the menu, enter Orders, and find the button there.
+The scope and implementation notes below retain the original delivery record.
 
 ## In Scope
 
@@ -56,14 +56,9 @@ This slice also closes a real gap that exists today: a user with orders already 
 
 ## E2E Acceptance Tests
 
-- On mobile, the Dashboard and the Orders list show the floating button; tapping it opens the selector with exactly two cards, and picking "Desde una imagen" reaches the intake surface.
-- On mobile, the bar "Nuevo" button is absent wherever the floating button renders.
-- At desktop width the floating button is absent, and the toolbar and Dashboard header buttons open the same selector.
-- The floating button is absent on Stores, Deliveries, order detail, delivery detail, and inside creation wizards.
-- With the floating button visible, a toast and its undo control are fully visible and tappable, and the last list card is not covered.
-- Neither the sidebar nor the mobile drawer exposes any create action.
-- On an account with no orders, the two cards render inline in the empty state and an order can be started from an image without creating a store first.
-- Step 1 of the manual form shows the hint line, and following it reaches the image method.
+- **Agregar** opens the same form from the mobile action, desktop toolbar, Summary header and initial empty state.
+- The mobile button clears the bottom bar; toasts clear the button.
+- The old photo URL redirects, preserving share markers.
 
 ## Implementation Notes
 

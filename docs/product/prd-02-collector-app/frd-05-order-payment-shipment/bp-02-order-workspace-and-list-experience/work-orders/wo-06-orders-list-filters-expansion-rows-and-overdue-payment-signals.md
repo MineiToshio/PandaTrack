@@ -13,13 +13,15 @@ implementation_status: IMPLEMENTED
 
 # WO-06 Orders List, Filters, Expansion Rows, and Overdue Payment Signals
 
-> **Update 2026-12-24.** The list has a cash strip, contextual empty states and new filters `ready` and `due`; payment overdue counts from the last day of the arrival window. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+> **Update 2026-12-24.** The list has a cash strip, contextual empty states and new filters `ready` and `due`; payment overdue begins after the last day of the arrival window. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
 
 > ADR 0044 takes precedence over conflicting requirements below. Filter pending, received and cancelled products. Derive status from each product and its parcel. Old batch links still open the matching product scope.
 
-> Current behavior, 2026-12-15. Pedidos / Orders uses the former Por tienda layout as its only view. Store groups start collapsed, with the former toolbar, search chip, rows and selection actions. The per-order layout, view switch, status selector, pagination and filter drawer described below are historical. See the [current FRD](../../frd-05-order-payment-shipment.md#current-requirements).
+> Current behavior, 2026-12-15. Pedidos / Orders uses the former Por tienda layout as its only view. Store groups start collapsed, with the former toolbar, search chip, rows and selection actions. The per-order layout, view switch, status selector, pagination and original filter sidebar described below are historical. See the [current FRD](../../frd-05-order-payment-shipment.md#current-requirements).
 
 ## Summary
+
+**Current checks.** Orders opens at `?view=pending`. An active cash-strip shortcut can be toggled off; turning one on clears other filters and search while retaining sort. The current month uses the first day of each product window and includes earlier months. Overdue begins after its last day. The old per-order list and its acceptance tests below are historical.
 
 Build the orders workspace list at `/orders`: a paginated, URL-backed list of order cards with a filter sidebar, removable filter chips, a default active-orders view, expandable cards that reveal associated items, an overdue-delivery warning signal, and a payment-progress summary per card. This slice replaces the current placeholder page and becomes the collector's primary entry point for reviewing and acting on their order history.
 

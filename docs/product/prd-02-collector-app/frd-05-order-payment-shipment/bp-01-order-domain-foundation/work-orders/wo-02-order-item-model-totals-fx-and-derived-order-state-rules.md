@@ -145,7 +145,7 @@ function deriveOrderStatus(items: OrderItemState[]): Exclude<OrderStatus, "CANCE
 - An empty `items` array returns `OPEN`.
 - This function is pure: no side effects, no database access.
 
-The function lives in `src/lib/orders/orderState.ts`. State re-derivation triggers are [`FRD-08`](../../../../frd-08-delivery-management/frd-08-delivery-management.md)'s responsibility — FRD-08 calls `deriveOrderStatus` and persists the result within the delivery mutation transaction.
+The function lives in `src/lib/orders/orderState.ts`. State re-derivation triggers are [`FRD-08`](../../../frd-08-delivery-management/frd-08-delivery-management.md)'s responsibility — FRD-08 calls `deriveOrderStatus` and persists the result within the delivery mutation transaction.
 
 ### `hasUnpaidBalance` derived field
 
@@ -262,7 +262,7 @@ Module paths must be validated against `.agents/rules/project-structure.mdc` and
 
 ## Assumptions
 
-- The `Delivery` model will carry a `status` field that includes `IN_TRANSIT` and `DELIVERED` states, defined in [`FRD-08`](../../../../frd-08-delivery-management/frd-08-delivery-management.md). The derivation algorithm depends on these values being queryable at mutation time.
+- The `Delivery` model will carry a `status` field that includes `IN_TRANSIT` and `DELIVERED` states, defined in [`FRD-08`](../../../frd-08-delivery-management/frd-08-delivery-management.md). The derivation algorithm depends on these values being queryable at mutation time.
 - The `DeliveryOrderItem` join table is the authoritative link between deliveries and order items. The delivery association check for item deletion operates on this table.
 - `StoreProductType` keys are managed by the admin app and are globally consistent. The stored key references the global catalog. The UI shows all catalog types without filtering by store assignment.
 

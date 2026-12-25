@@ -15,6 +15,8 @@ last_updated: 2026-07-24
 
 ## Summary
 
+**Current behavior.** Store-group and product-detail displays keep the store name. The current components have no removed-store badge or reason line. The original tombstone acceptance tests below describe the former order list and detail.
+
 Render collector orders that reference a removed (`REJECTED`) store without breaking. Where an order surfaces its store (order list rows, order detail header), the store name stays visible as plain text and a neutral tombstone marker is added: a compact "store no longer available" marker in the dense list surfaces and a fuller line under the store name in the detail hero. The message is neutral by default ("Esta tienda ya no está disponible") and uses sanction wording only when the store's `removalReason` is the abuse category. The order row is never hidden and never errors.
 
 This slice is the order-domain half of a cross-FRD requirement. The store-side moderation lifecycle, the `REJECTED` state, and the `Store.removalReason` enum are owned by [FRD-04 · BP-01 · WO-09](../../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md), which is already implemented. This slice only consumes them to render the tombstone; it introduces no new store-side state and never re-classifies removal reasons.

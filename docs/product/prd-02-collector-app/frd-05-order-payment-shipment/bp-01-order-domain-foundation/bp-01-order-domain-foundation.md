@@ -24,6 +24,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 ## Purpose
 
+The order-header model below records the original plan. The current purchase form writes a batch, purchased products and any initial payments in one transaction. Photo attempts keep an immutable confirmation; unchanged manual submissions reuse their key.
+
 Define the persistence, state, and monetary contracts that make order and payment behavior coherent before any list or detail experience is layered on top.
 
 ## Product migration
