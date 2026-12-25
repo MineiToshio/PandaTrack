@@ -119,9 +119,9 @@ shell is system chrome and is **not** redefined here.
 
 ### 2.1 Dashboard widget, `"Tu rango"` (`#p1`)
 
-`FR-12-35` fixes the widget's content; its slot is the dashboard's last row, beside punctuality
-and budget (full width between `1024px` and `1280px`), as recorded in
-[`fdd-06-dashboard.md § 2.1`](../frd-06-dashboard/fdd-06-dashboard.md#21-dashboard-dashboard).
+`FR-12-35` fixes the widget's content; its slot is the right half of the dashboard's second top
+row, beside `Presupuesto`, as recorded in
+[`fdd-06-dashboard.md § 2.2`](../frd-06-dashboard/fdd-06-dashboard.md#22-zone-anatomy).
 The prototype's `#p1` frame is a simplified dashboard built only to stage the widget in isolation,
 so its placement under the top bar is not the real one. This FDD specifies only the widget's own
 anatomy.

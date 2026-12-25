@@ -14,8 +14,6 @@ last_updated: 2026-08-26
 
 # WO-04 Progreso Section and Dashboard Widget
 
-> **Update 2026-12-24.** On Resumen the progress widget sits beside punctuality and budget (a third of the row on wide screens, full width otherwise), and is hidden when progression is hidden or empty. See [FRD-06 · Resumen](../../../frd-06-dashboard/frd-06-dashboard.md#resumen-2026-12-24).
-
 ## Summary
 
 Ship the collector-facing `Progreso` section: the route, its three tabs (`Resumen`, `Medallas`, `Rangos`), the URL-persisted active tab, the dashboard's `"Tu rango"` widget, and the navigation entry. Depends on [`WO-03`](wo-03-rank-ladder.md) for the ladder data and [`WO-05`](wo-05-medal-album.md) for the album data, since this is the first slice that renders the whole engine end to end. Writes the ADR for the phased social surface.

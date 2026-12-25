@@ -14,8 +14,6 @@ last_updated: 2026-08-03
 
 # WO-01 Dashboard Aggregation Foundation
 
-> **Update 2026-12-24.** Overdue starts after the last day of the arrival window (`paymentDue.ts`), free deliveries add nothing and never mark totals partial, and the aggregation also returns per-store rows. Current behavior: [FRD-06 · Resumen (2026-12-24)](../../frd-06-dashboard.md#resumen-2026-12-24).
-
 ## Summary
 
 Establish the read-only dashboard data layer that every dashboard zone depends on: shared period helpers (calendar month and budget cycle), the centralized base-currency rollup that excludes FX-unreconciled orders, the outstanding-balance aggregation, and the single `getDashboardData` query entry point. This Work Order is the foundation slice for [`BP-01`](../bp-01-dashboard-aggregation-and-surface.md). By design it ships no UI and no routes; it is validated with unit tests, not an E2E path.

@@ -864,7 +864,7 @@ When a control fills a computed amount, keep its accessible name in sync with th
 
 ### Figures that open their list
 
-A money or count figure that links must open a list holding exactly what it adds up, built with the list's own URL builder and predicate ([ADR 0049](decisions/0049-orders-home-and-figures-match-their-list.md)). A figure that no list explains stays plain text. The link's accessible name carries the label and the value.
+On Pedidos, a money or count figure that links must open a list holding exactly what it adds up, built with the list's own URL builder and predicate ([ADR 0049](decisions/0049-orders-home-and-figures-match-their-list.md)). A figure that no list explains stays plain text. The link's accessible name carries the label and the value. Resumen's cards are not held to this rule.
 
 **Figure strip.** A one-line summary above a list: the figures as links, then pressed-state chips with counts (`aria-pressed`, grouped under one label) that narrow the list. A figure ignores the list's current filters, so it never changes under them. A missing base currency or exchange rate is stated, never shown as zero.
 
