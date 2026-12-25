@@ -29,7 +29,6 @@ vi.mock("@/components/core/ViewTransitionLink", () => ({
   default: ({ children, ...props }: { children?: ReactNode }) => <a {...props}>{children}</a>,
 }));
 vi.mock("@/components/core/StoreAvatar", () => ({ default: () => <span data-testid="store-avatar" /> }));
-vi.mock("@/components/modules/OrderCreateMethodSelector/OrderCreateMethodSelector", () => ({ default: () => null }));
 vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/es/orders",
@@ -535,7 +534,7 @@ describe("StoreGroupedView", () => {
 
     it("replaces the FAB throughout selection mode, including an empty selection, and restores it on exit", () => {
       renderView({ groups: [makeGroup()], renderFab: true });
-      const fab = () => screen.queryByRole("button", { name: "fabLabel" });
+      const fab = () => screen.queryByRole("link", { name: "fabLabel" });
       expect(fab()).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "storeView.selection.enter" }));
       expect(fab()).not.toBeInTheDocument();

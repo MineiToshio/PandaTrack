@@ -144,16 +144,18 @@ it("says in the desktop search box that a search also covers what already arrive
   expect(screen.getAllByPlaceholderText("Store or product, including what arrived").length).toBeGreaterThan(0);
 });
 
-it.each([{ ready: "true" }, { due: "2026-12" }, { paidFrom: "2026-12-01" }, { paidTo: "2026-12-31" }])(
-  "keeps a search inside %o instead of widening it into history",
-  (raw) => {
-    renderWith(raw);
-    const [input] = screen.getAllByRole("searchbox");
-    fireEvent.change(input, { target: { value: "kingdom" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=pending&product=p1&sq=kingdom");
-  },
-);
+it.each<Record<string, string>>([
+  { ready: "true" },
+  { due: "2026-12" },
+  { paidFrom: "2026-12-01" },
+  { paidTo: "2026-12-31" },
+])("keeps a search inside %o instead of widening it into history", (raw) => {
+  renderWith(raw);
+  const [input] = screen.getAllByRole("searchbox");
+  fireEvent.change(input, { target: { value: "kingdom" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(pushMock).toHaveBeenLastCalledWith("/en/orders?view=pending&product=p1&sq=kingdom");
+});
 
 it.each([
   [{ ready: "true" }, "Ready at store"],
