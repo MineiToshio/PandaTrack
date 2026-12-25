@@ -4,8 +4,6 @@
       "searchPlaceholder": "Search product…",
       "searchAriaLabel": "Search product",
       "noMatches": "No products match \"{query}\".",
-      "eligibleCount": "{count, plural, one {# eligible} other {# eligible}}",
-      "selectAll": "All",
       "note": "You can add products from any product of this store. Products already delivered or in another active delivery don't appear here.",
       "selectedCount": "{count, plural, one {# product selected} other {# products selected}}",
       "undo": "Undo"
@@ -138,7 +136,7 @@
     },
     "products": {
       "title": "Products",
-      "fromOrder": "From"
+      "purchased": "Purchased {date}"
     },
     "summary": {
       "title": "Summary",
@@ -149,8 +147,7 @@
       "cost": "Shipping cost",
       "exchangeRate": "Exchange rate",
       "exchangeRateValue": "1 {from} = {rate} {to}",
-      "exchangeRatePending": "Pending update",
-      "sourceOrders": "Source products"
+      "exchangeRatePending": "Pending update"
     },
     "actions": {
       "title": "Actions",

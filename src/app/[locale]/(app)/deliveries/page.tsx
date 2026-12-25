@@ -18,7 +18,6 @@ import {
   canonicalDeliveryListingHref,
   clearedDeliveryListHref,
   countDeliveryListFilters,
-  hasDefaultDeliveryStatus,
   parseDeliveryListingParams,
   type DeliveryListActiveFilters,
 } from "./_utils/deliveryListingParams";
@@ -117,9 +116,8 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
     getTranslations({ locale, namespace: "components" }),
   ]);
   const filterCount = countDeliveryListFilters(activeFilters);
-  const onlyDefaultStatus = filterCount === 1 && hasDefaultDeliveryStatus(activeFilters);
-  const hasAnyFilter =
-    Boolean(parsed.nameQuery) || (filterCount > 0 && (storeOptions.length > 0 || !onlyDefaultStatus));
+  // Without a single delivery there is nothing to filter, so the first-use state is the honest one.
+  const hasAnyFilter = storeOptions.length > 0 && (Boolean(parsed.nameQuery) || filterCount > 0);
   const storesById: Record<string, string> = {};
   storeOptions.forEach((store) => {
     storesById[store.storeId] = store.storeName;

@@ -4,8 +4,6 @@
       "searchPlaceholder": "Buscar producto…",
       "searchAriaLabel": "Buscar producto",
       "noMatches": "Ningún producto coincide con \"{query}\".",
-      "eligibleCount": "{count, plural, one {# elegible} other {# elegibles}}",
-      "selectAll": "Todo",
       "note": "Puedes sumar productos de cualquier producto de esta tienda. Los ya entregados o en otra entrega activa no aparecen aquí.",
       "selectedCount": "{count, plural, one {# producto seleccionado} other {# productos seleccionados}}",
       "undo": "Deshacer"
@@ -138,7 +136,7 @@
     },
     "products": {
       "title": "Productos",
-      "fromOrder": "Desde"
+      "purchased": "Compra {date}"
     },
     "summary": {
       "title": "Resumen",
@@ -149,8 +147,7 @@
       "cost": "Costo de envío",
       "exchangeRate": "Tipo de cambio",
       "exchangeRateValue": "1 {from} = {rate} {to}",
-      "exchangeRatePending": "Pendiente de actualizar",
-      "sourceOrders": "Productos origen"
+      "exchangeRatePending": "Pendiente de actualizar"
     },
     "actions": {
       "title": "Acciones",

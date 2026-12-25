@@ -4,7 +4,6 @@ import {
   canonicalDeliveryListingHref,
   countDeliveryListFilters,
   clearedDeliveryListHref,
-  deliverySearchOverrides,
   parseDeliveryListingParams,
   type DeliveryListActiveFilters,
 } from "../deliveryListingParams";
@@ -25,9 +24,9 @@ const BASE_FILTERS: DeliveryListActiveFilters = {
 };
 
 describe("parseDeliveryListingParams", () => {
-  it("opens the bare list in transit, most recently received first", () => {
+  it("opens the bare list on every registered delivery, most recently received first", () => {
     const result = parseDeliveryListingParams({});
-    expect(result.statuses).toEqual(["IN_TRANSIT"]);
+    expect(result.statuses).toEqual([]);
     expect(result.sort).toBe("recent");
     expect(result.page).toBe(1);
   });
@@ -172,7 +171,7 @@ describe("canonical delivery URLs", () => {
     canonicalDeliveryListingHref(path, raw, parseDeliveryListingParams(raw));
 
   it("redirects a bare path once to the explicit default", () => {
-    expect(canonicalHref({})).toBe(`${path}?status=IN_TRANSIT`);
+    expect(canonicalHref({})).toBe(`${path}?status=all`);
     expect(canonicalHref({ status: "IN_TRANSIT" })).toBeNull();
   });
 
@@ -198,19 +197,10 @@ describe("canonical delivery URLs", () => {
     expect(parseDeliveryListingParams({ q: "berserk", status: "all" }).statuses).toEqual([]);
     expect(parseDeliveryListingParams({ q: "berserk", overdue: "true" }).statuses).toEqual(["IN_TRANSIT"]);
   });
-
-  it("widens a first search from the default and retains an explicit status on later searches", () => {
-    const filters: DeliveryListActiveFilters = { ...BASE_FILTERS, statuses: ["IN_TRANSIT"] };
-    expect(buildDeliveryListFilterUrl(path, filters, deliverySearchOverrides(filters, " berserk "))).toBe(
-      `${path}?q=berserk&status=all`,
-    );
-    expect(deliverySearchOverrides({ ...filters, nameQuery: "old" }, "new")).toEqual({ nameQuery: "new" });
-    expect(deliverySearchOverrides({ ...filters, overdueOnly: true }, "new")).toEqual({ nameQuery: "new" });
-  });
 });
 
 describe("delivery filter chip counts", () => {
-  it("counts the default status once and the explicit all-status list as zero", () => {
+  it("counts a single status once and the explicit all-status list as zero", () => {
     expect(countDeliveryListFilters({ ...BASE_FILTERS, statuses: ["IN_TRANSIT"] })).toBe(1);
     expect(countDeliveryListFilters(BASE_FILTERS)).toBe(0);
   });

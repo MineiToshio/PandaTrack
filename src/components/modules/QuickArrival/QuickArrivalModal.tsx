@@ -260,7 +260,7 @@ export default function QuickArrivalModal({
           <ul
             role="list"
             style={LIST_SCROLL_SHADOW}
-            className="max-h-[clamp(57px,calc(78dvh-411px),176px)] divide-y divide-[var(--border)] overflow-y-auto overscroll-contain rounded-xl [background-color:var(--surface-elevated)] px-3 [border:1px_solid_var(--border)] lg:max-h-56"
+            className="max-h-[clamp(57px,calc(78dvh-432px),176px)] divide-y divide-[var(--border)] overflow-y-auto overscroll-contain rounded-xl [background-color:var(--surface-elevated)] px-3 [border:1px_solid_var(--border)] lg:max-h-56"
           >
             {items.map((item) => (
               <li

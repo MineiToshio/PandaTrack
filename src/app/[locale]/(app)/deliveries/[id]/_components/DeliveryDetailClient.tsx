@@ -410,7 +410,6 @@ export default function DeliveryDetailClient({
   // A cancelled delivery that did arrive is an arrival that was undone, never one to reopen.
   const isUndoneArrival = status === "CANCELLED" && receivedDate !== null;
   const editHref = withRelativeReturnTo(`/${locale}${ROUTES.deliveries}/${delivery.id}/edit`, returnTo);
-  const sourceOrderCodes = delivery.sourceOrders.map((group) => group.orderHumanReadableId);
 
   const summaryCard = (
     <DeliverySummaryCard
@@ -423,7 +422,6 @@ export default function DeliveryDetailClient({
         exchangeRate: delivery.exchangeRate,
         needsExchangeRateUpdate: delivery.needsExchangeRateUpdate,
         store: { name: delivery.store.name, slug: delivery.store.slug },
-        sourceOrderCodes,
       }}
       status={status}
       receivedDate={receivedDate}

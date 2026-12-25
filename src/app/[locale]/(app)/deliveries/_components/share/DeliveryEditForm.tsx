@@ -208,15 +208,6 @@ export default function DeliveryEditForm({
     setProductsError(null);
   }, []);
 
-  const handleGroupToggle = useCallback((productIds: string[]) => {
-    setSelectedProductIds((current) => {
-      const allSelected = productIds.every((id) => current.includes(id));
-      if (allSelected) return current.filter((id) => !productIds.includes(id));
-      return [...new Set([...current, ...productIds])];
-    });
-    setProductsError(null);
-  }, []);
-
   const handleDataChange = useCallback((patch: Partial<DeliveryDataValues>) => {
     setData((prev) => ({ ...prev, ...patch }));
   }, []);
@@ -368,7 +359,6 @@ export default function DeliveryEditForm({
                   groups={products.byOrder}
                   selectedIds={selectedProductIds}
                   onToggleProduct={handleProductToggle}
-                  onToggleGroup={handleGroupToggle}
                   query={productQuery}
                   onQueryChange={setProductQuery}
                   currentIds={initialDelivery.currentProductIds}

@@ -16,7 +16,6 @@ const BASE_DELIVERY = {
   exchangeRate: 1.1,
   needsExchangeRateUpdate: false,
   store: { name: "Acme", slug: "acme" },
-  sourceOrderCodes: ["ORD-1"],
 };
 
 describe("DeliverySummaryCard — FX reconciliation", () => {
@@ -84,16 +83,16 @@ describe("DeliverySummaryCard: only what was really said", () => {
 
   it("leaves out a cost of 0 and a dispatch date that only repeats the arrival", () => {
     renderSummary({ cost: 0, needsExchangeRateUpdate: true }, "DELIVERED", day("2026-05-05"));
-    expect(labels()).toEqual(["store", "receivedDate", "sourceOrders"]);
+    expect(labels()).toEqual(["store", "receivedDate"]);
   });
 
   it("keeps both when the collector wrote them", () => {
     renderSummary({}, "DELIVERED", day("2026-05-08"));
-    expect(labels()).toEqual(["store", "shippedDate", "receivedDate", "cost", "sourceOrders"]);
+    expect(labels()).toEqual(["store", "shippedDate", "receivedDate", "cost"]);
   });
 
   it("does not expect an undone arrival any more", () => {
     renderSummary({ cost: 0 }, "CANCELLED", day("2026-05-05"));
-    expect(labels()).toEqual(["store", "sourceOrders"]);
+    expect(labels()).toEqual(["store"]);
   });
 });

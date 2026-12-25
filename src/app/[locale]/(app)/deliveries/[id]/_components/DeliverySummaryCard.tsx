@@ -21,7 +21,6 @@ type DeliverySummaryCardProps = {
     exchangeRate: number | null;
     needsExchangeRateUpdate: boolean;
     store: { name: string; slug: string };
-    sourceOrderCodes: string[];
   };
   status: DeliveryStatus;
   receivedDate: Date | null;
@@ -125,12 +124,6 @@ export default function DeliverySummaryCard({
           },
         ]
       : []),
-    {
-      key: "sourceOrders",
-      label: t("detail.summary.sourceOrders"),
-      value: delivery.sourceOrderCodes.join(" · "),
-      mono: true,
-    },
   ];
 
   return (

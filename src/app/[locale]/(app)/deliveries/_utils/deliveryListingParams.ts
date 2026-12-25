@@ -7,7 +7,6 @@ import {
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, ROUTES } from "@/lib/constants";
 import { toListingSearchParams } from "@/lib/listingSearchParams";
 
-const DEFAULT_DELIVERY_STATUS = "IN_TRANSIT";
 const ALL_STATUSES_PARAM = "all";
 const ALL_DELIVERY_STATUSES: DeliveryStatus[] = ["IN_TRANSIT", "DELIVERED", "CANCELLED"];
 
@@ -55,12 +54,11 @@ export function parseDeliveryListingParams(
   const nameQuery = typeof raw.q === "string" ? raw.q.trim() || undefined : undefined;
 
   const overdueOnly = parseBoolean(raw.overdue);
-  // An existing status key with no valid values represented an unrestricted list.
+  // No status means every registered delivery: arrivals are logged as already received, so a list
+  // that opened on what is still in transit would open empty.
   const statuses: DeliveryStatus[] = overdueOnly
     ? ["IN_TRANSIT"]
-    : raw.status !== undefined || nameQuery
-      ? normalizeDeliveryStatuses(arrayFromParam(raw.status))
-      : [DEFAULT_DELIVERY_STATUS];
+    : normalizeDeliveryStatuses(arrayFromParam(raw.status));
 
   const arrivalFrom = overdueOnly ? undefined : parseDateParam(raw.arrivalFrom);
   const arrivalTo = overdueOnly ? undefined : parseDateParam(raw.arrivalTo);
@@ -114,19 +112,6 @@ export function canonicalDeliveryListingHref(
     params.delete("arrivalTo");
   }
   return `${basePath}?${params}`;
-}
-
-export function hasDefaultDeliveryStatus(filters: DeliveryListActiveFilters): boolean {
-  return !filters.overdueOnly && filters.statuses.length === 1 && filters.statuses[0] === DEFAULT_DELIVERY_STATUS;
-}
-
-export function deliverySearchOverrides(
-  filters: DeliveryListActiveFilters,
-  value: string,
-): Partial<DeliveryListActiveFilters> {
-  const nameQuery = value.trim() || undefined;
-  const widen = nameQuery && !filters.nameQuery && hasDefaultDeliveryStatus(filters);
-  return widen ? { nameQuery, statuses: [] } : { nameQuery };
 }
 
 export function buildDeliveryListFilterUrl(

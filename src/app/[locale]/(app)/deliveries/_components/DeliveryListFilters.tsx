@@ -20,7 +20,6 @@ import {
 import {
   buildDeliveryListFilterUrl,
   countDeliveryListFilters,
-  deliverySearchOverrides,
   normalizeDeliveryStatuses,
   type DeliveryListActiveFilters,
 } from "../_utils/deliveryListingParams";
@@ -212,7 +211,7 @@ export default function DeliveryListFilters({ storeOptions, initial }: DeliveryL
 
   const submitSearch = useCallback(
     (value: string) => {
-      const next = deliverySearchOverrides(initial, value);
+      const next = { nameQuery: value.trim() || undefined };
       posthog.capture(POSTHOG_EVENTS.DELIVERY.LIST_SEARCHED, {
         query_present: Boolean(next.nameQuery),
         filter_count: countDeliveryListFilters({ ...initial, ...next }),

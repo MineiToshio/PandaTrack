@@ -80,7 +80,6 @@ export const ROUTES = {
   ordersAll: "/orders?view=all",
   ordersNew: "/orders/new",
   deliveries: "/deliveries",
-  deliveriesInTransit: "/deliveries?status=IN_TRANSIT",
   deliveriesAll: "/deliveries?status=all",
   payments: "/payments",
   budget: "/budget",
