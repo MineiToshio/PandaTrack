@@ -165,12 +165,15 @@ test.describe("Store moderation", () => {
     await page.getByRole("button", { name: /view summary/i }).click();
     const summaryDialog = page.getByRole("dialog", { name: /reports and suggestions/i });
     await expect(summaryDialog).toBeVisible();
+    // The notice leaves optimistically; reloading before the Server Action answers would abort it.
+    const resolved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stores/"));
     await summaryDialog
       .getByRole("button", { name: /^resolve$/i })
       .first()
       .click();
     // Optimistic: the notice goes with the report row, before the reload confirms it.
     await expect(page.getByText(/reports pending review/i)).toHaveCount(0, { timeout: 10_000 });
+    await resolved;
 
     await page.reload();
     await expect(page.getByText(/reports pending review/i)).toHaveCount(0);
