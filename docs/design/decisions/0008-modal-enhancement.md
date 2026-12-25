@@ -419,5 +419,14 @@ The installed Vaul version is **1.1.2** (`package.json` requests `^1.1.2`). Refe
 
 > No cambia el contrato visual. Cambia el comportamiento por defecto del cierre.
 
-Perder lo escrito por un click o toque accidental en el fondo resultó molesto, sobre todo al pagar. Desde esta fecha `<Modal>` ignora la pulsación fuera del panel salvo que la ventana declare `closeOnOutsideClick` (por defecto `false`), reservado para lo que solo se mira o se responde sí/no. La X, Esc y Cancelar no cambian, y `dismissible={false}` sigue bloqueando todo. El alias `closeOnBackdropClick` se eliminó porque no tenía consumidores. En celular se logra con `preventDefault` en `onPointerDownOutside` del contenido de Vaul; el arrastre hacia abajo sigue gobernado por `dragToDismiss`. El detalle operativo vive en `.agents/rules/modal-canonical-pattern.mdc`.
+Perder lo escrito por un click o toque accidental en el fondo resultó molesto, sobre todo al pagar. Desde esta fecha `<Modal>` ignora la pulsación fuera del panel salvo que la ventana declare `closeOnOutsideClick` (por defecto `false`), reservado para lo que solo se mira o se responde sí/no. La X, Esc y Cancelar no cambian, y `dismissible={false}` sigue bloqueando todo. El alias `closeOnBackdropClick` se eliminó porque no tenía consumidores. En celular se logra con `preventDefault` en `onPointerDownOutside` del contenido de Vaul; el arrastre hacia abajo sigue la misma regla (ver la nota siguiente). El detalle operativo vive en `.agents/rules/modal-canonical-pattern.mdc`.
 
+---
+
+## Nota 2026-12-25: un solo permiso para los gestos accidentales, y Esc por capas
+
+> No cambia el contrato visual, salvo que el drag handle de la hoja móvil aparece solo cuando la hoja se puede arrastrar.
+
+**Arrastre.** Deslizar hacia abajo cerraba en celular las ventanas con datos, y al recortar una foto el gesto de mover la imagen era el mismo que cerraba la hoja. `closeOnOutsideClick` gobierna ahora los dos gestos accidentales: la pulsación fuera y el arrastre. La prop `dragToDismiss` se eliminó porque ya no expresaba nada distinto. Sin permiso, `ModalSheet` pasa `handleOnly` a Vaul sin renderizar su handle, así que el panel no se arrastra y el contenido conserva su desplazamiento. `src/test/modal-outside-click-guard.test.ts` fija qué archivos tienen el permiso.
+
+**Esc.** Cada superficie escuchaba la tecla por su cuenta, sin saber cuál estaba encima: una pulsación cerraba el calendario y también la ventana. `useEscapeLayer` (`src/lib/a11y/useEscapeLayer.ts`) mantiene una pila por orden de apertura y entrega la tecla solo a la última. Escucha en `window` en fase de captura porque Radix, debajo de Vaul, escucha en `document` en captura, antes que cualquier `onKeyDown` de React. Se descartó respetar `defaultPrevented`: depende del orden en que se registran los listeners, y el de la ventana de abajo siempre se registra primero.

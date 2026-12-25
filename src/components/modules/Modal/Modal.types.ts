@@ -41,7 +41,7 @@ export type ModalSecondaryAction = {
 export type ModalProps = {
   /** Visible state. */
   isOpen: boolean;
-  /** Called when the modal must close (Esc, close button, an allowed outside click, programmatic). */
+  /** Called when the modal must close (Esc, close button, an allowed outside click or drag, programmatic). */
   onClose: () => void;
   /** Title — required for accessibility. */
   title: string;
@@ -84,17 +84,13 @@ export type ModalProps = {
    */
   dismissible?: boolean;
   /**
-   * When true, a click or tap outside the panel dismisses the modal. Default `false`, so a stray
-   * click never throws away what was typed or picked. Opt in only for a surface that is looked at
-   * or answered yes/no, with no field, selection or file of its own. `dismissible={false}` wins.
+   * When true, the modal can be left with a loose gesture: a click or tap outside the panel and, on
+   * the mobile sheet, dragging it down (its grab bar shows only then). Default `false`, so a stray
+   * press or a scroll never throws away what was typed or picked. Opt in only for a surface that is
+   * looked at or answered yes/no, with no field, selection or file of its own.
+   * `dismissible={false}` wins.
    */
   closeOnOutsideClick?: boolean;
-  /**
-   * When false, the mobile sheet cannot be dragged away and hides its grab handle, so a scroll
-   * gesture never costs the user a draft. Unlike `dismissible={false}`, the close button and Esc
-   * keep calling `onClose`. Default `true`. Ignored by the desktop dialog.
-   */
-  dragToDismiss?: boolean;
   /** Initial focus override (desktop dialog only). */
   initialFocusRef?: RefObject<HTMLElement | null>;
   /** Return focus override (desktop dialog only). */

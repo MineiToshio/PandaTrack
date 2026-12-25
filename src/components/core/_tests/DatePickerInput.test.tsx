@@ -49,6 +49,14 @@ describe("DatePickerInput", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("closes with Esc and returns to the trigger without managing the focus otherwise", () => {
+    const { open, trigger } = renderPicker();
+    open();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("moves the focus into the calendar, and Esc closes only the calendar", () => {
     const outerEscape = vi.fn();
     document.addEventListener("keydown", outerEscape);

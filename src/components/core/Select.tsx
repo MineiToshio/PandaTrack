@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { ChevronDown, Loader2, X } from "lucide-react";
 import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -282,15 +283,15 @@ function ControlledSelect({
         if (opt && !opt.disabled) selectOption(opt);
         break;
       }
-      case "Escape":
-        e.preventDefault();
-        closeDropdown();
-        triggerRef.current?.focus();
-        break;
       default:
         break;
     }
   }
+
+  useEscapeLayer(open, () => {
+    closeDropdown();
+    triggerRef.current?.focus();
+  });
 
   function handleContainerBlur(e: React.FocusEvent) {
     if (!containerRef.current?.contains(e.relatedTarget as Node | null)) {

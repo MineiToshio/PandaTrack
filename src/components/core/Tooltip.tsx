@@ -1,16 +1,8 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Portal from "@/components/core/Portal";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 
 const TOOLTIP_VIEWPORT_GAP_PX = 16;
@@ -98,14 +90,7 @@ export default function Tooltip({
     setCoords(null);
   }, []);
 
-  const handleTriggerKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === "Escape") {
-        close();
-      }
-    },
-    [close],
-  );
+  useEscapeLayer(open, close);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -118,20 +103,13 @@ export default function Tooltip({
     if (!open) {
       return;
     }
-    const handleEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        close();
-      }
-    };
-    window.addEventListener("keydown", handleEscape);
     window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
     return () => {
-      window.removeEventListener("keydown", handleEscape);
       window.removeEventListener("scroll", updatePosition, true);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [close, open, updatePosition]);
+  }, [open, updatePosition]);
 
   const transform =
     side === "top"
@@ -175,7 +153,6 @@ export default function Tooltip({
           aria-describedby={open ? tooltipId : undefined}
           onFocus={() => setOpen(true)}
           onBlur={close}
-          onKeyDown={handleTriggerKeyDown}
         >
           {children}
         </button>

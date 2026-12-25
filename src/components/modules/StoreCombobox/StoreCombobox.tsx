@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import StoreAvatar from "@/components/core/StoreAvatar";
 import { MobilePicker } from "@/components/modules/MobilePicker";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { foldSearchText } from "@/lib/strings/foldSearchText";
 
@@ -142,6 +143,8 @@ export default function StoreCombobox({
     setQuery("");
     setActiveIdx(-1);
   }, []);
+
+  useEscapeLayer(open, closeCombobox);
 
   const handleCreate = () => {
     closeCombobox();
@@ -335,8 +338,6 @@ export default function StoreCombobox({
                       closeCombobox();
                     }
                   }
-                } else if (e.key === "Escape") {
-                  closeCombobox();
                 }
               }}
             />

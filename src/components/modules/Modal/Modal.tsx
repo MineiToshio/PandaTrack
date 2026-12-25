@@ -22,8 +22,8 @@ import ModalSheet from "./ModalSheet";
  * - **Desktop (≥768px)**: renders `<ModalDialog>` — centered hand-rolled
  *   dialog with Semantic Depth visual contract.
  * - **Mobile (<768px)**: renders `<ModalSheet>` — bottom sheet using Vaul
- *   for drag-to-dismiss + iOS safe area + scroll lock. Same Semantic
- *   Depth language (icon-circle, tones, backdrop blur).
+ *   for iOS safe area + scroll lock (and drag-to-dismiss where allowed, see
+ *   below). Same Semantic Depth language (icon-circle, tones, backdrop blur).
  *
  * The choice is automatic via `useIsMobile()`. Consumers see a single
  * public API.
@@ -42,12 +42,14 @@ import ModalSheet from "./ModalSheet";
  * - Border-radius 20px (`--radius-2xl`); top corners only on mobile sheet.
  * - Spring enter (`280ms linear stops`) on desktop, slide-up on mobile.
  * - `prefers-reduced-motion` → fade only, no scale.
- * - Focus trap, Esc to close, drag-down to close on mobile (when
- *   `dismissible`).
- * - A click or tap outside the panel does **nothing** unless the caller sets
- *   `closeOnOutsideClick`: losing typed data to a stray click is the failure
- *   this default prevents. Only surfaces with no field, selection or file of
- *   their own opt in (a viewed image, a celebration, a yes/no confirm).
+ * - Focus trap, Esc to close (when `dismissible`). Esc reaches only the topmost
+ *   layer: a calendar, list or sheet open over the modal closes by itself
+ *   (`useEscapeLayer`).
+ * - A click or tap outside the panel, or dragging the mobile sheet down, does
+ *   **nothing** unless the caller sets `closeOnOutsideClick`: losing typed data
+ *   to an accidental gesture is the failure this default prevents. Only surfaces
+ *   with no field, selection or file of their own opt in (a viewed image, a
+ *   celebration, a yes/no confirm); only they show the grab bar.
  *
  * ## API summary
  * - Required: `isOpen`, `onClose`, `title`.
@@ -55,7 +57,7 @@ import ModalSheet from "./ModalSheet";
  *   desktop only), `subtitle` (or legacy `description`).
  * - Actions: `primaryAction`, `secondaryAction`, `tertiaryAction`, or a custom `footer`.
  * - Behavior: `dismissible` (default `true`), `closeOnOutsideClick` (default `false`),
- *   `dragToDismiss` (mobile sheet), `role` (`dialog` | `alertdialog`).
+ *   `role` (`dialog` | `alertdialog`).
  * - Backward-compat aliases preserved: `description`, `closeButtonLabel`.
  *
  * ## When to use which `tone`

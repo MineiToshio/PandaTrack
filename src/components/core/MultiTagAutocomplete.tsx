@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import Chip from "@/components/core/Chip";
 import { foldSearchText } from "@/lib/strings/foldSearchText";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 
 export type MultiTagAutocompleteOption = {
@@ -155,15 +156,15 @@ export default function MultiTagAutocomplete({
     if (event.key === "Backspace" && query.trim().length === 0 && selectedValues.length > 0) {
       event.preventDefault();
       removeOption(selectedValues[selectedValues.length - 1]);
-      return;
-    }
-
-    if (event.key === "Escape") {
-      setQuery("");
-      setActiveOptionIndex(-1);
-      setIsDropdownOpen(false);
     }
   };
+
+  // Keyed to the list being visible: focused with nothing left to offer, the field has no layer.
+  useEscapeLayer(availableOptions.length > 0, () => {
+    setQuery("");
+    setActiveOptionIndex(-1);
+    setIsDropdownOpen(false);
+  });
 
   return (
     <div className={cn("space-y-2", className)}>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useId, useRef, type MouseEvent } from "react";
 import Portal from "@/components/core/Portal";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { FOCUS_OPTIONS_NO_SCROLL, getFocusableElements } from "@/lib/a11y/focusable";
 import type { ModalProps } from "./Modal.types";
@@ -51,12 +52,6 @@ export default function ModalDialog({
   const descriptionId = descriptionIdProp ?? generatedDescriptionId;
   const panelRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<Element | null>(null);
-  // Stable ref so onClose never appears in the useEffect deps — prevents
-  // the effect from re-running (and re-focusing) on every parent re-render.
-  const onCloseRef = useRef(onClose);
-  useLayoutEffect(() => {
-    onCloseRef.current = onClose;
-  });
 
   const isDismissible = dismissible ?? true;
   const subtitleNode = subtitle ?? description;
@@ -83,11 +78,6 @@ export default function ModalDialog({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && isDismissible) {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
       if (event.key !== "Tab" || !panelRef.current) return;
       const focusables = getFocusableElements(panelRef.current);
       if (focusables.length === 0) {
@@ -124,7 +114,11 @@ export default function ModalDialog({
         node.focus(FOCUS_OPTIONS_NO_SCROLL);
       }
     };
-  }, [isOpen, isDismissible, initialFocusRef, returnFocusRef]);
+  }, [isOpen, initialFocusRef, returnFocusRef]);
+
+  useEscapeLayer(isOpen, () => {
+    if (isDismissible) onClose();
+  });
 
   if (!isOpen) return null;
 

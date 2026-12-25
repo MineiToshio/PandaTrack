@@ -5,6 +5,7 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } fr
 import { es } from "react-day-picker/locale/es";
 import { DayPicker, type ChevronProps, type DateRange } from "react-day-picker";
 import Portal from "@/components/core/Portal";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 
 function CalendarChevron({ orientation = "right", disabled, className }: ChevronProps) {
@@ -157,23 +158,20 @@ export default function DateRangePickerInput({
       if (popupRef.current?.contains(target)) return;
       setIsOpen(false);
     }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setIsOpen(false);
-    }
     function handleViewport() {
       reposition();
     }
     document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleKey);
     window.addEventListener("resize", handleViewport);
     window.addEventListener("scroll", handleViewport, true);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleKey);
       window.removeEventListener("resize", handleViewport);
       window.removeEventListener("scroll", handleViewport, true);
     };
   }, [isOpen]);
+
+  useEscapeLayer(isOpen, () => setIsOpen(false));
 
   const openPicker = () => {
     setStep("from");

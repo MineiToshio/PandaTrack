@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { pressOutside } from "@/test/pressOutside";
 import OrderAddProductSheet from "../share/OrderAddProductSheet";
@@ -16,7 +16,7 @@ function renderSheet() {
       open
       mode="create"
       currencyCode="PEN"
-      productTypeKeys={[]}
+      productTypeKeys={["figure", "manga", "cards", "plush", "model", "book"]}
       tProductTypes={(key) => key}
       onOpenChange={onOpenChange}
       onSubmit={onSubmit}
@@ -47,5 +47,20 @@ describe("OrderAddProductSheet", () => {
     const { onOpenChange } = renderSheet();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it.each([
+    ["the search box", () => screen.getByRole("searchbox")],
+    ["an option", () => screen.getByRole("option", { name: "manga" })],
+  ])("closes only the type picker with Esc from %s, and keeps what was typed", (_name, focused) => {
+    const { onOpenChange } = renderSheet();
+    fireEvent.click(document.querySelector('[aria-haspopup="dialog"]')!);
+    const target = focused();
+    act(() => target.focus());
+    fireEvent.keyDown(target, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("nameLabel")).toHaveValue("Chopper figure");
+    expect(screen.getByRole("textbox", { name: /unitPriceLabel/ })).toHaveValue("150");
   });
 });

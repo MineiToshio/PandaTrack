@@ -2,6 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import { Drawer } from "vaul";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import type { ModalProps } from "./Modal.types";
 import { hasModalFooter, ModalFooter, ModalHeader } from "./ModalContent";
@@ -11,8 +12,9 @@ import { useSheetKeyboardViewport } from "./useSheetKeyboardViewport";
  * # ModalSheet — mobile bottom sheet (ADR 0008 Extension · Adaptive)
  *
  * Internal implementation of the canonical `<Modal>` for mobile viewports
- * (<768px). Uses Vaul (built on Radix Dialog) for drag-to-dismiss, focus
- * trap, scroll lock, Esc handling and iOS safe-area awareness.
+ * (<768px). Uses Vaul (built on Radix Dialog) for the focus trap, scroll
+ * lock, iOS safe-area awareness and, only when the caller sets
+ * `closeOnOutsideClick`, drag-to-dismiss with its grab bar.
  *
  * Inherits Semantic Depth: same tonal icon-circle, same backdrop blur,
  * same `--radius-2xl` (top corners only), same tones — only the
@@ -37,7 +39,6 @@ export default function ModalSheet({
   footer,
   role = "dialog",
   dismissible,
-  dragToDismiss = true,
   closeOnOutsideClick = false,
   className,
   bodyClassName,
@@ -59,7 +60,14 @@ export default function ModalSheet({
     if (!open) onClose();
   };
 
-  // Stops only the outside press: Esc, the close button and dragging reach Vaul as before.
+  // One flag for the two accidental gestures: a press outside, and dragging the panel down.
+  const canDragAway = isDismissible && closeOnOutsideClick;
+
+  // Ahead of Radix's own Esc handling, which knows nothing about the lists and sheets on top.
+  useEscapeLayer(isOpen, () => {
+    if (isDismissible) onClose();
+  });
+
   const handlePointerDownOutside = (event: Event) => {
     if (!closeOnOutsideClick) event.preventDefault();
   };
@@ -69,9 +77,9 @@ export default function ModalSheet({
       open={isOpen}
       onOpenChange={handleOpenChange}
       dismissible={isDismissible}
-      // No `<Drawer.Handle>` is rendered, so "handle only" means the panel cannot be dragged at all
-      // while Vaul's close button, Esc and backdrop paths stay live.
-      handleOnly={!dragToDismiss}
+      // No `<Drawer.Handle>` is rendered (the grab bar below is a plain element), so "handle only"
+      // means the panel cannot be dragged at all.
+      handleOnly={!canDragAway}
       direction="bottom"
       repositionInputs={false}
     >
@@ -102,7 +110,7 @@ export default function ModalSheet({
               styles. */}
           <Drawer.Title className="sr-only">{title}</Drawer.Title>
           {hasSubtitle && <Drawer.Description className="sr-only">{subtitleNode as ReactNode}</Drawer.Description>}
-          {dragToDismiss && (
+          {canDragAway && (
             <div className="mx-auto mt-2 mb-1 h-1 w-9 flex-shrink-0 rounded-full [background:var(--border-strong)]" />
           )}
           <ModalHeader

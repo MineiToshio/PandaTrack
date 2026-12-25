@@ -23,7 +23,7 @@ Canonical visual = **Semantic Depth**:
 - Spring entry animation `scale 0.96 → 1` with `--ease-out-expressive`, duration `--motion-base`. Backdrop fade 200ms.
 - Border-radius `--radius-2xl` (20px) on the panel.
 - `--text-on-accent` for primary CTA text (light token in light mode, dark token in dark mode).
-- Focus trap, Esc closes. A click or tap outside does not close (see below).
+- Focus trap, Esc closes the topmost layer only. A click or tap outside, or dragging the mobile sheet down, does not close (see below).
 - `prefers-reduced-motion` fallback (no scale, opacity only).
 
 ## How to use the canonical Modal
@@ -56,13 +56,20 @@ Default `adaptive`: bottom sheet under 768px, centered dialog above. That is cor
 
 This is **not** an escape hatch for a form or confirm you would rather see centered. If you reach for it on an actionable modal, the answer is `adaptive`.
 
-## A press outside does not close (`closeOnOutsideClick`, default `false`)
+## A loose gesture does not close (`closeOnOutsideClick`, default `false`)
 
-A click or tap on the dimmed area around the modal does nothing: it does not call `onClose`, so it neither closes nor opens a "leave without saving?" question. Losing typed data to a stray press is the failure this default prevents. The close button, Esc and the Cancel action behave as usual, discard confirms included, and `dismissible={false}` still blocks everything.
+A click or tap on the dimmed area around the modal, or dragging the mobile sheet down, does nothing: it does not call `onClose`, so it neither closes nor opens a "leave without saving?" question. Losing typed data to an accidental gesture is the failure this default prevents (on a phone, scrolling a form or moving a photo in the cropper is the same gesture as dragging the sheet away). One prop governs both, and the grab bar shows only when the drag works; there is no separate drag prop. The close button, Esc and the Cancel action behave as usual, discard confirms included, and `dismissible={false}` still blocks everything.
 
-Opt in with `closeOnOutsideClick` **only** for a surface that is looked at or answered yes/no: a viewed image, a celebration, a read-only summary, a plain confirm. A surface with any field, checkbox, radio, rating, file or picker never opts in. A modal that switches modes decides per mode (`ProductDetailModal` opts in only for its two plain confirms), and when in doubt it stays closed to outside presses.
+Opt in with `closeOnOutsideClick` **only** for a surface that is looked at or answered yes/no: a viewed image, a celebration, a read-only summary, a plain confirm. A surface with any field, checkbox, radio, rating, file or picker never opts in. A modal that switches modes decides per mode (`ProductDetailModal` opts in only for its two plain confirms), and when in doubt it stays closed to loose gestures. `src/test/modal-outside-click-guard.test.ts` holds the reviewed list of files that opt in, with how many times: a new use fails until it is added there.
 
-`<Sheet>` takes the same prop with the opposite default (`true`), because its usual contents are menus and option lists. A sheet where the user types or picks something worth keeping passes `closeOnOutsideClick={false}` (`OrderAddProductSheet`).
+`<Sheet>` takes the same prop with the opposite default (`true`), because its usual contents are menus and option lists. A sheet where the user types or picks something worth keeping passes `closeOnOutsideClick={false}` (`OrderAddProductSheet`). `<Sheet>` has no drag gesture; its handle is decorative.
+
+## Esc reaches only the topmost layer (`useEscapeLayer`)
+
+Anything that opens over the page or over a window and closes with Esc (a modal, a sheet, a calendar, an option list, a tooltip) registers with `useEscapeLayer(isOpen, onEscape)` from `src/lib/a11y/useEscapeLayer.ts`. The last one opened gets the key and nobody else hears it, so Esc on an open calendar closes the calendar and leaves the window and its typed data alone.
+
+- Do not add a `keydown` listener for Esc, nor handle Esc in the `onKeyDown` of a popup: inside a modal that code never runs, because the key goes to the topmost registered layer before React or Radix see it. An unregistered popup means Esc closes the window underneath.
+- `src/components/modules/Modal/_tests/ModalEscape.test.tsx` runs every floating component over the real modal on both widths. Add the new one to its list.
 
 ## Submit dismissal — Optimistic Confirmation
 

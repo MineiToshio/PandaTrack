@@ -6,6 +6,7 @@ import { DayPicker, type ChevronProps, type Matcher } from "react-day-picker";
 import { es } from "react-day-picker/locale/es";
 import Pill from "@/components/core/Pill";
 import Portal from "@/components/core/Portal";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 
 function CalendarChevron({ orientation = "right", disabled, className }: ChevronProps) {
@@ -43,8 +44,8 @@ type DatePickerInputProps = {
   /** Replaces the formatted value in the trigger, e.g. "Today, 23 Dec". */
   displayValue?: string;
   /**
-   * Makes the calendar a keyboard stop: opening moves the focus into it, and Esc or a selection
-   * closes only the calendar and returns to the trigger, leaving an enclosing modal open.
+   * Makes the calendar a keyboard stop: opening moves the focus into it, and a selection returns it
+   * to the trigger. Esc closes only the calendar and returns to the trigger with or without this.
    */
   manageFocus?: boolean;
   /** Quick-select pills rendered inside the popup. */
@@ -184,19 +185,10 @@ export default function DatePickerInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `reposition` reads refs + props on call.
   }, [isOpen, popupAlign]);
 
-  useEffect(() => {
-    if (!isOpen || !manageFocus) return;
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      setIsOpen(false);
-      triggerRef.current?.focus({ preventScroll: true });
-    }
-    // On `window` in the capture phase, ahead of the modal's own Esc listener on `document`.
-    window.addEventListener("keydown", handleEscape, true);
-    return () => window.removeEventListener("keydown", handleEscape, true);
-  }, [isOpen, manageFocus]);
+  useEscapeLayer(isOpen, () => {
+    setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  });
 
   const dayDisabled: Matcher[] = [];
   if (disableFuture) dayDisabled.push(isFutureCalendarDay);

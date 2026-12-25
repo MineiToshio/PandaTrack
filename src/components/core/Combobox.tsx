@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { Check, ChevronDown, Loader2, Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -124,6 +125,8 @@ export default function Combobox(props: ComboboxProps) {
     triggerRef.current?.focus();
   }
 
+  useEscapeLayer(open, closePopover);
+
   function handleSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     switch (e.key) {
       case "ArrowDown": {
@@ -163,7 +166,6 @@ export default function Combobox(props: ComboboxProps) {
         }
         break;
       }
-      case "Escape":
       case "Tab":
         closePopover();
         break;

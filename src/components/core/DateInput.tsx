@@ -1,5 +1,6 @@
 "use client";
 
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -91,17 +92,10 @@ export default function DateInput({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, [open, onBlur]);
 
-  useEffect(() => {
-    if (!open) return;
-    function handleEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", handleEsc);
-    return () => document.removeEventListener("keydown", handleEsc);
-  }, [open]);
+  useEscapeLayer(open, () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  });
 
   const selectedDate = value ? parseISO(value) : undefined;
   const minDate = min ? parseISO(min) : undefined;

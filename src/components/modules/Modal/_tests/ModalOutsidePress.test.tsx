@@ -52,13 +52,6 @@ describe.each([
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("does nothing when the drag is off too", async () => {
-    const onClose = vi.fn();
-    render(modal({ onClose, dragToDismiss: false }));
-    await pressOutside();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it("stays blocked when the modal is not dismissible, even opted in", async () => {
     const onClose = vi.fn();
     render(modal({ onClose, dismissible: false, closeOnOutsideClick: true }));

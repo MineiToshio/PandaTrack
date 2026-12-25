@@ -4,6 +4,7 @@ import { ChevronDown, Search } from "lucide-react";
 import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Portal from "@/components/core/Portal";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
 import { foldSearchText } from "@/lib/strings/foldSearchText";
 import { cn } from "@/lib/styles";
@@ -85,6 +86,8 @@ export default function ItemTypePicker({
     onOpenChange(false);
     triggerRef.current?.focus();
   }, [onOpenChange]);
+
+  useEscapeLayer(open, closeAndRestoreFocus);
 
   // Reset query each time the picker opens; focus the search input.
   useEffect(() => {
@@ -175,14 +178,6 @@ export default function ItemTypePicker({
         <Portal>
           <div
             ref={popoverRef}
-            onKeyDown={(event) => {
-              // On the container, not only on the search input: Escape has to work from the option
-              // list too, which is where a keyboard user actually is by the time they want out.
-              if (event.key === "Escape") {
-                event.stopPropagation();
-                closeAndRestoreFocus();
-              }
-            }}
             style={{
               position: "fixed",
               top: coords.top,

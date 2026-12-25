@@ -79,13 +79,13 @@ API: `leadingIcon`, `trailingIcon`, `prefix`, `suffix`, `loading`, `error` (bool
 **Adaptive Modal Pattern** (ADR 0008 Extensión 2026-05-11): el componente Modal se renderiza diferente según viewport:
 
 - **Desktop ≥768px** → centered dialog con Semantic Depth (Version B de ADR 0008).
-- **Mobile <768px** → **bottom sheet** con drag handle, sticky CTA footer, `safe-area-inset-bottom`, mismo Semantic Depth (icon-circle tonal heredado).
+- **Mobile <768px** → **bottom sheet** con sticky CTA footer, `safe-area-inset-bottom`, mismo Semantic Depth (icon-circle tonal heredado).
 
 **Arquitectura interna (4 archivos en `src/components/modules/Modal/`):**
 
 1. `Modal.tsx` — **público, smart wrapper** (~30 líneas). Usa `useIsMobile()` y delega. Es lo único que importan los callsites.
 2. `ModalDialog.tsx` — **internal, desktop centered** (~350 líneas). El Modal hand-rolled actual renombrado, sin cambios funcionales. Sin deps externas.
-3. `ModalSheet.tsx` — **internal, mobile bottom sheet** (~150 líneas). Usa [Vaul](https://vaul.emilkowal.ski/) para drag-to-dismiss + snap points + safe-area.
+3. `ModalSheet.tsx` — **internal, mobile bottom sheet** (~150 líneas). Usa [Vaul](https://vaul.emilkowal.ski/) para focus trap + scroll lock + safe-area y, solo con `closeOnOutsideClick`, drag-to-dismiss.
 4. `ModalContent.tsx` — **internal shared** (~150 líneas). Header (icon-circle + title + close) + Footer (actions). Reusado por Dialog y Sheet — DRY garantizado.
 
 **Dependencias** (ver ADR 0010 — UI Primitive Libraries Approval Policy):
@@ -96,7 +96,7 @@ API: `leadingIcon`, `trailingIcon`, `prefix`, `suffix`, `loading`, `error` (bool
 
 **Excepción full-screen sheet**: cuando contenido es muy largo (>4 secciones / scroll significativo) → full-screen sheet (ver el prototipo de FRD-05, pantalla de reconciliación FX en mobile).
 
-API obligatoria de `<Modal>`: `tone` (`default | destructive | warning | info | success` — `success` agregado en S9 Fase B para "Marcar como llegada", M06), `size` (`md | lg`), `primaryAction` (`variant: primary | destructive | success | warning` — success/warning pintan el CTA con el token semántico), `secondaryAction`, opcional `tertiaryAction`, `icon` (Lucide en icon-circle tonal de 48px). Un click o toque fuera no cierra la ventana salvo que declare `closeOnOutsideClick` (por defecto `false`). Para mobile: `ModalSheet` inyecta drag handle + sticky footer automáticamente.
+API obligatoria de `<Modal>`: `tone` (`default | destructive | warning | info | success` — `success` agregado en S9 Fase B para "Marcar como llegada", M06), `size` (`md | lg`), `primaryAction` (`variant: primary | destructive | success | warning` — success/warning pintan el CTA con el token semántico), `secondaryAction`, opcional `tertiaryAction`, `icon` (Lucide en icon-circle tonal de 48px). Un click o toque fuera, o deslizar la hoja hacia abajo en celular, no cierra la ventana salvo que declare `closeOnOutsideClick` (por defecto `false`). Para mobile: `ModalSheet` inyecta el sticky footer automáticamente, y el drag handle solo con `closeOnOutsideClick`. Esc cierra solo la capa superior: todo lo que se abre encima (calendario, lista, hoja, otra ventana) se registra con `useEscapeLayer`.
 
 ARIA: usar `role="alertdialog"` para destructivas (Eliminar, Cancelar pedido), `role="dialog"` para forms/pickers.
 
@@ -109,7 +109,7 @@ Counterpart mobile del Modal — implementado como `ModalSheet.tsx` interno (NO 
 Spec visual del bottom sheet (resumen):
 
 - `position: fixed; bottom: 0;` con `border-radius: 20px 20px 0 0` (solo top corners).
-- Drag handle 36×4 px en `--border-strong`, margin `8px auto 4px`.
+- Drag handle 36×4 px en `--border-strong`, margin `8px auto 4px`, solo si la hoja se puede arrastrar (`closeOnOutsideClick`). Sin él, el header conserva su `padding-top` de 24px.
 - Header igual al Modal (icon-circle tonal 48px cuando aplica) o simplificado para action menus/pickers.
 - Body `padding: 16px 18px 10px; overflow-y: auto`.
 - Sticky footer con `safe-area-inset-bottom`, `border-top: 1px solid var(--border)`, `min-height: 44px` por botón (HIG tap target).
@@ -404,7 +404,8 @@ Spec completo: `docs/design/components.md`. Demo visual: `#s7-orders-list-filter
 - ❌ Devolver "cierre" sin verificar el código modificado. Después de cada Edit, leer el archivo y pegar el snippet en el reporte.
 - ❌ Mezclar visualmente paletas (Velvet en `src/` solamente; las alternativas viven solo en demo y docs).
 - ❌ Usar `<select>` nativo aunque sea para 3 opciones — usar Select con buscador integrado.
-- ❌ Cerrar al tocar fuera una ventana donde se escribe o se elige algo (FilterDrawer, `<Modal>` por defecto, `<Sheet closeOnOutsideClick={false}>`): solo X, Esc y Cancelar. `closeOnOutsideClick` en `<Modal>` es solo para lo que se mira o se responde sí/no (imagen ampliada, celebración, resumen de solo lectura, confirmación simple), nunca con campos, casillas, archivos ni selectores.
+- ❌ Cerrar al tocar fuera, o al deslizar hacia abajo, una ventana donde se escribe o se elige algo (FilterDrawer, `<Modal>` por defecto, `<Sheet closeOnOutsideClick={false}>`): solo X, Esc y Cancelar. `closeOnOutsideClick` en `<Modal>` es solo para lo que se mira o se responde sí/no (imagen ampliada, celebración, resumen de solo lectura, confirmación simple), nunca con campos, casillas, archivos ni selectores. La lista autorizada vive en `src/test/modal-outside-click-guard.test.ts`.
+- ❌ Escuchar Esc por cuenta propia (`addEventListener("keydown")` u `onKeyDown`) en algo que se abre encima de otra cosa: cierra también la ventana de abajo o no se ejecuta. Usar `useEscapeLayer`.
 - ❌ Confundir `<FilterDrawer>` con `<Modal>` y usar uno donde corresponde el otro. Son patrones distintos con código independiente. Filtros de listado → `<FilterDrawer>` (side drawer desktop / bottom-sheet mobile, hand-rolled, sin Vaul). Decisiones discretas (confirm, alert, form corto) → `<Modal>` (centered desktop / bottom-sheet mobile via Vaul). El parecido visual del mobile bottom-sheet es coherencia del design system, no acoplamiento arquitectónico.
 - ❌ Alcanzar los 44×44 con un `::before` cuando el vecino más cercano es **otro control** (un chevron a 4px, un chip de la fila de arriba, el mismo botón una fila más abajo). Dos expansiones más juntas que `2N` se solapan y la posterior en el DOM se queda con toda la banda, sin que nada se vea en pantalla. Ahí se **redimensiona la caja** (`size-11` de base, caja compacta detrás de la variante `md:`/`lg:`), porque dos cajas en flujo normal no pueden solaparse. Ver `docs/design/interface-patterns.md` §12; el guard es `src/test/tap-target-guard.test.ts`.
 - ❌ Comprimir de vuelta el grupo final de un campo (clear + chevron) "porque ocupa mucho en táctil". Debajo de `md` muestra **un** control: el clear si hay valor, el icono de estado si no. El chevron es decoración; el cuerpo del campo ya abre la lista.
@@ -693,7 +694,7 @@ Descubiertos en S7-A.3. Aplican a cualquier módulo con pantalla de detalle de e
 
 Descubierto en S7-A.2 (rediseño mobile de Orders). Aplica a TODOS los modales/sheets del rediseño desde ahora.
 
-- **Adaptive Modal canónico** (L071, ADR 0008 Extensión 2026-05-11). El componente `<Modal>` se renderiza diferente según viewport: en desktop ≥768px = centered dialog Semantic Depth (ADR 0008 Version B); en mobile <768px = bottom sheet con drag handle 36×4px en top corners (`--radius-2xl`), sticky CTA footer con `safe-area-inset-bottom`, animación `translateY(100% → 0)` 280ms. **Arquitectura**: `Modal.tsx` (smart wrapper público) + `ModalDialog.tsx` (desktop hand-rolled) + `ModalSheet.tsx` (mobile, usa [Vaul](https://vaul.emilkowal.ski/)) + `ModalContent.tsx` (shared subcomponents). Callsites importan SOLO `<Modal>` — los demás son internos al folder. **Deps** (ver ADR 0010): `vaul` única lib UI top-level aprobada; Radix Dialog viene transitivo dentro de Vaul (NO se importa directo). ARIA: `role="alertdialog"` para destructivas (Eliminar, Cancelar), `role="dialog"` para forms/pickers. **Prohibido implementar modales centrados en mobile.** Excepción full-screen sheet cuando contenido excede ~4 secciones (caso FX Reconciliación). Demos visuales: anchors `*-mobile` del demo HTML (`s7-order-detail-delete-mobile`, `s7-order-detail-pay-mobile`, `s7-order-detail-actions-mobile`, etc.).
+- **Adaptive Modal canónico** (L071, ADR 0008 Extensión 2026-05-11). El componente `<Modal>` se renderiza diferente según viewport: en desktop ≥768px = centered dialog Semantic Depth (ADR 0008 Version B); en mobile <768px = bottom sheet con top corners `--radius-2xl` (drag handle 36×4px solo con `closeOnOutsideClick`), sticky CTA footer con `safe-area-inset-bottom`, animación `translateY(100% → 0)` 280ms. **Arquitectura**: `Modal.tsx` (smart wrapper público) + `ModalDialog.tsx` (desktop hand-rolled) + `ModalSheet.tsx` (mobile, usa [Vaul](https://vaul.emilkowal.ski/)) + `ModalContent.tsx` (shared subcomponents). Callsites importan SOLO `<Modal>` — los demás son internos al folder. **Deps** (ver ADR 0010): `vaul` única lib UI top-level aprobada; Radix Dialog viene transitivo dentro de Vaul (NO se importa directo). ARIA: `role="alertdialog"` para destructivas (Eliminar, Cancelar), `role="dialog"` para forms/pickers. **Prohibido implementar modales centrados en mobile.** Excepción full-screen sheet cuando contenido excede ~4 secciones (caso FX Reconciliación). Demos visuales: anchors `*-mobile` del demo HTML (`s7-order-detail-delete-mobile`, `s7-order-detail-pay-mobile`, `s7-order-detail-actions-mobile`, etc.).
 
 - **Bottom sheet variants** (L071). Tres patrones distintos según contenido:
   - **Dialog/alertdialog sheet** (confirm, alert, form corto): icon-circle tonal heredado de Semantic Depth, header con título + close, body con descripción/form, sticky footer con 2 botones (Cancelar + Acción).

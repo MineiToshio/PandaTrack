@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from "react";
 import IconButton from "@/components/core/IconButton";
 import Portal from "@/components/core/Portal";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { FOCUS_OPTIONS_NO_SCROLL, getFocusableElements } from "@/lib/a11y/focusable";
 
@@ -86,11 +87,6 @@ export default function Sheet({
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && dismissible) {
-        event.preventDefault();
-        onOpenChange(false);
-        return;
-      }
       if (event.key === "Tab" && container) {
         const focusables = getFocusableElements(container);
         if (focusables.length === 0) {
@@ -120,7 +116,11 @@ export default function Sheet({
         previousFocusRef.current.focus(FOCUS_OPTIONS_NO_SCROLL);
       }
     };
-  }, [open, dismissible, onOpenChange]);
+  }, [open]);
+
+  useEscapeLayer(open, () => {
+    if (dismissible) onOpenChange(false);
+  });
 
   if (!open) return null;
 

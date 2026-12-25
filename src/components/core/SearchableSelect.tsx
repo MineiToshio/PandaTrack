@@ -3,6 +3,7 @@
 import { ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { foldSearchText } from "@/lib/strings/foldSearchText";
 
@@ -126,14 +127,14 @@ export default function SearchableSelect({
       event.preventDefault();
       const active = filtered[safeActiveIndex];
       if (active) select(active.value);
-      return;
-    }
-    if (event.key === "Escape") {
-      setQuery("");
-      setIsOpen(false);
-      setActiveIndex(-1);
     }
   };
+
+  useEscapeLayer(isOpen, () => {
+    setQuery("");
+    setIsOpen(false);
+    setActiveIndex(-1);
+  });
 
   const handleOpenList = useCallback(() => {
     setQuery("");

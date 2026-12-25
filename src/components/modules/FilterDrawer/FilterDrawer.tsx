@@ -13,6 +13,7 @@ import MultiTagAutocomplete from "@/components/core/MultiTagAutocomplete";
 import Pill from "@/components/core/Pill";
 import Portal from "@/components/core/Portal";
 import Switch from "@/components/core/Switch";
+import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { FOCUS_OPTIONS_NO_SCROLL, getFocusableElements } from "@/lib/a11y/focusable";
 
@@ -193,11 +194,6 @@ export default function FilterDrawer({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onOpenChange(false);
-        return;
-      }
       if (event.key !== "Tab" || !containerRef.current) return;
       const focusables = getFocusableElements(containerRef.current);
       if (focusables.length === 0) {
@@ -226,7 +222,9 @@ export default function FilterDrawer({
         previousFocusRef.current.focus(FOCUS_OPTIONS_NO_SCROLL);
       }
     };
-  }, [open, onOpenChange]);
+  }, [open]);
+
+  useEscapeLayer(open, () => onOpenChange(false));
 
   if (!open) return null;
 

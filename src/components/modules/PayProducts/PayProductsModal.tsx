@@ -271,7 +271,6 @@ function PayProductsDialog({
         }
         tone={phase === "conflict" ? "warning" : "default"}
         role={phase === "confirmExit" || phase === "conflict" ? "alertdialog" : "dialog"}
-        dragToDismiss={false}
         className="[&>header]:px-4 md:[&>header]:px-6"
         bodyClassName="px-4 pb-4 md:px-6"
         footer={footer}
@@ -404,7 +403,6 @@ function PayProductsDialog({
       subtitle={isReady ? [storeName, ...describeBalances()].join(" · ") : storeName}
       icon={<HandCoins size={24} />}
       size="lg"
-      dragToDismiss={false}
       className={cn(
         PANEL_ALIGNMENT,
         FULL_SCREEN_ON_PHONES,
