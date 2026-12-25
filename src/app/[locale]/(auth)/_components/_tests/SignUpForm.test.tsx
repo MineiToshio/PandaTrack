@@ -24,8 +24,9 @@ const translationMap: Record<string, string> = {
   footLink: "Sign in",
   divider: "or",
   googleButton: "Continue with Google",
-  userAlreadyExists: "An account with this email already exists.",
-  generic: "Something went wrong. Please try again.",
+  userAlreadyExists: "Ya existe una cuenta con este correo.",
+  emailInvalid: "Ingresa un correo válido.",
+  generic: "Algo salió mal. Inténtalo de nuevo.",
   show: "Show password",
   hide: "Hide password",
   terms: "I agree to the terms and privacy policy",
@@ -92,17 +93,28 @@ describe("SignUpForm", () => {
     expect(routerPushMock).not.toHaveBeenCalled();
   });
 
-  it("still shows the existing-account message on a normal API refusal", async () => {
-    signUpEmailMock.mockResolvedValue({
-      data: null,
-      error: { code: "USER_ALREADY_EXISTS", message: "raw message" },
-    });
+  it.each([
+    [
+      "existing account",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+      "User already exists. Use another email.",
+      "userAlreadyExists",
+    ],
+    ["existing account, short code", "USER_ALREADY_EXISTS", "User already exists.", "userAlreadyExists"],
+    ["malformed email", "VALIDATION_ERROR", "[body.email] Invalid email address", "emailInvalid"],
+    ["short password", "PASSWORD_TOO_SHORT", "Password too short", "passwordHelp"],
+    ["rate limit, which has no code", undefined, "Too many requests. Please try again later.", "generic"],
+    ["unknown code", "FAILED_TO_CREATE_USER", "Failed to create user", "generic"],
+  ])("shows localized copy for %s", async (_case, code, message, expectedKey) => {
+    signUpEmailMock.mockResolvedValue({ data: null, error: { code, message } });
 
     render(<SignUpForm callbackURL="/en/dashboard" signInHref="/en/sign-in" />);
 
     fillAndSubmit();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(translationMap.userAlreadyExists);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe(translationMap[expectedKey]);
+    expect(screen.queryByText(message, { exact: false })).not.toBeInTheDocument();
     expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 });

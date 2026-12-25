@@ -31,6 +31,23 @@ export default function SignUpForm({ callbackURL, signInHref }: SignUpFormProps)
   const termsHref = `/${locale}${ROUTES.terms}`;
   const privacyHref = `/${locale}${ROUTES.privacy}`;
 
+  // The server message is English only, so it is never rendered: the code picks the localized copy.
+  const getSignUpErrorMessage = (errorCode: string | undefined) => {
+    switch (errorCode) {
+      case "USER_ALREADY_EXISTS":
+      case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
+        return tErrors("userAlreadyExists");
+      // Sign-up rejects a malformed address in the request schema, before the endpoint's own check.
+      case "VALIDATION_ERROR":
+      case "INVALID_EMAIL":
+        return tErrors("emailInvalid");
+      case "PASSWORD_TOO_SHORT":
+        return t("passwordHelp");
+      default:
+        return tErrors("generic");
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
@@ -57,11 +74,7 @@ export default function SignUpForm({ callbackURL, signInHref }: SignUpFormProps)
           locale,
           error_code: signUpError.code ?? "unknown",
         });
-        const message =
-          signUpError.code === "USER_ALREADY_EXISTS"
-            ? tErrors("userAlreadyExists")
-            : (signUpError.message ?? tErrors("generic"));
-        setError(message);
+        setError(getSignUpErrorMessage(signUpError.code));
         return;
       }
 

@@ -211,14 +211,14 @@ All auth pages live under the public route group `src/app/[locale]/(auth)/*` and
 - **Purpose:** email/password + Google entry into the workspace.
 - **Data loaded:** `getSession()` (server) — present session redirects to the resolved `callbackURL`; `resolveAuthEntryContext` computes `callbackURL` + the sign-up `alternativeHref`; `buildAuthAlternativeHref` computes the forgot-password href (all preserving a safe `returnTo`).
 - **Auth calls:** `authClient.signIn.email({ email, password, callbackURL })`; `authClient.signIn.social({ provider: "google", callbackURL })`.
-- **States:** default; submit-pending (button spinner, fields disabled); error — top `auth-form-error` banner (`role="alert"`) with both fields tinted; the banner uses Better Auth's `signInError.message` as the primary text (raw, possibly English), falling back to the localized credentials message only when no message is present; empty-field client guard before any network call.
+- **States:** default; submit-pending (button spinner, fields disabled); error — top `auth-form-error` banner (`role="alert"`) with both fields tinted; the banner shows localized copy chosen by `error.code`, never the server message: wrong credentials, invalid email, or the generic failure message for anything else (including rate limiting and server errors); empty-field client guard before any network call.
 
 ### Sign-up — `/{locale}/sign-up` (optional `?returnTo=`)
 
 - **Purpose:** create an email/password account (Google also offered).
 - **Data loaded:** same entry-context resolution as sign-in (alternative = sign-in); terms/privacy hrefs from `ROUTES`.
 - **Auth calls:** `authClient.signUp.email({ email, password, name: "", callbackURL })` — Better Auth's `user.create.before` hook injects the generated `username`; `sendOnSignUp` dispatches the verification email; the `after` hook fires Kit sync.
-- **States:** default; pending; error — `USER_ALREADY_EXISTS` maps to a specific message, all other codes to the generic message. A terms/privacy acknowledgement checkbox is shown in the card; it is uncontrolled and presentational only (no `required` attribute, no validation, does not block submit). The password field shows the `passwordHelp` hint ("Mínimo 8 caracteres."). On success, routes to `callbackURL`.
+- **States:** default; pending; error — existing account, invalid email and short password (the `passwordHelp` hint) map to specific localized messages, all other cases to the generic message; the server message is never shown. A terms/privacy acknowledgement checkbox is shown in the card; it is uncontrolled and presentational only (no `required` attribute, no validation, does not block submit). The password field shows the `passwordHelp` hint ("Mínimo 8 caracteres."). On success, routes to `callbackURL`.
 
 ### Forgot password — `/{locale}/forgot-password` (optional `?returnTo=`)
 
@@ -290,8 +290,8 @@ Per scope (server: hash of email+IP+device; client: per-email), the stage walks 
 
 Auth surfaces lean on Better Auth's typed error codes plus a few flow-local ones. Expected (recoverable, no noisy monitoring) vs unexpected (captured once to Sentry):
 
-- **Sign-in:** Better Auth `error.code` (e.g. invalid credentials) → generic banner message; the raw code is sent only as the `error_code` analytics property, never shown verbatim in a way that discloses which field failed (`BR-01-07`). Empty fields are a pre-network client guard.
-- **Sign-up:** `USER_ALREADY_EXISTS` → specific message; any other code → generic message. Username-generation failure inside the create hook rejects account creation (`FR-01-13`) and is captured to Sentry.
+- **Sign-in:** Better Auth `error.code` → localized banner message (`INVALID_EMAIL_OR_PASSWORD`, `INVALID_EMAIL`, anything else generic; wrong password and unknown account read the same); the raw code is sent only as the `error_code` analytics property, never shown verbatim in a way that discloses which field failed (`BR-01-07`). Empty fields are a pre-network client guard.
+- **Sign-up:** existing account, invalid email and short password → specific localized message; anything else → generic message. Username-generation failure inside the create hook rejects account creation (`FR-01-13`) and is captured to Sentry.
 - **Forgot password:** never reveals existence. Internal outcomes: throttled (`rate_limited`, freshly issued token deleted, neutral), email delivery failure (`PASSWORD_RESET_EMAIL_DELIVERY_FAILED` thrown after token cleanup + Sentry capture), success. The client surfaces only the neutral note, the cooldown notice, or a generic retry-later alert.
 - **Reset password:** `INVALID_TOKEN` → flips the form to `invalid`; client-only guards: empty password, repeat-mismatch, missing token; network exception → generic error + Sentry capture.
 - **Verify-email confirm / status:** `TOKEN_EXPIRED` → expired status copy; any other failure → invalid status copy; missing token → invalid.

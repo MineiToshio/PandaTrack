@@ -10,6 +10,18 @@ import EmailPasswordForm from "./EmailPasswordForm";
 import { authClient } from "@/lib/auth/auth-client";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 
+/** The server message is English only, so it is never rendered: the code picks the localized copy. */
+function getSignInErrorKey(errorCode: string | undefined) {
+  switch (errorCode) {
+    case "INVALID_EMAIL_OR_PASSWORD":
+      return "invalidCredentials";
+    case "INVALID_EMAIL":
+      return "emailInvalid";
+    default:
+      return "generic";
+  }
+}
+
 type SignInFormProps = {
   callbackURL: string;
   signUpHref: string;
@@ -52,8 +64,7 @@ export default function SignInForm({ callbackURL, signUpHref, forgotPasswordHref
           locale,
           error_code: signInError.code ?? "unknown",
         });
-        const message = signInError.message ?? tErrors("invalidCredentials");
-        setError(message);
+        setError(tErrors(getSignInErrorKey(signInError.code)));
         return;
       }
 
