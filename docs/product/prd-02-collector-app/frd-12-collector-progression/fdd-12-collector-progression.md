@@ -1066,22 +1066,10 @@ No string above uses an em dash; keep that discipline in every locale.
 Mobile-first; desktop is extra room. Breakpoint behavior is the system's — see
 [interface-patterns.md → Responsive](../../../design/interface-patterns.md). FRD-12 specifics:
 
-**The prototype's mobile frame is not the real mobile shell.** Every `.phone` frame in
-`collector-progression.html` renders a persistent five-icon bottom `.tabbar` (Hoy · Pedidos ·
-Tiendas · Progreso · Ajustes) purely so a static, single-page demo has _some_ way to jump
-between simulated screens without a router. **The app has no such bar.** Mobile primary
-navigation is the header's burger button opening `AppNavDrawer`
-(`src/app/[locale]/(app)/_components/AppLayout/AppNavDrawer.tsx`), an off-canvas overlay drawer,
-not persistent bottom chrome (desktop uses the PUSH `Sidebar`
-instead, per `interface-patterns.md § 1`). Implementation must add the `Progreso` entry to the
-existing `Sidebar`/`AppNavDrawer` item list, not build a bottom tab bar to match the prototype's
-staging device. Relatedly, the prototype's own sidebar and tab-bar mockups **already dropped
-`Entregas`** to make room for `Progreso` (both list only Hoy · Pedidos · Tiendas · Progreso ·
-Ajustes), while the real nav carries five primary items today — Dashboard, Tiendas, Pedidos,
-Entregas, Ajustes (`navigationConfig.ts`) — so adding `Progreso` makes six. **Where the sixth
-entry goes, and whether anything is regrouped to fit it, is an open decision for
-implementation**, not something this FDD or its prototype resolves; do not drop `Entregas` from
-the real nav on the strength of the prototype alone.
+**Navigation in the prototype.** The desktop frames draw the shell's sidebar (Pedidos · Resumen ·
+Entregas · Tiendas · Progreso · Ajustes) and each `.phone` frame its bottom bar (Pedidos · Resumen ·
+Entregas · Tiendas · Más). Both belong to the shell (FDD-03). Below `1024px`, `Progreso` is reached
+through **Más**, which opens the drawer and reads as current while `Progreso` is open.
 
 - **Dashboard widget**: `RankEmblem e-md` (84px) → `e-sm` (56px); tick row `s-tick` (38px, 5
   shown) → `s-tick-mob` (32px, 4 shown); footer ghost-button-plus-row collapses to one text
@@ -1091,7 +1079,7 @@ the real nav on the strength of the prototype alone.
 - **`Progreso` tab bar**: three tabs never need horizontal scroll at any supported width; the item
   uses `--text-caption` at both sizes rather than the prototype's 13px / 12.5px pair, which is off
   the type scale. (This is the in-page `Resumen`/`Medallas`/`Rangos` `Tabs` module, unrelated to
-  the prototype-only bottom `.tabbar` above.) The bar's rule is an **inset box-shadow** and its
+  the shell's bottom bar.) The bar's rule is an **inset box-shadow** and its
   items carry **no negative margin** (`Tabs`, `underline` recipe, corrected 2026-08-26). The bar
   keeps `overflow-x-auto` for bars of many tabs, and that makes it a scroll container in **both**
   axes, because CSS gives an element whose other axis is `visible` an implied `auto`. The usual
@@ -1122,13 +1110,10 @@ the real nav on the strength of the prototype alone.
   below 900px (`MedalStage s-xl`, 208px, replacing `s-2xl`), with the fact list trimmed to three
   rows (§2.6).
 - **Toast**: fixed bottom-right desktop; a full-width bar pinned near the bottom edge on mobile
-  (`right/left: 12px; bottom: 78px` in the prototype). That offset was written to clear the
-  prototype's invented bottom tab bar; the real app has no such bar to clear. What the toast
-  must actually clear on mobile is the safe-area inset and, on the routes where it renders
-  (`CreateOrderFab`'s dashboard + orders-list routes, `isFabEligibleRoute`), the floating
-  create-order button — the same `--fab-offset`/`--fab-h` reservation the FAB-eligible routes
-  already use for their own bottom padding. The exact offset is an implementation detail to
-  verify against those variables, not the prototype's `78px`.
+  (`right/left: 12px; bottom: 78px` in the prototype). What the toast must clear on
+  mobile is the shell's bottom bar (`--bottom-nav-height`), the safe-area inset and, on Resumen and
+  Pedidos, the floating **Agregar** button (`--fab-offset`/`--fab-h`). The exact offset is an
+  implementation detail to verify against those variables, not the prototype's `78px`.
 - **Celebration**: same full-viewport treatment at both sizes; medal/rank art drops one size
   step (`s-xl` → `s-md` for the medal variant); the panel narrows to the viewport with safe
   margins rather than a fixed max-width.
@@ -1223,9 +1208,7 @@ todavía"`), never desaturation alone — already compliant in the prototype.
   needs the real focus trap only a canonical `<Modal>` wrapper supplies (§2.7, §8); the merit-lock
   card rendering unconditionally in the prototype's Resumen tab even though the demo collector
   is rank 4, below the rank-6 floor `FR-12-17` sets, so implementation must gate it and the
-  prototype does not model that gate (§2.3); the prototype's mobile frame staging a persistent
-  bottom tab bar and dropping `Entregas` from its nav, neither of which reflects the real
-  `AppNavDrawer`-based mobile shell or its five-item nav (§7); and the prototype's Spanish,
+  prototype does not model that gate (§2.3); and the prototype's Spanish,
   section-scoped URLs versus the FRD's locale-prefixed route contract (above). The monthly point
   breakdown, merit-lock counter, honesty line, comparison placeholder, the mobile ladder's
   disclosure row, and the tick-sized medals' accessible names were also absent from earlier
