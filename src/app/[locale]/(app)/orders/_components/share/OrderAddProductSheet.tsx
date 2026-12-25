@@ -41,18 +41,10 @@ type OrderAddProductSheetProps = {
   onSubmit: (value: ProductFormValue) => void;
   onDelete?: () => void;
   currencyCode: string;
-  /**
-   * Hides the quantity field. The image-intake review screen sets it, matching the grid: an
-   * extracted draft carries one product per unit by construction, so a quantity input there would
-   * offer a second, conflicting way to say the same thing.
-   */
-  showQuantity?: boolean;
   /** Refuses to add a product without a price. Off where the purchase total can cover a missing one. */
   priceRequired?: boolean;
   /** Adds the Paid field. */
   paid?: PaidSheetConfig;
-  /** Reports an explicit category choice only when the edit is committed. */
-  onCategoryConfirmed?: () => void;
 };
 
 /** Long enough for the on-screen keyboard to resize the viewport before the field is scrolled to. */
@@ -70,10 +62,8 @@ export default function OrderAddProductSheet({
   onSubmit,
   onDelete,
   currencyCode,
-  showQuantity = true,
   priceRequired = false,
   paid,
-  onCategoryConfirmed,
 }: OrderAddProductSheetProps) {
   const t = useTranslations("orders.create.addProduct");
   const tValidation = useTranslations("orders.validation");
@@ -81,7 +71,6 @@ export default function OrderAddProductSheet({
   const locale = useLocale();
 
   const [value, setValue] = useState<ProductFormValue>(initial ?? EMPTY);
-  const [categoryWasPicked, setCategoryWasPicked] = useState(false);
   const [typePickerOpen, setTypePickerOpen] = useState(false);
   const [showPriceMissing, setShowPriceMissing] = useState(false);
   const priceRef = useRef<HTMLInputElement>(null);
@@ -97,7 +86,6 @@ export default function OrderAddProductSheet({
     if (open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setValue(initial ?? EMPTY);
-      setCategoryWasPicked(false);
       setShowPriceMissing(false);
     }
   }, [open, initial]);
@@ -139,7 +127,6 @@ export default function OrderAddProductSheet({
       priceRef.current?.focus();
       return;
     }
-    if (categoryWasPicked) onCategoryConfirmed?.();
     onSubmit({
       ...value,
       quantity: value.quantity.trim() || "1",
@@ -155,7 +142,6 @@ export default function OrderAddProductSheet({
 
   function handleCategorySelect(key: string) {
     setValue({ ...value, productTypeKey: key });
-    setCategoryWasPicked(true);
   }
 
   const typeIconNode = value.productTypeKey
@@ -281,30 +267,28 @@ export default function OrderAddProductSheet({
           above it. The "(opcional)" suffix is gone from the label because the helper line below
           already says it, and it was most of the extra width.
         */}
-        <div className={cn("grid gap-3", showQuantity ? "grid-cols-2 items-end" : "grid-cols-1")}>
-          {showQuantity && (
-            <div className="space-y-1.5">
-              <label
-                htmlFor={qtyId}
-                className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
-              >
-                {t("quantityLabel")}
-              </label>
-              <input
-                id={qtyId}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                value={value.quantity}
-                onChange={(e) => setValue({ ...value, quantity: e.target.value.replace(/[^0-9]/g, "") || "1" })}
-                className={cn(
-                  "w-full rounded-[10px] px-3 py-2 text-[14px]",
-                  "[color:var(--text-primary)] [background:var(--surface)] [border:1px_solid_var(--border)]",
-                  "focus:[box-shadow:0_0_0_3px_color-mix(in_oklch,var(--accent)_18%,transparent)] focus:outline-none",
-                )}
-              />
-            </div>
-          )}
+        <div className="grid grid-cols-2 items-end gap-3">
+          <div className="space-y-1.5">
+            <label
+              htmlFor={qtyId}
+              className="block text-[12px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
+            >
+              {t("quantityLabel")}
+            </label>
+            <input
+              id={qtyId}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={value.quantity}
+              onChange={(e) => setValue({ ...value, quantity: e.target.value.replace(/[^0-9]/g, "") || "1" })}
+              className={cn(
+                "w-full rounded-[10px] px-3 py-2 text-[14px]",
+                "[color:var(--text-primary)] [background:var(--surface)] [border:1px_solid_var(--border)]",
+                "focus:[box-shadow:0_0_0_3px_color-mix(in_oklch,var(--accent)_18%,transparent)] focus:outline-none",
+              )}
+            />
+          </div>
           <div className="space-y-1.5">
             <label
               htmlFor={priceId}

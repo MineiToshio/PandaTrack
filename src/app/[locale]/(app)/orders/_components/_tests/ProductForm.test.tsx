@@ -266,10 +266,6 @@ it("commits a comma price and the actual balance after a deposit", async () => {
   });
 });
 
-function removeFirst() {
-  fireEvent.click(screen.getAllByRole("button", { name: "Delete product 1" })[0]);
-}
-
 it("does not claim success after the transaction rolls back", async () => {
   db.$transaction.mockImplementationOnce(async (fn) => {
     await fn(tx);
