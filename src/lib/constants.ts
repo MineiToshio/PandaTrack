@@ -69,6 +69,8 @@ export const ROUTES = {
   verifyEmailStatus: "/verify-email",
   verifyEmailGate: "/verify-email-required",
   dashboard: "/dashboard",
+  /** Where the app opens after signing in. It carries a query: compare paths against `orders`. */
+  appHome: "/orders?view=pending",
   stores: "/stores",
   storesOpen: "/stores?includeClosed=false",
   storesAll: "/stores?includeClosed=true",
@@ -190,6 +192,8 @@ export const POSTHOG_EVENTS = {
   APP_SHELL: {
     SIDEBAR_TOGGLED: "app_shell_sidebar_toggled",
     NAV_CLICKED: "app_shell_nav_clicked",
+    /** Carries `item`. */
+    BOTTOM_NAV_CLICKED: "app_shell_bottom_nav_clicked",
     DRAWER_OPENED: "app_shell_drawer_opened",
     ACCOUNT_MENU_TOGGLED: "app_shell_account_menu_toggled",
     ACCOUNT_MENU_ITEM_CLICKED: "app_shell_account_menu_item_clicked",
@@ -226,6 +230,12 @@ export const POSTHOG_EVENTS = {
     CREATED_WITH_ADVANCE: "order_created_with_advance",
     INITIAL_PAYMENT_SPLIT_TOGGLED: "order_initial_payment_split_toggled",
     PRICES_APPROXIMATE_TOGGLED: "order_prices_approximate_toggled",
+    /** Carries `target` and `active`. */
+    CASH_STRIP_CLICKED: "orders_cash_strip_clicked",
+    /** Carries `preset`. */
+    PAID_PRESET_SELECTED: "order_paid_preset_selected",
+    /** Received products without a recorded payment. Carries `surface` and `store_count`. */
+    UNRECORDED_NOTICE_CLICKED: "orders_unrecorded_notice_clicked",
   },
   IMAGE_INTAKE: {
     EXTRACTION_STARTED: "image_intake_submitted",
@@ -277,6 +287,8 @@ export const POSTHOG_EVENTS = {
     STORE_SELECTION_STARTED: "delivery_store_selection_started",
     REOPENED: "delivery_reopened",
     REOPEN_UNDONE: "delivery_reopen_undone",
+    /** Carries `added`, `removed`, `date_changed` and `reverted_payments`, all counts or flags. */
+    ARRIVAL_CORRECTED: "delivery_arrival_corrected",
     CANCELLED: "delivery_cancelled",
     DELETED: "delivery_deleted",
     NOTE_SAVED: "delivery_note_saved",
@@ -358,6 +370,8 @@ export const POSTHOG_EVENTS = {
     PRODUCT_TYPE_SEGMENT_CLICKED: "dashboard_product_type_segment_clicked",
     /** "Pagos que no registraste" diagnostic line click (`FR-06-27`, `FR-06-28`, WO-07). */
     UNRECORDED_PAYMENTS_LINK_CLICKED: "dashboard_unrecorded_payments_link_clicked",
+    /** Any figure that opens its list. Carries `figure`. */
+    FIGURE_LINK_CLICKED: "dashboard_figure_link_clicked",
   },
   ADMIN: {
     SPACE_ENTERED: "admin_space_entered",
