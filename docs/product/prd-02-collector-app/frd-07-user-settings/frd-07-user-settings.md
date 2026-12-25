@@ -119,7 +119,7 @@ As a product owner, I want settings behavior to respect whether a user signed up
 - `BR-07-05`: On desktop collapsed sidebar state, the lower shell area keeps the avatar or fallback visible even before the rail expands to reveal the username.
 - `BR-07-06`: On mobile and tablet, the same identity surface appears in the lower drawer area and opens an inline anchored menu pattern inside the drawer.
 - `BR-07-07`: Privacy Policy and Terms and Conditions links remain visible inside the opened user menu and open in a new browser tab.
-- `BR-07-08`: `Settings` is removed from primary shell navigation in MVP once the lower account menu is available.
+- `BR-07-08`: `Settings` is an account-area destination, not a primary one. The desktop sidebar lists **Ajustes** last; on phones and tablets it is reached from the account menu in the drawer (opened with **Más**), and the bottom bar never lists it ([FRD-03](../frd-03-collector-app-shell/frd-03-collector-app-shell.md) · `FR-03-14`, `BR-03-06`).
 - `BR-07-09`: Username uniqueness is case-insensitive because the persisted username is normalized to canonical lowercase form.
 - `BR-07-10`: Reserved usernames such as `admin`, `support`, `pandatrack`, `team`, `help`, `root`, and `system` must never be claimable.
 - `BR-07-11`: Offensive-term filtering for usernames must avoid substring false positives and should only reject explicit blocked tokens according to the configured normalization rules.
@@ -352,7 +352,7 @@ Theme and language toggles in the `Interfaz` card are presentation controls owne
 - Privacy Policy and Terms and Conditions links stay visible inside the menu alongside the MVP account actions
 - Desktop collapsed sidebar keeps only the avatar or fallback visible until hover/focus expansion reveals the username
 - Desktop uses a floating upward menu while mobile/tablet use an inline menu inside the drawer
-- `Settings` moves fully into the account menu and no longer appears in primary shell navigation
+- `Settings` is reached from the account menu and from the last row of the desktop sidebar; it is not a primary destination (`BR-07-08`)
 - The email change flow sends the verification link to the new email only; the old email receives an informational-only security notification via Resend (no approval or reversal link)
 - The email change server action must validate the current password manually before calling Better Auth, regardless of Better Auth's native session-only behavior
 - Email changes are rate-limited to 1 successful change per user per 7 days

@@ -3846,7 +3846,33 @@
     section[id$="-mobile"].is-active .mk-burger { display: inline-grid !important; }
     section[id$="-mobile"].is-active .auth-card { box-shadow: none; border-radius: 16px; }
     section[id$="-mobile"].is-active .mk-footer-cols { gap: 32px; }
-  </style>
+  
+    /* ─── Current shell below lg: bottom bar, controls in the drawer ── */
+    .app-bottom-nav { display: none; }
+    @media (max-width: 1023px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      .app-content { min-width: 0; }
+      .app-content .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .app-content .form-grid > * { min-width: 0; }
+      .app-bottom-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: sticky; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+      .app-bottom-nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font: inherit; font-size: 12px; font-weight: 500; background: none; border: 0; color: var(--text-secondary); text-decoration: none; cursor: pointer; }
+      .app-bottom-nav svg { width: 20px; height: 20px; }
+      .app-bottom-nav [aria-current] { color: var(--accent); }
+      .app-topbar .lang-toggle, .app-topbar .theme-toggle-compact { display: none; }
+    }
+    @media (max-width: 640px) {
+      .demo-header { gap: 8px; padding-inline: 10px; }
+      .demo-brand { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .demo-brand-text, .demo-brand span, .demo-nav-current, #palette-current-name, .palette-switch { display: none; }
+    }
+    .app-bottom-nav.is-framed { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border-top: 1px solid var(--border); }
+    .app-bottom-nav.is-framed > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font: inherit; font-size: 12px; font-weight: 500; background: none; border: 0; color: var(--text-secondary); text-decoration: none; }
+    .app-bottom-nav.is-framed svg { width: 20px; height: 20px; }
+    .app-bottom-nav.is-framed [aria-current] { color: var(--accent); }
+    .app-sidebar-collapse-btn { justify-content: space-between; }
+    @media (max-width: 1023px) { .app-topbar .app-lang-toggle, .app-topbar .topbar-iconbtn { display: none; } }
+    @media (max-width: 640px) { .demo-brand { display: block; } .demo-brand .demo-brand-mark { display: none; } }
+</style>
 </head>
 <body>
 
@@ -3953,24 +3979,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Hoy</a>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario">
-          <span class="avatar">V</span>
-          <span class="info">
-            <strong>Vinyl Hunter</strong>
-            <small>vinyl@pandatrack.dev</small>
-          </span>
-          <span class="chev"><i data-lucide="chevrons-up-down"></i></span>
-        </button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar / expandir sidebar">
-          <i data-lucide="panel-left-close"></i>
-          <span class="label">Colapsar</span>
-        </button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
 
@@ -4030,7 +4047,7 @@
                 <div class="actions"><button class="btn ghost sm"><i data-lucide="pencil"></i> Cambiar</button></div>
               </div>
             </div>
-          </section>
+</section>
 
           <!-- ACCOUNT -->
           <section class="settings-section" data-settings-pane="account" role="tabpanel" aria-labelledby="s8-acc-heading">
@@ -4041,7 +4058,7 @@
 
               <div class="settings-row">
                 <div class="lbl">Email</div>
-                <div class="val">vinyl@pandatrack.dev<small><span class="chip success" style="margin-top: 4px; padding: 2px 8px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;"><i data-lucide="check-circle" style="width:10px;height:10px;"></i> Verificado</span></small></div>
+                <div class="val">vinyl@example.com<small><span class="chip success" style="margin-top: 4px; padding: 2px 8px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;"><i data-lucide="check-circle" style="width:10px;height:10px;"></i> Verificado</span></small></div>
                 <div class="actions"><button class="btn ghost sm">Cambiar</button></div>
               </div>
               <div class="settings-row">
@@ -4061,12 +4078,11 @@
 
               <div class="settings-row">
                 <div class="lbl">Tema</div>
-                <div class="val text-secondary">Light, dark o el del sistema.</div>
+                <div class="val text-secondary">Elige entre light y dark.</div>
                 <div class="actions">
                   <div class="pref-toggle" id="pref-theme">
                     <button data-pref-theme="light" aria-pressed="false">Light</button>
                     <button data-pref-theme="dark" aria-pressed="false">Dark</button>
-                    <button data-pref-theme="system" aria-pressed="true">Sistema</button>
                   </div>
                 </div>
               </div>
@@ -4144,6 +4160,13 @@
     </div>
 
   </div>
+            <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4153,18 +4176,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Hoy</a>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario">
-          <span class="avatar">V</span>
-          <span class="info"><strong>Vinyl Hunter</strong><small>vinyl@pandatrack.dev</small></span>
-          <span class="chev"><i data-lucide="chevrons-up-down"></i></span>
-        </button>
-        <button class="app-sidebar-collapse-btn" type="button" aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
     <div class="app-content">
@@ -4186,7 +4206,7 @@
               <p class="card-helper">Los cambios sensibles requieren tu contraseña actual.</p>
               <div class="settings-row">
                 <div class="lbl">Email</div>
-                <div class="val">vinyl@pandatrack.dev<small><span class="chip success" style="margin-top:4px;padding:2px 8px;font-size:11px;display:inline-flex;align-items:center;gap:4px;"><i data-lucide="check-circle" style="width:10px;height:10px;"></i> Verificado</span></small></div>
+                <div class="val">vinyl@example.com<small><span class="chip success" style="margin-top:4px;padding:2px 8px;font-size:11px;display:inline-flex;align-items:center;gap:4px;"><i data-lucide="check-circle" style="width:10px;height:10px;"></i> Verificado</span></small></div>
                 <div class="actions"><button class="btn ghost sm">Cambiar</button></div>
               </div>
               <div class="settings-row">
@@ -4195,11 +4215,18 @@
                 <div class="actions"><button class="btn ghost sm">Cambiar</button></div>
               </div>
             </div>
-          </section>
+</section>
         </div>
       </div>
     </div>
   </div>
+            <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4209,18 +4236,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Hoy</a>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario">
-          <span class="avatar">V</span>
-          <span class="info"><strong>Vinyl Hunter</strong><small>vinyl@pandatrack.dev</small></span>
-          <span class="chev"><i data-lucide="chevrons-up-down"></i></span>
-        </button>
-        <button class="app-sidebar-collapse-btn" type="button" aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
     <div class="app-content">
@@ -4242,12 +4266,11 @@
               <p class="card-helper">Los cambios son inmediatos.</p>
               <div class="settings-row">
                 <div class="lbl">Tema</div>
-                <div class="val text-secondary">Light, dark o el del sistema.</div>
+                <div class="val text-secondary">Elige entre light y dark.</div>
                 <div class="actions">
                   <div class="pref-toggle">
                     <button aria-pressed="false">Light</button>
                     <button aria-pressed="false">Dark</button>
-                    <button aria-pressed="true">Sistema</button>
                   </div>
                 </div>
               </div>
@@ -4314,11 +4337,18 @@
               </div>
             </div>
             <div style="margin-top:18px;"><button class="btn destructive-ghost"><i data-lucide="log-out"></i> Cerrar sesión</button></div>
-          </section>
+</section>
         </div>
       </div>
     </div>
   </div>
+            <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4330,7 +4360,16 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
+          <div class="app-sidebar-footer">
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
+      </div>
     </aside>
     <div class="app-content"><div class="app-topbar"><p class="app-topbar-title">Ajustes</p></div>
       <div class="settings-layout">
@@ -4371,6 +4410,13 @@
       </div>
     </div>
   </div>
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4381,7 +4427,16 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
+          <div class="app-sidebar-footer">
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
+      </div>
     </aside>
     <div class="app-content"><div class="app-topbar"><p class="app-topbar-title">Ajustes</p></div></div>
   </div>
@@ -4410,6 +4465,13 @@
       </div>
     </div>
   </div>
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4420,7 +4482,16 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
+          <div class="app-sidebar-footer">
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
+      </div>
     </aside>
     <div class="app-content"><div class="app-topbar"><p class="app-topbar-title">Ajustes</p></div></div>
   </div>
@@ -4453,6 +4524,13 @@
       </div>
     </div>
   </div>
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4463,7 +4541,16 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
+          <div class="app-sidebar-footer">
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
+      </div>
     </aside>
     <div class="app-content"><div class="app-topbar"><p class="app-topbar-title">Ajustes</p></div></div>
   </div>
@@ -4490,6 +4577,13 @@
       </div>
     </div>
   </div>
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4500,7 +4594,16 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
+          <div class="app-sidebar-footer">
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
+      </div>
     </aside>
     <div class="app-content"><div class="app-topbar"><p class="app-topbar-title">Ajustes</p></div></div>
   </div>
@@ -4518,7 +4621,7 @@
       </div>
       <div class="m01b-body">
         <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
-          Email actual: <strong style="color:var(--text-primary);">vinyl@pandatrack.dev</strong>
+          Email actual: <strong style="color:var(--text-primary);">vinyl@example.com</strong>
         </div>
         <div class="field" style="margin-bottom:12px;">
           <label class="field-label" for="s8-email-new">Nuevo email</label>
@@ -4536,6 +4639,13 @@
       </div>
     </div>
   </div>
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4546,7 +4656,16 @@
   <div class="app-shell" style="pointer-events:none;user-select:none;opacity:0.3;">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#settings" class="app-nav-link is-active"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="#settings" class="app-nav-link is-active" aria-current="page"><i data-lucide="settings"></i>Ajustes</a>
+          <div class="app-sidebar-footer">
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Vinyl Hunter"><span class="avatar">V</span><span class="info"><strong>vinyl_hunter</strong><small>Vinyl Hunter</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
+      </div>
     </aside>
     <div class="app-content"><div class="app-topbar"><p class="app-topbar-title">Ajustes</p></div></div>
   </div>
@@ -4582,6 +4701,13 @@
       </div>
     </div>
   </div>
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════
@@ -4592,10 +4718,8 @@
     <div class="app-content" style="padding:0 0 env(safe-area-inset-bottom);">
       <div class="app-topbar" style="padding:0 12px 0 12px;position:sticky;top:0;z-index:20;background:var(--surface);">
         <div class="app-topbar-left" style="gap:8px;">
-          <button class="topbar-iconbtn" type="button" aria-label="Abrir menú"><i data-lucide="menu"></i></button>
           <p class="app-topbar-title" id="s8-mob-prof-title" style="font-size:14px;font-weight:600;">Ajustes</p>
         </div>
-        <div class="app-topbar-right"><span class="app-lang-toggle" style="font-size:11px;">ES</span></div>
       </div>
 
       <!-- Segmented control sticky under topbar -->
@@ -4636,6 +4760,13 @@
           </div>
         </div>
       </div>
+  <nav class="app-bottom-nav is-framed" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
     </div>
   </div>
 </section>
@@ -4648,7 +4779,6 @@
     <div class="app-content" style="padding:0 0 env(safe-area-inset-bottom);">
       <div class="app-topbar" style="padding:0 12px;position:sticky;top:0;z-index:20;background:var(--surface);">
         <div class="app-topbar-left" style="gap:8px;">
-          <button class="topbar-iconbtn" type="button" aria-label="Abrir menú"><i data-lucide="menu"></i></button>
           <p class="app-topbar-title" id="s8-mob-acc-title" style="font-size:14px;font-weight:600;">Ajustes</p>
         </div>
       </div>
@@ -4666,7 +4796,7 @@
           <p class="card-helper">Los cambios sensibles requieren tu contraseña actual.</p>
           <div class="settings-row">
             <div class="lbl">Email</div>
-            <div class="val">vinyl@pandatrack.dev<small><span class="chip success" style="margin-top:4px;padding:2px 8px;font-size:11px;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="check-circle" style="width:10px;height:10px;"></i> Verificado</span></small></div>
+            <div class="val">vinyl@example.com<small><span class="chip success" style="margin-top:4px;padding:2px 8px;font-size:11px;display:inline-flex;align-items:center;gap:3px;"><i data-lucide="check-circle" style="width:10px;height:10px;"></i> Verificado</span></small></div>
             <div class="actions" style="margin-top:6px;"><button class="btn ghost sm">Cambiar</button></div>
           </div>
           <div class="settings-row">
@@ -4676,6 +4806,13 @@
           </div>
         </div>
       </div>
+  <nav class="app-bottom-nav is-framed" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
     </div>
   </div>
 </section>
@@ -4688,7 +4825,6 @@
     <div class="app-content" style="padding:0 0 env(safe-area-inset-bottom);">
       <div class="app-topbar" style="padding:0 12px;position:sticky;top:0;z-index:20;background:var(--surface);">
         <div class="app-topbar-left" style="gap:8px;">
-          <button class="topbar-iconbtn" type="button" aria-label="Abrir menú"><i data-lucide="menu"></i></button>
           <p class="app-topbar-title" id="s8-mob-pref-title" style="font-size:14px;font-weight:600;">Ajustes</p>
         </div>
       </div>
@@ -4705,9 +4841,9 @@
           <h3 class="card-title" style="margin-top:4px;">Tema e idioma</h3>
           <div class="settings-row">
             <div class="lbl">Tema</div>
-            <div class="val text-secondary" style="font-size:13px;">Light, dark o el del sistema.</div>
+            <div class="val text-secondary" style="font-size:13px;">Elige entre light y dark.</div>
             <div class="actions" style="margin-top:6px;">
-              <div class="pref-toggle"><button aria-pressed="false">Light</button><button aria-pressed="false">Dark</button><button aria-pressed="true">Sistema</button></div>
+              <div class="pref-toggle"><button aria-pressed="false">Light</button><button aria-pressed="false">Dark</button></div>
             </div>
           </div>
           <div class="settings-row">
@@ -4769,6 +4905,13 @@
           <button class="btn destructive-ghost" style="width:100%;justify-content:center;"><i data-lucide="log-out"></i> Cerrar sesión</button>
         </div>
       </div>
+  <nav class="app-bottom-nav is-framed" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer aria-current="true"><i data-lucide="menu"></i>Más</button>
+  </nav>
     </div>
   </div>
 </section>
@@ -4781,7 +4924,6 @@
     <div class="app-content" style="padding:0;">
       <div class="app-topbar" style="padding:0 12px;position:sticky;top:0;z-index:20;background:var(--surface);opacity:0.4;pointer-events:none;">
         <div class="app-topbar-left" style="gap:8px;">
-          <button class="topbar-iconbtn" type="button" aria-label="Abrir menú" style="pointer-events:none;"><i data-lucide="menu"></i></button>
           <p class="app-topbar-title" style="font-size:14px;font-weight:600;">Ajustes</p>
         </div>
       </div>
@@ -4823,7 +4965,6 @@
     <div class="app-content" style="padding:0;">
       <div class="app-topbar" style="padding:0 12px;position:sticky;top:0;z-index:20;background:var(--surface);opacity:0.4;pointer-events:none;">
         <div class="app-topbar-left" style="gap:8px;">
-          <button class="topbar-iconbtn" style="pointer-events:none;"><i data-lucide="menu"></i></button>
           <p class="app-topbar-title" style="font-size:14px;font-weight:600;">Ajustes</p>
         </div>
       </div>
@@ -4861,7 +5002,6 @@
     <div class="app-content" style="padding:0;">
       <div class="app-topbar" style="padding:0 12px;position:sticky;top:0;z-index:20;background:var(--surface);opacity:0.4;pointer-events:none;">
         <div class="app-topbar-left" style="gap:8px;">
-          <button class="topbar-iconbtn" style="pointer-events:none;"><i data-lucide="menu"></i></button>
           <p class="app-topbar-title" style="font-size:14px;font-weight:600;">Ajustes</p>
         </div>
       </div>
@@ -4926,8 +5066,6 @@
   </div>
 </aside>
 
-<!-- Bubble panda · siempre visible -->
-<button class="panda-bubble" aria-label="Pan, asistente PandaTrack">🐼</button>
 
 <!-- Achievement toast -->
 <div class="achievement-toast is-hidden" id="achievement-toast" role="status" aria-live="polite">
@@ -5063,41 +5201,41 @@
 
   // ── Topbars enriquecidos: inyectar collapse btn + breadcrumbs + lang + theme ──
   const SCREEN_BREADCRUMBS = {
-    'dashboard':       [['Inicio', '#dashboard']],
-    'orders':          [['Inicio', '#dashboard'], ['Pedidos', '#orders']],
-    'order-detail':    [['Inicio', '#dashboard'], ['Pedidos', '#orders'], ['PT-002418', null]],
-    'order-create':    [['Inicio', '#dashboard'], ['Pedidos', '#orders'], ['Anotar pedido', null]],
+    'dashboard':       [['Resumen', null]],
+    'orders':          [['Pedidos', '#orders']],
+    'order-detail':    [['Pedidos', '#orders'], ['PT-002418', null]],
+    'order-create':    [['Pedidos', '#orders'], ['Anotar pedido', null]],
     // 'deliveries' y 'delivery-create' fueron refactorizadas en S9 con topbar inline (patrón S7) — sin inyección JS.
-    'stores':          [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    'store-detail':    [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    'store-create':                      [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Sumar tienda', null]],
+    'stores':          [['Tiendas', '#stores']],
+    'store-detail':    [['Tiendas', '#stores'], ['Akiba Records', null]],
+    'store-create':                      [['Tiendas', '#stores'], ['Sumar tienda', null]],
     'index':                             [['Índice maestro', null]],
     // S6 — Tiendas
-    's6-stores-list-loading':            [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-stores-list-empty':              [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-store-detail-published-viewer':  [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    's6-store-detail-pending':           [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['HMV Japan', null]],
-    's6-store-detail-report-modal':      [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    's6-store-create-step-2-error':      [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Sumar tienda', null]],
-    's6-store-create-duplicate-detected':[['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Sumar tienda', null]],
+    's6-stores-list-loading':            [['Tiendas', '#stores']],
+    's6-stores-list-empty':              [['Tiendas', '#stores']],
+    's6-store-detail-published-viewer':  [['Tiendas', '#stores'], ['Akiba Records', null]],
+    's6-store-detail-pending':           [['Tiendas', '#stores'], ['HMV Japan', null]],
+    's6-store-detail-report-modal':      [['Tiendas', '#stores'], ['Akiba Records', null]],
+    's6-store-create-step-2-error':      [['Tiendas', '#stores'], ['Sumar tienda', null]],
+    's6-store-create-duplicate-detected':[['Tiendas', '#stores'], ['Sumar tienda', null]],
     // S6 new batch
-    's6-stores-list-default':            [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-stores-list-filters-open':       [['Inicio', '#dashboard'], ['Tiendas', '#stores']],
-    's6-store-detail-other-user':        [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    's6-store-create-step-1-type':       [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-2-identity':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-2-logo-set':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-3-categories':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-category-request':    [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-5-review':     [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-stores-list-default':            [['Tiendas', '#stores']],
+    's6-stores-list-filters-open':       [['Tiendas', '#stores']],
+    's6-store-detail-other-user':        [['Tiendas', '#stores'], ['Akiba Records', null]],
+    's6-store-create-step-1-type':       [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-2-identity':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-2-logo-set':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-3-categories':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-category-request':    [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-5-review':     [['Tiendas', '#stores'], ['Nueva tienda', null]],
     // S6 new screens
-    's6-store-create-step-4-channels':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-logo-upload':       [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-step-5-preview':    [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Nueva tienda', null]],
-    's6-store-create-edit-mode':         [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Editar tienda', null]],
-    's6-store-detail-person':            [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Collectibles CO', null]],
-    's6-store-detail-reports-summary':   [['Inicio', '#dashboard'], ['Tiendas', '#stores'], ['Akiba Records', null]],
-    'settings':                          [['Inicio', '#dashboard'], ['Ajustes', '#settings']],
+    's6-store-create-step-4-channels':   [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-logo-upload':       [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-step-5-preview':    [['Tiendas', '#stores'], ['Nueva tienda', null]],
+    's6-store-create-edit-mode':         [['Tiendas', '#stores'], ['Editar tienda', null]],
+    's6-store-detail-person':            [['Tiendas', '#stores'], ['Collectibles CO', null]],
+    's6-store-detail-reports-summary':   [['Tiendas', '#stores'], ['Akiba Records', null]],
+    'settings':                          [['Ajustes', '#settings']],
     // M01 — Modal Enhancement (3 versiones × 6 casos)
     'm01-va-destructive': [['Modal · A', null]],
     'm01-va-warning':     [['Modal · A', null]],
@@ -5120,6 +5258,7 @@
   };
 
   function buildTopbar(screenId) {
+    if (document.querySelector('#' + CSS.escape(arguments[0]) + ' .app-topbar-left')) return;
     const screen = document.getElementById(screenId);
     if (!screen) return;
     const topbar = screen.querySelector('.app-topbar');
@@ -5137,7 +5276,7 @@
     const crumbs = document.createElement('nav');
     crumbs.className = 'breadcrumbs';
     crumbs.setAttribute('aria-label', 'Breadcrumbs');
-    const trail = SCREEN_BREADCRUMBS[screenId] || [['Inicio', '#dashboard']];
+    const trail = SCREEN_BREADCRUMBS[screenId] || [];
     trail.forEach(([label, href], i) => {
       if (i > 0) {
         const sep = document.createElement('span');
@@ -5220,7 +5359,7 @@
   // Friendly label map for the current-screen indicator
   const SCREEN_LABELS = {
     'index':                            'Índice maestro',
-    'dashboard':                        'Dashboard',
+    'dashboard':                        'Resumen',
     'orders':                           'Pedidos',
     'order-detail':                     'Detalle pedido',
     'order-create':                     'Nuevo pedido',

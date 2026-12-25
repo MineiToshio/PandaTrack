@@ -110,7 +110,7 @@ styling (remove avatar) by [ADR 0012](../../../design/decisions/0012-account-des
 ## 2. Layout & structure per screen
 
 All screens live inside the collector **App Shell** (PUSH `Sidebar` + `Header` topbar +
-content column) — see [interface-patterns.md → Layout & app shell](../../../design/interface-patterns.md).
+content column, with the bottom bar below `lg`, where **Más** is current on Settings) — see [interface-patterns.md → Layout & app shell](../../../design/interface-patterns.md).
 The shell is system chrome and is **not** redefined here. Note that the canonical account
 trigger (avatar + username + the `Settings` / `Sign out` / Privacy / Terms menu, `FR-07-02`,
 `BR-07-03`/`BR-07-04`) lives in the **lower shell**, owned by FRD-03; this FDD covers the
@@ -122,7 +122,7 @@ The page is a single route (`SettingsShell`) rendering a left navigation rail an
 active pane. Vertical rhythm, top to bottom:
 
 ```
-app-topbar (sticky)     breadcrumb "Inicio / Ajustes" + lang/theme toggles
+app-topbar (sticky)     title "Ajustes" + lang/theme toggles (from lg)
 page-body               max-w-screen-xl, px-6 py-8
   settings-layout       12-col grid, gap-8
     settings-nav        cols 1–3, sticky top-[48px]  (SettingsNav vertical tabs)
@@ -198,14 +198,13 @@ Two cards.
 **Interfaz** (tone `cool`, eyebrow `monitor`, title "Tema e idioma" / "Los cambios son
 inmediatos."): two segmented controls —
 
-- **Tema**: Light / Dark (helper `"Light, dark o el del sistema."`).
+- **Tema**: Light / Dark (helper `"Elige entre light y dark."`).
 - **Idioma**: Español / English (helper `"Cómo se muestran los textos."`).
 
 These are **presentation controls, not persisted preferences**: theme lives in the client
 `ThemeContext` (no `system` option, per redesign ADR 0003) and language writes the
 `NEXT_LOCALE` cookie consumed by next-intl. They mirror the app-shell header toggles owned by
-FRD-03 and add no new functional requirement. (The prototype shows a third "Sistema" theme
-button as workshop residue; the shipped contract is the two-option model in the FRD note.)
+FRD-03 and add no new functional requirement.
 
 **Coleccionista** (tone `warm`, eyebrow `heart`, title "País, moneda y categorías" /
 "Cambiar la moneda base no convierte tus datos anteriores."), four rows:
