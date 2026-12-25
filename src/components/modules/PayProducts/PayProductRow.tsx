@@ -67,7 +67,7 @@ export default function PayProductRow({
   const t = useTranslations("payProducts");
   const ids = payRowIds(baseId, product.id);
   const isTicked = raw !== null;
-  const canTick = status.kind !== "noPrice" && status.kind !== "otherCurrency";
+  const canTick = status.kind !== "noPrice" && status.kind !== "otherCurrency" && status.kind !== "settled";
   const hasError = isRowError(status);
   const message = describeStatus();
 
@@ -79,6 +79,8 @@ export default function PayProductRow({
         return null;
       case "changed":
         return t("balanceChanged", { amount: left });
+      case "settled":
+        return t("settled");
       case "otherCurrency":
         return t("otherCurrency");
       case "full":
@@ -131,7 +133,9 @@ export default function PayProductRow({
     <span
       className={cn(
         "[display:-webkit-box] overflow-hidden [font-size:var(--text-body)] [line-height:1.25rem] [overflow-wrap:anywhere] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]",
-        status.kind === "otherCurrency" ? "[color:var(--text-secondary)]" : "[color:var(--text-primary)]",
+        status.kind === "otherCurrency" || status.kind === "settled"
+          ? "[color:var(--text-secondary)]"
+          : "[color:var(--text-primary)]",
       )}
     >
       {product.name}
@@ -164,7 +168,7 @@ export default function PayProductRow({
               status.kind === "full" && "[color:var(--success-chip-text)]",
               (status.kind === "partial" || status.kind === "changed") &&
                 "[font-weight:var(--font-weight-medium-body)] [color:var(--text-primary)]",
-              status.kind === "otherCurrency" && "[color:var(--text-secondary)]",
+              (status.kind === "otherCurrency" || status.kind === "settled") && "[color:var(--text-secondary)]",
               hasError && "[font-weight:var(--font-weight-medium-body)] [color:var(--destructive-chip-text)]",
             )}
           >
@@ -175,7 +179,7 @@ export default function PayProductRow({
             <span className="block [color:var(--text-secondary)] md:hidden">{price}</span>
             <ArrivalMeta
               product={product}
-              deliveryState={product.isReceived ? "delivered" : product.deliveryState}
+              deliveryState={product.deliveryState}
               today={today}
               locale={locale}
               className="hidden md:inline"

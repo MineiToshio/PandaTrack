@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useSyncExternalStore,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -19,14 +20,14 @@ import Skeleton from "@/components/core/Skeleton";
 import { Modal } from "@/components/modules/Modal";
 import {
   evaluateDraft,
-  needsSearch,
   setDraftAmount,
   setDraftDate,
   toggleDraftProduct,
   type PayDraftIssue,
+  type SkippedProduct,
   type SkippedReason,
 } from "@/lib/orders/payProductsDraft";
-import type { PayableStore } from "@/lib/orders/payProducts.types";
+import type { StoreFigure } from "@/lib/orders/payProductsShownStore";
 import { cn } from "@/lib/styles";
 import { payRowIds } from "./PayProductRow";
 import PayProductsBar, { type BarMessage } from "./PayProductsBar";
@@ -48,28 +49,17 @@ const FULL_SCREEN_ON_PHONES = cn(
   "[@container_pay-sheet_(max-height:500px)]:[&>header>span]:hidden [@container_pay-sheet_(max-height:500px)]:[&>header_p]:hidden",
 );
 
-type PayProductsModalProps = { controller: PayProductsController };
-
 /**
- * The server's `owedMinor` also carries what was received with no payment recorded. Splits it off, so
- * the heading and the unassigned money notice speak of debt only.
+ * A centered dialog moves up by half of whatever it grows. Rows can still arrive under an opening
+ * from the list, so its top edge is pinned where it was first painted and it only grows downward.
  */
-function splitUnrecorded(store: PayableStore | null) {
-  const byCurrency = new Map<string, number>();
-  for (const { isReceived, currencyCode, balanceMinor } of store?.products ?? []) {
-    if (isReceived && balanceMinor > 0)
-      byCurrency.set(currencyCode, (byCurrency.get(currencyCode) ?? 0) + balanceMinor);
-  }
-  const listStore = store && {
-    ...store,
-    currencies: store.currencies.map((entry) => ({
-      ...entry,
-      owedMinor: entry.owedMinor - (byCurrency.get(entry.currencyCode) ?? 0),
-    })),
-  };
-  const unrecorded = [...byCurrency].map(([currencyCode, amountMinor]) => ({ currencyCode, amountMinor }));
-  return { listStore, unrecorded };
-}
+const PANEL_TOP = "--pay-panel-top";
+const PINNED_TOP =
+  "md:self-start md:mt-[var(--pay-panel-top,24px)] md:max-h-[calc(100vh-56px-var(--pay-panel-top,24px))]";
+/** The dialog container's own padding, already between the viewport and the panel's margin. */
+const DIALOG_GUTTER_PX = 16;
+
+type PayProductsModalProps = { controller: PayProductsController };
 
 /** Every phase of paying a store, in one modal that never unmounts between them. */
 export default function PayProductsModal({ controller }: PayProductsModalProps) {
@@ -91,8 +81,13 @@ function PayProductsDialog({
   const answerRef = useRef<HTMLButtonElement>(null);
   /** Where the collector was, to put them back after a question. */
   const placeRef = useRef<{ scrollTop: number; focusedId: string | null } | null>(null);
+  /** What the screen gives the focus to on opening. The dialog asks for it after it is painted. */
+  const initialFocusRef = useRef<HTMLElement | null>(null);
+  const focusedRowRef = useRef<{ element: HTMLElement; productId: string } | null>(null);
   const { phase, store, draft, request } = screen;
   const showsList = LIST_PHASES.has(phase);
+  const isReady = showsList && store !== null && draft !== null && phase !== "loading";
+  const isPinned = isReady && store.isFromList;
   const dateId = `${baseId}-date`;
 
   const view = useMemo(() => (store && draft ? evaluateDraft(draft, store) : null), [store, draft]);
@@ -107,6 +102,10 @@ function PayProductsDialog({
   useLayoutEffect(() => {
     const previousPhase = previousPhaseRef.current;
     previousPhaseRef.current = isOpen ? phase : null;
+    if (!isOpen) {
+      initialFocusRef.current = null;
+      focusedRowRef.current = null;
+    }
     if (!isOpen || previousPhase === phase) return;
     if (phase === "loading") {
       placeRef.current = null;
@@ -131,7 +130,38 @@ function PayProductsDialog({
       ? document.getElementById(payRowIds(baseId, firstTicked).check)
       : contentRef.current?.querySelector<HTMLElement>('input[type="checkbox"]');
     target?.focus({ preventScroll: Boolean(place) });
+    if (previousPhase === null) initialFocusRef.current = target ?? null;
   }, [isOpen, phase, draft, baseId]);
+
+  useLayoutEffect(() => {
+    const panel = contentRef.current?.closest<HTMLElement>('[role="dialog"]');
+    if (!isOpen || !isPinned || !panel || panel.style.getPropertyValue(PANEL_TOP)) return;
+    const top = (window.innerHeight - panel.offsetHeight) / 2 - DIALOG_GUTTER_PX;
+    // Relative to the window, so resizing it keeps the proportion.
+    panel.style.setProperty(PANEL_TOP, `${(Math.max(0, top) / window.innerHeight) * 100}vh`);
+  }, [isOpen, isPinned]);
+
+  // A product that stops being payable loses its fields. If the focus was in one, it stays in the row.
+  useLayoutEffect(() => {
+    const focused = focusedRowRef.current;
+    if (!focused || focused.element.isConnected || document.activeElement !== document.body) return;
+    focusedRowRef.current = null;
+    const target =
+      document.getElementById(payRowIds(baseId, focused.productId).check) ??
+      contentRef.current?.querySelector<HTMLElement>('input[type="checkbox"]');
+    target?.focus({ preventScroll: true });
+  }, [store, baseId]);
+
+  const handleListFocus = (event: FocusEvent<HTMLDivElement>) => {
+    const productId = event.target.closest<HTMLElement>("[data-product-id]")?.dataset.productId;
+    focusedRowRef.current = productId ? { element: event.target, productId } : null;
+  };
+
+  const handleRetryRefresh = () => {
+    // The button goes away with the press.
+    saveRef.current?.focus({ preventScroll: true });
+    controller.retryRefresh();
+  };
 
   // The date was refused by the server: take the collector to the one thing to change.
   const isDateRefused = phase === "editing" && screen.notice?.kind === "dateRefused";
@@ -201,19 +231,25 @@ function PayProductsDialog({
     }
   };
 
+  const describeSkipped = (skipped: SkippedProduct[]): string => {
+    const byReason = new Map<SkippedReason, string[]>();
+    for (const { name, reason } of skipped) byReason.set(reason, [...(byReason.get(reason) ?? []), name]);
+    return [...byReason]
+      .map(([reason, names]) =>
+        t("notMarked", { names: formatNames(names, locale), reason: t(`notMarkedReason.${reason}`) }),
+      )
+      .join(" ");
+  };
+
   const describeNotice = (notice: PayNotice): string => {
     switch (notice.kind) {
-      case "notMarked": {
-        const byReason = new Map<SkippedReason, string[]>();
-        for (const { name, reason } of notice.skipped) byReason.set(reason, [...(byReason.get(reason) ?? []), name]);
-        return [...byReason]
-          .map(([reason, names]) =>
-            t("notMarked", { names: formatNames(names, locale), reason: t(`notMarkedReason.${reason}`) }),
-          )
-          .join(" ");
-      }
+      case "notMarked":
+        return describeSkipped(notice.skipped);
       case "changed":
-        return t("changed", { names: formatNames(notice.names, locale) });
+        return [
+          t("changed", { names: formatNames(notice.names, locale) }),
+          ...(notice.skipped.length > 0 ? [describeSkipped(notice.skipped)] : []),
+        ].join(" ");
       default:
         return t(notice.kind);
     }
@@ -270,6 +306,7 @@ function PayProductsDialog({
           )
         }
         tone={phase === "conflict" ? "warning" : "default"}
+        initialFocusRef={initialFocusRef}
         role={phase === "confirmExit" || phase === "conflict" ? "alertdialog" : "dialog"}
         className="[&>header]:px-4 md:[&>header]:px-6"
         bodyClassName="px-4 pb-4 md:px-6"
@@ -376,23 +413,36 @@ function PayProductsDialog({
   }
 
   const isSaving = phase === "saving";
-  // What was received with no payment recorded is not debt: it is named apart from what is owed.
-  const { listStore, unrecorded } = splitUnrecorded(store);
-  const owed = listStore?.currencies.filter((entry) => entry.owedMinor > 0) ?? [];
   const storeName = store?.store.name ?? request.storeName;
-  const isReady = store !== null && draft !== null && view !== null && phase !== "loading";
+  const refreshProblemText =
+    screen.refresh === "failed"
+      ? t("refreshFailed")
+      : // Said already when it was the payment that found the session gone.
+        screen.refresh === "signedOut" && screen.notice?.kind !== "signedOut"
+        ? t("sessionEnded")
+        : null;
 
-  function describeBalances(): string[] {
-    const amounts = (entries: { currencyCode: string; amountMinor: number }[]) =>
-      formatNames(
-        entries.map((entry) => formatMoney(entry.amountMinor, entry.currencyCode)),
-        locale,
-      );
-    const debt = owed.map(({ currencyCode, owedMinor }) => ({ currencyCode, amountMinor: owedMinor }));
-    return [
-      ...(debt.length > 0 ? [t("owed", { amounts: amounts(debt) })] : []),
-      ...(unrecorded.length > 0 ? [t("unrecorded", { amounts: amounts(unrecorded) })] : []),
-    ];
+  // What was received with no payment recorded is not debt: it is named apart from what is owed.
+  function describeBalances(figures: StoreFigure[]): string {
+    const describe = (key: "owed" | "unrecorded", field: "owedMinor" | "unrecordedMinor"): string[] => {
+      const amounts = figures
+        .filter((figure) => figure[field] > 0)
+        .map((figure) => formatMoney(figure[field], figure.currencyCode));
+      return amounts.length > 0 ? [` · ${t(key, { amounts: formatNames(amounts, locale) })}`] : [];
+    };
+    return [...describe("owed", "owedMinor"), ...describe("unrecorded", "unrecordedMinor")].join("");
+  }
+
+  function renderSubtitle(): ReactNode {
+    if (!isReady || !store) return storeName;
+    if (store.areFiguresKnown) return `${storeName}${describeBalances(store.figures)}`;
+    // Not to be read yet: it only holds the room the figures will take, so nothing moves below.
+    return (
+      <>
+        {storeName}
+        <span className="invisible">{describeBalances(store.reservedFigures)}</span>
+      </>
+    );
   }
 
   return (
@@ -400,23 +450,39 @@ function PayProductsDialog({
       isOpen={isOpen}
       onClose={handleClose}
       title={t("title")}
-      subtitle={isReady ? [storeName, ...describeBalances()].join(" · ") : storeName}
-      icon={<HandCoins size={24} />}
+      subtitle={renderSubtitle()}
+      icon={
+        screen.refresh === "slow" ? (
+          <Loader2 size={24} className="animate-spin motion-reduce:animate-none" />
+        ) : (
+          <HandCoins size={24} />
+        )
+      }
       size="lg"
+      initialFocusRef={initialFocusRef}
       className={cn(
         PANEL_ALIGNMENT,
         FULL_SCREEN_ON_PHONES,
-        isReady && needsSearch(store.products) && "md:h-[min(760px,calc(100vh-80px))]",
+        isReady && store.hasSearch && "md:h-[min(760px,calc(100vh-80px))]",
+        isPinned && PINNED_TOP,
       )}
       bodyClassName="px-0 pt-0 pb-0 [scroll-padding-top:7rem] md:px-0"
       footer={
-        isReady ? (
+        isReady && view ? (
           <div onKeyDown={handleKeyDown}>
             <PayProductsBar
               dateId={dateId}
               count={view.count}
               total={formatMoney(view.totalMinor, view.currencyCode)}
               message={message}
+              refreshProblem={
+                refreshProblemText === null
+                  ? null
+                  : {
+                      text: refreshProblemText,
+                      onRetry: screen.refresh === "failed" ? handleRetryRefresh : undefined,
+                    }
+              }
               isDateProblem={isDateProblem}
               paymentDate={draft.paymentDate}
               today={store.today}
@@ -431,11 +497,17 @@ function PayProductsDialog({
         ) : undefined
       }
     >
-      <div ref={contentRef} onKeyDown={handleKeyDown} inert={isSaving}>
-        {isReady ? (
+      <div ref={contentRef} onKeyDown={handleKeyDown} onFocus={handleListFocus} inert={isSaving}>
+        {/* Always mounted, because a live region is only read out when its text changes. */}
+        {isReady && (
+          <p role="status" className="sr-only">
+            {screen.refresh === "slow" ? t("loading") : refreshProblemText}
+          </p>
+        )}
+        {isReady && view ? (
           <PayProductsList
             baseId={baseId}
-            store={listStore ?? store}
+            store={store}
             draft={draft}
             view={view}
             query={screen.query}

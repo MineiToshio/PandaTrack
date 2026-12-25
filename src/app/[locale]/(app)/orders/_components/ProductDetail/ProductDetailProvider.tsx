@@ -7,6 +7,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
 import { usePayProducts } from "@/components/modules/PayProducts";
 import { formatAmountSymbolOnly } from "@/lib/currency";
+import type { ShownStore } from "@/lib/orders/payProductsShownStore";
 import { applyProductCreditAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
 import { getProductDetailAction } from "../../_actions/productDetailActions";
 import { cancelOrderAction, reactivateOrderAction } from "../../_actions/productLifecycleActions";
@@ -26,9 +27,13 @@ export type ProductOptimisticChange =
 
 type Listener = (change: ProductOptimisticChange) => (() => void) | void;
 
+/** What the list behind knows about paying one of its stores, or `null` when it is not enough. */
+type PaySeedReader = (storeId: string) => ShownStore | null;
+
 type ProductDetailContextValue = {
   openProduct: (preview: ProductDetailPreview) => void;
   subscribe: (listener: Listener) => () => void;
+  providePaySeed: (read: PaySeedReader) => () => void;
 };
 
 const ProductDetailContext = createContext<ProductDetailContextValue | null>(null);
@@ -46,6 +51,16 @@ export function useProductOptimisticChanges(listener: Listener) {
     latest.current = listener;
   });
   useEffect(() => context?.subscribe((change) => latest.current(change)), [context]);
+}
+
+/** Lets a payment started from the modal open with what the list behind already shows. */
+export function useProvidePaySeed(read: PaySeedReader) {
+  const context = useContext(ProductDetailContext);
+  const latest = useRef(read);
+  useEffect(() => {
+    latest.current = read;
+  });
+  useEffect(() => context?.providePaySeed((storeId) => latest.current(storeId)), [context]);
 }
 
 type Status = "loading" | "ready" | "error" | "notFound";
@@ -77,6 +92,7 @@ export default function ProductDetailProvider({
   const { announceProgression } = useProgressionFeedback();
   const { openPayment, isPaymentOpen, revision } = usePayProducts();
   const listeners = useRef(new Set<Listener>());
+  const readPaySeed = useRef<PaySeedReader | null>(null);
   const [preview, setPreview] = useState<ProductDetailPreview | null>(() =>
     initialProductId ? { id: initialProductId, name: "" } : null,
   );
@@ -183,6 +199,13 @@ export default function ProductDetailProvider({
     };
   }, []);
 
+  const providePaySeed = useCallback((read: PaySeedReader) => {
+    readPaySeed.current = read;
+    return () => {
+      if (readPaySeed.current === read) readPaySeed.current = null;
+    };
+  }, []);
+
   const applyOptimistic = useCallback((change: ProductOptimisticChange) => {
     const rollbacks = [...listeners.current].map((listener) => listener(change)).filter(Boolean) as Array<() => void>;
     return () => rollbacks.forEach((rollback) => rollback());
@@ -243,6 +266,7 @@ export default function ProductDetailProvider({
       storeName: target.store.name,
       source: "product",
       products: [{ id: target.id, name: target.name }],
+      seed: readPaySeed.current?.(target.store.id),
     });
   }
 
@@ -277,7 +301,7 @@ export default function ProductDetailProvider({
         }
       : null;
 
-  const value = useMemo(() => ({ openProduct, subscribe }), [openProduct, subscribe]);
+  const value = useMemo(() => ({ openProduct, subscribe, providePaySeed }), [openProduct, subscribe, providePaySeed]);
 
   return (
     <ProductDetailContext.Provider value={value}>

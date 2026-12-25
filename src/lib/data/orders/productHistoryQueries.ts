@@ -21,6 +21,8 @@ export type HistoryProductRow = {
   /** Money assigned to the product. Only read for received products, where a balance is payable. */
   paidMinor: number;
   orderDate: Date;
+  /** The arrival forecast, only on what Pay Products lists: it decides the row's place there. */
+  forecast?: { from: Date | null; to: Date | null };
 };
 
 export type HistoryStoreSummary = {
@@ -43,7 +45,7 @@ export type ProductHistoryScope = {
 export type ProductHistoryEntry = {
   row: HistoryProductRow;
   store: HistoryStoreSummary;
-  /** Server-side only: the list's arrival filter reads them, the client never needs them. */
+  /** Server-side only, for the list's arrival filter. The client gets them on payable rows alone. */
   expectedDeliveryFrom: Date | null;
   expectedDeliveryTo: Date | null;
 };
@@ -129,6 +131,10 @@ export async function readProductHistory(userId: string, scope: ProductHistorySc
 
   return rows.map((row) => {
     const kind: HistoryProductKind = row.cancelledAt ? "cancelled" : "received";
+    // The pending list's own rule for "no price yet": an estimate of zero with no unit price.
+    const totalMinor = row.unitPrice === null && row.isEstimated && row.lineTotal === 0 ? null : row.lineTotal;
+    const paidMinor = kind === "received" ? (paidById.get(row.id) ?? 0) : 0;
+    const isPayable = kind === "received" && (totalMinor === null || paidMinor < totalMinor);
     return {
       store: row.store,
       expectedDeliveryFrom: row.expectedDeliveryFrom,
@@ -139,11 +145,11 @@ export async function readProductHistory(userId: string, scope: ProductHistorySc
         quantity: row.quantity,
         kind,
         currencyCode: row.currencyCode,
-        // The pending list's own rule for "no price yet": an estimate of zero with no unit price.
-        totalMinor: row.unitPrice === null && row.isEstimated && row.lineTotal === 0 ? null : row.lineTotal,
+        totalMinor,
         isEstimated: row.isEstimated,
-        paidMinor: kind === "received" ? (paidById.get(row.id) ?? 0) : 0,
+        paidMinor,
         orderDate: row.purchaseDate,
+        ...(isPayable && { forecast: { from: row.expectedDeliveryFrom, to: row.expectedDeliveryTo } }),
       },
     };
   });

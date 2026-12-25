@@ -13,6 +13,7 @@ import ProductDetailModal, { type ProductDetailModalProps } from "../ProductDeta
 import ProductDetailProvider, {
   useOpenProductDetail,
   useProductOptimisticChanges,
+  useProvidePaySeed,
 } from "../ProductDetail/ProductDetailProvider";
 
 const addToast = vi.fn();
@@ -403,6 +404,38 @@ describe("ProductDetailProvider", () => {
       source: "product",
       products: [{ id: product.id, name: "Kingdom 23" }],
     });
+  });
+
+  it("hands over what the list behind knows of the store, while that list is there", async () => {
+    const product = buildProduct();
+    getProductDetailAction.mockResolvedValue({ ok: true, product });
+    const readPaySeed = vi.fn(() => null);
+    function List() {
+      useProvidePaySeed(readPaySeed);
+      const openProduct = useOpenProductDetail();
+      return <button onClick={() => openProduct?.({ id: product.id, name: product.name })}>open again</button>;
+    }
+    function Reopen() {
+      const openProduct = useOpenProductDetail();
+      return <button onClick={() => openProduct?.({ id: product.id, name: product.name })}>open again</button>;
+    }
+    const view = (child: ReactNode) => (
+      <Intl>
+        <ProductDetailProvider initialProductId={product.id} locale="en" today={TODAY}>
+          {child}
+        </ProductDetailProvider>
+      </Intl>
+    );
+    const { rerender } = render(view(<List />));
+    fireEvent.click(await screen.findByRole("button", { name: "Pay" }));
+    expect(readPaySeed).toHaveBeenCalledExactlyOnceWith("store-1");
+    expect(openPayment.mock.calls.at(-1)?.[0]).toHaveProperty("seed", null);
+
+    rerender(view(<Reopen />));
+    fireEvent.click(screen.getByRole("button", { name: "open again" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Pay" }));
+    expect(readPaySeed).toHaveBeenCalledOnce();
+    expect(openPayment.mock.calls.at(-1)?.[0].seed).toBeUndefined();
   });
 
   it("shows new figures after a payment, and closes when the payment screen opens by itself", async () => {

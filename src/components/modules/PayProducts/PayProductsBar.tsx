@@ -25,6 +25,8 @@ type PayProductsBarProps = {
   /** Already formatted, or `null` before the store is loaded. */
   total: string | null;
   message: BarMessage | null;
+  /** The list could not be completed. `onRetry` is missing when trying again would not help. */
+  refreshProblem: { text: string; onRetry?: () => void } | null;
   /** The message is about the date, so the date cannot be hidden for lack of room. */
   isDateProblem: boolean;
   paymentDate: string | null;
@@ -43,6 +45,7 @@ export default function PayProductsBar({
   count,
   total,
   message,
+  refreshProblem,
   isDateProblem,
   paymentDate,
   today,
@@ -82,6 +85,18 @@ export default function PayProductsBar({
         "[@container_pay-sheet_(max-height:500px)]:gap-x-3 [@container_pay-sheet_(max-height:500px)]:py-2",
       )}
     >
+      {refreshProblem && (
+        <div className={cn("flex basis-full items-center justify-between gap-3", HIDDEN_WHEN_SHORT)}>
+          <p className="[font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [color:var(--text-primary)]">
+            {refreshProblem.text}
+          </p>
+          {refreshProblem.onRetry && (
+            <Button variant="ghost" size="sm" onClick={refreshProblem.onRetry} className="shrink-0">
+              {t("retry")}
+            </Button>
+          )}
+        </div>
+      )}
       <p
         id={messageId}
         role="status"

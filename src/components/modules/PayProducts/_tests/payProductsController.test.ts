@@ -5,15 +5,21 @@ import type {
   PayProductsInput,
   PayProductsResult,
 } from "@/lib/orders/payProducts.types";
-import { setDraftAmount, toggleDraftProduct } from "@/lib/orders/payProductsDraft";
-import { createPayProductsController, SLOW_ANSWER_MS, type PayProductsApi } from "../payProductsController";
+import { setDraftAmount, setDraftDate, toggleDraftProduct } from "@/lib/orders/payProductsDraft";
+import {
+  createPayProductsController,
+  SLOW_ANSWER_MS,
+  SLOW_READ_MS,
+  type OpenPaymentRequest,
+  type PayProductsApi,
+} from "../payProductsController";
 import {
   clearPendingAttempt,
   createAttemptKey,
   readPendingAttempt,
   writePendingAttempt,
 } from "@/lib/orders/paymentAttempt";
-import { buildReceipt, buildStore, PRODUCTS } from "./payProductsFixtures";
+import { buildReceipt, buildSeed, buildStore, PRODUCTS } from "./payProductsFixtures";
 
 const USER_ID = "u1";
 const REQUEST = {
@@ -130,6 +136,225 @@ describe("opening", () => {
     await settle();
     expect(context.controller.getState().isOpen).toBe(false);
     expect(context.screen().store).toBeNull();
+  });
+});
+
+describe("opening from the list", () => {
+  /** Opens with what the list knows; each `arrive` answers the read that is still on its way. */
+  function openSeeded(request: Partial<OpenPaymentRequest> = {}, context = setup()) {
+    let answer = (_result: PayableProductsResult) => {};
+    context.api.read.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    context.controller.open({ ...REQUEST, products: [], seed: buildSeed(), ...request });
+    const arrive = async (store: PayableStore | null = buildStore()) => {
+      answer({ ok: true, store });
+      await settle();
+    };
+    const fail = async (error: "unauthorized" | "server_error" = "server_error") => {
+      answer({ ok: false, error });
+      await settle();
+    };
+    return { ...context, arrive, fail };
+  }
+  const tick = (context: ReturnType<typeof setup>, id: string) =>
+    context.controller.editDraft((draft, { products }) => toggleDraftProduct(draft, products, id));
+  const linesOf = (context: ReturnType<typeof setup>) =>
+    context.screen().draft?.lines.map(({ productId, raw }) => [productId, raw]);
+  const without = (...ids: string[]) => PRODUCTS.filter((product) => !ids.includes(product.id));
+  const withBalance = (id: string, balanceMinor: number) =>
+    buildStore(PRODUCTS.map((product) => (product.id === id ? { ...product, balanceMinor } : product)));
+
+  it("can be used before the server has answered", () => {
+    const context = openSeeded({ products: REQUEST.products });
+    expect(context.screen()).toMatchObject({ phase: "editing", store: { isUnread: true } });
+    expect(linesOf(context)).toEqual([["a", "150.00"]]);
+    tick(context, "b");
+    context.controller.editDraft((draft) => setDraftAmount(draft, "b", "35"));
+    expect(linesOf(context)).toEqual([
+      ["a", "150.00"],
+      ["b", "35"],
+    ]);
+    expect(context.api.read).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps what was written, the day chosen and the order of the rows when the read lands", async () => {
+    const context = openSeeded({ seed: buildSeed([PRODUCTS[1], PRODUCTS[0]]) });
+    tick(context, "b");
+    context.controller.editDraft((draft) => setDraftDate(setDraftAmount(draft, "b", "35"), "2026-12-20"));
+    await context.arrive({ ...buildStore(), today: "2026-12-24" });
+    expect(linesOf(context)).toEqual([["b", "35"]]);
+    expect(context.screen()).toMatchObject({
+      phase: "editing",
+      notice: null,
+      refresh: "idle",
+      draft: { paymentDate: "2026-12-20" },
+      store: { isUnread: false, areFiguresKnown: true, today: "2026-12-24" },
+    });
+    expect(context.screen().store?.products.map(({ id }) => id)).toEqual(["b", "a", "n", "u", "r"]);
+  });
+
+  it("moves a day nobody touched to the collector's current one", async () => {
+    const context = openSeeded();
+    tick(context, "a");
+    await context.arrive({ ...buildStore(), today: "2026-12-24" });
+    expect(context.screen().draft?.paymentDate).toBe("2026-12-24");
+  });
+
+  it("unticks and names a product whose balance changed, even one ticked for all it owed", async () => {
+    const context = openSeeded({ products: REQUEST.products });
+    tick(context, "b");
+    context.controller.editDraft((draft) => setDraftAmount(draft, "b", "35"));
+    await context.arrive(withBalance("a", 9000));
+    expect(linesOf(context)).toEqual([["b", "35"]]);
+    expect(context.screen().notice).toEqual({ kind: "changed", names: ["Chopper"], skipped: [] });
+    expect(context.screen().draft?.changedIds).toEqual(["a"]);
+  });
+
+  it("leaves a product that can no longer be paid in its place", async () => {
+    const context = openSeeded({ products: REQUEST.products });
+    await context.arrive(buildStore(without("a")));
+    expect(context.screen().store?.products[0]).toMatchObject({ id: "a", balanceMinor: 0 });
+    expect(context.screen().notice).toMatchObject({ kind: "changed", names: ["Chopper"] });
+    tick(context, "a");
+    expect(linesOf(context)).toEqual([]);
+  });
+
+  describe("with something chosen that the list did not have", () => {
+    const request = {
+      products: [REQUEST.products[0], { id: "b", name: "Going Merry" }],
+      seed: buildSeed(without("b")),
+    };
+
+    it("says nothing until the read, and ticks it then", async () => {
+      const context = openSeeded(request);
+      expect(context.screen().notice).toBeNull();
+      await context.arrive();
+      expect(linesOf(context)?.map(([id]) => id)).toEqual(["a", "b"]);
+      expect(context.screen().notice).toBeNull();
+    });
+
+    it("explains it when the read does not bring it either, next to what changed", async () => {
+      const context = openSeeded(request);
+      await context.arrive(buildStore(without("a", "b")));
+      const skipped = [{ name: "Going Merry", reason: "settled" }];
+      expect(context.screen().notice).toEqual({ kind: "changed", names: ["Chopper"], skipped });
+    });
+
+    it("does not tick it back after the selection was cleared by hand", async () => {
+      const context = openSeeded(request);
+      tick(context, "a");
+      await context.arrive();
+      expect(linesOf(context)).toEqual([]);
+      expect(context.screen().notice).toBeNull();
+    });
+
+    it("does not mix it with another currency ticked meanwhile", async () => {
+      const context = openSeeded({ ...request, products: [request.products[1]] });
+      tick(context, "u");
+      await context.arrive();
+      expect(linesOf(context)?.map(([id]) => id)).toEqual(["u"]);
+      const skipped = [{ name: "Going Merry", reason: "otherCurrency" }];
+      expect(context.screen().notice).toEqual({ kind: "notMarked", skipped });
+    });
+  });
+
+  it("mentions the read only once it is slow", async () => {
+    const context = openSeeded();
+    await vi.advanceTimersByTimeAsync(SLOW_READ_MS - 1);
+    expect(context.screen().refresh).toBe("idle");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(context.screen().refresh).toBe("slow");
+    await context.arrive();
+    expect(context.screen().refresh).toBe("idle");
+  });
+
+  it("offers another try when the read fails, without touching what was written", async () => {
+    const context = openSeeded();
+    tick(context, "a");
+    await context.fail();
+    expect(context.screen()).toMatchObject({ phase: "editing", refresh: "failed", store: { isUnread: true } });
+    tick(context, "b");
+    context.controller.retryRefresh();
+    expect(context.screen().refresh).toBe("slow");
+    await context.arrive();
+    expect(context.screen()).toMatchObject({ refresh: "idle", store: { isUnread: false } });
+    expect(linesOf(context)?.map(([id]) => id)).toEqual(["a", "b"]);
+  });
+
+  it("tells an ended session apart from a failed read", async () => {
+    const context = openSeeded();
+    await context.fail("unauthorized");
+    expect(context.screen()).toMatchObject({ phase: "editing", refresh: "signedOut" });
+  });
+
+  it("closes the list when the store has nothing left to pay", async () => {
+    const context = openSeeded({ products: REQUEST.products });
+    await context.arrive(null);
+    expect(context.screen()).toMatchObject({
+      phase: "loadError",
+      loadError: { kind: "nothingToPay" },
+      notice: { kind: "changed", names: ["Chopper"] },
+    });
+  });
+
+  it("saves before the read with the balances on screen, and ignores the read that comes later", async () => {
+    const context = openSeeded({ products: REQUEST.products }, setup({ pay: vi.fn(never) }));
+    expect(context.controller.save()).toBe("sent");
+    const lines = [{ productId: "a", amountMinor: 15000, balanceMinor: 15000 }];
+    expect(context.api.pay.mock.calls[0][0]).toMatchObject({ lines, paymentDate: "2026-12-23" });
+    const { draft, store } = context.screen();
+    await context.arrive(withBalance("a", 9000));
+    await vi.advanceTimersByTimeAsync(SLOW_READ_MS);
+    expect(context.screen()).toMatchObject({ phase: "saving", refresh: "idle", notice: null });
+    expect(context.screen().draft).toBe(draft);
+    expect(context.screen().store).toBe(store);
+  });
+
+  it("goes through the usual review when the server finds a balance out of date", async () => {
+    const context = openSeeded({ products: REQUEST.products });
+    context.api.pay.mockResolvedValueOnce({
+      ok: false,
+      error: "CONFLICT",
+      conflicts: [{ productId: "a", reason: "BALANCE_CHANGED" }],
+    });
+    context.controller.save();
+    await settle();
+    expect(context.screen()).toMatchObject({ phase: "conflict", conflicts: [{ name: "Chopper" }] });
+    await context.arrive(withBalance("a", 9000));
+    context.controller.review();
+    expect(context.screen()).toMatchObject({ phase: "editing", store: { isUnread: false } });
+    expect(linesOf(context)).toEqual([]);
+  });
+
+  it("completes the list after a payment that was not saved cancelled its read", async () => {
+    const context = openSeeded({ products: REQUEST.products, seed: buildSeed(without("b")) });
+    context.api.pay.mockResolvedValueOnce({ ok: false, error: "DATE_IN_FUTURE" });
+    context.controller.save();
+    await settle();
+    expect(context.screen()).toMatchObject({ phase: "editing", notice: { kind: "dateRefused" } });
+    await context.arrive();
+    expect(context.screen()).toMatchObject({ notice: { kind: "dateRefused" }, store: { isUnread: false } });
+    expect(context.screen().store?.products.map(({ id }) => id)).toContain("b");
+  });
+
+  it("ignores a read that lands after moving on to another store", async () => {
+    const context = openSeeded();
+    const arriveLate = context.arrive;
+    const [firstRead] = [context.api.read.mock.results[0].value as Promise<unknown>];
+    context.controller.requestClose();
+    const other = buildSeed([PRODUCTS[0]]);
+    context.api.read.mockImplementation(never);
+    context.controller.open({ ...OTHER_REQUEST, seed: { ...other, store: { id: "s2", name: "Kenshin" } } });
+    await arriveLate();
+    await firstRead;
+    expect(context.screen().store).toMatchObject({ store: { id: "s2" }, isUnread: true });
+    expect(context.screen().store?.products).toHaveLength(1);
+  });
+
+  it("still belongs to a payment nobody has an answer for", async () => {
+    const context = setup();
+    await leaveSlowPayment(context);
+    context.controller.open({ ...OTHER_REQUEST, seed: buildSeed() });
+    expect(context.screen()).toMatchObject({ phase: "checking", isEarlierPayment: true, request: { storeId: "s1" } });
   });
 });
 

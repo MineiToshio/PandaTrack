@@ -269,7 +269,7 @@ La otra mitad de L076, y la que se rompió tres veces: **un `Date` que cruza el 
 
 ### Pago por producto con confirmación del servidor
 
-Abre [Pagar productos](decisions/0045-pay-products.md) en el `Modal` adaptativo con pie propio, a pantalla completa en teléfonos. La casilla rellena el saldo del producto y el total suma los importes elegidos. En esta excepción financiera a Optimistic Confirmation, bloquea la edición durante el envío y espera al servidor antes de cerrar o cambiar los saldos. Si la respuesta es incierta, comprueba la misma clave. El conflicto y la confirmación de salida viven en el mismo modal.
+Abre [Pagar productos](decisions/0045-pay-products.md) en el `Modal` adaptativo con pie propio, a pantalla completa en teléfonos. La casilla rellena el saldo del producto y el total suma los importes elegidos. Desde Pedidos abre al instante con los productos que la lista ya tiene (`seed`) y lee el servidor por detrás sin mover filas ni tocar lo escrito. En esta excepción financiera a Optimistic Confirmation, bloquea la edición durante el envío y espera al servidor antes de cerrar o cambiar los saldos. Si la respuesta es incierta, comprueba la misma clave. El conflicto y la confirmación de salida viven en el mismo modal.
 
 Muestra **Deshacer** durante ocho segundos tras confirmar el pago. El servidor comprueba si todavía puede revertirlo. Si el aviso recibe el foco, llévalo al contenedor. Pausa la cuenta atrás con foco o puntero dentro del aviso.
 

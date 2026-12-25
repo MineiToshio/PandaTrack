@@ -4,7 +4,9 @@ import type { PayableStore } from "@/lib/orders/payProducts.types";
 export type MoneyFormatter = (minorUnits: number, currencyCode: string) => string;
 
 export function hasManyCurrencies(store: PayableStore): boolean {
-  return new Set(store.products.map((product) => product.currencyCode)).size > 1;
+  // What is owed counts too: products of another currency may still be on their way to the screen.
+  const owed = store.currencies.filter((entry) => entry.owedMinor > 0);
+  return new Set([...store.products, ...owed].map((entry) => entry.currencyCode)).size > 1;
 }
 
 /** The ISO code only earns its space when the store holds more than one currency. */

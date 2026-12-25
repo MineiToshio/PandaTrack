@@ -43,6 +43,8 @@ export type StoreDebtEntry = {
 
   openOrderDebtMinor: number;
   unrecordedPaymentsMinor: number;
+  /** Money the store holds without a product. Absent where a surface does not read it. */
+  unassignedMinor?: number;
 };
 
 export type UndetailedOrderPayment = {
@@ -66,8 +68,8 @@ export type PendingProductsByStoreGroup = {
   pendingProducts: PendingProductRow[];
   /**
    * Received and cancelled products, shown after the pending ones when the scope includes them.
-   * Selection and store arrival only use pending products. Pay Products loads payable products
-   * separately, including received products with a balance.
+   * Selection and store arrival only use pending products. Pay Products opens with whatever is
+   * payable here, received products included, and reads the store again underneath.
    */
   historyProducts?: HistoryProductRow[];
   debts: StoreDebtEntry[];

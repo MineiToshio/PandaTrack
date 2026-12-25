@@ -13,6 +13,7 @@ import { useListExpansion } from "@/hooks/useListExpansion";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { formatAmountWithSymbol } from "@/lib/currency";
 import { isItemEligibleForDelivery } from "@/lib/orders/orderState";
+import { buildPaySeed } from "@/lib/orders/payProductsSeed";
 import { countOverdueProducts } from "@/lib/orders/storeGroupOverdue";
 import { sortStoreGroups, type StoreViewSort } from "@/lib/orders/storeViewSort";
 import { cn } from "@/lib/styles";
@@ -43,8 +44,13 @@ import StorePendingProductRow, {
   STORE_PRODUCT_TILE_BOX,
   STORE_PRODUCT_TILE_GAP,
 } from "./StorePendingProductRow";
+import { useReceivedToday } from "./useReceivedToday";
 import { useStoreProductSelection } from "./useStoreProductSelection";
-import { useProductOptimisticChanges, type ProductOptimisticChange } from "./ProductDetail/ProductDetailProvider";
+import {
+  useProductOptimisticChanges,
+  useProvidePaySeed,
+  type ProductOptimisticChange,
+} from "./ProductDetail/ProductDetailProvider";
 
 type StoreGroupedViewProps = {
   groups: PendingProductsByStoreGroup[];
@@ -229,13 +235,26 @@ export default function StoreGroupedView({
     selection.clearStore(storeId);
   };
 
+  // A list left open since another day would offer an old "today" as the payment date, and balances
+  // just as old: the payment screen then waits for the server.
+  const isListFromToday = useReceivedToday(today);
+  const readPaySeed = (group: PendingProductsByStoreGroup | undefined) =>
+    group && isListFromToday() ? buildPaySeed(group, today) : null;
+  useProvidePaySeed((storeId) => readPaySeed(groupsState.find((group) => group.store.id === storeId)));
+
   const handleOpenPayment = (group: PendingProductsByStoreGroup) => {
     const products = preselectUnrecorded
       ? historyOf(group)
           .filter((row) => row.kind === "received" && row.totalMinor !== null && row.paidMinor < row.totalMinor)
           .map((row) => ({ id: row.itemId, name: row.name }))
       : undefined;
-    openPayment({ storeId: group.store.id, storeName: group.store.name, source: "orders", products });
+    openPayment({
+      storeId: group.store.id,
+      storeName: group.store.name,
+      source: "orders",
+      products,
+      seed: readPaySeed(group),
+    });
   };
 
   const handlePaySelection = () => {
@@ -245,6 +264,7 @@ export default function StoreGroupedView({
       storeName: selectionGroup.store.name,
       source: "selection",
       products: selectedProducts.map((product) => ({ id: product.itemId, name: product.name })),
+      seed: readPaySeed(selectionGroup),
     });
   };
 

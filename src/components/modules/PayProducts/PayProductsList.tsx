@@ -5,16 +5,17 @@ import { useTranslations } from "next-intl";
 import { useId, type CSSProperties } from "react";
 import Eyebrow from "@/components/core/Eyebrow";
 import Input from "@/components/core/Input";
-import type { PayableProduct, PayableStore } from "@/lib/orders/payProducts.types";
+import type { PayableProduct } from "@/lib/orders/payProducts.types";
 import {
   filterProducts,
   getDraftCurrency,
   getUnassignedNotices,
-  needsSearch,
-  splitReceived,
+  groupSections,
   type PayDraftView,
   type PayProductsDraft,
+  type UnassignedNotice,
 } from "@/lib/orders/payProductsDraft";
+import type { ShownStore } from "@/lib/orders/payProductsShownStore";
 import { cn } from "@/lib/styles";
 import { civilDayToDomainDate } from "./payDate";
 import PayProductRow, { PAY_ROW_GRID } from "./PayProductRow";
@@ -22,7 +23,7 @@ import { formatFigure, hasManyCurrencies, type MoneyFormatter } from "./payProdu
 
 type PayProductsListProps = {
   baseId: string;
-  store: PayableStore;
+  store: ShownStore;
   draft: PayProductsDraft;
   view: PayDraftView;
   query: string;
@@ -52,12 +53,25 @@ export default function PayProductsList({
   onOpenDetail,
 }: PayProductsListProps) {
   const t = useTranslations("payProducts");
-  const receivedHeadingId = useId();
-  const hasSearch = needsSearch(store.products);
+  const headingId = useId();
+  const { hasSearch } = store;
   // A search nobody can see or clear must not hide anything.
   const { visible, hasMatches } = filterProducts(store.products, hasSearch ? query : "", draft);
-  const { pending, received } = splitReceived(visible);
-  const notices = getUnassignedNotices(store.currencies, getDraftCurrency(draft));
+  const visibleIds = new Set(visible.map((product) => product.id));
+  const sections = groupSections(store.products).map((section) => ({
+    ...section,
+    products: section.products.filter((product) => visibleIds.has(product.id)),
+  }));
+  const firstShown = sections.findIndex((section) => section.products.length > 0);
+
+  // A notice above the rows keeps the space it opened with, and one that turns up later goes below:
+  // either way no row moves under the collector's finger.
+  const paymentCurrency = getDraftCurrency(draft);
+  const notices = store.areFiguresKnown ? getUnassignedNotices(store.figures, paymentCurrency) : [];
+  const reservedNotices = getUnassignedNotices(store.reservedFigures, paymentCurrency);
+  const findNotice = (list: UnassignedNotice[], currencyCode: string) =>
+    list.find((notice) => notice.currencyCode === currencyCode);
+  const lateNotices = notices.filter((notice) => !findNotice(reservedNotices, notice.currencyCode));
   const rawById = new Map(draft.lines.map((line) => [line.productId, line.raw]));
   const today = civilDayToDomainDate(store.today);
 
@@ -99,22 +113,30 @@ export default function PayProductsList({
     />
   );
 
+  const renderNotice = (notice: UnassignedNotice, className?: string) => (
+    <p
+      key={notice.currencyCode}
+      className={cn(
+        "mx-4 mb-3 flex gap-2 rounded-[var(--radius-md)] px-3 py-2 [font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [color:var(--text-primary)] [background:color-mix(in_oklch,var(--info)_10%,var(--surface-elevated))] [@container_pay-sheet_(max-height:500px)]:hidden",
+        className,
+      )}
+    >
+      <Info size={16} aria-hidden className="mt-px shrink-0 [color:var(--info-chip-text)]" />
+      <span>
+        {t(`unassigned.${notice.kind}`, {
+          amount: formatMoney(notice.unassignedMinor, notice.currencyCode),
+          net: formatMoney(notice.netMinor, notice.currencyCode),
+        })}
+      </span>
+    </p>
+  );
+
   return (
     <div style={columnWidths} className="[font-size:var(--text-body)] tabular-nums">
-      {notices.map((notice) => (
-        <p
-          key={notice.currencyCode}
-          className="mx-4 mb-3 flex gap-2 rounded-[var(--radius-md)] px-3 py-2 [font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [color:var(--text-primary)] [background:color-mix(in_oklch,var(--info)_10%,var(--surface-elevated))] [@container_pay-sheet_(max-height:500px)]:hidden"
-        >
-          <Info size={16} aria-hidden className="mt-px shrink-0 [color:var(--info-chip-text)]" />
-          <span>
-            {t(`unassigned.${notice.kind}`, {
-              amount: formatMoney(notice.unassignedMinor, notice.currencyCode),
-              net: formatMoney(notice.netMinor, notice.currencyCode),
-            })}
-          </span>
-        </p>
-      ))}
+      {reservedNotices.map((reserved) => {
+        const notice = findNotice(notices, reserved.currencyCode);
+        return renderNotice(notice ?? reserved, notice ? undefined : "invisible");
+      })}
 
       <div className="sticky top-0 z-10 [background:var(--surface-elevated)] [border-bottom:1px_solid_var(--border)]">
         {hasSearch && (
@@ -146,26 +168,36 @@ export default function PayProductsList({
 
       {!hasMatches && (
         <p role="status" className="px-4 py-5 [font-size:var(--text-body)] [color:var(--text-secondary)]">
-          {t("noMatches")}
+          {/* The product may be among those still on their way. */}
+          {store.isUnread ? t("loading") : t("noMatches")}
         </p>
       )}
-      {pending.length > 0 && (
-        <ul aria-label={t("productsLabel", { store: store.store.name })}>{pending.map(renderRow)}</ul>
-      )}
-      {received.length > 0 && (
-        <section aria-labelledby={receivedHeadingId}>
-          <h3
-            id={receivedHeadingId}
-            className={cn(
-              "px-4 pt-5 pb-2 [font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [font-weight:var(--font-weight-title)] [color:var(--text-secondary)] [border-bottom:1px_solid_var(--border)]",
-              pending.length === 0 && "pt-3",
-            )}
-          >
-            {t("receivedHeading")} · {received.length}
-          </h3>
-          <ul aria-labelledby={receivedHeadingId}>{received.map(renderRow)}</ul>
-        </section>
-      )}
+      {sections.map(({ isReceived, products }, index) => {
+        if (products.length === 0) return null;
+        // A section never changes its position, so its rows keep their fields and the focus.
+        const id = `${headingId}-${index}`;
+        if (!isReceived && index === 0)
+          return (
+            <ul key={id} aria-label={t("productsLabel", { store: store.store.name })}>
+              {products.map(renderRow)}
+            </ul>
+          );
+        return (
+          <section key={id} aria-labelledby={id}>
+            <h3
+              id={id}
+              className={cn(
+                "px-4 pt-5 pb-2 [font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [font-weight:var(--font-weight-title)] [color:var(--text-secondary)] [border-bottom:1px_solid_var(--border)]",
+                index === firstShown && "pt-3",
+              )}
+            >
+              {isReceived ? t("receivedHeading") : t("pendingHeading")} · {products.length}
+            </h3>
+            <ul aria-labelledby={id}>{products.map(renderRow)}</ul>
+          </section>
+        );
+      })}
+      {lateNotices.map((notice) => renderNotice(notice, "mt-3"))}
     </div>
   );
 }

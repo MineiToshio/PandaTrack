@@ -377,7 +377,25 @@ describe("StoreGroupedView", () => {
       storeId: "store-1",
       storeName: "Akiba Books",
       source: "orders",
+      seed: expect.objectContaining({
+        products: [
+          expect.objectContaining({ id: "item-1", balanceMinor: 5000 }),
+          expect.objectContaining({ id: "item-2", lineTotalMinor: null }),
+        ],
+      }),
     });
+  });
+
+  it("lets the server fill the payment when the list was left open since another day", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-24T22:00:00") });
+    try {
+      renderView({ groups: [makeGroup()] });
+      vi.setSystemTime(new Date("2026-12-25T08:00:00"));
+      fireEvent.click(registerPaymentButtons()[0]);
+      expect(openPayment).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ seed: null }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   describe("store debt headline (ADR 0033, WO-09)", () => {
@@ -707,6 +725,7 @@ describe("StoreGroupedView", () => {
           { id: "item-1", name: "One Piece Vol. 1" },
           { id: "item-2", name: "One Piece Vol. 2" },
         ],
+        seed: expect.objectContaining({ isUnread: true }),
       });
       expect(tile("One Piece Vol. 1")).toBeChecked();
     });
@@ -738,6 +757,7 @@ describe("StoreGroupedView", () => {
         storeName: "Akiba Books",
         source: "selection",
         products: [{ id: "item-1", name: "One Piece Vol. 1" }],
+        seed: expect.objectContaining({ isUnread: true }),
       });
     });
 
