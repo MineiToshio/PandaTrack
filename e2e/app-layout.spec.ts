@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, signInAndLandOnHome, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
+import { waitForReactHydration } from "./_helpers/hydration";
 
 const MOBILE_VIEWPORT = { width: 375, height: 667 };
 const MAIN_NAVIGATION_LABEL_REGEX = /main navigation|navegaci\u00f3n principal/i;
@@ -8,8 +9,6 @@ const MORE_LABEL_REGEX = /^(more|m\u00e1s)$/i;
 const ACCOUNT_ACTIONS_LABEL_REGEX = /account actions|acciones de cuenta/i;
 const EXPAND_SIDEBAR_LABEL_REGEX = /expand sidebar|expandir barra lateral/i;
 const COLLAPSE_SIDEBAR_LABEL_REGEX = /collapse sidebar|contraer barra lateral/i;
-const RETRY_ATTEMPTS = 3;
-const RETRY_WAIT_MS = 250;
 
 async function openMobileDrawer(page: Page) {
   const openMenuButton = page
@@ -18,18 +17,9 @@ async function openMobileDrawer(page: Page) {
   const primaryNavigation = page.getByRole("navigation", { name: MAIN_NAVIGATION_LABEL_REGEX });
 
   await expect(openMenuButton).toBeVisible();
-
-  for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt += 1) {
-    await openMenuButton.click({ force: true });
-
-    if (await primaryNavigation.isVisible()) {
-      return;
-    }
-
-    await page.waitForTimeout(RETRY_WAIT_MS);
-  }
-
-  await expect(primaryNavigation).toBeVisible({ timeout: 10_000 });
+  await waitForReactHydration(openMenuButton);
+  await openMenuButton.click({ force: true });
+  await expect(primaryNavigation).toBeVisible();
 }
 
 async function collapseDesktopSidebar(page: Page) {
@@ -37,18 +27,9 @@ async function collapseDesktopSidebar(page: Page) {
   const expandButton = page.getByRole("button", { name: EXPAND_SIDEBAR_LABEL_REGEX }).first();
 
   await expect(collapseButton).toBeVisible();
-
-  for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt += 1) {
-    await collapseButton.click({ force: true });
-
-    if (await expandButton.isVisible()) {
-      return;
-    }
-
-    await page.waitForTimeout(RETRY_WAIT_MS);
-  }
-
-  await expect(expandButton).toBeVisible({ timeout: 10_000 });
+  await waitForReactHydration(collapseButton);
+  await collapseButton.click({ force: true });
+  await expect(expandButton).toBeVisible();
 }
 
 test.describe("App layout at mobile and tablet viewport", () => {

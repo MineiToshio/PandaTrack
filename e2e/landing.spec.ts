@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForReactHydration } from "./_helpers/hydration";
 
 test.describe("Landing go-live funnel", () => {
   test("hero primary CTA navigates to sign-up", async ({ page }) => {
@@ -26,6 +27,7 @@ test.describe("Landing go-live funnel", () => {
     const secondTrigger = page.getByRole("button", { name: "Does it work with any store?" });
     await expect(secondTrigger).toHaveAttribute("aria-expanded", "false");
 
+    await waitForReactHydration(secondTrigger);
     await secondTrigger.click();
 
     // Multiple disclosures stay open independently: opening the second does NOT close the first.

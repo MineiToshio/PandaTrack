@@ -1,32 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
-
-const RETRY_ATTEMPTS = 3;
-const RETRY_WAIT_MS = 250;
+import { waitForReactHydration } from "./_helpers/hydration";
 
 /**
  * The create-store form is a gated `WizardAccordion` (see `StoreForm.tsx`): only the active
  * step's fields are visible/accessible at a time, and creation mode requires completing steps
  * in order. Step 1 ("Type") has no required fields, so Continue always advances to step 2
  * ("Identity"), which holds the name/country/logo fields these specs exercise.
- * Retries the click: right after a client-side navigation, the first click can land before
- * hydration attaches the handler.
  */
 async function advanceToIdentityStep(page: Page) {
   const continueButton = page.getByRole("button", { name: /^continue$/i });
-  const nameField = page.getByLabel(/store name|nombre de la tienda/i);
-
-  for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt += 1) {
-    await continueButton.click();
-
-    if (await nameField.isVisible()) {
-      return;
-    }
-
-    await page.waitForTimeout(RETRY_WAIT_MS);
-  }
-
-  await expect(nameField).toBeVisible({ timeout: 10_000 });
+  await waitForReactHydration(continueButton);
+  await continueButton.click();
+  await expect(page.getByLabel(/store name|nombre de la tienda/i)).toBeVisible();
 }
 
 test.describe("Store creation flow", () => {

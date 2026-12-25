@@ -1,4 +1,7 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { waitForReactHydration } from "./hydration";
+
+export { waitForReactHydration };
 
 export function productsPath(query: string, view?: "received" | "cancelled") {
   const search = new URLSearchParams({ view: view ?? "all", sq: query });
@@ -42,16 +45,6 @@ export async function waitForProductFormHydration(page: Page) {
     const field = document.querySelector("form[data-product-form] input");
     return Boolean(field && Object.keys(field).some((key) => key.startsWith("__reactProps$")));
   });
-}
-
-/**
- * Waits until React owns `locator`'s element. A click on server-rendered markup that React has not
- * hydrated yet has no handler and is silently lost, which a cold `next dev` route makes likely.
- */
-export async function waitForReactHydration(locator: Locator) {
-  await expect
-    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps$"))))
-    .toBe(true);
 }
 
 export async function fillProductForm(page: Page, storeName: string, names: string[], price = "10.00") {

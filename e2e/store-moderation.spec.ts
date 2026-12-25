@@ -7,12 +7,12 @@ import {
   skipUnlessConfiguredUserIsNonAdmin,
 } from "./_helpers/auth";
 import { deleteStoresBySlug } from "./_helpers/dbCleanup";
+import { waitForReactHydration } from "./_helpers/hydration";
 
 const CONTINUE = /^(continue|continuar)$/i;
 // `(?!new)` excludes the wizard's own `/en/stores/new` URL, which otherwise also satisfies
 // `[a-z0-9-]+` and lets this assertion resolve before the post-create redirect actually lands.
 const STORE_DETAIL_URL = /\/en\/stores\/(?!new)[a-z0-9-]+$/;
-const HYDRATION_RETRY_MS = 250;
 
 /**
  * Stores created by the current test, tracked so `afterEach` can hard-delete them (cascading to
@@ -37,13 +37,11 @@ test.afterEach(async () => {
 async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promise<string> {
   await page.goto("/en/stores/new");
 
-  // Step 1 (Type) — RETAILER is the default; advance. Retry the first click (can precede hydration).
+  // Step 1 (Type) — RETAILER is the default; advance.
   const nameField = page.getByLabel(/store name|nombre de la tienda/i);
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await page.getByRole("button", { name: CONTINUE }).first().click();
-    if (await nameField.isVisible()) break;
-    await page.waitForTimeout(HYDRATION_RETRY_MS);
-  }
+  const firstContinue = page.getByRole("button", { name: CONTINUE }).first();
+  await waitForReactHydration(firstContinue);
+  await firstContinue.click();
   await expect(nameField).toBeVisible({ timeout: 10_000 });
 
   // Step 2 (Identity) — name + country are required.

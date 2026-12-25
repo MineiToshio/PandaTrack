@@ -12,6 +12,7 @@ import {
   waitForProductFormHydration,
 } from "./_helpers/purchasedProducts";
 import { createFixtureStore } from "./_helpers/storeFixtures";
+import { waitForReactHydration } from "./_helpers/hydration";
 
 const fixtureStore = `E2E Product Search ${Date.now()}`;
 // Unlike the first name on purpose: a similar one opens the duplicate check of the store form.
@@ -120,6 +121,7 @@ for (const viewport of [
     await expect(page).toHaveURL(/\/en\/orders\?view=pending$/);
     const pendingChip = page.getByRole("button", { name: "Remove filter Pending" });
     await expect(pendingChip).toBeVisible();
+    await waitForReactHydration(pendingChip);
     await pendingChip.click();
     await expect(page).toHaveURL(/\/en\/orders\?view=all$/);
     await expect(pendingChip).toHaveCount(0);

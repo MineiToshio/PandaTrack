@@ -1,11 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { getUserRole } from "./dbQuery";
+import { waitForReactHydration } from "./hydration";
 
 // No `returnTo`, so every sign-in also proves where a collector lands by default.
 const SIGN_IN_PATH = "/en/sign-in";
 const APP_HOME_URL_REGEX = /\/en\/orders\?view=pending$/;
 const DASHBOARD_PATH = "/en/dashboard";
-const RETRY_ATTEMPTS = 3;
+// A large collection behind `next dev` can take well over ten seconds to render the list.
+const SIGN_IN_TIMEOUT_MS = 60_000;
 
 // Better Auth's default local origin (see `trustedOrigins` in src/lib/auth/auth.ts). Playwright
 // runs on this port when `PLAYWRIGHT_PORT` is unset, so it is always trusted without extra config.
@@ -136,46 +138,24 @@ export function skipUnlessProgressionEnv() {
 async function signInWithCredentials(page: Page, email: string, password: string) {
   await page.context().clearCookies();
   await page.goto(SIGN_IN_PATH);
+  // The fields are controlled: text typed before React listens never reaches its state.
+  const submitButton = page.locator('form button[type="submit"]');
+  await waitForReactHydration(submitButton);
   await page.getByLabel("Email").fill(email);
   await page.locator('input[name="password"]').fill(password);
-  const submitButton = page.locator('form button[type="submit"]');
+  // Submitted once: while the request is in flight the button stays disabled, however long it takes.
+  await submitButton.click();
 
-  for (let attempt = 0; attempt < RETRY_ATTEMPTS; attempt += 1) {
-    // The form is gone because the first submit worked and the next page is just slow to arrive.
-    if (attempt > 0 && (await submitButton.count()) === 0) break;
-    await expect(submitButton).toBeEnabled({ timeout: 10_000 });
-
-    const homeReachedPromise = page
-      .waitForURL(APP_HOME_URL_REGEX, { timeout: 10_000 })
-      .then(() => true)
-      .catch(() => false);
-
-    try {
-      await submitButton.click();
-    } catch {
-      // If the form unmounts because navigation succeeded, click can throw while still being a success.
-      if (page.url().match(APP_HOME_URL_REGEX)) {
-        await settleOnAppShell(page);
-        return;
-      }
-      throw new Error("E2E sign-in submit click failed before reaching the app");
-    }
-
-    const homeReached = await homeReachedPromise;
-    if (homeReached || page.url().match(APP_HOME_URL_REGEX)) {
-      await settleOnAppShell(page);
-      return;
-    }
-
-    const alert = page.locator('p[role="alert"]');
-    if (await alert.isVisible()) {
-      const alertMessage = (await alert.textContent()) ?? "Unknown sign-in error";
-      throw new Error(`E2E sign-in failed: ${alertMessage}`);
-    }
+  const alert = page.locator(".auth-form-error");
+  await expect
+    .poll(async () => APP_HOME_URL_REGEX.test(page.url()) || (await alert.isVisible()), {
+      message: "sign-in reached neither the app nor an error",
+      timeout: SIGN_IN_TIMEOUT_MS,
+    })
+    .toBe(true);
+  if (await alert.isVisible()) {
+    throw new Error(`E2E sign-in failed: ${(await alert.textContent()) ?? "Unknown sign-in error"}`);
   }
-
-  // A large collection behind `next dev` can take well over ten seconds to render the list.
-  await expect(page).toHaveURL(APP_HOME_URL_REGEX, { timeout: 60_000 });
   await settleOnAppShell(page);
 }
 
