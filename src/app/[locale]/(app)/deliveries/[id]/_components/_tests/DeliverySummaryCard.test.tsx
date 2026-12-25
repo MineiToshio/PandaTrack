@@ -66,3 +66,34 @@ describe("DeliverySummaryCard — FX reconciliation", () => {
     expect(screen.queryByText("deliveries.detail.summary.exchangeRatePending")).toBeNull();
   });
 });
+
+describe("DeliverySummaryCard: only what was really said", () => {
+  const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+  const labels = () =>
+    screen.getAllByRole("term").map((term) => term.textContent!.replace("deliveries.detail.summary.", ""));
+  const renderSummary = (delivery: object, status: "DELIVERED" | "CANCELLED", receivedDate: Date | null) =>
+    render(
+      <DeliverySummaryCard
+        delivery={{ ...BASE_DELIVERY, exchangeRate: null, deliveryDate: day("2026-05-05"), ...delivery }}
+        status={status}
+        receivedDate={receivedDate}
+        baseCurrencyCode="USD"
+        locale="en"
+      />,
+    );
+
+  it("leaves out a cost of 0 and a dispatch date that only repeats the arrival", () => {
+    renderSummary({ cost: 0, needsExchangeRateUpdate: true }, "DELIVERED", day("2026-05-05"));
+    expect(labels()).toEqual(["store", "receivedDate", "sourceOrders"]);
+  });
+
+  it("keeps both when the collector wrote them", () => {
+    renderSummary({}, "DELIVERED", day("2026-05-08"));
+    expect(labels()).toEqual(["store", "shippedDate", "receivedDate", "cost", "sourceOrders"]);
+  });
+
+  it("does not expect an undone arrival any more", () => {
+    renderSummary({ cost: 0 }, "CANCELLED", day("2026-05-05"));
+    expect(labels()).toEqual(["store", "sourceOrders"]);
+  });
+});

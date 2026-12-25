@@ -8,6 +8,7 @@ import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/styles";
+import { hasKnownDispatchDate } from "../../_utils/deliveryDates";
 import type { DeliveryStatus } from "../../../../../../../generated/prisma/client";
 
 type DeliverySummaryCardProps = {
@@ -49,7 +50,9 @@ export default function DeliverySummaryCard({
 }: DeliverySummaryCardProps) {
   const t = useTranslations("deliveries");
 
-  const differsFromBase = baseCurrencyCode != null && delivery.currencyCode !== baseCurrencyCode;
+  const hasCost = delivery.cost > 0;
+  const isUndone = status === "CANCELLED" && receivedDate !== null;
+  const differsFromBase = hasCost && baseCurrencyCode != null && delivery.currencyCode !== baseCurrencyCode;
   // A stale FX flag suppresses the converted value; we surface a "pending" row instead so the
   // conversion is never shown from an outdated rate. Reconciled by editing the delivery.
   const fxPending = delivery.needsExchangeRateUpdate && differsFromBase;
@@ -65,20 +68,30 @@ export default function DeliverySummaryCard({
         </Link>
       ),
     },
-    { key: "shipped", label: t("detail.summary.shippedDate"), value: formatDate(delivery.deliveryDate, locale) },
-    status === "DELIVERED" && receivedDate
-      ? { key: "received", label: t("detail.summary.receivedDate"), value: formatDate(receivedDate, locale) }
-      : {
-          key: "arrival",
-          label: t("detail.summary.expectedArrival"),
-          value: formatWindow(delivery.expectedArrivalFrom, delivery.expectedArrivalTo, locale),
-        },
-    {
-      key: "cost",
-      label: t("detail.summary.cost"),
-      value: formatAmountWithSymbol(delivery.cost, delivery.currencyCode, locale),
-      mono: true,
-    },
+    ...(hasKnownDispatchDate({ deliveryDate: delivery.deliveryDate, receivedDate })
+      ? [{ key: "shipped", label: t("detail.summary.shippedDate"), value: formatDate(delivery.deliveryDate, locale) }]
+      : []),
+    ...(status === "DELIVERED" && receivedDate
+      ? [{ key: "received", label: t("detail.summary.receivedDate"), value: formatDate(receivedDate, locale) }]
+      : isUndone
+        ? []
+        : [
+            {
+              key: "arrival",
+              label: t("detail.summary.expectedArrival"),
+              value: formatWindow(delivery.expectedArrivalFrom, delivery.expectedArrivalTo, locale),
+            },
+          ]),
+    ...(hasCost
+      ? [
+          {
+            key: "cost",
+            label: t("detail.summary.cost"),
+            value: formatAmountWithSymbol(delivery.cost, delivery.currencyCode, locale),
+            mono: true,
+          },
+        ]
+      : []),
     ...(showFxRow
       ? [
           {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatArrivalWindow, formatShortDate, getDeliveryOverdueDays } from "../deliveryDates";
+import { formatArrivalWindow, formatShortDate, getDeliveryOverdueDays, hasKnownDispatchDate } from "../deliveryDates";
 
 describe("formatShortDate", () => {
   it("renders day + short month without year", () => {
@@ -33,17 +33,36 @@ describe("formatArrivalWindow", () => {
 
 describe("getDeliveryOverdueDays", () => {
   const today = new Date(2026, 4, 3);
+  const window = (from: Date | null, to: Date | null) => ({ expectedArrivalFrom: from, expectedArrivalTo: to });
 
   it("returns whole days past the window end", () => {
-    expect(getDeliveryOverdueDays(new Date(2026, 3, 30), today)).toBe(3);
+    expect(getDeliveryOverdueDays(window(new Date(2026, 3, 20), new Date(2026, 3, 30)), today)).toBe(3);
   });
 
   it("returns 0 when the window has not passed", () => {
-    expect(getDeliveryOverdueDays(new Date(2026, 4, 10), today)).toBe(0);
-    expect(getDeliveryOverdueDays(new Date(2026, 4, 3), today)).toBe(0);
+    expect(getDeliveryOverdueDays(window(new Date(2026, 3, 1), new Date(2026, 4, 10)), today)).toBe(0);
+    expect(getDeliveryOverdueDays(window(null, new Date(2026, 4, 3)), today)).toBe(0);
   });
 
-  it("returns 0 when there is no window end", () => {
-    expect(getDeliveryOverdueDays(null, today)).toBe(0);
+  it("counts from the only expected day when there is no last one", () => {
+    expect(getDeliveryOverdueDays(window(new Date(2026, 3, 30), null), today)).toBe(3);
+    expect(getDeliveryOverdueDays(window(new Date(2026, 4, 3), null), today)).toBe(0);
+  });
+
+  it("returns 0 when nothing was promised", () => {
+    expect(getDeliveryOverdueDays(window(null, null), today)).toBe(0);
+  });
+});
+
+describe("hasKnownDispatchDate", () => {
+  const deliveryDate = new Date("2026-05-02T00:00:00.000Z");
+
+  it("does not claim a dispatch date that only repeats the arrival", () => {
+    expect(hasKnownDispatchDate({ deliveryDate, receivedDate: new Date(deliveryDate) })).toBe(false);
+  });
+
+  it("keeps the ones the collector wrote", () => {
+    expect(hasKnownDispatchDate({ deliveryDate, receivedDate: new Date("2026-05-04T00:00:00.000Z") })).toBe(true);
+    expect(hasKnownDispatchDate({ deliveryDate, receivedDate: null })).toBe(true);
   });
 });

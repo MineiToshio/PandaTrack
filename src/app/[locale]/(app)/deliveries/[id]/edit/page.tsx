@@ -2,12 +2,17 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { buildPageMetadata } from "@/lib/seo";
 import { getSession } from "@/lib/auth/auth-server";
-import { getDeliveryDetail, getEligibleProductsForStore } from "@/lib/data/deliveries/deliveryQueries";
+import {
+  getArrivalPaymentsByProduct,
+  getDeliveryDetail,
+  getEligibleProductsForStore,
+} from "@/lib/data/deliveries/deliveryQueries";
 import { safeRelativeReturnTo, withRelativeReturnTo } from "@/lib/navigation/safeRelativeReturnTo";
 import { ROUTES } from "@/lib/constants";
 import { getUserCurrencyContext } from "@/lib/data/user-settings/userSettingsQueries";
 import SetHeaderTitle from "@/app/[locale]/(app)/_components/AppLayout/SetHeaderTitle";
 import DeliveryForm from "../../_components/share/DeliveryForm";
+import { correctArrivalAction } from "./_actions/correctArrivalAction";
 import { editDeliveryAction } from "./_actions/editDeliveryAction";
 
 type DeliveryEditPageProps = {
@@ -37,21 +42,25 @@ export default async function DeliveryEditPage({ params, searchParams }: Deliver
 
   if (!delivery) notFound();
 
-  // Only IN_TRANSIT deliveries are editable — DELIVERED/CANCELLED must be
-  // reopened first. The detail screen explains this with its helper copy.
-  if (delivery.status !== "IN_TRANSIT") {
+  // What is on its way is edited and what already arrived is corrected. A cancelled delivery is
+  // neither: its detail explains what can still be done with it.
+  if (delivery.status === "CANCELLED") {
     redirect(detailHref);
   }
+  const receivedDate = delivery.status === "DELIVERED" ? delivery.receivedDate : null;
 
   // Eligible products for the store, re-including this delivery's own items.
-  const products = await getEligibleProductsForStore(delivery.store.id, userId, delivery.id);
+  const [products, payments] = await Promise.all([
+    getEligibleProductsForStore(delivery.store.id, userId, delivery.id),
+    receivedDate ? getArrivalPaymentsByProduct(delivery.id, userId) : {},
+  ]);
   const currentProductIds = delivery.sourceOrders.flatMap((group) => group.items.map((item) => item.id));
 
   return (
     <>
       <SetHeaderTitle title={delivery.humanReadableId} />
       <DeliveryForm
-        action={editDeliveryAction}
+        action={receivedDate ? correctArrivalAction : editDeliveryAction}
         detailHref={detailHref}
         initialDelivery={{
           id: delivery.id,
@@ -65,6 +74,7 @@ export default async function DeliveryEditPage({ params, searchParams }: Deliver
           exchangeRate: delivery.exchangeRate,
           needsExchangeRateUpdate: delivery.needsExchangeRateUpdate,
           currentProductIds,
+          ...(receivedDate ? { arrival: { receivedDate, payments } } : {}),
         }}
         products={products}
         baseCurrencyCode={user?.baseCurrencyCode ?? null}

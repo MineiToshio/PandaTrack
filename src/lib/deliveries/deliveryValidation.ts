@@ -155,75 +155,38 @@ export const deliveryCreateSchema = z
   .superRefine(zeroDecimalCostRefinement);
 
 /**
- * Quick-arrival payload ("ya me llegó"): the collector logs a delivery that already reached
- * them, from a single order, in one step. The store is never sent by the client, it is resolved
- * from the owned order server-side. `shippedDate` is optional because it is genuinely unknowable
- * after the fact; when omitted the arrival date stands in for it (see FR-08-36).
+ * What every "ya me llegó" payload carries besides its scope. Cost, currency and dispatch date are
+ * deliberately absent: the server sets them, and an older client that still sends them has them
+ * stripped here.
  */
+const arrivalFields = {
+  productIds: z
+    .array(z.string().cuid({ message: "INVALID_PRODUCT_ID" }))
+    .min(1, { message: "NO_PRODUCTS_SELECTED" })
+    .max(MAX_DELIVERY_PRODUCTS, { message: "TOO_MANY_PRODUCTS" }),
+  receivedDate: domainDateSchema.refine((d) => d <= new Date(), { message: "RECEIVED_DATE_IN_FUTURE" }),
+  ...settlementFields,
+};
+
 export const quickArrivalSourceSchema = z.enum(["actions_card", "mobile_actions", "dashboard_activity", "order_list"]);
 export type QuickArrivalSource = z.infer<typeof quickArrivalSourceSchema>;
 
+/**
+ * Quick-arrival payload ("ya me llegó") for a single product. The store is never sent by the
+ * client, it is resolved from the owned product server-side.
+ */
 export const deliveryQuickArrivalSchema = z
-  .object({
-    orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }),
-    productIds: z
-      .array(z.string().cuid({ message: "INVALID_PRODUCT_ID" }))
-      .min(1, { message: "NO_PRODUCTS_SELECTED" })
-      .max(MAX_DELIVERY_PRODUCTS, { message: "TOO_MANY_PRODUCTS" }),
-    receivedDate: domainDateSchema.refine((d) => d <= new Date(), { message: "RECEIVED_DATE_IN_FUTURE" }),
-    shippedDate: domainDateSchema
-      .refine((d) => d <= new Date(), { message: "DELIVERY_DATE_IN_FUTURE" })
-      .nullable()
-      .optional(),
-    cost: deliveryCostSchema,
-    currencyCode: currencyCodeSchema,
-    exchangeRate: exchangeRateSchema.nullable().optional(),
-    ...settlementFields,
-  })
-  .superRefine(requirePreview)
-  .superRefine((data, ctx) =>
-    receivedAfterShippedRefinement(
-      { deliveryDate: data.shippedDate ?? undefined, receivedDate: data.receivedDate },
-      ctx,
-    ),
-  )
-  .superRefine(zeroDecimalCostRefinement);
+  .object({ orderId: z.string().cuid({ message: "INVALID_ORDER_ID" }), ...arrivalFields })
+  .superRefine(requirePreview);
 
 /**
- * Store-scoped arrival payload: the same one-step "ya me llegó" act as
- * `deliveryQuickArrivalSchema`, but the selection is scoped to a store instead of a single order,
- * so the products may come from several orders of that store (`FR-08-02`). Only the scope key
- * changes; every other field, bound and refinement is deliberately identical, because the two
- * payloads land on the same `createDelivery` transaction and must never drift apart.
- *
- * The client never gets to say which order each product belongs to: `createDelivery` re-reads
- * every item and refuses anything that is not owned by the caller and not from `storeId`.
+ * The same act scoped to a store, so the products may come from several purchases (`FR-08-02`).
+ * `createDelivery` re-reads every product and refuses anything not owned by the caller or not from
+ * `storeId`.
  */
 export const deliveryStoreArrivalSchema = z
-  .object({
-    storeId: z.string().cuid({ message: "INVALID_STORE_ID" }),
-    productIds: z
-      .array(z.string().cuid({ message: "INVALID_PRODUCT_ID" }))
-      .min(1, { message: "NO_PRODUCTS_SELECTED" })
-      .max(MAX_DELIVERY_PRODUCTS, { message: "TOO_MANY_PRODUCTS" }),
-    receivedDate: domainDateSchema.refine((d) => d <= new Date(), { message: "RECEIVED_DATE_IN_FUTURE" }),
-    shippedDate: domainDateSchema
-      .refine((d) => d <= new Date(), { message: "DELIVERY_DATE_IN_FUTURE" })
-      .nullable()
-      .optional(),
-    cost: deliveryCostSchema,
-    currencyCode: currencyCodeSchema,
-    exchangeRate: exchangeRateSchema.nullable().optional(),
-    ...settlementFields,
-  })
-  .superRefine(requirePreview)
-  .superRefine((data, ctx) =>
-    receivedAfterShippedRefinement(
-      { deliveryDate: data.shippedDate ?? undefined, receivedDate: data.receivedDate },
-      ctx,
-    ),
-  )
-  .superRefine(zeroDecimalCostRefinement);
+  .object({ storeId: z.string().cuid({ message: "INVALID_STORE_ID" }), ...arrivalFields })
+  .superRefine(requirePreview);
 
 export const deliveryEditSchema = z
   .object({
@@ -241,6 +204,30 @@ export const deliveryEditSchema = z
       .optional(),
   })
   .superRefine(expectedArrivalRefinement)
+  .superRefine(zeroDecimalCostRefinement);
+
+const arrivalFactsFields = {
+  productIds: arrivalFields.productIds,
+  receivedDate: arrivalFields.receivedDate,
+  cost: deliveryCostSchema,
+  currencyCode: currencyCodeSchema,
+  exchangeRate: exchangeRateSchema.nullable(),
+};
+
+/**
+ * A correction of a delivery that already arrived. `expected` is the arrival as the collector saw it
+ * when they opened the form, so one made elsewhere in the meantime is not silently overwritten.
+ */
+export const deliveryCorrectArrivalSchema = z
+  .object({
+    deliveryId: z.string().cuid({ message: "INVALID_DELIVERY_ID" }),
+    ...arrivalFactsFields,
+    expected: z.object({
+      ...arrivalFactsFields,
+      // Compared, never written: an old row may hold a rate today's limits would refuse.
+      exchangeRate: z.number().nullable(),
+    }),
+  })
   .superRefine(zeroDecimalCostRefinement);
 
 export const deliveryMarkDeliveredSchema = z.object({

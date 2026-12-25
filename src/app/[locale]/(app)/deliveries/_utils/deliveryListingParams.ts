@@ -42,10 +42,11 @@ export type DeliveryListActiveFilters = {
 };
 
 export function normalizeDeliveryStatuses(values: string[]): DeliveryStatus[] {
-  const statuses = [...new Set(values)].filter(
-    (value): value is DeliveryStatus => (ALL_DELIVERY_STATUSES as string[]).includes(value),
+  // No status means "all", which leaves cancelled deliveries out, so asking for the three of them
+  // is not the same thing and has to survive.
+  return [...new Set(values)].filter((value): value is DeliveryStatus =>
+    (ALL_DELIVERY_STATUSES as string[]).includes(value),
   );
-  return statuses.length === ALL_DELIVERY_STATUSES.length ? [] : statuses;
 }
 
 export function parseDeliveryListingParams(
@@ -100,8 +101,8 @@ export function canonicalDeliveryListingHref(
   const params = toListingSearchParams(raw);
   const previousStatuses = params.getAll("status");
   const statuses = parsed.statuses.length ? parsed.statuses : [ALL_STATUSES_PARAM];
-  const sameStatuses = previousStatuses.length === statuses.length &&
-    previousStatuses.every((value, index) => value === statuses[index]);
+  const sameStatuses =
+    previousStatuses.length === statuses.length && previousStatuses.every((value, index) => value === statuses[index]);
   const clearArrivalRange = parsed.overdueOnly && (params.has("arrivalFrom") || params.has("arrivalTo"));
 
   if (sameStatuses && !clearArrivalRange) return null;
@@ -116,8 +117,7 @@ export function canonicalDeliveryListingHref(
 }
 
 export function hasDefaultDeliveryStatus(filters: DeliveryListActiveFilters): boolean {
-  return !filters.overdueOnly && filters.statuses.length === 1 &&
-    filters.statuses[0] === DEFAULT_DELIVERY_STATUS;
+  return !filters.overdueOnly && filters.statuses.length === 1 && filters.statuses[0] === DEFAULT_DELIVERY_STATUS;
 }
 
 export function deliverySearchOverrides(
@@ -176,12 +176,14 @@ export function clearedDeliveryListHref(locale: string, perPage: number): string
 }
 
 export function countDeliveryListFilters(filters: DeliveryListActiveFilters): number {
-  return (filters.overdueOnly ? 1 : filters.statuses.length) +
+  return (
+    (filters.overdueOnly ? 1 : filters.statuses.length) +
     Number(filters.overdueOnly || Boolean(filters.arrivalFromIso || filters.arrivalToIso)) +
     Number(Boolean(filters.storeId)) +
     Number(Boolean(filters.productQuery)) +
     Number(Boolean(filters.shippedFromIso)) +
-    Number(Boolean(filters.shippedToIso));
+    Number(Boolean(filters.shippedToIso))
+  );
 }
 
 function arrayFromParam(value: string | string[] | undefined): string[] {

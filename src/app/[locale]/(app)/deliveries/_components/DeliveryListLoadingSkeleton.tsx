@@ -11,7 +11,6 @@ type DeliveryListLoadingSkeletonProps = {
     delivery: string;
     products: string;
     status: string;
-    cost: string;
     arrival: string;
   };
   /** Localized accessible name for the busy region (e.g. "Cargando…"). Announced to AT. */
@@ -25,7 +24,7 @@ type DeliveryListLoadingSkeletonProps = {
 const SKEL = "skeleton rounded-[6px]";
 
 const TABLE_GRID =
-  "grid items-center gap-3 [grid-template-columns:40px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_24px]";
+  "grid items-center gap-3 [grid-template-columns:40px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_24px]";
 
 const HEADER_CELL_CLASS =
   "[font-family:var(--font-mono)] [font-size:11px] [letter-spacing:0.06em] uppercase [color:var(--text-muted)]";
@@ -55,7 +54,6 @@ export default function DeliveryListLoadingSkeleton({
           <span className={HEADER_CELL_CLASS}>{headers.delivery}</span>
           <span className={`${HEADER_CELL_CLASS} text-center`}>{headers.products}</span>
           <span className={`${HEADER_CELL_CLASS} text-center`}>{headers.status}</span>
-          <span className={`${HEADER_CELL_CLASS} text-center`}>{headers.cost}</span>
           <span className={`${HEADER_CELL_CLASS} text-center`}>{headers.arrival}</span>
           <span aria-hidden />
         </div>
@@ -77,7 +75,6 @@ export default function DeliveryListLoadingSkeleton({
                 style={{ height: 22, width: 110, borderRadius: 999 }}
                 aria-hidden
               />
-              <span className={`${SKEL} justify-self-end`} style={{ height: 13, width: 64 }} aria-hidden />
               <span className={SKEL} style={{ height: 12, width: 90 }} aria-hidden />
               <span aria-hidden />
             </li>
@@ -100,10 +97,7 @@ export default function DeliveryListLoadingSkeleton({
               </div>
             </div>
             <span className={SKEL} style={{ height: 22, width: 130, borderRadius: 999 }} aria-hidden />
-            <div className="flex items-center justify-between">
-              <span className={SKEL} style={{ height: 11, width: 140 }} aria-hidden />
-              <span className={SKEL} style={{ height: 13, width: 70 }} aria-hidden />
-            </div>
+            <span className={SKEL} style={{ height: 11, width: 140 }} aria-hidden />
           </li>
         ))}
       </ul>

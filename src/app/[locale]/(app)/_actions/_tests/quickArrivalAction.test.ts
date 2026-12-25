@@ -3,18 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   getSessionMock,
-  createDeliveryMock,
+  recordArrivalMock,
   getDeliverySourceOrderMock,
   getOrderDetailMock,
-  preferencesMock,
   posthogCaptureMock,
   runOrderCloseMoneyTransactionMock,
 } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
-  createDeliveryMock: vi.fn(),
+  recordArrivalMock: vi.fn(),
   getDeliverySourceOrderMock: vi.fn(),
   getOrderDetailMock: vi.fn(),
-  preferencesMock: vi.fn(),
   posthogCaptureMock: vi.fn(),
   runOrderCloseMoneyTransactionMock: vi.fn(),
 }));
@@ -27,7 +25,7 @@ vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({
 
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 
-vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({ createDelivery: createDeliveryMock }));
+vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({ recordArrival: recordArrivalMock }));
 
 vi.mock("@/lib/data/deliveries/deliveryQueries", () => ({ getDeliverySourceOrder: getDeliverySourceOrderMock }));
 
@@ -35,10 +33,6 @@ vi.mock("@/lib/data/orders/orderQueries", () => ({ getOrderDetail: getOrderDetai
 
 vi.mock("@/lib/data/orders/storePaymentMutations", () => ({
   runOrderCloseMoneyTransaction: runOrderCloseMoneyTransactionMock,
-}));
-
-vi.mock("@/lib/data/user-settings/userSettingsQueries", () => ({
-  getCollectorPreferencesSnapshot: preferencesMock,
 }));
 
 vi.mock("@/lib/analytics/posthog-server", () => ({
@@ -63,10 +57,6 @@ function buildInput(overrides: Partial<QuickArrivalActionInput> = {}): QuickArri
     orderId: VALID_ORDER_ID,
     productIds: [VALID_PRODUCT_ID],
     receivedDate: RECEIVED_DATE,
-    shippedDate: null,
-    cost: 0,
-    currencyCode: "USD",
-    exchangeRate: null,
     settleRemainder: true,
     settlementIntents: [{ orderId: VALID_ORDER_ID, previewVersion: "a".repeat(64) }],
     ...overrides,
@@ -84,8 +74,7 @@ describe("quickArrivalAction", () => {
       storeName: "AmiAmi",
       status: "OPEN",
     });
-    preferencesMock.mockResolvedValue({ baseCurrencyCode: "USD" });
-    createDeliveryMock.mockResolvedValue({
+    recordArrivalMock.mockResolvedValue({
       ok: true,
       deliveryId: "delivery-1",
       productCount: 1,
@@ -94,7 +83,7 @@ describe("quickArrivalAction", () => {
       moneyOutcomes: [],
     });
     runOrderCloseMoneyTransactionMock.mockResolvedValue([]);
-    // Default createDelivery leaves the order open (`closedOrders: []`), and `settleRemainder`
+    // Default recordArrival leaves the order open (`closedOrders: []`), and `settleRemainder`
     // defaults to `true` (BLOCKER F3 wiring): most tests below hit the new partial-branch lookup,
     // so it needs a harmless default resolution to avoid an unrelated real-Prisma call.
     getOrderDetailMock.mockResolvedValue({ currencyCode: "USD" });
@@ -107,22 +96,18 @@ describe("quickArrivalAction", () => {
 
     expect(result).toEqual({ ok: false, error: "unauthorized" });
     expect(getDeliverySourceOrderMock).not.toHaveBeenCalled();
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(recordArrivalMock).not.toHaveBeenCalled();
   });
 
   it("creates a delivery already received, with the store resolved from the owned order", async () => {
     const result = await quickArrivalAction(buildInput());
 
     expect(result).toEqual({ ok: true, deliveryId: "delivery-1", productCount: 1, moneyOutcomes: [] });
-    expect(createDeliveryMock).toHaveBeenCalledWith("user-1", {
+    expect(recordArrivalMock).toHaveBeenCalledWith("user-1", {
       settleRemainder: true,
       settlementIntents: buildInput().settlementIntents,
       storeId: "store-1",
-      deliveryDate: RECEIVED_DATE,
       receivedDate: RECEIVED_DATE,
-      cost: 0,
-      currencyCode: "USD",
-      exchangeRate: null,
       productIds: [VALID_PRODUCT_ID],
     });
   });
@@ -133,22 +118,13 @@ describe("quickArrivalAction", () => {
     expect(runOrderCloseMoneyTransactionMock).not.toHaveBeenCalled();
   });
 
-  it("uses the supplied dispatch date when the collector knows it", async () => {
-    const shippedDate = new Date("2026-04-20T00:00:00.000Z");
+  it("drops a cost, a currency, a rate and a dispatch date sent by an older client", async () => {
+    const stale = { cost: 1500, currencyCode: "JPY", exchangeRate: 0.02, shippedDate: new Date("2026-04-20") };
 
-    await quickArrivalAction(buildInput({ shippedDate }));
+    const result = await quickArrivalAction({ ...buildInput(), ...stale });
 
-    expect(createDeliveryMock).toHaveBeenCalledWith(
-      "user-1",
-      expect.objectContaining({ deliveryDate: shippedDate, receivedDate: RECEIVED_DATE }),
-    );
-  });
-
-  it("refuses a dispatch date later than the arrival date", async () => {
-    const result = await quickArrivalAction(buildInput({ shippedDate: new Date("2026-05-03T00:00:00.000Z") }));
-
-    expect(result).toEqual({ ok: false, error: "RECEIVED_BEFORE_SHIPPED" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    for (const key of Object.keys(stale)) expect(recordArrivalMock.mock.calls[0][1]).not.toHaveProperty(key);
   });
 
   it("refuses a future arrival date", async () => {
@@ -157,7 +133,7 @@ describe("quickArrivalAction", () => {
     const result = await quickArrivalAction(buildInput({ receivedDate: future }));
 
     expect(result).toEqual({ ok: false, error: "RECEIVED_DATE_IN_FUTURE" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(recordArrivalMock).not.toHaveBeenCalled();
   });
 
   it("refuses an order that is not the caller's", async () => {
@@ -166,11 +142,11 @@ describe("quickArrivalAction", () => {
     const result = await quickArrivalAction(buildInput());
 
     expect(result).toEqual({ ok: false, error: "ORDER_NOT_FOUND" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(recordArrivalMock).not.toHaveBeenCalled();
   });
 
   /**
-   * The cancelled-order refusal moved into `createDelivery`, so every entry point into a delivery
+   * The cancelled-order refusal moved into `recordArrival`, so every entry point into a delivery
    * inherits it (the create wizard's product picker never filtered cancelled orders either). This
    * action must therefore relay it rather than pre-empt it: a second copy up here would be the
    * thing that drifts once the two paths change independently.
@@ -183,33 +159,18 @@ describe("quickArrivalAction", () => {
       storeName: "AmiAmi",
       status: "CANCELLED",
     });
-    createDeliveryMock.mockResolvedValue({ ok: false, error: "ORDER_CANCELLED" });
+    recordArrivalMock.mockResolvedValue({ ok: false, error: "ORDER_CANCELLED" });
 
     const result = await quickArrivalAction(buildInput());
 
     expect(result).toEqual({ ok: false, error: "ORDER_CANCELLED" });
     // The refusal is decided inside the transaction, against the products' real orders.
-    expect(createDeliveryMock).toHaveBeenCalledTimes(1);
+    expect(recordArrivalMock).toHaveBeenCalledTimes(1);
     expect(runOrderCloseMoneyTransactionMock).not.toHaveBeenCalled();
   });
 
-  it("requires a rate when the cost currency differs from the collector base", async () => {
-    const result = await quickArrivalAction(buildInput({ currencyCode: "JPY", cost: 1500 }));
-
-    expect(result).toEqual({ ok: false, error: "EXCHANGE_RATE_REQUIRED" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
-  });
-
-  it("accepts a foreign currency when the collector has no base currency set", async () => {
-    preferencesMock.mockResolvedValue({ baseCurrencyCode: null });
-
-    const result = await quickArrivalAction(buildInput({ currencyCode: "JPY", cost: 1500 }));
-
-    expect(result).toEqual({ ok: true, deliveryId: "delivery-1", productCount: 1, moneyOutcomes: [] });
-  });
-
   it("surfaces a data-layer refusal unchanged", async () => {
-    createDeliveryMock.mockResolvedValue({ ok: false, error: "PRODUCT_NOT_ELIGIBLE" });
+    recordArrivalMock.mockResolvedValue({ ok: false, error: "PRODUCT_NOT_ELIGIBLE" });
 
     const result = await quickArrivalAction(buildInput());
 
@@ -237,7 +198,7 @@ describe("quickArrivalAction", () => {
   );
 
   it("reports a server error without leaking the exception", async () => {
-    createDeliveryMock.mockRejectedValue(new Error("boom"));
+    recordArrivalMock.mockRejectedValue(new Error("boom"));
 
     const result = await quickArrivalAction(buildInput());
 
@@ -254,7 +215,7 @@ describe("quickArrivalAction", () => {
         settledAmountMinor: 400,
       },
     ];
-    createDeliveryMock.mockResolvedValueOnce({
+    recordArrivalMock.mockResolvedValueOnce({
       ok: true,
       deliveryId: "d",
       productCount: 1,
@@ -263,7 +224,7 @@ describe("quickArrivalAction", () => {
     });
     const result = await quickArrivalAction(buildInput());
     expect(result).toMatchObject({ ok: true, moneyOutcomes });
-    expect(createDeliveryMock).toHaveBeenCalledWith(
+    expect(recordArrivalMock).toHaveBeenCalledWith(
       "user-1",
       expect.objectContaining({ settleRemainder: true, settlementIntents: buildInput().settlementIntents }),
     );

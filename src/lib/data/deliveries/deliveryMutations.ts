@@ -2,12 +2,18 @@ import { runSerializableTransaction } from "../serializableTransaction";
 import { readProducts, type Product } from "../orders/productQueries";
 import { resolveSplitStep } from "@/lib/orders/splitPaymentAmount";
 import { readSettlementPlan } from "../orders/storePaymentQueries";
-import { recordPayment, type ClosedOrderInput, type OrderCloseMoneyOutcome } from "../orders/storePaymentMutations";
+import {
+  recomputeAfterPaymentRemoval,
+  recordPayment,
+  type ClosedOrderInput,
+  type OrderCloseMoneyOutcome,
+} from "../orders/storePaymentMutations";
+import { getCollectorToday } from "../orders/productPaymentQueries";
 import { batchFacts } from "../progression/moneyPredicateAdapter";
 import type { SettlementOrderIntent, UndoReopenInput } from "@/lib/deliveries/deliveryValidation";
 import type { Prisma } from "../../../../generated/prisma/client";
 import { generateDeliveryHumanReadableId } from "@/lib/deliveries/deliveryIdentifier";
-import { resolveFxPair } from "@/lib/fx/reconciliation";
+import { needsFxReconciliation, resolveFxPair } from "@/lib/fx/reconciliation";
 import { prisma } from "@/lib/prisma";
 import type { DeliveryCreateInput, DeliveryEditInput } from "@/lib/deliveries/deliveryValidation";
 import {
@@ -15,6 +21,7 @@ import {
   creditDeliveryReceived,
   creditOrderPayment,
   creditOrdersCompleted,
+  measureProgression,
   settleProgression,
   type CreditOutcome,
   type ProgressionDelta,
@@ -231,6 +238,28 @@ async function receive(
   options: ReceiptOptions,
 ) {
   const { outcomes, credited } = await settleProducts(tx, userId, deliveryId, products, receivedDate, options);
+  const receipt = await creditReceipt(tx, userId, deliveryId, products, store);
+  const closedOrders = products.map((p) => ({
+    orderId: p.id,
+    storeId: p.storeId,
+    currencyCode: p.currencyCode,
+    totalCost: p.lineTotal,
+    allocatedAmountMinor: p.paid,
+    adjustmentLineTotalMinor: 0,
+    orderDate: p.purchaseDate,
+    humanReadableId: p.name,
+  }));
+  return { credited: combineCredits(credited, receipt), moneyOutcomes: outcomes, closedOrders };
+}
+
+/** Every credit is keyed by what it rewards, so crediting the same delivery again adds nothing. */
+async function creditReceipt(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  deliveryId: string,
+  products: Product[],
+  store: StoreEligibilityRow,
+): Promise<CreditOutcome> {
   const batches = await batchFacts(userId, { batchId: { in: products.map((p) => p.batchId) } }, tx);
   const completion = await creditOrdersCompleted(tx, {
     userId,
@@ -242,22 +271,13 @@ async function receive(
     store,
     deliveredItemIds: products.map((p) => p.id),
   });
-  const closedOrders = products.map((p) => ({
-    orderId: p.id,
-    storeId: p.storeId,
-    currencyCode: p.currencyCode,
-    totalCost: p.lineTotal,
-    allocatedAmountMinor: p.paid,
-    adjustmentLineTotalMinor: 0,
-    orderDate: p.purchaseDate,
-    humanReadableId: p.name,
-  }));
-  return { credited: combineCredits(credited, completion, delivery), moneyOutcomes: outcomes, closedOrders };
+  return combineCredits(completion, delivery);
 }
-export async function createDelivery(
-  userId: string,
-  input: DeliveryCreateInput & ReceiptOptions,
-): Promise<CreateDeliveryResult> {
+
+/** `currencyCode` is only optional for an arrival, whose cost of 0 needs no currency from anyone. */
+type CreateDeliveryInput = Omit<DeliveryCreateInput, "currencyCode"> & { currencyCode?: string } & ReceiptOptions;
+
+export async function createDelivery(userId: string, input: CreateDeliveryInput): Promise<CreateDeliveryResult> {
   const ids = [...new Set(input.productIds)];
   if (!ids.length) return { ok: false, error: "NO_PRODUCTS_SELECTED" };
   const result = await runSerializableTransaction<CreateDeliveryTxOutcome>(async (tx) => {
@@ -274,7 +294,8 @@ export async function createDelivery(
       return { ok: false, error: "PRODUCT_NOT_ELIGIBLE", ineligibleProductIds };
     const humanReadableId = await generateDeliveryHumanReadableId(tx, userId, input.deliveryDate);
     const user = await tx.user.findUnique({ where: { id: userId }, select: { baseCurrencyCode: true } });
-    const fx = resolveFxPair(input.currencyCode, input.exchangeRate ?? null, user?.baseCurrencyCode ?? null);
+    const currencyCode = input.currencyCode ?? user?.baseCurrencyCode ?? products[0].currencyCode;
+    const fx = resolveFxPair(currencyCode, input.exchangeRate ?? null, user?.baseCurrencyCode ?? null);
     const { id: deliveryId } = await tx.delivery.create({
       data: {
         userId,
@@ -284,7 +305,7 @@ export async function createDelivery(
         receivedDate: input.receivedDate,
         status: input.receivedDate ? "DELIVERED" : "IN_TRANSIT",
         cost: input.cost,
-        currencyCode: input.currencyCode,
+        currencyCode,
         expectedArrivalFrom: input.expectedArrivalFrom,
         expectedArrivalTo: input.expectedArrivalTo,
         ...fx,
@@ -312,6 +333,27 @@ export async function createDelivery(
   if (!result.ok) return result;
   const { credited, ...success } = result;
   return { ...success, progression: await settleProgression(userId, credited) };
+}
+/**
+ * Records a box that is already in the collector's hands. Its cost and its dispatch date are not
+ * known at that point, so neither is taken from the caller: cost 0 in the collector's own currency
+ * (the product's when they have none), and dispatched the day it arrived.
+ */
+export function recordArrival(
+  userId: string,
+  input: { storeId: string; productIds: string[]; receivedDate: Date } & Omit<ReceiptOptions, "restore">,
+): Promise<CreateDeliveryResult> {
+  const { storeId, productIds, receivedDate, settleRemainder, settlementDate, settlementIntents } = input;
+  return createDelivery(userId, {
+    storeId,
+    productIds,
+    deliveryDate: receivedDate,
+    receivedDate,
+    cost: 0,
+    settleRemainder,
+    settlementDate,
+    settlementIntents,
+  });
 }
 export type DeliveryLifecycleError =
   "DELIVERY_NOT_FOUND" | "INVALID_STATUS" | "PRODUCTS_IN_OTHER_DELIVERY" | "RECEIVED_DATE_REQUIRED";
@@ -383,8 +425,17 @@ export async function markDeliveryDelivered(
   const result = await runSerializableTransaction<MarkDeliveryDeliveredTxOutcome>(async (tx) => {
     const d = await findDelivery(tx, deliveryId, userId);
     if (!d) return { ok: false, error: "DELIVERY_NOT_FOUND" };
-    if (d.status !== "IN_TRANSIT" || receivedDate < d.deliveryDate || receivedDate > new Date())
+    // Undoing an "undo arrival" brings back the same arrival, never a different one.
+    const restoresUndoneArrival =
+      options.restore !== undefined && isUndoneArrival(d) && d.receivedDate?.getTime() === receivedDate.getTime();
+    if (
+      (d.status !== "IN_TRANSIT" && !restoresUndoneArrival) ||
+      receivedDate < d.deliveryDate ||
+      receivedDate > new Date()
+    )
       return { ok: false, error: "INVALID_STATUS" };
+    if (d.products.some((p) => p.cancelledAt || (p.delivery && p.delivery.id !== deliveryId)))
+      return { ok: false, error: "PRODUCTS_IN_OTHER_DELIVERY" };
     await tx.delivery.update({ where: { id: deliveryId, userId }, data: { status: "DELIVERED", receivedDate } });
     const money = await receive(tx, userId, deliveryId, d.products, d.store, receivedDate, options);
     return { ok: true, productCount: d.products.length, ...money };
@@ -395,7 +446,9 @@ export async function markDeliveryDelivered(
   });
   if (!result.ok) return result;
   const { credited, ...success } = result;
-  return { ...success, progression: await settleProgression(userId, credited) };
+  // A restored arrival appends no new credit, but the credits it already had count again.
+  const progression = options.restore ? await measureProgression(userId) : await settleProgression(userId, credited);
+  return { ...success, progression };
 }
 
 export async function retryDeliverySettlement({
@@ -429,73 +482,95 @@ function singleCurrency(values: Record<string, number>) {
   return Object.keys(values).length === 1 ? Object.values(values)[0] : 0;
 }
 
-export async function reopenDelivery(deliveryId: string, userId: string): Promise<ReopenDeliveryResult> {
-  return runSerializableTransaction<ReopenDeliveryResult>(async (tx) => {
-    const d = await findDelivery(tx, deliveryId, userId);
-    if (!d) return { ok: false, error: "DELIVERY_NOT_FOUND" };
-    if (d.status === "IN_TRANSIT") return { ok: false, error: "INVALID_STATUS" };
-    if (d.products.some((p) => p.cancelledAt || (p.delivery && p.delivery.id !== deliveryId)))
-      return { ok: false, error: "PRODUCTS_IN_OTHER_DELIVERY" };
-    const generated = await tx.storePayment.findMany({
-      where: { userId, settledByDeliveryId: deliveryId },
-      select: {
-        id: true,
-        storeId: true,
-        amount: true,
-        currencyCode: true,
-        paymentDate: true,
-        exchangeRate: true,
-        exchangeRateBaseCode: true,
-        createdAt: true,
-        updatedAt: true,
-        note: true,
-        isHistoricalMirror: true,
-        allocations: {
-          select: {
-            id: true,
-            userId: true,
-            purchasedProductId: true,
-            amountMinor: true,
-            createdAt: true,
-            consumedByDeliveryId: true,
-          },
+type DeliveryWithProducts = NonNullable<Awaited<ReturnType<typeof findDelivery>>>;
+
+/**
+ * A cancelled delivery that keeps its arrival date is an arrival the collector undid. One cancelled
+ * on its way never had a date.
+ */
+export function isUndoneArrival(delivery: { status: string; receivedDate: Date | null }): boolean {
+  return delivery.status === "CANCELLED" && delivery.receivedDate !== null;
+}
+
+/**
+ * The payments born from this arrival, complete enough to write them back later. `null` when they no
+ * longer match what the arrival recorded: reverting them would then take away someone else's money.
+ */
+async function readArrivalPayments(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  d: DeliveryWithProducts,
+): Promise<RevertedStorePaymentSnapshot[] | null> {
+  const generated = await tx.storePayment.findMany({
+    where: { userId, settledByDeliveryId: d.id },
+    select: {
+      id: true,
+      storeId: true,
+      amount: true,
+      currencyCode: true,
+      paymentDate: true,
+      exchangeRate: true,
+      exchangeRateBaseCode: true,
+      createdAt: true,
+      updatedAt: true,
+      note: true,
+      isHistoricalMirror: true,
+      allocations: {
+        select: {
+          id: true,
+          userId: true,
+          purchasedProductId: true,
+          amountMinor: true,
+          createdAt: true,
+          consumedByDeliveryId: true,
         },
       },
-    });
-    const payments: RevertedStorePaymentSnapshot[] = generated.map(({ isHistoricalMirror: _mirror, ...payment }) => ({
-      settledByDeliveryId: deliveryId,
-      ...payment,
-      exchangeRate: payment.exchangeRate?.toString() ?? null,
-      allocations: payment.allocations.map((a) => ({
-        id: a.id,
-        purchasedProductId: a.purchasedProductId,
-        amountMinor: a.amountMinor,
-        createdAt: a.createdAt,
-        consumedByDeliveryId: a.consumedByDeliveryId,
-      })),
-    }));
-    const ids = new Set(d.products.map((p) => p.id));
-    if (
-      generated.some((p) => p.isHistoricalMirror || p.allocations.some((a) => a.userId !== userId)) ||
-      payments.some(
-        (p) =>
-          p.storeId !== d.storeId ||
-          p.amount <= 0 ||
-          p.allocations.some((a) => {
-            const target = d.products.find((product) => product.id === a.purchasedProductId);
-            return (
-              !target ||
-              target.currencyCode !== p.currencyCode ||
-              p.paymentDate < target.purchaseDate ||
-              a.amountMinor <= 0 ||
-              a.amountMinor % resolveSplitStep(p.currencyCode) !== 0 ||
-              (a.consumedByDeliveryId && a.consumedByDeliveryId !== deliveryId)
-            );
-          }) ||
-          p.allocations.reduce((sum, a) => sum + a.amountMinor, 0) !== p.amount,
-      )
-    )
-      return { ok: false, error: "INVALID_STATUS" };
+    },
+  });
+  if (generated.some((p) => p.isHistoricalMirror || p.allocations.some((a) => a.userId !== userId))) return null;
+  const payments: RevertedStorePaymentSnapshot[] = generated.map(({ isHistoricalMirror: _mirror, ...payment }) => ({
+    settledByDeliveryId: d.id,
+    ...payment,
+    exchangeRate: payment.exchangeRate?.toString() ?? null,
+    allocations: payment.allocations.map((a) => ({
+      id: a.id,
+      purchasedProductId: a.purchasedProductId,
+      amountMinor: a.amountMinor,
+      createdAt: a.createdAt,
+      consumedByDeliveryId: a.consumedByDeliveryId,
+    })),
+  }));
+  const isInconsistent = payments.some(
+    (p) =>
+      p.storeId !== d.storeId ||
+      p.amount <= 0 ||
+      p.allocations.some((a) => {
+        const target = d.products.find((product) => product.id === a.purchasedProductId);
+        return (
+          !target ||
+          target.currencyCode !== p.currencyCode ||
+          p.paymentDate < target.purchaseDate ||
+          a.amountMinor <= 0 ||
+          a.amountMinor % resolveSplitStep(p.currencyCode) !== 0 ||
+          (a.consumedByDeliveryId && a.consumedByDeliveryId !== d.id)
+        );
+      }) ||
+      p.allocations.reduce((sum, a) => sum + a.amountMinor, 0) !== p.amount,
+  );
+  return isInconsistent ? null : payments;
+}
+
+/** Takes a delivery out of its final state together with the payments its arrival recorded. */
+async function revertDelivery(deliveryId: string, userId: string, to: "IN_TRANSIT" | "CANCELLED") {
+  const result = await runSerializableTransaction<ReopenDeliveryResult>(async (tx) => {
+    const d = await findDelivery(tx, deliveryId, userId);
+    if (!d) return { ok: false, error: "DELIVERY_NOT_FOUND" };
+    const canRevert = to === "CANCELLED" ? d.status === "DELIVERED" : d.status !== "IN_TRANSIT" && !isUndoneArrival(d);
+    if (!canRevert) return { ok: false, error: "INVALID_STATUS" };
+    if (d.products.some((p) => p.cancelledAt || (p.delivery && p.delivery.id !== deliveryId)))
+      return { ok: false, error: "PRODUCTS_IN_OTHER_DELIVERY" };
+    const payments = await readArrivalPayments(tx, userId, d);
+    if (!payments) return { ok: false, error: "INVALID_STATUS" };
     const survivingConsumedAllocations = d.products.flatMap((p) =>
       p.allocations
         .filter((a) => a.consumedByDeliveryId === deliveryId && !a.payment.settledByDeliveryId)
@@ -504,10 +579,13 @@ export async function reopenDelivery(deliveryId: string, userId: string): Promis
     const totalsByCurrency = totals(payments.map((p) => ({ amountMinor: p.amount, currencyCode: p.currencyCode })));
     const consumedByCurrency = totals(survivingConsumedAllocations);
     if (payments.length) await tx.storePayment.deleteMany({ where: { userId, settledByDeliveryId: deliveryId } });
-    await tx.delivery.update({ where: { id: deliveryId, userId }, data: { status: "IN_TRANSIT", receivedDate: null } });
+    await tx.delivery.update({
+      where: { id: deliveryId, userId },
+      data: to === "CANCELLED" ? { status: to } : { status: to, receivedDate: null },
+    });
     return {
       ok: true,
-      productCount: ids.size,
+      productCount: d.products.length,
       revertedSettlements: {
         payments,
         survivingConsumedAllocations,
@@ -518,7 +596,184 @@ export async function reopenDelivery(deliveryId: string, userId: string): Promis
       },
     };
   });
+  // Points are derived from what is still true, so they are read again instead of subtracted.
+  if (result.ok) await recomputeAfterPaymentRemoval(userId);
+  return result;
 }
+
+/** Puts a delivery back on its way. An arrival that was undone is restored instead, never reopened. */
+export function reopenDelivery(deliveryId: string, userId: string): Promise<ReopenDeliveryResult> {
+  return revertDelivery(deliveryId, userId, "IN_TRANSIT");
+}
+
+/**
+ * The box never arrived: its products go back to pending and the payments recorded with it are
+ * removed. Money the collector had paid before stays where it was. The delivery is kept, cancelled
+ * and with its arrival date, so the undo of this undo can bring the very same arrival back.
+ */
+export function undoArrival(deliveryId: string, userId: string): Promise<ReopenDeliveryResult> {
+  return revertDelivery(deliveryId, userId, "CANCELLED");
+}
+
+export type ArrivalFacts = {
+  productIds: string[];
+  receivedDate: Date;
+  /** Minor units of `currencyCode`. */
+  cost: number;
+  currencyCode: string;
+  exchangeRate: number | null;
+};
+
+export type CorrectArrivalInput = ArrivalFacts & {
+  /** What the collector was looking at. A correction never lands on top of one they have not seen. */
+  expected: ArrivalFacts;
+};
+
+export type CorrectArrivalResult =
+  | {
+      ok: true;
+      addedCount: number;
+      removedCount: number;
+      revertedTotals: { currencyCode: string; amountMinor: number }[];
+    }
+  | {
+      ok: false;
+      error:
+        | "DELIVERY_NOT_FOUND"
+        | "INVALID_STATUS"
+        | "ARRIVAL_CHANGED"
+        | "NO_PRODUCTS_SELECTED"
+        | "PRODUCT_NOT_ELIGIBLE"
+        | "PRODUCTS_FROM_DIFFERENT_STORE"
+        | "RECEIVED_DATE_IN_FUTURE"
+        | "RECEIVED_BEFORE_PURCHASE"
+        | "RECEIVED_BEFORE_SHIPPED"
+        | "EXCHANGE_RATE_REQUIRED";
+    };
+
+function isSameArrival(a: ArrivalFacts, b: ArrivalFacts): boolean {
+  const ids = new Set(a.productIds);
+  return (
+    a.receivedDate.getTime() === b.receivedDate.getTime() &&
+    a.cost === b.cost &&
+    a.currencyCode === b.currencyCode &&
+    a.exchangeRate === b.exchangeRate &&
+    ids.size === new Set(b.productIds).size &&
+    b.productIds.every((id) => ids.has(id))
+  );
+}
+
+/**
+ * Corrects a delivery that already arrived: what came in it, when, and what it cost.
+ *
+ * A product taken out goes back to pending and loses only the money this arrival recorded for it.
+ * One put in is received without a payment, because nobody has said it was paid. Payment dates never
+ * move: when the box arrived says nothing about when the money left.
+ */
+export async function correctArrival(
+  deliveryId: string,
+  userId: string,
+  input: CorrectArrivalInput,
+): Promise<CorrectArrivalResult> {
+  const selectedIds = [...new Set(input.productIds)];
+  if (!selectedIds.length) return { ok: false, error: "NO_PRODUCTS_SELECTED" };
+
+  const result = await runSerializableTransaction<CorrectArrivalResult>(async (tx) => {
+    const d = await findDelivery(tx, deliveryId, userId);
+    if (!d) return { ok: false, error: "DELIVERY_NOT_FOUND" };
+    if (d.status !== "DELIVERED" || !d.receivedDate) return { ok: false, error: "INVALID_STATUS" };
+
+    const current: ArrivalFacts = {
+      productIds: d.products.map((p) => p.id),
+      receivedDate: d.receivedDate,
+      cost: d.cost,
+      currencyCode: d.currencyCode,
+      exchangeRate: d.exchangeRate === null ? null : Number(d.exchangeRate),
+    };
+    // The same correction sent twice: the first one already did it.
+    if (isSameArrival(current, input)) return { ok: true, addedCount: 0, removedCount: 0, revertedTotals: [] };
+    if (!isSameArrival(current, input.expected)) return { ok: false, error: "ARRIVAL_CHANGED" };
+
+    const { receivedDate } = input;
+    if (receivedDate > (await getCollectorToday(userId, tx))) return { ok: false, error: "RECEIVED_DATE_IN_FUTURE" };
+    // A dispatch date equal to the arrival was never known, only filled in: it follows the arrival.
+    const deliveryDate = d.deliveryDate.getTime() === d.receivedDate.getTime() ? receivedDate : d.deliveryDate;
+    if (receivedDate < deliveryDate) return { ok: false, error: "RECEIVED_BEFORE_SHIPPED" };
+
+    const currentIds = new Set(current.productIds);
+    const addedIds = selectedIds.filter((id) => !currentIds.has(id));
+    const added = addedIds.length ? await readProducts(userId, { id: { in: addedIds } }, tx) : [];
+    if (added.some((p) => p.storeId !== d.storeId)) return { ok: false, error: "PRODUCTS_FROM_DIFFERENT_STORE" };
+    if (added.length !== addedIds.length || added.some((p) => p.cancelledAt || p.delivery))
+      return { ok: false, error: "PRODUCT_NOT_ELIGIBLE" };
+    const kept = d.products.filter((p) => selectedIds.includes(p.id));
+    if ([...kept, ...added].some((p) => p.purchaseDate > receivedDate))
+      return { ok: false, error: "RECEIVED_BEFORE_PURCHASE" };
+    if (added.some((p) => p.purchaseDate > deliveryDate)) return { ok: false, error: "PRODUCT_NOT_ELIGIBLE" };
+
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { baseCurrencyCode: true } });
+    // With no cost there is nothing to convert.
+    const fx = resolveFxPair(
+      input.currencyCode,
+      input.cost > 0 ? input.exchangeRate : null,
+      user?.baseCurrencyCode ?? null,
+    );
+    if (
+      input.cost > 0 &&
+      needsFxReconciliation({ currencyCode: input.currencyCode, ...fx }, user?.baseCurrencyCode ?? null)
+    )
+      return { ok: false, error: "EXCHANGE_RATE_REQUIRED" };
+
+    const removedIds = new Set(current.productIds.filter((id) => !selectedIds.includes(id)));
+    const payments = removedIds.size ? await readArrivalPayments(tx, userId, d) : [];
+    if (!payments) return { ok: false, error: "INVALID_STATUS" };
+
+    const reverted: { currencyCode: string; amountMinor: number }[] = [];
+    for (const payment of payments) {
+      const lines = payment.allocations.filter((a) => removedIds.has(a.purchasedProductId));
+      if (!lines.length) continue;
+      const amountMinor = lines.reduce((sum, a) => sum + a.amountMinor, 0);
+      reverted.push({ currencyCode: payment.currencyCode, amountMinor });
+      if (amountMinor === payment.amount) {
+        await tx.storePayment.deleteMany({ where: { id: payment.id, userId, settledByDeliveryId: deliveryId } });
+        continue;
+      }
+      // An older payment can cover several products: only the part of the removed ones goes away.
+      await tx.paymentAllocation.deleteMany({ where: { id: { in: lines.map((a) => a.id) }, userId } });
+      await tx.storePayment.update({
+        where: { id: payment.id, userId },
+        data: { amount: payment.amount - amountMinor },
+        select: { id: true },
+      });
+    }
+    if (removedIds.size)
+      await tx.deliveryPurchasedProduct.deleteMany({
+        where: { deliveryId, purchasedProductId: { in: [...removedIds] } },
+      });
+    if (addedIds.length)
+      await tx.deliveryPurchasedProduct.createMany({
+        data: addedIds.map((purchasedProductId) => ({ deliveryId, purchasedProductId })),
+      });
+    await tx.delivery.update({
+      where: { id: deliveryId, userId },
+      data: { receivedDate, deliveryDate, cost: input.cost, currencyCode: input.currencyCode, ...fx },
+    });
+    if (added.length) await creditReceipt(tx, userId, deliveryId, added, d.store);
+
+    return {
+      ok: true,
+      addedCount: addedIds.length,
+      removedCount: removedIds.size,
+      revertedTotals: Object.entries(totals(reverted)).map(([currencyCode, amountMinor]) => ({
+        currencyCode,
+        amountMinor,
+      })),
+    };
+  });
+  if (result.ok) await recomputeAfterPaymentRemoval(userId);
+  return result;
+}
+
 async function endDelivery(deliveryId: string, userId: string, remove: boolean): Promise<DeliveryLifecycleResult> {
   return runSerializableTransaction<DeliveryLifecycleResult>(async (tx) => {
     const d = await findDelivery(tx, deliveryId, userId);

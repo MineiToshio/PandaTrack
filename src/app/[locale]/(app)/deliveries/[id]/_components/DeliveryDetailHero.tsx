@@ -11,7 +11,7 @@ import { cn } from "@/lib/styles";
 import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import type { DeliveryStatus } from "../../../../../../../generated/prisma/client";
-import { getDeliveryOverdueDays } from "../../_utils/deliveryDates";
+import { getDeliveryOverdueDays, hasKnownDispatchDate } from "../../_utils/deliveryDates";
 
 type DeliveryDetailHeroProps = {
   delivery: {
@@ -79,7 +79,11 @@ export default function DeliveryDetailHero({
 
   const isDelivered = status === "DELIVERED";
   const isCancelled = status === "CANCELLED";
-  const overdueDays = status === "IN_TRANSIT" ? getDeliveryOverdueDays(delivery.expectedArrivalTo, today) : 0;
+  // A cancelled delivery that did arrive is an arrival the collector undid.
+  const isUndone = isCancelled && receivedDate !== null;
+  const showDispatchDate = hasKnownDispatchDate({ deliveryDate: delivery.deliveryDate, receivedDate });
+  const hasCost = delivery.cost > 0;
+  const overdueDays = status === "IN_TRANSIT" ? getDeliveryOverdueDays(delivery, today) : 0;
 
   // A stale FX flag (set when the base currency changed) suppresses the converted amount so we
   // never surface a conversion computed from an outdated rate — the collector reconciles it by
@@ -151,7 +155,9 @@ export default function DeliveryDetailHero({
           />
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="text-text-title text-[17px] leading-tight [font-weight:var(--font-weight-title)]">{delivery.storeName}</h1>
+          <h1 className="text-text-title text-[17px] leading-tight [font-weight:var(--font-weight-title)]">
+            {delivery.storeName}
+          </h1>
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
             <CodeCopyButton
               code={delivery.humanReadableId}
@@ -189,29 +195,33 @@ export default function DeliveryDetailHero({
             </div>
             <div className="text-text-secondary mt-1 text-[14px] tabular-nums">
               {receivedDate
-                ? t("detail.hero.deliveredSub", {
+                ? t(showDispatchDate ? "detail.hero.deliveredSub" : "detail.hero.deliveredOn", {
                     received: formatDate(receivedDate, locale),
                     shipped: formatDate(delivery.deliveryDate, locale),
                   })
                 : t("detail.hero.shippedOn", { date: formatDate(delivery.deliveryDate, locale) })}
             </div>
-            <div className="text-text-muted mt-1.5 text-[12px] leading-snug">{costCaption}</div>
+            {hasCost && <div className="text-text-muted mt-1.5 text-[12px] leading-snug">{costCaption}</div>}
           </>
         ) : isCancelled ? (
           <>
             <div className="text-text-muted flex items-center gap-2.5 leading-none">
               <Ban className="size-[26px] shrink-0" aria-hidden />
               <span className="text-[clamp(24px,4vw,30px)] [font-weight:var(--font-weight-display)] tracking-[0.02em] uppercase">
-                {t("detail.hero.cancelledTitle")}
+                {t(isUndone ? "detail.hero.undoneTitle" : "detail.hero.cancelledTitle")}
               </span>
             </div>
-            <div className="text-text-secondary mt-1 text-[14px] tabular-nums">
-              {t("detail.hero.shippedOn", { date: formatDate(delivery.deliveryDate, locale) })}
-            </div>
+            {showDispatchDate && (
+              <div className="text-text-secondary mt-1 text-[14px] tabular-nums">
+                {t("detail.hero.shippedOn", { date: formatDate(delivery.deliveryDate, locale) })}
+              </div>
+            )}
             <div className="text-text-muted mt-1.5 text-[12px] leading-snug">
-              {t.rich("detail.hero.cancelledNote", {
+              {t.rich(isUndone ? "detail.hero.undoneNote" : "detail.hero.cancelledNote", {
                 count: delivery.productCount,
-                strong: (chunks) => <strong className="text-text-secondary [font-weight:var(--font-weight-title)]">{chunks}</strong>,
+                strong: (chunks) => (
+                  <strong className="text-text-secondary [font-weight:var(--font-weight-title)]">{chunks}</strong>
+                ),
               })}
             </div>
           </>
@@ -239,13 +249,9 @@ export default function DeliveryDetailHero({
                 progressPct != null ? "mt-1.5" : "mt-3",
               )}
             >
-              {windowCaption && (
-                <>
-                  <span className="whitespace-nowrap">{windowCaption}</span>
-                  <span aria-hidden>·</span>
-                </>
-              )}
-              <span className="whitespace-nowrap">{costCaption}</span>
+              {windowCaption && <span className="whitespace-nowrap">{windowCaption}</span>}
+              {windowCaption && hasCost && <span aria-hidden>·</span>}
+              {hasCost && <span className="whitespace-nowrap">{costCaption}</span>}
             </div>
           </>
         )}

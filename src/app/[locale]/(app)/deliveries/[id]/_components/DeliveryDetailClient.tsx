@@ -4,13 +4,17 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { withRelativeReturnTo } from "@/lib/navigation/safeRelativeReturnTo";
 import { useTranslations } from "next-intl";
-import { useToast, NEUTRAL_UNDO_DURATION_MS } from "@/contexts/ToastContext";
+import { ENTITY_DELETE_UNDO_DURATION_MS, NEUTRAL_UNDO_DURATION_MS, useToast } from "@/contexts/ToastContext";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
 import { ROUTES } from "@/lib/constants";
 import type { DeliveryStatus } from "../../../../../../../generated/prisma/client";
 import type { DeliveryDetail } from "@/lib/data/deliveries/deliveryQueries";
-import type { RevertedStorePaymentSnapshot } from "@/lib/data/deliveries/deliveryMutations";
-import { cancelDeliveryAction, markDeliveredAction, reopenDeliveryAction } from "../_actions/deliveryLifecycleActions";
+import {
+  cancelDeliveryAction,
+  markDeliveredAction,
+  reopenDeliveryAction,
+  undoArrivalAction,
+} from "../_actions/deliveryLifecycleActions";
 import { retrySettlementAction, undoReopenAction } from "@/app/[locale]/(app)/_actions/settlementActions";
 import { domainDateToIsoString } from "@/lib/domainDate";
 import {
@@ -35,9 +39,6 @@ import DeliveryDeleteModal from "./DeliveryDeleteModal";
 type LifecycleSnapshot = {
   status: DeliveryStatus;
   receivedDate: Date | null;
-  /** Settlement payments a reopen just reverted (`WO-08`), so "Deshacer" can restore them verbatim
-      rather than recomputing a new settlement. Empty when this delivery never produced one. */
-  revertedSettlementPayments: RevertedStorePaymentSnapshot[];
 };
 
 type DeliveryDetailClientProps = {
@@ -54,6 +55,11 @@ type DeliveryDetailClientProps = {
 /** Undo window for the reopen neutral-undo toast (ADR 0001 D4) — light reversible (5s). */
 const UNDO_TOAST_DURATION_MS = NEUTRAL_UNDO_DURATION_MS;
 
+/** Something changed in the meantime, so trying again would not help. */
+function isArrivalConflict(error: string | undefined): boolean {
+  return error === "INVALID_STATUS" || error === "PRODUCTS_IN_OTHER_DELIVERY" || error === "DELIVERY_NOT_FOUND";
+}
+
 /**
  * Coordinator for the delivery detail. Owns the live `status` + `receivedDate` pair so the
  * hero, status chips, per-item state pills, summary rows, actions matrix, and the mobile
@@ -63,8 +69,10 @@ const UNDO_TOAST_DURATION_MS = NEUTRAL_UNDO_DURATION_MS;
  *  - markDelivered / cancel: Optimistic Confirmation — the modal dispatches + closes
  *    synchronously; this coordinator applies the patch, rolls back on failure, and
  *    surfaces the failure toast.
- *  - reopen (S9-D3): no modal — executes directly with a neutral-undo toast ("Deshacer"
- *    or the `Z` key restores the previous state via the inverse mutation).
+ *  - reopen a cancelled delivery: no modal, executes directly with a neutral-undo toast
+ *    ("Deshacer" or the `Z` key cancels it again).
+ *  - undo an arrival: waits for the server, which decides what money goes away, then leaves for
+ *    the list. The toast there restores the arrival with the very same payments.
  *  - delete: awaited inside the modal (permitted exception — irreversible destructive).
  */
 export default function DeliveryDetailClient({
@@ -84,6 +92,15 @@ export default function DeliveryDetailClient({
 
   const [status, setStatus] = useState<DeliveryStatus>(delivery.status);
   const [receivedDate, setReceivedDate] = useState<Date | null>(delivery.receivedDate);
+  // The live pair starts from the server's and follows it again whenever a refresh brings a new one.
+  const [seen, setSeen] = useState(delivery);
+  if (seen !== delivery) {
+    setSeen(delivery);
+    if (seen.status !== delivery.status || seen.receivedDate?.getTime() !== delivery.receivedDate?.getTime()) {
+      setStatus(delivery.status);
+      setReceivedDate(delivery.receivedDate);
+    }
+  }
   const [modal, setModal] = useState<"markDelivered" | "cancel" | "delete" | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
   const [isReopening, setIsReopening] = useState(false);
@@ -120,7 +137,7 @@ export default function DeliveryDetailClient({
   }, []);
 
   function snapshot(): LifecycleSnapshot {
-    return { status, receivedDate, revertedSettlementPayments: [] };
+    return { status, receivedDate };
   }
 
   function applySnapshot(prev: LifecycleSnapshot) {
@@ -215,38 +232,15 @@ export default function DeliveryDetailClient({
     clearPendingSettlement(delivery.id);
     setPendingEntry(null);
 
-    // Carries the reverted settlement snapshot forward so "Deshacer" can restore it verbatim
-    // (`FR-08-43`) instead of recomputing a new settlement.
-    const undoSnapshot = { ...prev, revertedSettlementPayments: result.revertedSettlements.payments };
-    undoSnapshotRef.current = undoSnapshot;
+    undoSnapshotRef.current = prev;
 
-    const revertedLabel = formatCurrencyTotals(Object.entries(result.revertedSettlements.totalsByCurrency), locale);
-    const survivingConsumedLabel = formatCurrencyTotals(
-      Object.entries(result.revertedSettlements.consumedByCurrency),
-      locale,
-    );
-
-    let reopenToastMessage: string;
-    if (revertedLabel && survivingConsumedLabel) {
-      reopenToastMessage = t("detail.toast.reopenedWithSettlementAndConsumption", {
-        settlementAmount: revertedLabel,
-        consumedAmount: survivingConsumedLabel,
-      });
-    } else if (revertedLabel) {
-      reopenToastMessage = t("detail.toast.reopenedWithSettlement", { amount: revertedLabel });
-    } else if (survivingConsumedLabel) {
-      reopenToastMessage = t("detail.toast.reopenedWithSurvivingConsumption", { amount: survivingConsumedLabel });
-    } else {
-      reopenToastMessage = t("detail.toast.reopened");
-    }
-
-    addToast(reopenToastMessage, {
+    addToast(t("detail.toast.reopened"), {
       variant: "neutral",
       duration: UNDO_TOAST_DURATION_MS,
-      action: { label: t("detail.toast.undo"), onClick: () => undoHandlerRef.current(undoSnapshot) },
+      action: { label: t("detail.toast.undo"), onClick: () => undoHandlerRef.current(prev) },
       // The snapshot lives exactly as long as the toast that offers it, which waits under the pointer.
       onDismiss: () => {
-        if (undoSnapshotRef.current === undoSnapshot) clearUndoWindow();
+        if (undoSnapshotRef.current === prev) clearUndoWindow();
       },
     });
   }
@@ -260,17 +254,11 @@ export default function DeliveryDetailClient({
     const current = snapshot();
     applySnapshot(prev);
 
-    // BLOCKER F1, 2026-08-20 review: ONE sequential Server Action, never two independent dispatches
-    // racing each other. The old code fired `undoReopenSettlementAction` (`void`, fire-and-forget)
-    // and the inverse lifecycle mutation (`markDeliveredAction`/`cancelDeliveryAction`) from two
-    // separate promise chains with no ordering between them — `undoReopenAction` restores the
-    // settlement snapshot FIRST and only then re-applies the previous lifecycle state server-side,
-    // so this handler now calls exactly one action.
     void undoReopenAction({
       deliveryId: delivery.id,
-      previousStatus: prev.status === "CANCELLED" ? "CANCELLED" : "DELIVERED",
-      receivedDate: prev.status === "CANCELLED" ? null : prev.receivedDate,
-      snapshot: prev.revertedSettlementPayments,
+      previousStatus: "CANCELLED",
+      receivedDate: null,
+      snapshot: [],
     }).then(
       (result) => {
         if (!result.ok) {
@@ -287,6 +275,67 @@ export default function DeliveryDetailClient({
         addToast(t("detail.toast.undoError"), { variant: "error" });
       },
     );
+  }
+
+  async function handleUndoArrival() {
+    if (isReopening || !receivedDate) return;
+    setIsReopening(true);
+    const result = await undoArrivalAction(delivery.id).catch(() => null);
+
+    if (!result?.ok) {
+      setIsReopening(false);
+      addToast(t(isArrivalConflict(result?.error) ? "detail.toast.undoArrivalConflict" : "detail.toast.undoError"), {
+        variant: "error",
+      });
+      router.refresh();
+      return;
+    }
+
+    clearPendingSettlement(delivery.id);
+    // Back to the list, unless the way here was through this very delivery.
+    router.push(returnTo && !returnTo.includes(delivery.id) ? returnTo : `/${locale}${ROUTES.deliveriesAll}`);
+
+    const { payments, totalsByCurrency, consumedByCurrency } = result.revertedSettlements;
+    const revertedAmount = formatCurrencyTotals(Object.entries(totalsByCurrency), locale);
+    const survivingAmount = formatCurrencyTotals(Object.entries(consumedByCurrency), locale);
+    const message = [
+      revertedAmount
+        ? t("detail.toast.arrivalUndoneWithPayment", { amount: revertedAmount })
+        : t("detail.toast.arrivalUndone"),
+      survivingAmount && t("detail.toast.earlierPaymentsStay", { amount: survivingAmount }),
+    ]
+      .filter(Boolean)
+      .join(" ");
+
+    addToast(message, {
+      variant: "neutral",
+      duration: ENTITY_DELETE_UNDO_DURATION_MS,
+      action: {
+        label: t("detail.toast.undo"),
+        // Runs from the list, with this screen already gone: it only needs the server and the toast.
+        onClick: () => {
+          void undoReopenAction({
+            deliveryId: delivery.id,
+            previousStatus: "DELIVERED",
+            receivedDate,
+            snapshot: payments,
+          })
+            .catch(() => null)
+            .then((restored) => {
+              if (!restored?.ok)
+                addToast(
+                  t(
+                    isArrivalConflict(restored?.error)
+                      ? "detail.toast.restoreArrivalConflict"
+                      : "detail.toast.undoError",
+                  ),
+                  { variant: "error" },
+                );
+              router.refresh();
+            });
+        },
+      },
+    });
   }
 
   // Keep the latest closure available to the global Z listener + toast action.
@@ -358,6 +407,8 @@ export default function DeliveryDetailClient({
     );
   }
 
+  // A cancelled delivery that did arrive is an arrival that was undone, never one to reopen.
+  const isUndoneArrival = status === "CANCELLED" && receivedDate !== null;
   const editHref = withRelativeReturnTo(`/${locale}${ROUTES.deliveries}/${delivery.id}/edit`, returnTo);
   const sourceOrderCodes = delivery.sourceOrders.map((group) => group.orderHumanReadableId);
 
@@ -438,10 +489,12 @@ export default function DeliveryDetailClient({
         {summaryCard}
         <DeliveryActionsCard
           status={status}
+          isUndoneArrival={isUndoneArrival}
           editHref={editHref}
           isReopening={isReopening}
           onMarkDelivered={() => setModal("markDelivered")}
           onReopen={() => void handleReopen()}
+          onUndoArrival={() => void handleUndoArrival()}
           onCancel={() => setModal("cancel")}
           onDelete={() => setModal("delete")}
         />
@@ -461,10 +514,13 @@ export default function DeliveryDetailClient({
       <DeliveryStickyActionBar
         deliveryId={delivery.id}
         status={status}
+        isUndoneArrival={isUndoneArrival}
         editHref={editHref}
         isReopening={isReopening}
         onMarkDelivered={() => setModal("markDelivered")}
         onReopen={() => void handleReopen()}
+        onUndoArrival={() => void handleUndoArrival()}
+        onDelete={() => setModal("delete")}
         onOpenActionsSheet={() => setActionsSheetOpen(true)}
       />
 

@@ -3,19 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   getSessionMock,
-  createDeliveryMock,
+  recordArrivalMock,
   getEligibleProductsForStoreMock,
   getOrderDetailMock,
-  preferencesMock,
   posthogCaptureMock,
   revalidateMock,
   runOrderCloseMoneyTransactionMock,
 } = vi.hoisted(() => ({
   getSessionMock: vi.fn(),
-  createDeliveryMock: vi.fn(),
+  recordArrivalMock: vi.fn(),
   getEligibleProductsForStoreMock: vi.fn(),
   getOrderDetailMock: vi.fn(),
-  preferencesMock: vi.fn(),
   posthogCaptureMock: vi.fn(),
   revalidateMock: vi.fn(),
   runOrderCloseMoneyTransactionMock: vi.fn(),
@@ -29,7 +27,7 @@ vi.mock("@/lib/cache/revalidateCollectionSurfaces", () => ({
 
 vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 
-vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({ createDelivery: createDeliveryMock }));
+vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({ recordArrival: recordArrivalMock }));
 
 vi.mock("@/lib/data/deliveries/deliveryQueries", () => ({
   getEligibleProductsForStore: getEligibleProductsForStoreMock,
@@ -39,10 +37,6 @@ vi.mock("@/lib/data/orders/orderQueries", () => ({ getOrderDetail: getOrderDetai
 
 vi.mock("@/lib/data/orders/storePaymentMutations", () => ({
   runOrderCloseMoneyTransaction: runOrderCloseMoneyTransactionMock,
-}));
-
-vi.mock("@/lib/data/user-settings/userSettingsQueries", () => ({
-  getCollectorPreferencesSnapshot: preferencesMock,
 }));
 
 vi.mock("@/lib/analytics/posthog-server", () => ({
@@ -68,10 +62,6 @@ function buildInput(overrides: Partial<StoreArrivalActionInput> = {}): StoreArri
     storeId: VALID_STORE_ID,
     productIds: [PRODUCT_A, PRODUCT_B],
     receivedDate: RECEIVED_DATE,
-    shippedDate: null,
-    cost: 0,
-    currencyCode: "USD",
-    exchangeRate: null,
     settleRemainder: true,
     settlementIntents: [
       { orderId: ORDER_A_SNAPSHOT.orderId, previewVersion: "a".repeat(64) },
@@ -107,8 +97,7 @@ describe("storeArrivalAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
-    preferencesMock.mockResolvedValue({ baseCurrencyCode: "USD" });
-    createDeliveryMock.mockResolvedValue({
+    recordArrivalMock.mockResolvedValue({
       ok: true,
       deliveryId: "delivery-1",
       productCount: 2,
@@ -130,29 +119,25 @@ describe("storeArrivalAction", () => {
     const result = await storeArrivalAction(buildInput());
 
     expect(result).toEqual({ ok: false, error: "unauthorized" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(recordArrivalMock).not.toHaveBeenCalled();
   });
 
   it("writes a single already-received delivery for the whole selection", async () => {
     const result = await storeArrivalAction(buildInput());
 
-    expect(createDeliveryMock).toHaveBeenCalledTimes(1);
-    expect(createDeliveryMock).toHaveBeenCalledWith("user-1", {
+    expect(recordArrivalMock).toHaveBeenCalledTimes(1);
+    expect(recordArrivalMock).toHaveBeenCalledWith("user-1", {
       settleRemainder: true,
       settlementIntents: buildInput().settlementIntents,
       storeId: VALID_STORE_ID,
-      deliveryDate: RECEIVED_DATE,
       receivedDate: RECEIVED_DATE,
-      cost: 0,
-      currencyCode: "USD",
-      exchangeRate: null,
       productIds: [PRODUCT_A, PRODUCT_B],
     });
     expect(result).toEqual({ ok: true, deliveryId: "delivery-1", productCount: 2, orderCount: 2, moneyOutcomes: [] });
   });
 
   it("returns the server's own counts, so the client never has to infer how many orders it hit", async () => {
-    createDeliveryMock.mockResolvedValue({
+    recordArrivalMock.mockResolvedValue({
       ok: true,
       deliveryId: "delivery-9",
       productCount: 5,
@@ -166,29 +151,27 @@ describe("storeArrivalAction", () => {
     expect(result).toEqual({ ok: true, deliveryId: "delivery-9", productCount: 5, orderCount: 3, moneyOutcomes: [] });
   });
 
-  it("uses the supplied dispatch date when the collector knows it", async () => {
-    const shippedDate = new Date("2026-04-20T00:00:00.000Z");
-
-    await storeArrivalAction(buildInput({ shippedDate }));
-
-    expect(createDeliveryMock).toHaveBeenCalledWith(
-      "user-1",
-      expect.objectContaining({ deliveryDate: shippedDate, receivedDate: RECEIVED_DATE }),
-    );
-  });
-
   it("refuses an invalid store id", async () => {
     const result = await storeArrivalAction(buildInput({ storeId: "not-a-cuid" }));
 
     expect(result).toEqual({ ok: false, error: "INVALID_STORE_ID" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(recordArrivalMock).not.toHaveBeenCalled();
   });
 
   it("refuses an empty selection", async () => {
     const result = await storeArrivalAction(buildInput({ productIds: [] }));
 
     expect(result).toEqual({ ok: false, error: "NO_PRODUCTS_SELECTED" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(recordArrivalMock).not.toHaveBeenCalled();
+  });
+
+  it("drops a cost, a currency, a rate and a dispatch date sent by an older client", async () => {
+    const stale = { cost: 1500, currencyCode: "JPY", exchangeRate: 0.02, shippedDate: new Date("2026-04-20") };
+
+    const result = await storeArrivalAction({ ...buildInput(), ...stale });
+
+    expect(result.ok).toBe(true);
+    for (const key of Object.keys(stale)) expect(recordArrivalMock.mock.calls[0][1]).not.toHaveProperty(key);
   });
 
   it("refuses a future arrival date", async () => {
@@ -197,30 +180,16 @@ describe("storeArrivalAction", () => {
     const result = await storeArrivalAction(buildInput({ receivedDate: future }));
 
     expect(result).toEqual({ ok: false, error: "RECEIVED_DATE_IN_FUTURE" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
-  });
-
-  it("refuses a dispatch date later than the arrival date", async () => {
-    const result = await storeArrivalAction(buildInput({ shippedDate: new Date("2026-05-03T00:00:00.000Z") }));
-
-    expect(result).toEqual({ ok: false, error: "RECEIVED_BEFORE_SHIPPED" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
-  });
-
-  it("requires a rate when the cost currency differs from the collector base", async () => {
-    const result = await storeArrivalAction(buildInput({ currencyCode: "JPY", cost: 1500 }));
-
-    expect(result).toEqual({ ok: false, error: "EXCHANGE_RATE_REQUIRED" });
-    expect(createDeliveryMock).not.toHaveBeenCalled();
+    expect(recordArrivalMock).not.toHaveBeenCalled();
   });
 
   /**
-   * Ownership and store scope are never re-checked here: `createDelivery` re-reads every product
+   * Ownership and store scope are never re-checked here: `recordArrival` re-reads every product
    * inside its transaction, so the only correct behaviour for this action is to relay the refusal
    * untouched. A second copy of the rule up here would be the thing that drifts.
    */
   it("relays a foreign-store refusal from the data layer untouched", async () => {
-    createDeliveryMock.mockResolvedValue({ ok: false, error: "PRODUCTS_FROM_DIFFERENT_STORE" });
+    recordArrivalMock.mockResolvedValue({ ok: false, error: "PRODUCTS_FROM_DIFFERENT_STORE" });
 
     const result = await storeArrivalAction(buildInput());
 
@@ -228,7 +197,7 @@ describe("storeArrivalAction", () => {
   });
 
   it("relays a cancelled-order refusal from the data layer", async () => {
-    createDeliveryMock.mockResolvedValue({ ok: false, error: "ORDER_CANCELLED" });
+    recordArrivalMock.mockResolvedValue({ ok: false, error: "ORDER_CANCELLED" });
 
     const result = await storeArrivalAction(buildInput());
 
@@ -237,7 +206,7 @@ describe("storeArrivalAction", () => {
   });
 
   it("propagates the ineligible product ids so the client can flag exactly those rows", async () => {
-    createDeliveryMock.mockResolvedValue({
+    recordArrivalMock.mockResolvedValue({
       ok: false,
       error: "PRODUCT_NOT_ELIGIBLE",
       ineligibleProductIds: [PRODUCT_B],
@@ -253,7 +222,7 @@ describe("storeArrivalAction", () => {
   });
 
   it("does not revalidate or report a refused write", async () => {
-    createDeliveryMock.mockResolvedValue({ ok: false, error: "PRODUCT_NOT_ELIGIBLE" });
+    recordArrivalMock.mockResolvedValue({ ok: false, error: "PRODUCT_NOT_ELIGIBLE" });
 
     await storeArrivalAction(buildInput());
 
@@ -279,7 +248,6 @@ describe("storeArrivalAction", () => {
         entry_point: "orders_store_view",
         product_count: 2,
         order_count: 2,
-        had_shipped_date: false,
         backdated: true,
         settled: false,
         settlement_branch: "not_settled",
@@ -290,7 +258,7 @@ describe("storeArrivalAction", () => {
   });
 
   it("reports a server error without leaking the exception", async () => {
-    createDeliveryMock.mockRejectedValue(new Error("boom"));
+    recordArrivalMock.mockRejectedValue(new Error("boom"));
 
     const result = await storeArrivalAction(buildInput());
 
@@ -307,7 +275,7 @@ describe("storeArrivalAction", () => {
         settledAmountMinor: 400,
       },
     ];
-    createDeliveryMock.mockResolvedValueOnce({
+    recordArrivalMock.mockResolvedValueOnce({
       ok: true,
       deliveryId: "d",
       productCount: 1,
@@ -316,7 +284,7 @@ describe("storeArrivalAction", () => {
     });
     const result = await storeArrivalAction(buildInput());
     expect(result).toMatchObject({ ok: true, moneyOutcomes });
-    expect(createDeliveryMock).toHaveBeenCalledWith(
+    expect(recordArrivalMock).toHaveBeenCalledWith(
       "user-1",
       expect.objectContaining({ settleRemainder: true, settlementIntents: buildInput().settlementIntents }),
     );

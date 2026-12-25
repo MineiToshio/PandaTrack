@@ -34,10 +34,7 @@ import {
 // ---------------------------------------------------------------------------
 
 export type SettlementPlanPreview =
-  | { kind: "nothingToSettle" }
-  | { kind: "computedFull"; amountMinor: number; appliedUnassignedMinor: number }
-  | { kind: "computedPartial"; amountMinor: number; undetailed: boolean }
-  | { kind: "manual"; reasonCode: "missingPrice" | "undetailedMoney"; referenceAmountMinor: number };
+  { kind: "nothingToSettle" } | { kind: "computedFull"; amountMinor: number; appliedUnassignedMinor: number };
 
 export type SettlementOrderContext = {
   orderId: string;
@@ -233,25 +230,9 @@ export async function retrySettlementAction(input: {
 export type UndoReopenActionResult = { ok: true } | { ok: false; error: string };
 
 /**
- * The ONE Server Action that undoes a reopen (BLOCKER F1, 2026-08-20 review), sequential, never
- * two independent dispatches racing each other:
- *
- * 1. FIRST, restores the settlement `StorePayment`(s) the reopen deleted, verbatim (`FR-08-43`,
- *    `ADR 0032` §9) — never recomputed, since the order's balance may have moved since the reopen.
- *    A `NOT_FOUND` here (a crafted or stale snapshot naming a row the caller no longer owns) is a
- *    genuine refusal: the lifecycle re-write below never runs, because re-marking delivered and
- *    running consumption against a balance that was never actually refilled would be exactly the
- *    double-count this whole ordering exists to prevent.
- * 2. ONLY THEN re-applies the delivery's previous lifecycle state: `markDeliveryDelivered` when it
- *    was `DELIVERED` (consumption runs for whatever this re-closes, but settlement is ALWAYS
- *    disabled — `closed: true, settlement: undefined` for every one of `result.closedOrders` — since
- *    step 1 already refilled the balance the original settlement paid down; a fresh settlement here
- *    would double it), or `cancelDelivery` when it was `CANCELLED` (never produces a settlement of
- *    its own, so there is nothing for step 1 to have restored in that branch).
- *
- * Before this, `DeliveryDetailClient` fired `undoReopenSettlementAction` and the lifecycle action
- * concurrently (`void` + a separate `.then`), so the restore and the re-close's own consumption read
- * of the balance could interleave in either order.
+ * Puts a delivery back the way it was before it was reopened, or before its arrival was undone, in
+ * one transaction. The payments are restored verbatim and never recomputed (`ADR 0032` §9): if a
+ * balance moved in the meantime and no longer takes them, nothing is written and the caller hears it.
  */
 export async function undoReopenAction(input: {
   deliveryId: string;

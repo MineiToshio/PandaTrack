@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   markDeliveredActionMock,
   reopenDeliveryActionMock,
+  undoArrivalActionMock,
+  pushMock,
   cancelDeliveryActionMock,
   retrySettlementActionMock,
   undoReopenActionMock,
@@ -16,6 +18,8 @@ const {
 } = vi.hoisted(() => ({
   markDeliveredActionMock: vi.fn(),
   reopenDeliveryActionMock: vi.fn(),
+  undoArrivalActionMock: vi.fn(),
+  pushMock: vi.fn(),
   cancelDeliveryActionMock: vi.fn(),
   retrySettlementActionMock: vi.fn(),
   undoReopenActionMock: vi.fn(),
@@ -26,7 +30,7 @@ const {
   writePendingSettlementMock: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: refreshMock }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: pushMock, refresh: refreshMock }) }));
 vi.mock("next-intl", () => ({
   useTranslations: () => {
     const t = (key: string, vars?: Record<string, unknown>) => (vars ? `${key}|${JSON.stringify(vars)}` : key);
@@ -38,11 +42,13 @@ vi.mock("@/contexts/ToastContext", () => ({
   useToast: () => ({ addToast: addToastMock }),
   NEUTRAL_UNDO_DURATION_MS: 5000,
   DEFAULT_DURATION_MS: 4000,
+  ENTITY_DELETE_UNDO_DURATION_MS: 8000,
 }));
 
 vi.mock("../../_actions/deliveryLifecycleActions", () => ({
   markDeliveredAction: markDeliveredActionMock,
   reopenDeliveryAction: reopenDeliveryActionMock,
+  undoArrivalAction: undoArrivalActionMock,
   cancelDeliveryAction: cancelDeliveryActionMock,
 }));
 
@@ -71,10 +77,16 @@ vi.mock("../MarkDeliveredModal", () => ({ default: () => null }));
 vi.mock("../DeliveryCancelModal", () => ({ default: () => null }));
 vi.mock("../DeliveryDeleteModal", () => ({ default: () => null }));
 vi.mock("../DeliveryActionsCard", () => ({
-  default: ({ onReopen }: { onReopen: () => void }) => (
-    <button type="button" onClick={onReopen}>
-      reopen
-    </button>
+  default: (props: { status: string; isReopening: boolean; onReopen: () => void; onUndoArrival: () => void }) => (
+    <>
+      <output>{props.status}</output>
+      <button type="button" onClick={props.onReopen}>
+        reopen
+      </button>
+      <button type="button" onClick={props.onUndoArrival} disabled={props.isReopening}>
+        undo arrival
+      </button>
+    </>
   ),
 }));
 vi.mock("../DeliveryStickyActionBar", () => ({ default: () => null }));
@@ -100,136 +112,60 @@ const BASE_DELIVERY = {
   sourceOrders: [],
 };
 
-function renderClient() {
-  render(
+const CANCELLED_DELIVERY = { ...BASE_DELIVERY, status: "CANCELLED" as const, receivedDate: null };
+const NOTHING_REVERTED = {
+  totalsByCurrency: {},
+  consumedByCurrency: {},
+  totalAmountMinor: 0,
+  payments: [],
+  survivingConsumedMinor: 0,
+  survivingConsumedAllocations: [],
+};
+
+function client(delivery: object, returnTo?: string) {
+  return (
     <DeliveryDetailClient
-      delivery={BASE_DELIVERY as never}
+      delivery={delivery as never}
+      returnTo={returnTo}
       baseCurrencyCode="USD"
       locale="en"
       today={new Date("2026-05-03T00:00:00.000Z")}
       noteCard={<div data-testid="note" />}
-    />,
+    />
   );
 }
+const renderClient = (delivery: object = BASE_DELIVERY, returnTo?: string) => render(client(delivery, returnTo));
 
-describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)", () => {
+describe("DeliveryDetailClient: reopen a cancelled delivery", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     readPendingSettlementMock.mockReturnValue(null);
-  });
-
-  it("shows the plain reopened toast when the reopen produced no settlement", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: {},
-        consumedByCurrency: {},
-        totalAmountMinor: 0,
-        payments: [],
-        survivingConsumedMinor: 0,
-        survivingConsumedAllocations: [],
-      },
-    });
-
-    renderClient();
-    await userEvent.click(screen.getByRole("button", { name: "reopen" }));
-
-    expect(addToastMock).toHaveBeenCalledWith("detail.toast.reopened", expect.objectContaining({ variant: "neutral" }));
-  });
-
-  it("names the reverted settlement amount when the reopen deleted one", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: { USD: 5000 },
-        consumedByCurrency: {},
-        totalAmountMinor: 5000,
-        payments: [{ id: "payment-1", amount: 5000, currencyCode: "USD" }],
-        survivingConsumedMinor: 0,
-        survivingConsumedAllocations: [],
-      },
-    });
-
-    renderClient();
-    await userEvent.click(screen.getByRole("button", { name: "reopen" }));
-
-    expect(addToastMock).toHaveBeenCalledWith(
-      expect.stringContaining("detail.toast.reopenedWithSettlement"),
-      expect.objectContaining({ variant: "neutral" }),
-    );
-  });
-
-  // BLOCKER F1, 2026-08-20 review: the OLD code fired `undoReopenSettlementAction` (fire-and-forget)
-  // and `markDeliveredAction` from two independent, concurrent promise chains. `undoReopenAction`
-  // collapses both into ONE Server Action, so the undo handler must call exactly one action, never
-  // `markDeliveredAction` (or `cancelDeliveryAction`) directly. Before the fix this test fails:
-  // `markDeliveredActionMock` and `undoReopenSettlementActionMock` were both called, from a mocked
-  // module that no longer even exports the latter under the new name.
-  it("undo calls exactly one action (undoReopenAction), never the old two-dispatch shape", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: { USD: 5000 },
-        consumedByCurrency: {},
-        totalAmountMinor: 5000,
-        payments: [
-          {
-            id: "payment-1",
-            storeId: "store-1",
-            userId: "user-1",
-            amount: 5000,
-            paymentDate: new Date("2026-05-02T00:00:00.000Z"),
-            currencyCode: "USD",
-            exchangeRate: null,
-            exchangeRateBaseCode: null,
-            note: null,
-            settledByDeliveryId: "delivery-1",
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            allocations: [
-              {
-                id: "line",
-                createdAt: new Date(),
-                consumedByDeliveryId: null,
-                purchasedProductId: "product-1",
-                amountMinor: 5000,
-              },
-            ],
-          },
-        ],
-        survivingConsumedMinor: 0,
-        survivingConsumedAllocations: [],
-      },
-    });
+    reopenDeliveryActionMock.mockResolvedValue({ ok: true, revertedSettlements: NOTHING_REVERTED });
     undoReopenActionMock.mockResolvedValue({ ok: true });
+  });
 
-    renderClient();
+  it("puts it on its way at once and cancels it again from the toast", async () => {
+    renderClient(CANCELLED_DELIVERY);
     await userEvent.click(screen.getByRole("button", { name: "reopen" }));
 
-    const undoCall = addToastMock.mock.calls.find(([, options]) => options?.action);
-    expect(undoCall).toBeDefined();
-    undoCall![1].action.onClick();
+    expect(screen.getByRole("status")).toHaveTextContent("IN_TRANSIT");
+    expect(clearPendingSettlementMock).toHaveBeenCalledWith("delivery-1");
+    expect(addToastMock).toHaveBeenCalledWith("detail.toast.reopened", expect.objectContaining({ variant: "neutral" }));
 
-    expect(undoReopenActionMock).toHaveBeenCalledTimes(1);
+    await act(async () => addToastMock.mock.lastCall![1].action.onClick());
     expect(undoReopenActionMock).toHaveBeenCalledWith({
       deliveryId: "delivery-1",
-      previousStatus: "DELIVERED",
-      receivedDate: BASE_DELIVERY.receivedDate,
-      snapshot: [expect.objectContaining({ storeId: "store-1", amount: 5000 })],
+      previousStatus: "CANCELLED",
+      receivedDate: null,
+      snapshot: [],
     });
-    expect(markDeliveredActionMock).not.toHaveBeenCalled();
-    expect(cancelDeliveryActionMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toHaveTextContent("CANCELLED");
   });
 
   it("can be undone for as long as the toast is there, and not after it leaves", async () => {
     vi.useFakeTimers();
     try {
-      reopenDeliveryActionMock.mockResolvedValue({
-        ok: true,
-        revertedSettlements: { totalsByCurrency: {}, consumedByCurrency: {}, payments: [] },
-      });
-      undoReopenActionMock.mockResolvedValue({ ok: true });
-      renderClient();
+      renderClient(CANCELLED_DELIVERY);
       const reopen = async () => {
         await act(async () => fireEvent.click(screen.getByRole("button", { name: "reopen" })));
         return addToastMock.mock.lastCall![1];
@@ -260,83 +196,118 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
     }
   });
 
-  it("a NOT_FOUND restore shows a refusal toast and does not re-mark delivered", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: { USD: 5000 },
-        consumedByCurrency: {},
-        totalAmountMinor: 5000,
-        payments: [
-          {
-            id: "payment-1",
-            storeId: "store-1",
-            userId: "user-1",
-            amount: 5000,
-            paymentDate: new Date("2026-05-02T00:00:00.000Z"),
-            currencyCode: "USD",
-            exchangeRate: null,
-            exchangeRateBaseCode: null,
-            note: null,
-            settledByDeliveryId: "delivery-1",
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            allocations: [
-              {
-                id: "line",
-                createdAt: new Date(),
-                consumedByDeliveryId: null,
-                purchasedProductId: "product-1",
-                amountMinor: 5000,
-              },
-            ],
-          },
-        ],
-        survivingConsumedMinor: 0,
-        survivingConsumedAllocations: [],
-      },
-    });
-    // The Server Action itself handles the sequential restore-then-remark ordering (unit-tested in
-    // `settlementActions.test.ts`); this component test only needs to see a `NOT_FOUND` refusal
-    // propagate to a toast and never trigger a client-side lifecycle action of its own.
-    undoReopenActionMock.mockResolvedValue({ ok: false, error: "NOT_FOUND" });
-
-    renderClient();
+  it.each([
+    ["is refused", () => undoReopenActionMock.mockResolvedValue({ ok: false, error: "INVALID_STATUS" })],
+    ["never answers", () => undoReopenActionMock.mockRejectedValue(new Error("boom"))],
+  ])("goes back to the real state when the undo %s", async (_case, arrange) => {
+    arrange();
+    renderClient(CANCELLED_DELIVERY);
     await userEvent.click(screen.getByRole("button", { name: "reopen" }));
+    await act(async () => addToastMock.mock.lastCall![1].action.onClick());
 
-    const undoCall = addToastMock.mock.calls.find(([, options]) => options?.action);
-    expect(undoCall).toBeDefined();
-    addToastMock.mockClear();
-    undoCall![1].action.onClick();
+    await waitFor(() => expect(addToastMock).toHaveBeenLastCalledWith("detail.toast.undoError", { variant: "error" }));
+    expect(screen.getByRole("status")).toHaveTextContent("IN_TRANSIT");
+  });
+});
 
-    await waitFor(() =>
-      expect(addToastMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ variant: "error" })),
-    );
-    expect(markDeliveredActionMock).not.toHaveBeenCalled();
-    expect(cancelDeliveryActionMock).not.toHaveBeenCalled();
+describe("DeliveryDetailClient: undo an arrival", () => {
+  const payments = [{ id: "payment-1", amount: 5000, currencyCode: "USD" }];
+  const undo = () => userEvent.click(screen.getByRole("button", { name: "undo arrival" }));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    readPendingSettlementMock.mockReturnValue(null);
+    undoArrivalActionMock.mockResolvedValue({
+      ok: true,
+      revertedSettlements: { ...NOTHING_REVERTED, totalsByCurrency: { USD: 5000 }, payments },
+    });
+    undoReopenActionMock.mockResolvedValue({ ok: true });
   });
 
-  // MAJOR F8, 2026-08-20 review: reopening a delivery invalidates any pending money-transaction
-  // retry for it — there is nothing left for `Retry` to re-attempt against once the close it
-  // belonged to is undone. Before the fix this test fails: the reopen handler never called
-  // `clearPendingSettlement` at all.
-  it("clears the pendingSettlementStore entry on a successful reopen", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: {},
-        consumedByCurrency: {},
-        totalAmountMinor: 0,
-        payments: [],
-        survivingConsumedMinor: 0,
-        survivingConsumedAllocations: [],
-      },
-    });
+  it("returns to the list the collector came from, naming the money that went back to the debt", async () => {
+    renderClient(BASE_DELIVERY, "/en/deliveries?status=DELIVERED");
+    await undo();
 
-    renderClient();
-    await userEvent.click(screen.getByRole("button", { name: "reopen" }));
-
+    expect(undoArrivalActionMock).toHaveBeenCalledWith("delivery-1");
+    expect(reopenDeliveryActionMock).not.toHaveBeenCalled();
+    expect(pushMock).toHaveBeenCalledWith("/en/deliveries?status=DELIVERED");
+    expect(addToastMock).toHaveBeenCalledTimes(1);
+    expect(addToastMock.mock.lastCall![0]).toMatch(/^detail\.toast\.arrivalUndoneWithPayment\|(?!.*earlierPaymentsStay).*50\.00/);
     expect(clearPendingSettlementMock).toHaveBeenCalledWith("delivery-1");
+  });
+
+  it.each([undefined, "/en/orders?delivery=delivery-1"])("falls back to every delivery from %s", async (returnTo) => {
+    renderClient(BASE_DELIVERY, returnTo);
+    await undo();
+    expect(pushMock).toHaveBeenCalledWith("/en/deliveries?status=all");
+  });
+
+  it("says which earlier payments are still applied", async () => {
+    undoArrivalActionMock.mockResolvedValue({
+      ok: true,
+      revertedSettlements: { ...NOTHING_REVERTED, consumedByCurrency: { USD: 1200 } },
+    });
+    renderClient();
+    await undo();
+    expect(addToastMock.mock.lastCall![0]).toMatch(
+      /^detail\.toast\.arrivalUndone detail\.toast\.earlierPaymentsStay\|.*12\.00/,
+    );
+  });
+
+  it("brings back the same arrival and the same payments from the toast, with the screen gone", async () => {
+    const { unmount } = renderClient();
+    await undo();
+    unmount();
+    await act(async () => addToastMock.mock.lastCall![1].action.onClick());
+
+    expect(undoReopenActionMock).toHaveBeenCalledTimes(1);
+    expect(undoReopenActionMock).toHaveBeenCalledWith({
+      deliveryId: "delivery-1",
+      previousStatus: "DELIVERED",
+      receivedDate: BASE_DELIVERY.receivedDate,
+      snapshot: payments,
+    });
+    expect(refreshMock).toHaveBeenCalled();
+    expect(addToastMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["PRODUCTS_IN_OTHER_DELIVERY", "detail.toast.restoreArrivalConflict"],
+    ["INVALID_STATUS", "detail.toast.restoreArrivalConflict"],
+    ["server_error", "detail.toast.undoError"],
+  ])("explains a restore refused with %s", async (error, message) => {
+    undoReopenActionMock.mockResolvedValue({ ok: false, error });
+    renderClient();
+    await undo();
+    await act(async () => addToastMock.mock.lastCall![1].action.onClick());
+    expect(addToastMock).toHaveBeenLastCalledWith(message, { variant: "error" });
+  });
+
+  it("stays put when it was already undone in another tab, and then shows that state", async () => {
+    undoArrivalActionMock.mockResolvedValue({ ok: false, error: "INVALID_STATUS" });
+    const { rerender } = renderClient();
+    await undo();
+
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(addToastMock).toHaveBeenCalledWith("detail.toast.undoArrivalConflict", { variant: "error" });
+    expect(refreshMock).toHaveBeenCalled();
+    rerender(client({ ...BASE_DELIVERY, status: "CANCELLED" }));
+    expect(screen.getByRole("status")).toHaveTextContent("CANCELLED");
+  });
+
+  it("can be tried again when the server never answered", async () => {
+    undoArrivalActionMock.mockRejectedValue(new Error("offline"));
+    renderClient();
+    await undo();
+    expect(addToastMock).toHaveBeenCalledWith("detail.toast.undoError", { variant: "error" });
+    expect(screen.getByRole("button", { name: "undo arrival" })).toBeEnabled();
+  });
+});
+
+describe("DeliveryDetailClient: pending payment", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    readPendingSettlementMock.mockReturnValue(null);
   });
 
   it("shows the pending-settlement Retry banner when a pending entry exists for this delivery", () => {
@@ -458,96 +429,5 @@ describe("DeliveryDetailClient reopen (WO-08 two-amount copy + Retry affordance)
       ),
     );
     expect(screen.getByRole("button", { name: "detail.settlement.retry" })).not.toBeDisabled();
-  });
-
-  // MAJOR, 2026-08-21 review: `undoReopenAction`'s `.then` had no rejection handler, so a rejected
-  // promise left the reopen's optimistic snapshot applied with no toast and no rollback.
-  it("rolls back the undo's optimistic patch and shows an error toast when undoReopenAction rejects", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: {},
-        consumedByCurrency: {},
-        totalAmountMinor: 0,
-        payments: [],
-        survivingConsumedMinor: 0,
-        survivingConsumedAllocations: [],
-      },
-    });
-    undoReopenActionMock.mockRejectedValue(new Error("boom"));
-
-    renderClient();
-    await userEvent.click(screen.getByRole("button", { name: "reopen" }));
-
-    const undoCall = addToastMock.mock.calls.find(([, options]) => options?.action);
-    expect(undoCall).toBeDefined();
-    addToastMock.mockClear();
-    undoCall![1].action.onClick();
-
-    await waitFor(() =>
-      expect(addToastMock).toHaveBeenCalledWith(
-        "detail.toast.undoError",
-        expect.objectContaining({ variant: "error" }),
-      ),
-    );
-  });
-
-  /**
-   * The reopen-toast gap closure (WO-08 UX Notes "known gap"): when the delivery's close ran BOTH
-   * the settlement write (reverted here) AND the unconditional FR-08-46 consumption (surviving
-   * here, provenance from `consumedByDeliveryId`), the toast must name both amounts in one message,
-   * never only the settlement half.
-   */
-  it("names both amounts when the reopen both reverted a settlement and left a surviving consumption", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: { USD: 5000 },
-        consumedByCurrency: { USD: 1200 },
-        totalAmountMinor: 5000,
-        payments: [{ id: "payment-1", amount: 5000, currencyCode: "USD" }],
-        survivingConsumedMinor: 1200,
-        survivingConsumedAllocations: [{ amountMinor: 1200, currencyCode: "USD" }],
-      },
-    });
-
-    renderClient();
-    await userEvent.click(screen.getByRole("button", { name: "reopen" }));
-
-    expect(addToastMock).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /^detail\.toast\.reopenedWithSettlementAndConsumption\|.*"settlementAmount".*"consumedAmount"/,
-      ),
-      expect.objectContaining({ variant: "neutral" }),
-    );
-  });
-
-  /**
-   * Consumption-only case (checkbox left unchecked on close, `WO-08` reopen truth table): no
-   * settlement `StorePayment` ever existed for this delivery to delete, so `totalAmountMinor` is 0,
-   * but the close-time consumption still applied unassigned money to the order and that survives
-   * the reopen. The toast must name that surviving figure, not fall back to the plain "reopened"
-   * copy that would otherwise silently drop it.
-   */
-  it("names only the surviving consumed amount when the close only ran consumption (no settlement)", async () => {
-    reopenDeliveryActionMock.mockResolvedValue({
-      ok: true,
-      revertedSettlements: {
-        totalsByCurrency: {},
-        consumedByCurrency: { USD: 1200 },
-        totalAmountMinor: 0,
-        payments: [],
-        survivingConsumedMinor: 1200,
-        survivingConsumedAllocations: [{ amountMinor: 1200, currencyCode: "USD" }],
-      },
-    });
-
-    renderClient();
-    await userEvent.click(screen.getByRole("button", { name: "reopen" }));
-
-    expect(addToastMock).toHaveBeenCalledWith(
-      expect.stringMatching(/^detail\.toast\.reopenedWithSurvivingConsumption\|.*"amount"/),
-      expect.objectContaining({ variant: "neutral" }),
-    );
   });
 });
