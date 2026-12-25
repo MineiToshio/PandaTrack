@@ -25,7 +25,7 @@ Collectors open the app to see what they are waiting for and what they owe. That
 - **Pedidos (`/orders?view=pending`) is the screen the app opens on**: after signing in, from the installed app and from "go home" actions.
 - The dashboard stays, simplified, as **Resumen**. It is a destination, not the entrance. _(2026-12-25: it is not simplified; see the update below.)_
 - **A money or count figure that offers a link uses the same predicate as the list it opens**, so the number and the rows agree. A figure with no list that could explain it is plain text. _(2026-12-25: applies to Pedidos, not to Resumen.)_
-- **Debt is overdue only after the last day of its arrival window**, not from its first. On the last day it is not overdue yet. _(2026-12-25: applies to Pedidos and the late reminder; Resumen counts from the first day.)_
+- **Debt is overdue only after the last day of its arrival window**, not from its first. On the last day it is not overdue yet.
 - What was received without a recorded payment is shown apart and is never added to a debt figure (ADR 0033).
 
 ## Alternatives considered
@@ -57,20 +57,20 @@ Collectors open the app to see what they are waiting for and what they owe. That
 ### Negative / tradeoffs
 
 - Each new figure needs a list filter that expresses it.
-- Upcoming-payment and arrival reminders still count from the first day of the window; only Pedidos and the late reminder use the last.
+- Upcoming-payment and arrival reminders still count from the first day of the window; only the screens and the late reminder use the last.
 
 ## Rollout notes
 
-- Migration or implementation notes: no schema change. New list parameters: `ready`, `due`, `paidFrom`, `paidTo`.
+- Migration or implementation notes: no schema change. New list parameters: `ready`, `due`, `paidFrom`, `paidTo`. _(2026-12-25: `paidFrom`, `paidTo` and the `overdue`, `none` and later-months values of `due` were removed with the only links that used them; `due` takes a month.)_
 - Monitoring considerations: `orders_cash_strip_clicked`. `dashboard_figure_link_clicked` was withdrawn on 2026-12-25 with the simplified Resumen.
 
 ## Update 2026-12-25
 
 The product owner tried the app and decided that **Resumen is the previous dashboard in full; only its name changes**. The simplified layout of 2026-12-24 was not kept.
 
-- Still in force: Pedidos is the entrance; the screen is called Resumen and is not the entrance; on Pedidos every linked figure opens the list that adds up to it and debt is overdue only after the window's last day; the received-without-payment notice appears on Pedidos and the store page.
-- Not in force on Resumen: its figures carry no promise of sharing a predicate with the list they link to; an open balance counts as overdue from the first day of the window; payments never recorded show as the line inside its cash zone, not as the notice.
-- Accepted tradeoff: while a window is open, Resumen and Pedidos can report different overdue amounts for the same purchase.
+- Still in force: Pedidos is the entrance; the screen is called Resumen and is not the entrance; on Pedidos every linked figure opens the list that adds up to it; debt is overdue only after the window's last day, on Resumen too; the received-without-payment notice appears on Pedidos and the store page.
+- Not in force on Resumen: its figures carry no promise of sharing a predicate with the list they link to; payments never recorded show as the line inside its cash zone, not as the notice.
+- The figures above the Pedidos list are built from the dashboard's own sums, so the debt totals of both screens agree.
 
 See [FRD-06 · Name and entry](../../product/prd-02-collector-app/frd-06-dashboard/frd-06-dashboard.md#name-and-entry-2026-12-25).
 

@@ -14,6 +14,8 @@ last_updated: 2026-07-10
 
 # WO-05 Order Activity Zone
 
+> **Update 2026-12-25.** "Ya me llegó" stores the arrival date as the delivery date, and the punctuality tooltip and note were reworded to say so. Current behavior: [FRD-06 · FR-06-17](../../frd-06-dashboard.md#functional-requirements).
+
 ## Summary
 
 Implement the dashboard's activity zone end-to-end: the orders-placed-vs-orders-arrived chart by month (reusing the date-range control from the spend zone), the recent-orders list (latest ~10 by order date), the upcoming-arrivals list (next 30 days), and the overdue-on-arrival list.

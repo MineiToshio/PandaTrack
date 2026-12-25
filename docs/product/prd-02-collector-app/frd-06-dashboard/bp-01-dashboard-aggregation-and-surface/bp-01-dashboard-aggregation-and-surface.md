@@ -19,6 +19,8 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 # BP-01 Dashboard Aggregation and Surface
 
+> **Update 2026-12-25.** The screen is labelled **Resumen**. Overdue money uses `src/lib/orders/paymentDue.ts`, shared with Pedidos: overdue only after the last day of the expected window, and a window belongs to the month of its first day. `getCashSummary` builds the Pedidos strip from the same sums. Current behavior: [FRD-06](../frd-06-dashboard.md#name-and-entry-2026-12-25).
+
 ## Purpose
 
 Define how the read-only collector dashboard is built: one shared aggregation/data layer that turns order, payment, and delivery data into base-currency, period-aware metrics, plus a set of vertical UI zones that render those metrics. One blueprint covers the full dashboard vertical for the collector app. The dashboard owns no domain mutations; it reads from the order, payment, and delivery domains and links into them.

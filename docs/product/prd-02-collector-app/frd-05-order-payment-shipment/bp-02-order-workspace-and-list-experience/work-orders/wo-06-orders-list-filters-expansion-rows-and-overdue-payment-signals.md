@@ -13,7 +13,7 @@ implementation_status: IMPLEMENTED
 
 # WO-06 Orders List, Filters, Expansion Rows, and Overdue Payment Signals
 
-> **Update 2026-12-24.** The list has a cash strip, contextual empty states and new filters `ready`, `due`, `paidFrom`, `paidTo`; payment overdue counts from the last day of the arrival window. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+> **Update 2026-12-24.** The list has a cash strip, contextual empty states and new filters `ready` and `due`; payment overdue counts from the last day of the arrival window. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
 
 > ADR 0044 takes precedence over conflicting requirements below. Filter pending, received and cancelled products. Derive status from each product and its parcel. Old batch links still open the matching product scope.
 

@@ -14,6 +14,8 @@ last_updated: 2026-08-03
 
 # WO-02 Cash and Obligations Zone
 
+> **Update 2026-12-25.** A balance is overdue only after the last day of its expected window, the rule shared with Pedidos (`src/lib/orders/paymentDue.ts`). Current behavior: [FRD-06](../../frd-06-dashboard.md#name-and-entry-2026-12-25).
+
 ## Summary
 
 Implement the dashboard's cash-planning zone end-to-end: "a pagar este mes" (current-month outstanding with overdue folded in), the forward per-month obligations breakdown for the next two-plus months, "deuda viva total", and the separate "deuda en pedidos sin fecha" awareness figure. This is the highest-value surface for the collector and the first zone to replace the placeholder page shell.

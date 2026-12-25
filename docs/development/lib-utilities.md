@@ -26,7 +26,7 @@ This file is the source of truth for shared app-level utilities in `src/lib/`.
 
 `src/lib/imageIntake/intakeFormFill.ts` (`deriveIntakeFill`) turns a validated `ImageIntakeDraft` into what the add form shows: rows, dated payments, store candidates and the notices of the reading summary.
 
-`src/lib/orders/paymentDue.ts` is the single definition of when a balance is due: month of the arrival window's first day, overdue only after its last day, or no date. The Orders `due` filter and the figures above that list use it. Resumen keeps its own rule ([ADR 0049](../design/decisions/0049-orders-home-and-figures-match-their-list.md)).
+`src/lib/orders/paymentDue.ts` is the single definition of when a balance is due: month of the arrival window's first day, overdue only after its last day, or no date. The Orders `due` filter, the figures above that list and Resumen all use it.
 
 `src/lib/orders/productArrivalWindow.ts` (`resolveProductArrival`) picks the window a product's lateness is judged by: the parcel's dates once in transit. Shared by the Orders list and its late count.
 

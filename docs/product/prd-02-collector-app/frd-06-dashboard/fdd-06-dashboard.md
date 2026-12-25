@@ -244,13 +244,13 @@ a empezar con S/ 1,000.00."`, which answers the only useful question left: when 
   cannot act on, while the pace and the reset date both answer "how much can I still spend".
 
 - **ZONA 2b · Puntualidad de llegadas** (`top-success`). Eyebrow `clock · "Puntualidad"`, title
-  `"Llegadas dentro de plazo"`, and a trailing info tooltip (`"Cómo medimos esto"`) explaining that
-  arrival is measured by the date recorded on the delivery (§10). A donut splits **in window**
+  `"Llegadas dentro de plazo"`, and a trailing info tooltip (`"Cómo medimos esto"`) with
+  `methodNote`: `"Medimos la llegada por la fecha en que anotaste que te llegó. Si la entrega tiene otra fecha de envío, cuenta esa: un producto que llegó a tiempo pero se envió tarde cuenta como fuera de plazo."` (`en`: `"We measure arrival by the date you logged it as received. If the delivery has a different shipping date, that one counts: a product that arrived on time but shipped late counts as outside the window."`). A donut splits **in window**
   (`--success`) vs **out of window** (`--warning`); the center reads `78% · En plazo`, followed by a
-  one-line legend (`"En plazo 78%"` · `"Fuera de plazo 22%"`). Only when some arrivals have no
-  dispatch date, a muted note says how many were left out (`"74 llegadas sin fecha de despacho
-quedan fuera del cálculo."`). With no judged arrivals the card shows a single empty line
-  instead of the donut (`FR-06-17`).
+  one-line legend (`"En plazo 78%"` · `"Fuera de plazo 22%"`). Only when some arrivals cannot be
+  judged, a muted note says how many were left out, `unknownNote`: `"{count, plural, one {# llegada sin llegada estimada queda fuera del cálculo} other {# llegadas sin llegada estimada quedan fuera del cálculo}}."` (`en`:
+  `"{count, plural, one {# arrival with no estimated arrival is left out of this split} other {# arrivals with no estimated arrival are left out of this split}}."`). With no judged arrivals the card shows a single empty line instead of
+  the donut (`FR-06-17`).
 
 > **Adaptive-donut rule (load-bearing, revised 2026-12-19).** The Puntualidad donut is the
 > **flexible element** of the first row. From `1024px` up, the donut sits in a `flex:1` slot with a
@@ -344,12 +344,14 @@ title `"Lo que toca pagar"`. An itemized list of upcoming payments (`FR-06-18`):
 closes the zone — **no divider and no total footer**.
 
 **The chip describes the row's date, not the row's position** (`FR-06-18b`, revised 2026-08-11).
-Three states, each true on its own: `vencido {fecha}` (`warning`, `alarm-clock`) when the date is
-past, `vence pronto, {fecha}` (`warning`, `calendar-clock`) within the 30-day lookahead window
-"próximas llegadas" already uses, `vence {fecha}` (`info`, `calendar`) beyond it. The earlier rule
-gave the `warning` `"vence pronto"` chip to whatever sat at index 0, which is a statement about the
-sort order dressed as a statement about time: with the list sorted ascending, the top row is the
-oldest date, so the chip read "vence pronto" precisely when the payment was most overdue.
+Three states, each true on its own (revised 2026-12-25): `vencido {fecha}` (`warning`,
+`alarm-clock`) when the window's last day is past; `vence pronto, {fecha}` (`warning`,
+`calendar-clock`) when the window has started or starts within the 30-day lookahead "próximas
+llegadas" already uses; `vence {fecha}` (`info`, `calendar`) beyond it. The date is the window's
+first day while it is ahead and its last day once it has started. The earlier rule gave the
+`warning` `"vence pronto"` chip to whatever sat at index 0, which is a statement about the sort
+order dressed as a statement about time: with the list sorted ascending, the top row is the oldest
+window, so the chip read "vence pronto" precisely when the payment was most overdue.
 
 **Delivered pedidos do not appear here** (`FR-06-18a`). They stay inside every obligation total on
 the zones above, because the money is still owed; they leave this list because a past arrival date
@@ -715,7 +717,7 @@ The dashboard shipped across [`BP-01 · WO-01…WO-06`](bp-01-dashboard-aggregat
 
 - **Categories are ranked, capped at four, and folded into "Otros"** (`WO-06`). The prototype shows exactly four; the catalog has sixteen. Spend-by-category and count-by-category rank independently, because an item without a `unitPrice` contributes quantity but no committed value.
 
-- **Puntualidad measures the delivery's dispatch date** (`WO-05`), the only arrival date on record. The zone says so in a caption, and its legend reads "En plazo / Fuera de plazo" rather than the prototype's "A tiempo / Tarde": an order that reached the store on time but shipped late is counted outside the window, and only "in window" is provable. Arrivals with no dispatch date are reported separately, never guessed into a bucket. Since 2026-12-25 this reads: an arrival recorded with "Ya me llegó" stores its arrival date as the delivery date, so only older or corrected records can carry a separate dispatch date.
+- **Puntualidad measures the date recorded on the delivery** (`WO-05`). An arrival recorded with "Ya me llegó" stores its arrival date there; an older or corrected record can carry a separate shipping date, and then that one counts, so a product that arrived on time but shipped late reads as outside the window. The tooltip says so, and the legend reads "En plazo / Fuera de plazo" rather than the prototype's "A tiempo / Tarde". Arrivals with no estimated window or no delivery record are reported separately, never guessed into a bucket.
 
 - **The top block is two paired rows, not Caja beside a right-hand stack** (2026-12-19, §2.2). The
   prototype's `right-stack` (Presupuesto over Puntualidad, later plus Tu rango) left a hole of up
