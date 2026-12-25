@@ -274,7 +274,7 @@ async function createCreditingOrder(
       .getByRole("dialog")
       .getByRole("button", { name: /^(next )?7 days$/i })
       .click();
-    await expect(page.locator("#purchase-arrival")).not.toHaveText("Select range");
+    await expect(page.locator("#purchase-arrival")).not.toHaveText("Choose date");
   }
   beforeSave?.();
   await saveProducts(page, [name], CREDITING_STORE_NAME);

@@ -64,7 +64,7 @@
     "moveEarlier": "Mover la foto {position} antes",
     "moveLater": "Mover la foto {position} después",
     "reorderAnnouncement": "Foto movida a la posición {position} de {total}.",
-    "reorderHint": "Leemos las fotos en orden. Arrástralas para cambiarlo, o usa las flechas de cada foto."
+    "reorderHint": "Ponlas en el orden de la conversación. Arrástralas o usa las flechas."
   },
   "quota": {
     "overflow": "Vas a subir {attached, plural, one {# foto} other {# fotos}} y te quedan {remaining}. Quita {excess} o guarda el resto para el mes que viene.",

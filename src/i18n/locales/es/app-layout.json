@@ -16,7 +16,7 @@
     "editStore": "Editar"
   },
   "orders": {
-    "newOrder": "Agregar compra",
+    "newOrder": "Agregar pedido",
     "editOrder": "Editar producto",
     "createFromImage": "Crear desde imagen"
   },

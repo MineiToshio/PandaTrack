@@ -64,7 +64,7 @@
     "moveEarlier": "Move photo {position} earlier",
     "moveLater": "Move photo {position} later",
     "reorderAnnouncement": "Photo moved to position {position} of {total}.",
-    "reorderHint": "We read the photos in order. Drag them to change it, or use the arrows on each photo."
+    "reorderHint": "Put them in the order of the conversation. Drag them or use the arrows."
   },
   "quota": {
     "overflow": "You are about to upload {attached, plural, one {# photo} other {# photos}} and you have {remaining} left. Remove {excess} or save the rest for next month.",

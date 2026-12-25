@@ -72,7 +72,7 @@
   },
   "form": {
     "orderDatePlaceholder": "Seleccionar fecha",
-    "deliveryRangePlaceholder": "Seleccionar rango",
+    "deliveryRangePlaceholder": "Elegir fecha",
     "deliveryRangeClearLabel": "Quitar rango",
     "currencyLabel": "Moneda",
     "itemsSectionTitle": "Productos",
@@ -412,6 +412,6 @@
       "storeCountry": "País de la tienda",
       "storeCountryQuestion": "¿En qué país está {name}?"
     },
-    "addTitle": "Agregar compra"
+    "addTitle": "Agregar pedido"
   }
 }

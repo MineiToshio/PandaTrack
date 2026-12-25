@@ -72,7 +72,7 @@
   },
   "form": {
     "orderDatePlaceholder": "Select date",
-    "deliveryRangePlaceholder": "Select range",
+    "deliveryRangePlaceholder": "Choose date",
     "deliveryRangeClearLabel": "Clear range",
     "currencyLabel": "Currency",
     "itemsSectionTitle": "Products",
