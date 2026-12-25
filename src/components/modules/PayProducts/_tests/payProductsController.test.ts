@@ -10,9 +10,11 @@ import {
   createPayProductsController,
   SLOW_ANSWER_MS,
   SLOW_READ_MS,
+  WRITE_WAIT_MS,
   type OpenPaymentRequest,
   type PayProductsApi,
 } from "../payProductsController";
+import { createBalanceWrites } from "@/lib/orders/balanceWrites";
 import {
   clearPendingAttempt,
   createAttemptKey,
@@ -54,12 +56,15 @@ function setup(overrides: Partial<MockedApi> = {}, store: PayableStore = buildSt
     refresh: vi.fn(),
     report: vi.fn(),
   };
-  const controller = createPayProductsController(api, userId, effects);
-  return { api, effects, controller, screen: () => controller.getState().screen! };
+  const writes = createBalanceWrites();
+  const controller = createPayProductsController(api, userId, writes, effects);
+  controller.resume();
+  return { api, effects, controller, writes, screen: () => controller.getState().screen! };
 }
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
 const never = () => new Promise<never>(() => {});
+const EMPTY_INPUT = { currencyCode: "PEN", paymentDate: "2026-12-23", lines: [] } as unknown as PayProductsInput;
 const OTHER_REQUEST = { storeId: "s2", storeName: "Kenshin", source: "orders" as const };
 
 /** Sends a payment nobody answers and leaves it behind, as after a dropped signal. */
@@ -1109,5 +1114,222 @@ describe("the attempt key", () => {
     expect(context.effects.onNotSaved).not.toHaveBeenCalled();
     expect(context.screen()).toMatchObject({ phase: "editing", notice: null });
     expect(readPendingAttempt("someone-else")).toEqual(theirs);
+  });
+});
+
+describe("next to other writes that move the balances", () => {
+  /** The store before and after the write, read as it is at the moment of asking. */
+  const BEFORE = buildStore();
+  const AFTER = buildStore(PRODUCTS.map((row) => (row.id === "a" ? { ...row, balanceMinor: 6000 } : row)));
+
+  function openDuringWrite() {
+    let server = BEFORE;
+    const context = setup();
+    const reads: Array<{ signal: AbortSignal; answer: () => Promise<void> }> = [];
+    context.api.read.mockImplementation((_request, signal) => {
+      const result = { ok: true as const, store: server };
+      return new Promise((resolve) =>
+        reads.push({
+          signal,
+          answer: async () => {
+            resolve(result);
+            await settle();
+          },
+        }),
+      );
+    });
+    const startWrite = () => {
+      let end = (_isConfirmed: boolean) => {};
+      const write = new Promise<{ ok: boolean }>((resolve) => (end = (ok) => resolve({ ok })));
+      void context.writes.track(write);
+      return async (isConfirmed: boolean) => {
+        if (isConfirmed) server = AFTER;
+        end(isConfirmed);
+        await settle();
+      };
+    };
+    const open = (seed: ReturnType<typeof buildSeed> | null = buildSeed(AFTER.products)) =>
+      context.controller.open({ ...REQUEST, seed });
+    const writeAmount = () => context.controller.editDraft((draft) => setDraftAmount(draft, "a", "15"));
+    const seen = () => ({
+      lines: context.screen().draft?.lines.map(({ productId, raw }) => [productId, raw]),
+      balance: context.screen().store?.products.find(({ id }) => id === "a")?.balanceMinor,
+    });
+    return { ...context, reads, startWrite, open, writeAmount, seen };
+  }
+
+  it("does not read until the write before it has ended, and stays usable meanwhile", async () => {
+    const context = openDuringWrite();
+    const endWrite = context.startWrite();
+    context.open();
+    context.writeAmount();
+    await settle();
+    expect(context.reads).toHaveLength(0);
+    expect(context.screen()).toMatchObject({ phase: "editing", isReading: true });
+    await endWrite(true);
+    await context.reads[0].answer();
+    expect(context.seen()).toEqual({ lines: [["a", "15"]], balance: 6000 });
+    expect(context.screen()).toMatchObject({ notice: null, refresh: "idle", isReading: false });
+  });
+
+  it("waits for all of them", async () => {
+    const context = openDuringWrite();
+    const [endFirst, endSecond] = [context.startWrite(), context.startWrite()];
+    context.open();
+    await endFirst(true);
+    expect(context.reads).toHaveLength(0);
+    await endSecond(true);
+    expect(context.reads).toHaveLength(1);
+  });
+
+  it("drops a read that a write crossed, and asks again when it ends", async () => {
+    const context = openDuringWrite();
+    context.open();
+    context.writeAmount();
+    const endWrite = context.startWrite();
+    expect(context.reads[0].signal.aborted).toBe(true);
+    await context.reads[0].answer();
+    expect(context.seen()).toEqual({ lines: [["a", "15"]], balance: 6000 });
+    expect(context.reads).toHaveLength(1);
+    await endWrite(true);
+    await context.reads[1].answer();
+    expect(context.seen()).toEqual({ lines: [["a", "15"]], balance: 6000 });
+  });
+
+  it("reads again when a write ends after the list was confirmed", async () => {
+    const context = openDuringWrite();
+    context.open(buildSeed());
+    await context.reads[0].answer();
+    expect(context.seen().balance).toBe(15000);
+    await context.startWrite()(true);
+    await context.reads[1].answer();
+    expect(context.seen()).toEqual({ lines: [], balance: 6000 });
+    expect(context.screen().notice).toMatchObject({ kind: "changed", names: ["Chopper"] });
+  });
+
+  it("shows the balance as it was when the write is refused, and says what was unticked", async () => {
+    const context = openDuringWrite();
+    const endWrite = context.startWrite();
+    context.open();
+    await endWrite(false);
+    await context.reads[0].answer();
+    expect(context.seen()).toEqual({ lines: [], balance: 15000 });
+    expect(context.screen().notice).toMatchObject({ kind: "changed", names: ["Chopper"] });
+  });
+
+  it("sends a payment at once, whatever is still unanswered", async () => {
+    const context = openDuringWrite();
+    context.startWrite();
+    context.open();
+    expect(context.controller.save()).toBe("sent");
+    expect(context.api.pay).toHaveBeenCalledOnce();
+    await settle();
+    expect(context.effects.onRecorded).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a payment being sent alone when a write ends, and reads if it was not saved", async () => {
+    const context = openDuringWrite();
+    context.open(buildSeed());
+    await context.reads[0].answer();
+    let answer = (_result: PayProductsResult) => {};
+    context.api.pay.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    context.controller.save();
+    await context.startWrite()(true);
+    expect(context.screen().phase).toBe("saving");
+    expect(context.reads).toHaveLength(1);
+    answer({ ok: false, error: "validation" });
+    await settle();
+    expect(context.reads).toHaveLength(2);
+  });
+
+  it("says so when the write never ends, lets ask again and recovers by itself if it does", async () => {
+    const context = openDuringWrite();
+    const endWrite = context.startWrite();
+    context.open();
+    await vi.advanceTimersByTimeAsync(SLOW_READ_MS);
+    expect(context.screen().refresh).toBe("slow");
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    expect(context.screen()).toMatchObject({ phase: "editing", refresh: "failed", isReading: false });
+    context.controller.retryRefresh();
+    expect(context.screen()).toMatchObject({ refresh: "slow", isReading: true });
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    expect(context.screen().refresh).toBe("failed");
+    expect(context.reads).toHaveLength(0);
+    expect(context.effects.report).not.toHaveBeenCalled();
+    await endWrite(true);
+    await context.reads[0].answer();
+    expect(context.screen()).toMatchObject({ refresh: "idle", isReading: false });
+  });
+
+  it("says so too under a list already confirmed", async () => {
+    const context = openDuringWrite();
+    context.open(buildSeed());
+    await context.reads[0].answer();
+    context.startWrite();
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    expect(context.screen()).toMatchObject({ phase: "editing", refresh: "failed" });
+    context.controller.retryRefresh();
+    expect(context.screen().isReading).toBe(true);
+  });
+
+  it("offers another try when there is no list yet, and shows it once the write ends", async () => {
+    const context = openDuringWrite();
+    const endWrite = context.startWrite();
+    context.open(null);
+    await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+    expect(context.screen()).toMatchObject({ phase: "loadError", loadError: { kind: "read" } });
+    await endWrite(true);
+    await context.reads[0].answer();
+    expect(context.screen().phase).toBe("editing");
+    expect(context.seen().balance).toBe(6000);
+  });
+
+  it("treats taking a payment back as one more of those writes", async () => {
+    const context = openDuringWrite();
+    context.open(buildSeed());
+    let answer = () => {};
+    context.api.undo.mockImplementationOnce(() => new Promise((resolve) => (answer = () => resolve({ ok: true }))));
+    const receipt = buildReceipt({ ...EMPTY_INPUT, storeId: "s1" });
+    void context.controller.undo({ key: createAttemptKey(), storeId: "s1", receipt });
+    expect(context.reads[0].signal.aborted).toBe(true);
+    expect(context.reads).toHaveLength(1);
+    answer();
+    await settle();
+    expect(context.reads).toHaveLength(2);
+  });
+
+  it("asks for nothing once closed", async () => {
+    const context = openDuringWrite();
+    const endWrite = context.startWrite();
+    context.open();
+    context.controller.leave();
+    await endWrite(true);
+    expect(context.reads).toHaveLength(0);
+  });
+
+  it("stops listening when it is disposed of", async () => {
+    const context = openDuringWrite();
+    context.open();
+    context.controller.dispose();
+    await context.startWrite()(true);
+    expect(context.reads).toHaveLength(1);
+  });
+});
+
+describe("a payment that was not saved over a list that changed", () => {
+  it.each([
+    ["validation", "notSaved"],
+    ["unauthorized", "signedOut"],
+    ["DATE_IN_FUTURE", "dateRefused"],
+  ] as const)("keeps saying what became of it (%s) next to what changed", async (error, kind) => {
+    const context = setup({ pay: vi.fn(async () => ({ ok: false as const, error })) });
+    context.controller.open({ ...REQUEST, seed: buildSeed() });
+    context.api.read.mockResolvedValue({
+      ok: true,
+      store: buildStore(PRODUCTS.map((row) => (row.id === "a" ? { ...row, balanceMinor: 9000 } : row))),
+    });
+    context.controller.save();
+    await settle();
+    expect(context.screen().notice).toEqual({ kind, names: ["Chopper"], skipped: [] });
   });
 });

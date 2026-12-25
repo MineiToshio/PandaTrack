@@ -65,10 +65,7 @@ export default function PayProductsList({
   // A search nobody can see or clear must not hide anything.
   const { visible, hasMatches } = filterProducts(store.products, hasSearch ? query : "", draft, heldRows);
   const visibleIds = new Set(visible.map((product) => product.id));
-  const sections = groupSections(store.products, store.receivedIds).map((section) => ({
-    ...section,
-    products: section.products.filter((product) => visibleIds.has(product.id)),
-  }));
+  const sections = groupSections(store.products, store.receivedIds, visibleIds);
   const firstShown = sections.findIndex((section) => section.products.length > 0);
 
   // A notice above the rows keeps the space it opened with, and one that turns up later goes below:

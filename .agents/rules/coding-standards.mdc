@@ -63,7 +63,7 @@ Use Route Handlers only when truly necessary:
 3. You need streaming/protocol responses (SSE, file streaming/download).
 4. The flow is machine-to-machine or not triggered from a React tree (callbacks, health checks, HTTP-triggered jobs).
 5. You need request/response primitives tied to API boundaries.
-6. A read runs underneath a screen that can send a mutation meanwhile, or has to be aborted. The router queues Server Actions, so a slow read would hold the mutation back (precedent: `src/app/api/stores/[storeId]/payable-products/route.ts`).
+6. A read runs underneath a screen that can send a mutation meanwhile, or has to be aborted. The router queues Server Actions, so a slow read would hold the mutation back (precedent: `src/app/api/stores/[storeId]/payable-products/route.ts`). Outside the queue it can also overtake a write already sent: order it after them, as `src/lib/orders/balanceWrites.ts` does.
 
 If Route Handler is chosen, add a short code comment explaining why Server Action was not suitable.
 

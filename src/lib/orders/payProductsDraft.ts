@@ -367,22 +367,26 @@ export function nameConflicts(
 export type ProductSection = {
   /** Where the rows were placed when they appeared. It does not change while the screen is open. */
   isReceived: boolean;
-  /** What is true now of the products still to pay in it. */
+  /** What is true now of the products on screen still to pay in it. */
   title: "received" | "pending" | "mixed";
   products: PayableProduct[];
 };
 
 /**
  * The sections the list needs, without moving a product: the ones placed as received go apart.
- * Usually they come last, but products read later can follow them.
+ * Usually they come last, but products read later can follow them. Each one holds, and is named
+ * after, only what is on screen: a section a search leaves empty keeps its place with no products.
  */
-export function groupSections(products: readonly PayableProduct[], receivedIds: ReadonlySet<string>): ProductSection[] {
-  const sections: ProductSection[] = [];
+export function groupSections(
+  products: readonly PayableProduct[],
+  receivedIds: ReadonlySet<string>,
+  visibleIds: ReadonlySet<string>,
+): ProductSection[] {
+  const sections: Array<Omit<ProductSection, "title">> = [];
   for (const product of products) {
     const isReceived = receivedIds.has(product.id);
-    const last = sections.at(-1);
-    if (last?.isReceived === isReceived) last.products.push(product);
-    else sections.push({ isReceived, title: "pending", products: [product] });
+    if (sections.at(-1)?.isReceived !== isReceived) sections.push({ isReceived, products: [] });
+    if (visibleIds.has(product.id)) sections.at(-1)?.products.push(product);
   }
   return sections.map((section) => ({ ...section, title: titleOf(section.products) }));
 }

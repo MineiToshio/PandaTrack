@@ -28,6 +28,7 @@ import {
   type PendingSettlementEntry,
 } from "@/lib/deliveries/pendingSettlementStore";
 import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 import {
   QuickArrivalModal,
   type QuickArrivalItem,
@@ -345,12 +346,14 @@ export default function StoreGroupedView({
    */
   const retryBatchPending = useCallback(
     (deliveryId: string, entry: PendingSettlementEntry) => {
-      void retrySettlementAction({
-        deliveryId,
-        settleRemainder: entry.settleRemainder,
-        settlementDate: new Date(`${entry.settlementDate}T00:00:00.000Z`),
-        settlementIntents: entry.settlementIntents,
-      }).then(
+      void trackBalanceWrite(
+        retrySettlementAction({
+          deliveryId,
+          settleRemainder: entry.settleRemainder,
+          settlementDate: new Date(`${entry.settlementDate}T00:00:00.000Z`),
+          settlementIntents: entry.settlementIntents,
+        }),
+      ).then(
         (result) => {
           if (!result.ok) {
             addToast(tArrival("error.server_error"), { variant: "error" });
@@ -467,7 +470,7 @@ export default function StoreGroupedView({
           .join(" · ")
       : "";
 
-    return storeArrivalAction({ storeId, ...input }).then(
+    return trackBalanceWrite(storeArrivalAction({ storeId, ...input })).then(
       (result) => {
         if (!result.ok) {
           if (result.error === "STALE_PREVIEW") return "STALE_PREVIEW" as const;

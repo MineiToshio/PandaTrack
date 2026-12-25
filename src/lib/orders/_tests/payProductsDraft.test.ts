@@ -326,10 +326,20 @@ describe("the list", () => {
   it("separates what already arrived", () => {
     const received = { isReceived: true };
     const list = [product("a"), product("b", received), product("c", received), product("d")];
-    expect(groupSections(list, new Set(["b", "c"])).map(({ products }) => products.map(({ id }) => id))).toEqual([
-      ["a"],
-      ["b", "c"],
-      ["d"],
+    const sections = groupSections(list, new Set(["b", "c"]), new Set(["a", "b", "c", "d"]));
+    expect(sections.map(({ products }) => products.map(({ id }) => id))).toEqual([["a"], ["b", "c"], ["d"]]);
+  });
+
+  it("names a section after what a search leaves in it, and keeps its place when that is nothing", () => {
+    const list = [product("a"), product("b", { isReceived: true }), product("c", { isReceived: true })];
+    const titles = (...visible: string[]) =>
+      groupSections(list, new Set(["c"]), new Set(visible)).map(({ title, products }) => [title, products.length]);
+    expect(titles("a", "b", "c")[0]).toEqual(["mixed", 2]);
+    expect(titles("a")[0]).toEqual(["pending", 1]);
+    expect(titles("b")[0]).toEqual(["received", 1]);
+    expect(titles("c")).toMatchObject([
+      [expect.any(String), 0],
+      ["received", 1],
     ]);
   });
 

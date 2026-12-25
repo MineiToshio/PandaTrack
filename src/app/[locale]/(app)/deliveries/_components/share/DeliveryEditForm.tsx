@@ -27,6 +27,7 @@ import { isValidNonNegativeDecimal, isValidRate } from "@/lib/decimalInput";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import type { ArrivalPaymentLine, EligibleProductsResult } from "@/lib/data/deliveries/deliveryQueries";
 import { formatCurrencyTotals } from "@/lib/deliveries/pendingSettlementStore";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 import type { DeliveryEditActionResult } from "../../[id]/edit/_actions/editDeliveryAction";
 import DeliveryDataFields, {
   needsExchangeRateField,
@@ -141,7 +142,10 @@ export default function DeliveryEditForm({
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, formAction, isPending] = useActionState(action, null);
+  const [state, formAction, isPending] = useActionState(
+    (previous: Awaited<ReturnType<typeof action>> | null, form: FormData) => trackBalanceWrite(action(previous, form)),
+    null,
+  );
 
   useEffect(() => {
     posthog.capture(POSTHOG_EVENTS.DELIVERY.EDIT_FLOW_OPENED, { deliveryId: initialDelivery.id });

@@ -423,6 +423,17 @@ describe.each([
     expect(rowNames()).toEqual(["b", "u"]);
   });
 
+  it("titles what a search leaves, not what it hides", async () => {
+    renderOpener([], buildSeed(PRODUCTS, { hasSearch: true }));
+    await arrive(receive("a"));
+    expect(headings()[0]).toBe(`${payProducts.mixedHeading} · 4`);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "merry" } });
+    expect(rowNames()).toEqual(["b"]);
+    expect(headings()).toEqual([]);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "chopper" } });
+    expect(headings()).toEqual([`${payProducts.receivedHeading} · 1`]);
+  });
+
   it("says that nothing matches below the rows, so its going away moves none", async () => {
     renderOpener(["b"], buildSeed(without("a"), { hasSearch: true }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
@@ -541,6 +552,16 @@ describe.each([
     await arrive();
     expect(checkbox("Chopper")).toBeInTheDocument();
     expect(amount("Going Merry").value).toBe("35");
+  });
+
+  it("says both that it was not saved and what changed, as one problem", async () => {
+    actions.pay.mockResolvedValueOnce({ ok: false, error: "validation" });
+    renderOpener(["a"], buildSeed());
+    save();
+    await act(async () => {});
+    await arrive(PRODUCTS.map((product) => (product.id === "a" ? { ...product, balanceMinor: 9000 } : product)));
+    const both = `${payProducts.notSaved} ${payProducts.changed.replace("{names}", "Chopper")}`;
+    expect(screen.getAllByText(both).length).toBeGreaterThan(0);
   });
 
   it("does not claim that nothing matches while products may still arrive", async () => {

@@ -16,6 +16,7 @@ import {
   writePendingSettlement,
   type PendingSettlementEntry,
 } from "@/lib/deliveries/pendingSettlementStore";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 
 export type QuickArrivalSubmitInput = Omit<QuickArrivalActionInput, "orderId" | "source">;
 
@@ -75,12 +76,14 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
 
   const retryPending = useCallback(
     (deliveryId: string, entry: PendingSettlementEntry) => {
-      void retrySettlementAction({
-        deliveryId,
-        settleRemainder: entry.settleRemainder,
-        settlementDate: new Date(`${entry.settlementDate}T00:00:00.000Z`),
-        settlementIntents: entry.settlementIntents,
-      }).then(
+      void trackBalanceWrite(
+        retrySettlementAction({
+          deliveryId,
+          settleRemainder: entry.settleRemainder,
+          settlementDate: new Date(`${entry.settlementDate}T00:00:00.000Z`),
+          settlementIntents: entry.settlementIntents,
+        }),
+      ).then(
         (result) => {
           if (!result.ok) {
             addToast(t("error.server_error"), { variant: "error" });
@@ -148,7 +151,7 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
 
   const submit = useCallback(
     (input: QuickArrivalSubmitInput) => {
-      return quickArrivalAction({ orderId, ...input, source }).then(
+      return trackBalanceWrite(quickArrivalAction({ orderId, ...input, source })).then(
         (result) => {
           if (!result.ok) {
             if (result.error === "STALE_PREVIEW") return "STALE_PREVIEW" as const;

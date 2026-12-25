@@ -35,6 +35,7 @@ import { fetchTodayRate } from "@/lib/fx/exchangeRates";
 import { deriveIntakeFill, formatPhotoAmount, reformatPhotoInput } from "@/lib/imageIntake/intakeFormFill";
 import type { ImageIntakeQuotaSnapshot } from "@/lib/imageIntake/quota";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 import { createAttemptKey } from "@/lib/orders/paymentAttempt";
 import { exchangeRateSchema } from "@/lib/orders/orderValidation";
 import { defaultEditedTotal } from "@/lib/orders/productAllocation";
@@ -461,7 +462,7 @@ function ProductFormContent({
   function savePurchase(data: FormData) {
     startTransition(async () => {
       try {
-        const result = await action(null, data);
+        const result = await trackBalanceWrite(action(null, data));
         if (!result.success) {
           if (result.error === "account_changed" && onAccountChanged) {
             onAccountChanged();

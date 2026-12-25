@@ -24,6 +24,7 @@ import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
 import { ENTITY_DELETE_UNDO_DURATION_MS, useToast } from "@/contexts/ToastContext";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { formatAmountWithSymbol } from "@/lib/currency";
+import { balanceWrites } from "@/lib/orders/balanceWrites";
 import { readPayableProducts } from "@/lib/orders/payableProductsRequest";
 import PayProductsModal from "./PayProductsModal";
 import { createPayProductsController, type OpenPaymentRequest } from "./payProductsController";
@@ -70,6 +71,7 @@ export function PayProductsProvider({ userId, children }: { userId: string; chil
         undo: undoPaymentAction,
       },
       userId,
+      balanceWrites,
     ),
   );
   const isPaymentOpen = useSyncExternalStore(

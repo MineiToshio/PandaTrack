@@ -6,6 +6,7 @@ import {
   listAllStorePaymentsAction,
 } from "@/app/[locale]/(app)/_actions/storePaymentActions";
 import type { StoreDebtRow, StorePaymentListRow } from "@/lib/data/orders/storePaymentQueries";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 import { sumActiveAllocationMinor, sumLostAllocationMinor } from "@/lib/orders/storePaymentPresentation";
 
 type StorePaymentStateContextValue = {
@@ -226,7 +227,7 @@ export default function StorePaymentStateProvider({
       // exactly like a refusal instead of propagating and stranding the optimistic removal.
       let result: { ok: boolean; error?: string };
       try {
-        result = await deleteStorePaymentAction(paymentId);
+        result = await trackBalanceWrite(deleteStorePaymentAction(paymentId));
       } catch {
         result = { ok: false, error: "server_error" };
       }

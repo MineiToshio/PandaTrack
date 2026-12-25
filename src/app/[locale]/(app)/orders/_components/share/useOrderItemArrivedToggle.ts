@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
 import { setOrderItemArrivedAction } from "../../_actions/orderItemActions";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 
 export type UseOrderItemArrivedToggleOptions = {
   orderId: string;
@@ -71,7 +72,9 @@ export function useOrderItemArrivedToggle({
     applyState(target);
     startTransition(async () => {
       try {
-        const result = await setOrderItemArrivedAction(orderId, itemId, target === "arrived_at_store");
+        const result = await trackBalanceWrite(
+          setOrderItemArrivedAction(orderId, itemId, target === "arrived_at_store"),
+        );
         if (!result.ok) applyState(previous);
       } catch {
         // A rejected Server Action call (a transport failure) is not a refusal the server described,

@@ -7,6 +7,7 @@ import type {
   PayProductsRequest,
   PayProductsResult,
 } from "@/lib/orders/payProducts.types";
+import { createBalanceWrites } from "@/lib/orders/balanceWrites";
 import {
   buildPaymentInput,
   evaluateDraft,
@@ -19,11 +20,12 @@ import {
   toggleDraftProduct,
 } from "@/lib/orders/payProductsDraft";
 import { showReadStore } from "@/lib/orders/payProductsShownStore";
-import { createPayProductsController, type PayProductsApi } from "../payProductsController";
+import { createPayProductsController, WRITE_WAIT_MS, type PayProductsApi } from "../payProductsController";
 
 /**
  * Whatever the collector does while the server answers in its own time, the payment only holds what
  * they asked for, with the amounts they wrote, and the bar, the rows and what is sent say the same.
+ * Other writes of the same tab start, end and fail meanwhile, and no balance from before one shows up.
  */
 
 const TODAY = "2026-12-23";
@@ -95,6 +97,9 @@ const step = fc.oneof(
   },
   { weight: 3, arbitrary: fc.constant({ do: "readArrives" as const }) },
   { weight: 1, arbitrary: fc.constant({ do: "readFails" as const }) },
+  { weight: 2, arbitrary: fc.record({ do: fc.constant("writeStarts" as const), id }) },
+  { weight: 3, arbitrary: fc.record({ do: fc.constant("writeEnds" as const), isConfirmed: fc.boolean() }) },
+  { weight: 1, arbitrary: fc.constant({ do: "waits" as const }) },
   { weight: 2, arbitrary: fc.constant({ do: "save" as const }) },
   { weight: 2, arbitrary: fc.constant({ do: "review" as const }) },
 );
@@ -102,17 +107,64 @@ const step = fc.oneof(
 const scenario = fc.record({
   seeded: fc.subarray(IDS, { minLength: 1 }),
   requested: fc.subarray(IDS),
+  /** Written from the surface behind just before opening, and already on it. */
+  unanswered: fc.subarray(IDS, { maxLength: 2 }),
   steps: fc.array(step, { minLength: 1, maxLength: 25 }),
 });
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
-async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbitrary<infer T> ? T : never) {
+async function run({
+  seeded,
+  requested,
+  unanswered,
+  steps,
+}: typeof scenario extends fc.Arbitrary<infer T> ? T : never) {
   const server = createServer();
-  let answerRead = (_result: PayableProductsResult) => {};
+  const writes = createBalanceWrites();
+  let confirmed = 0;
+  const openWrites: Array<{ id: string; end: (isConfirmed: boolean) => void }> = [];
+  const startWrite = (productId: string) =>
+    void writes
+      .track(
+        new Promise<void>((resolve, reject) => {
+          openWrites.push({
+            id: productId,
+            end: (isConfirmed) => (isConfirmed ? resolve() : reject(new Error("refused"))),
+          });
+        }),
+      )
+      .catch(() => {});
+  const endWrite = async (isConfirmed: boolean) => {
+    const write = openWrites.shift();
+    if (!write) return;
+    const product = server.get(write.id);
+    if (isConfirmed && product) server.set(write.id, { ...product, balanceMinor: product.balanceMinor - 100 });
+    if (isConfirmed) confirmed += 1;
+    write.end(isConfirmed);
+    await settle();
+  };
+  // Each read sees the store as it is when asked, says how many writes it includes, and may be
+  // answered long after it was given up.
+  let openReads: Array<(isAnswered: boolean) => void> = [];
+  const answerReads = async (isAnswered: boolean) => {
+    const answers = openReads;
+    openReads = [];
+    answers.forEach((answer) => answer(isAnswered));
+    await settle();
+  };
   const sent: PayProductsRequest[] = [];
   const api: PayProductsApi = {
-    read: () => new Promise((resolve) => (answerRead = resolve)),
+    read: () => {
+      const store = readStore(server);
+      const result: PayableProductsResult = {
+        ok: true,
+        store: { ...store, store: { id: "s1", name: `${confirmed}` } },
+      };
+      return new Promise((resolve) =>
+        openReads.push((isAnswered) => resolve(isAnswered ? result : { ok: false, error: "server_error" })),
+      );
+    },
     pay: async (request): Promise<PayProductsResult> => {
       sent.push(request);
       const conflicts = request.lines
@@ -124,17 +176,23 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
     resolve: async () => ({ status: "closed" }),
     undo: async () => ({ ok: true }),
   };
-  const controller = createPayProductsController(api, "u1");
+  const controller = createPayProductsController(api, "u1", writes);
+  controller.resume();
   const screen = () => controller.getState().screen!;
 
   const full = readStore(server);
   const seed = {
     ...showReadStore(full),
-    products: full.products.filter((product) => seeded.includes(product.id)),
+    products: full.products
+      .filter((product) => seeded.includes(product.id))
+      .map((product) =>
+        unanswered.includes(product.id) ? { ...product, balanceMinor: product.balanceMinor - 100 } : product,
+      ),
     hasSearch: true,
     isUnread: true,
     isFromList: true,
   };
+  unanswered.forEach(startWrite);
   controller.open({
     storeId: "s1",
     storeName: "Pop Dealer",
@@ -154,7 +212,18 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
     return store && draft ? filterProducts(store.products, query, draft, heldRows).visible.map((row) => row.id) : [];
   };
 
+  let shownName = seed.store.name;
+  function checkIsCurrent() {
+    const name = screen().store?.store.name;
+    if (name !== undefined && name !== shownName) {
+      expect(name, "a read from before a confirmed write was shown").toBe(`${confirmed}`);
+      expect(openWrites, "a read was shown with a write unanswered").toHaveLength(0);
+      shownName = name;
+    }
+  }
+
   function check(isByHand: boolean) {
+    checkIsCurrent();
     const { store, draft, phase } = screen();
     if (!draft) return;
     const lines = new Map(draft.lines.map((line) => [line.productId, line.raw]));
@@ -168,7 +237,11 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
       for (const productId of draft.changedIds) if (!lines.has(productId)) asked.delete(productId);
       return;
     }
-    for (const { title, products } of groupSections(store.products, store.receivedIds)) {
+    for (const { title, products } of groupSections(
+      store.products,
+      store.receivedIds,
+      new Set(store.products.map((product) => product.id)),
+    )) {
       // A title speaks for what can still be paid under it.
       const states = new Set(products.filter((product) => !isSettled(product)).map((product) => product.isReceived));
       if (states.size > 0) expect(title).toBe(states.size === 2 ? "mixed" : states.has(true) ? "received" : "pending");
@@ -240,10 +313,7 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
       case "readFails": {
         const currency = currencyOf();
         const ticked = screen().draft?.lines.map((line) => line.productId) ?? [];
-        answerRead(
-          action.do === "readFails" ? { ok: false, error: "server_error" } : { ok: true, store: readStore(server) },
-        );
-        await settle();
+        await answerReads(action.do === "readArrives");
         if (currency !== null) expect([currency, null]).toContain(currencyOf());
         const left = screen().draft?.lines.map((line) => line.productId) ?? [];
         if (ticked.some((productId) => !left.includes(productId))) expect(ticked).toEqual(expect.arrayContaining(left));
@@ -256,6 +326,15 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
         }
         break;
       }
+      case "writeStarts":
+        startWrite(action.id);
+        break;
+      case "writeEnds":
+        await endWrite(action.isConfirmed);
+        break;
+      case "waits":
+        await vi.advanceTimersByTimeAsync(WRITE_WAIT_MS);
+        break;
       case "save": {
         const view = screen().store && screen().draft && evaluateDraft(screen().draft!, screen().store!);
         const count = sent.length;
@@ -272,6 +351,15 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
     }
     check(isByHand);
   }
+
+  // Once everything has answered, what is on screen is the last of it.
+  while (openWrites.length > 0) await endWrite(true);
+  await answerReads(true);
+  controller.retryRefresh();
+  await answerReads(true);
+  check(false);
+  expect(screen()).toMatchObject({ isReading: false, refresh: "idle" });
+  if (screen().store) expect(screen().store!.store.name).toBe(`${confirmed}`);
   controller.dispose();
 }
 

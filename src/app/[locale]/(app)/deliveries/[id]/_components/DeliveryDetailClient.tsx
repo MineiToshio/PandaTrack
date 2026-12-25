@@ -26,6 +26,7 @@ import {
   writePendingSettlement,
   type PendingSettlementEntry,
 } from "@/lib/deliveries/pendingSettlementStore";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 import DeliveryDetailHero from "./DeliveryDetailHero";
 import DeliveryProductsCard from "./DeliveryProductsCard";
 import DeliverySummaryCard from "./DeliverySummaryCard";
@@ -155,7 +156,7 @@ export default function DeliveryDetailClient({
     setReceivedDate(date);
     clearUndoWindow();
 
-    void markDeliveredAction(delivery.id, date).then((result) => {
+    void trackBalanceWrite(markDeliveredAction(delivery.id, date)).then((result) => {
       if (!result.ok) {
         applySnapshot(prev);
         addToast(t("detail.toast.markDeliveredError"), { variant: "error" });
@@ -192,7 +193,7 @@ export default function DeliveryDetailClient({
     setStatus("CANCELLED");
     clearUndoWindow();
 
-    void cancelDeliveryAction(delivery.id).then((result) => {
+    void trackBalanceWrite(cancelDeliveryAction(delivery.id)).then((result) => {
       if (!result.ok) {
         applySnapshot(prev);
         addToast(t("detail.toast.cancelError"), { variant: "error" });
@@ -209,7 +210,7 @@ export default function DeliveryDetailClient({
     setReceivedDate(null);
     setIsReopening(true);
 
-    const result = await reopenDeliveryAction(delivery.id);
+    const result = await trackBalanceWrite(reopenDeliveryAction(delivery.id));
     setIsReopening(false);
 
     if (!result.ok) {
@@ -254,12 +255,14 @@ export default function DeliveryDetailClient({
     const current = snapshot();
     applySnapshot(prev);
 
-    void undoReopenAction({
-      deliveryId: delivery.id,
-      previousStatus: "CANCELLED",
-      receivedDate: null,
-      snapshot: [],
-    }).then(
+    void trackBalanceWrite(
+      undoReopenAction({
+        deliveryId: delivery.id,
+        previousStatus: "CANCELLED",
+        receivedDate: null,
+        snapshot: [],
+      }),
+    ).then(
       (result) => {
         if (!result.ok) {
           applySnapshot(current);
@@ -280,7 +283,7 @@ export default function DeliveryDetailClient({
   async function handleUndoArrival() {
     if (isReopening || !receivedDate) return;
     setIsReopening(true);
-    const result = await undoArrivalAction(delivery.id).catch(() => null);
+    const result = await trackBalanceWrite(undoArrivalAction(delivery.id)).catch(() => null);
 
     if (!result?.ok) {
       setIsReopening(false);
@@ -314,12 +317,14 @@ export default function DeliveryDetailClient({
         label: t("detail.toast.undo"),
         // Runs from the list, with this screen already gone: it only needs the server and the toast.
         onClick: () => {
-          void undoReopenAction({
-            deliveryId: delivery.id,
-            previousStatus: "DELIVERED",
-            receivedDate,
-            snapshot: payments,
-          })
+          void trackBalanceWrite(
+            undoReopenAction({
+              deliveryId: delivery.id,
+              previousStatus: "DELIVERED",
+              receivedDate,
+              snapshot: payments,
+            }),
+          )
             .catch(() => null)
             .then((restored) => {
               if (!restored?.ok)
@@ -352,12 +357,14 @@ export default function DeliveryDetailClient({
   function handleRetrySettlement() {
     if (!pendingEntry || isRetrying) return;
     setIsRetrying(true);
-    void retrySettlementAction({
-      deliveryId: pendingEntry.deliveryId,
-      settleRemainder: pendingEntry.settleRemainder,
-      settlementDate: new Date(`${pendingEntry.settlementDate}T00:00:00.000Z`),
-      settlementIntents: pendingEntry.settlementIntents,
-    }).then(
+    void trackBalanceWrite(
+      retrySettlementAction({
+        deliveryId: pendingEntry.deliveryId,
+        settleRemainder: pendingEntry.settleRemainder,
+        settlementDate: new Date(`${pendingEntry.settlementDate}T00:00:00.000Z`),
+        settlementIntents: pendingEntry.settlementIntents,
+      }),
+    ).then(
       (result) => {
         setIsRetrying(false);
         if (!result.ok) {

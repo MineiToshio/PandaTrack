@@ -42,7 +42,7 @@ describe("reading what can be paid in a store", () => {
   it("gives the screen exactly what the server read, dates included", async () => {
     const [first, ...rest] = buildStore().products;
     const products = [{ ...first, expectedDeliveryFrom: new Date("2026-12-01T00:00:00.000Z") }, ...rest];
-    const store = { ...buildStore(), products };
+    const store = { ...buildStore(), store: { id: STORE_ID, name: "Pop Dealer" }, products };
     getPayableProducts.mockResolvedValue(store);
     expect(await read()).toEqual({ ok: true, store });
     expect(getPayableProducts).toHaveBeenCalledExactlyOnceWith("u1", STORE_ID);

@@ -6,6 +6,7 @@ import { Trash2 } from "lucide-react";
 import Modal from "@/components/modules/Modal/Modal";
 import Input from "@/components/core/Input";
 import { deleteDeliveryAction } from "../_actions/deliveryLifecycleActions";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 
 type DeliveryDeleteModalProps = {
   isOpen: boolean;
@@ -41,7 +42,7 @@ export default function DeliveryDeleteModal({
     if (!canConfirm) return;
     setIsPending(true);
     setError(null);
-    const result = await deleteDeliveryAction(deliveryId, locale);
+    const result = await trackBalanceWrite(deleteDeliveryAction(deliveryId, locale));
     setIsPending(false);
     if (!result.ok) {
       setError(
@@ -87,14 +88,18 @@ export default function DeliveryDeleteModal({
         <p className="text-text-secondary mb-3.5 text-[13.5px] leading-relaxed">
           {t.rich("detail.deleteModal.description", {
             id: humanReadableId,
-            strong: (chunks) => <strong className="text-text-primary [font-weight:var(--font-weight-title)]">{chunks}</strong>,
+            strong: (chunks) => (
+              <strong className="text-text-primary [font-weight:var(--font-weight-title)]">{chunks}</strong>
+            ),
           })}
         </p>
         <div className="space-y-1.5">
           <label htmlFor="delivery-delete-confirm" className="text-text-secondary block text-[13px]">
             {t.rich("detail.deleteModal.typeToConfirmLabel", {
               word: confirmWord,
-              strong: (chunks) => <strong className="text-text-title [font-weight:var(--font-weight-title)]">{chunks}</strong>,
+              strong: (chunks) => (
+                <strong className="text-text-title [font-weight:var(--font-weight-title)]">{chunks}</strong>
+              ),
             })}
           </label>
           <Input

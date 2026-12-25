@@ -234,7 +234,7 @@ describe("a read landing under the list", () => {
     const merged = mergeReadStore(shown, read([payable("r"), payable("a"), payable("s", RECEIVED)]));
     expect(ids(merged)).toEqual(["a", "r", "s"]);
     expect(merged.products[1]).toMatchObject({ isReceived: false, deliveryState: "open" });
-    expect(groupSections(merged.products, merged.receivedIds)).toMatchObject([
+    expect(groupSections(merged.products, merged.receivedIds, new Set(ids(merged)))).toMatchObject([
       { title: "pending" },
       { title: "mixed", products: [{ id: "r" }, { id: "s" }] },
     ]);

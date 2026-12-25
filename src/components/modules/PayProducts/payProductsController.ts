@@ -26,6 +26,7 @@ import type {
   PayProductsResult,
   UndoPaymentResult,
 } from "@/lib/orders/payProducts.types";
+import type { BalanceWrites } from "@/lib/orders/balanceWrites";
 import { mergeReadStore, showReadStore, type ShownStore } from "@/lib/orders/payProductsShownStore";
 import {
   clearPendingAttempt,
@@ -71,6 +72,8 @@ export type PayNotice =
   | {
       /** `earlierNotSaved`: a payment from before a reload, whose selection is gone. */
       kind: "notSaved" | "signedOut" | "dateRefused" | "undone" | "earlierNotSaved";
+      /** What a later read unticked. It is added: what became of the payment still has to be read. */
+      names?: string[];
       skipped?: SkippedProduct[];
     };
 
@@ -168,6 +171,15 @@ function openFromSeed(seed: ShownStore, requested: readonly RequestedProduct[]):
   };
 }
 
+/** What a read has to say, on top of what the screen was already saying. */
+function addToNotice(previous: PayNotice | null, droppedNames: string[], skipped: SkippedProduct[]): PayNotice | null {
+  if (droppedNames.length === 0) {
+    return skipped.length > 0 ? { ...(previous ?? { kind: "notMarked" }), skipped } : previous;
+  }
+  if (!previous || previous.kind === "notMarked") return { kind: "changed", names: droppedNames, skipped };
+  return { ...previous, names: [...new Set([...(previous.names ?? []), ...droppedNames])], skipped };
+}
+
 /** Which rows the search has on screen, so that data landing now does not change it. */
 function holdRows({ store, draft, query, heldRows }: PayScreen): HeldRows {
   if (!store?.hasSearch || !draft || query.trim() === "") return new Map();
@@ -190,6 +202,8 @@ const NO_EFFECTS: PayProductsEffects = {
 export const SLOW_ANSWER_MS = 10_000;
 /** A read faster than this is not worth a word, and saying it would only flicker. */
 export const SLOW_READ_MS = 1_000;
+/** How long a read waits for the writes before it. Past this it is said, and can be asked again. */
+export const WRITE_WAIT_MS = 10_000;
 const RESOLVE_RETRY_MS = [1_000, 2_000, 5_000, 10_000];
 /** With no screen open there is nobody waiting: stop, and resume when one is opened. */
 const MAX_BACKGROUND_TRIES = 5;
@@ -202,17 +216,22 @@ export type PayProductsController = ReturnType<typeof createPayProductsControlle
  * It lives outside React so that nothing behind the screen can reset it (a filter change remounts
  * the whole orders list) and so that a payment still in flight survives its own screen being closed.
  *
- * Three rules hold it together:
+ * Four rules hold it together:
  *   1. Nothing is applied optimistically. The notice is written from the server's receipt.
  *   2. While an attempt has no known outcome, the only screen there is belongs to it, whichever store
  *      was tapped. So its answer always has a place to go, and no other payment can start.
  *   3. Whichever answer arrives first claims the attempt. Later ones, and any that reach a controller
  *      already disposed of, are ignored: the stored key is left for whoever comes next.
+ *   4. A read only counts if no other write that moves balances was pending or ended while it ran.
+ *      Payments need no watching for this (rule 2: nothing is read while one is unanswered), and they
+ *      never wait: the server checks every balance.
  */
 export function createPayProductsController(
   api: PayProductsApi,
   /** Whose payments these are. It travels in every request, because the session can change underneath. */
   userId: string,
+  /** Everything else, on any page, that changes what is left to pay. */
+  writes: BalanceWrites,
   initialEffects: PayProductsEffects = NO_EFFECTS,
 ) {
   let effects = initialEffects;
@@ -221,6 +240,10 @@ export function createPayProductsController(
   let resolvingKey: string | null = null;
   let slowTimer: ReturnType<typeof setTimeout> | undefined;
   let slowReadTimer: ReturnType<typeof setTimeout> | undefined;
+  let writeWaitTimer: ReturnType<typeof setTimeout> | undefined;
+  let stopWatchingWrites: (() => void) | undefined;
+  /** The writes as they were in the last read shown. */
+  let shownVersion: number | null = null;
   /** Bumped whenever the screen opens, closes or reads again, so a late read cannot land on it. */
   let readToken = 0;
   let reading: AbortController | null = null;
@@ -229,7 +252,10 @@ export function createPayProductsController(
 
   function setReading(next: AbortController | null): void {
     reading = next;
-    if (next === null) clearTimeout(slowReadTimer);
+    if (next === null) {
+      clearTimeout(slowReadTimer);
+      clearTimeout(writeWaitTimer);
+    }
     if (state.screen && state.screen.isReading !== (next !== null)) patch({ isReading: next !== null });
   }
 
@@ -256,6 +282,7 @@ export function createPayProductsController(
 
   function showScreen(request: ScreenRequest, changes: Partial<PayScreen>): void {
     cancelRead();
+    shownVersion = null;
     setState({
       isOpen: true,
       screen: {
@@ -296,6 +323,38 @@ export function createPayProductsController(
     }, SLOW_ANSWER_MS);
   }
 
+  /** The list on screen was never confirmed, or something changed since it was. */
+  function isBehind(): boolean {
+    return Boolean(state.screen?.store?.isUnread) || shownVersion !== writes.getVersion();
+  }
+
+  /** A read that brought nothing. Whatever was on screen stays there and stays usable. */
+  function failRead(kind: "read" | "signedOut"): void {
+    if (state.screen?.phase === "loading") patch({ phase: "loadError", loadError: { kind } });
+    // Behind a confirmed list, or anything else, the failure can wait: saving, or reviewing a
+    // conflict, asks again.
+    else if (state.screen?.store && isBehind()) patch({ refresh: kind === "read" ? "failed" : "signedOut" });
+  }
+
+  /**
+   * A write started or ended somewhere: a read on its way may hold the balances from before it, and
+   * so may the list on screen. `load` gives that one up and waits its turn.
+   */
+  function handleWritesChange(): void {
+    const { screen } = state;
+    if (!state.isOpen || !screen) return;
+    if (reading) return void load();
+    switch (screen.phase) {
+      case "editing":
+      case "confirmExit":
+      case "conflict":
+        return void load();
+      case "loadError":
+        if (writes.hasPending()) return;
+        if (screen.loadError?.kind === "read" || screen.loadError?.kind === "nothingToPay") retryLoad();
+    }
+  }
+
   /**
    * Reads the store and checks the draft on screen against it, if there is one. It can also run
    * underneath a screen that is being edited: whatever did not change keeps the amount written, and
@@ -306,7 +365,15 @@ export function createPayProductsController(
     cancelRead();
     const token = readToken;
     const { signal } = startReading();
-    if (state.screen.store?.isUnread) slowReadTimer = setTimeout(() => patch({ refresh: "slow" }), SLOW_READ_MS);
+    if (state.screen.store && isBehind()) slowReadTimer = setTimeout(() => patch({ refresh: "slow" }), SLOW_READ_MS);
+    if (writes.hasPending()) {
+      // The end of the write reads again, also after giving up here.
+      writeWaitTimer = setTimeout(() => {
+        cancelRead();
+        failRead("read");
+      }, WRITE_WAIT_MS);
+      return;
+    }
     let result: PayableProductsResult;
     try {
       result = await api.read({ storeId: state.screen.request.storeId, userId }, signal);
@@ -320,14 +387,8 @@ export function createPayProductsController(
     setReading(null);
     const { phase, store: shown, awaited, hasActed, draft: previousDraft, notice: previousNotice } = state.screen;
     const heldRows = holdRows(state.screen);
-    if (!result.ok) {
-      const isSignedOut = result.error === "unauthorized";
-      if (phase === "loading") patch({ phase: "loadError", loadError: { kind: isSignedOut ? "signedOut" : "read" } });
-      // Something may be missing from a list the server never confirmed. Behind anything else the
-      // failure can wait: saving, or reviewing a conflict, asks again.
-      else if (shown?.isUnread) patch({ refresh: isSignedOut ? "signedOut" : "failed" });
-      return;
-    }
+    if (!result.ok) return failRead(result.error === "unauthorized" ? "signedOut" : "read");
+    shownVersion = writes.getVersion();
 
     const { store } = result;
     const products = store?.products ?? [];
@@ -347,9 +408,7 @@ export function createPayProductsController(
       // What was said before is explained again: its reason may be another by now.
       skipped = listSkipped(draft, products, [...(previousNotice?.skipped ?? []), ...awaited]);
     }
-    let notice = previousNotice;
-    if (droppedNames.length > 0) notice = { kind: "changed", names: droppedNames, skipped };
-    else if (skipped.length > 0) notice = { ...(notice ?? { kind: "notMarked" }), skipped };
+    const notice = addToNotice(previousNotice, droppedNames, skipped);
     if (!store || products.length === 0) {
       patch({
         store: null,
@@ -399,8 +458,8 @@ export function createPayProductsController(
       effects.onNotSaved(unsaved);
     } else if (unsaved.draft) {
       patch({ phase: "editing", notice, hasTriedSaving: false, isSlow: false });
-      // Sending it cancelled the read that would have completed this list.
-      if (state.screen?.store?.isUnread) void load();
+      // Sending it cancelled the read that would have brought this list up to date.
+      if (isBehind()) void load();
     } else {
       patch({ phase: "loading", notice: { kind: "earlierNotSaved" }, isSlow: false });
       void load();
@@ -497,7 +556,7 @@ export function createPayProductsController(
   /** Asks again for a list that could not be completed, with everything written still on screen. */
   function retryRefresh(): void {
     const { screen } = state;
-    if (screen?.phase !== "editing" || !screen.store?.isUnread) return;
+    if (screen?.phase !== "editing" || screen.refresh === "idle") return;
     patch({ refresh: "slow" });
     void load();
   }
@@ -572,7 +631,7 @@ export function createPayProductsController(
     const token = readToken;
     let error: PayLoadError | null = null;
     try {
-      const result = await api.undo({ key, userId });
+      const result = await writes.track(api.undo({ key, userId }));
       if (!result.ok) {
         error =
           result.error === "CHANGED"
@@ -595,10 +654,6 @@ export function createPayProductsController(
     }
     if (error) effects.onUndoFailed(error, payment);
     else effects.onUndone();
-    // The payment on screen may be for the same products, which now have more left to pay.
-    if (!state.isOpen || attempt || state.screen?.request.storeId !== storeId) return;
-    if (state.screen.phase === "loadError") retryLoad();
-    else void load();
   }
 
   function editDraft(change: (draft: PayProductsDraft, store: PayableStore) => PayProductsDraft): void {
@@ -661,12 +716,15 @@ export function createPayProductsController(
   /** Picks up an attempt left behind by a reload. */
   function resume(): void {
     isDisposed = false;
+    stopWatchingWrites ??= writes.subscribe(handleWritesChange);
     attempt ??= readPendingAttempt(userId);
     if (attempt) void resolveAttempt(attempt);
   }
 
   function dispose(): void {
     isDisposed = true;
+    stopWatchingWrites?.();
+    stopWatchingWrites = undefined;
     cancelRead();
     clearTimeout(slowTimer);
   }

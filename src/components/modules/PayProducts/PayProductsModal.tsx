@@ -245,9 +245,9 @@ function PayProductsDialog({
   const describeNotice = (notice: PayNotice): string => {
     const skipped = describeSkipped(notice.skipped ?? []);
     if (notice.kind === "notMarked") return skipped;
-    const news =
-      notice.kind === "changed" ? t("changed", { names: formatNames(notice.names, locale) }) : t(notice.kind);
-    return [news, skipped].filter(Boolean).join(" ");
+    const outcome = notice.kind === "changed" ? "" : t(notice.kind);
+    const changed = notice.names ? t("changed", { names: formatNames(notice.names, locale) }) : "";
+    return [outcome, changed, skipped].filter(Boolean).join(" ");
   };
 
   const describeLoadError = (error: PayLoadError): string => {

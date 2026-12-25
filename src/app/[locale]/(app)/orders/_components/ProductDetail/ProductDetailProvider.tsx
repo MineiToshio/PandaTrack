@@ -7,6 +7,7 @@ import { useToast } from "@/contexts/ToastContext";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
 import { usePayProducts } from "@/components/modules/PayProducts";
 import { formatAmountSymbolOnly } from "@/lib/currency";
+import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
 import type { ShownStore } from "@/lib/orders/payProductsShownStore";
 import { applyProductCreditAction } from "@/app/[locale]/(app)/_actions/storePaymentActions";
 import { getProductDetailAction } from "../../_actions/productDetailActions";
@@ -244,7 +245,9 @@ export default function ProductDetailProvider({
 
   function handleCancel(target: ProductDetail, input: { reason: string; choice: ProductCancelChoice }) {
     runWrite({ type: "remove", productId: target.id }, async () => {
-      const result = await cancelOrderAction(target.id, input.reason || null, input.choice, target.paid);
+      const result = await trackBalanceWrite(
+        cancelOrderAction(target.id, input.reason || null, input.choice, target.paid),
+      );
       return result.ok
         ? { ok: true, success: t("cancelledSuccess") }
         : {
@@ -257,7 +260,7 @@ export default function ProductDetailProvider({
 
   function handleReopen(target: ProductDetail) {
     runWrite({ type: "remove", productId: target.id }, async () => {
-      const result = await reactivateOrderAction(target.id);
+      const result = await trackBalanceWrite(reactivateOrderAction(target.id));
       return { ok: result.ok, success: t("reopened") };
     });
   }
@@ -275,12 +278,14 @@ export default function ProductDetailProvider({
 
   function handleUseUnassigned(target: ProductDetail, amountMinor: number) {
     runWrite({ type: "pay", productId: target.id, amountMinor }, async () => {
-      const result = await applyProductCreditAction({
-        storeId: target.store.id,
-        productId: target.id,
-        currencyCode: target.currencyCode,
-        amount: amountMinor,
-      });
+      const result = await trackBalanceWrite(
+        applyProductCreditAction({
+          storeId: target.store.id,
+          productId: target.id,
+          currencyCode: target.currencyCode,
+          amount: amountMinor,
+        }),
+      );
       if (!result.ok) return { ok: false, success: "", message: t("detail.useUnassignedError") };
       announceProgression(result.progression);
       return {

@@ -20,5 +20,10 @@ export async function readPayableProducts(
   });
   // The endpoint never redirects. Whoever does is asking to sign in, and that page is not an answer.
   if (response.type === "opaqueredirect" || response.status === 401) return { ok: false, error: "unauthorized" };
-  return payableProductsResultSchema.parse(await response.json());
+  const result = payableProductsResultSchema.parse(await response.json());
+  // A list only counts as such when the answer says so throughout, and only for the store asked for.
+  if (result.ok !== response.ok) throw new Error(`Payable products answered ${response.status} with ok: ${result.ok}`);
+  if (result.ok && result.store && result.store.store.id !== storeId)
+    throw new Error("Payable products answered for another store");
+  return result;
 }
