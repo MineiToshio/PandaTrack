@@ -3849,7 +3849,12 @@
     section[id$="-mobile"].is-active .mk-burger { display: inline-grid !important; }
     section[id$="-mobile"].is-active .auth-card { box-shadow: none; border-radius: 16px; }
     section[id$="-mobile"].is-active .mk-footer-cols { gap: 32px; }
-  </style>
+      @media (max-width: 640px) {
+      .demo-header { gap: 8px; padding-left: 10px; padding-right: 10px; }
+      .demo-brand { display: none; }
+      .demo-nav-current { display: none; }
+    }
+</style>
 </head>
 <body>
 
@@ -4067,7 +4072,7 @@
         <div class="auth-form-error" role="alert"><i data-lucide="alert-circle"></i><span>Email o contraseña incorrectos. Revisa los datos e inténtalo de nuevo.</span></div>
         <div class="auth-field">
           <label class="auth-label" for="sie-email">Email</label>
-          <input class="input is-error" id="sie-email" type="email" value="sergio@pandatrack.dev" aria-invalid="true" />
+          <input class="input is-error" id="sie-email" type="email" value="ana@example.com" aria-invalid="true" />
         </div>
         <div class="auth-field">
           <div class="auth-label"><label for="sie-pass">Contraseña</label><a href="#s11-forgot-password" data-screen-link="s11-forgot-password" class="auth-link">¿La olvidaste?</a></div>
@@ -4184,7 +4189,7 @@
         <span class="auth-status-icon" aria-hidden="true"><i data-lucide="mail-check"></i></span>
         <div class="auth-head">
           <h1 id="s11-verify-h1">Revisa tu correo</h1>
-          <p>Te enviamos un enlace de verificación a <strong>sergio@pandatrack.dev</strong>. Ábrelo para activar tu cuenta.</p>
+          <p>Te enviamos un enlace de verificación a <strong>ana@example.com</strong>. Ábrelo para activar tu cuenta.</p>
         </div>
         <button type="button" class="btn ghost full">Reenviar enlace</button>
         <div class="auth-note"><i data-lucide="info"></i><span>¿No lo ves? Revisa spam o promociones. El enlace vence en 60 minutos.</span></div>
@@ -4216,7 +4221,7 @@
         <span class="auth-status-icon tone-warning" aria-hidden="true"><i data-lucide="shield-alert"></i></span>
         <div class="auth-head">
           <h1 id="s11-verifyreq-h1">Verifica tu email para continuar</h1>
-          <p>Pasaron los 7 días de prueba. Verifica <strong>sergio@pandatrack.dev</strong> para seguir usando PandaTrack.</p>
+          <p>Pasaron los 7 días de prueba. Verifica <strong>ana@example.com</strong> para seguir usando PandaTrack.</p>
         </div>
         <button type="button" class="btn primary full auth-submit">Reenviar enlace de verificación</button>
         <p class="auth-foot"><a href="#s11-sign-in" data-screen-link="s11-sign-in">Cerrar sesión</a></p>
@@ -4294,9 +4299,6 @@
     <button class="btn primary" style="flex:1;" id="filter-apply"><i data-lucide="check"></i> <span id="filter-apply-label">Aplicar</span></button>
   </div>
 </aside>
-
-<!-- Bubble panda · siempre visible -->
-<button class="panda-bubble" aria-label="Pan, asistente PandaTrack">🐼</button>
 
 <!-- Achievement toast -->
 <div class="achievement-toast is-hidden" id="achievement-toast" role="status" aria-live="polite">
