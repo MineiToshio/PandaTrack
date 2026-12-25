@@ -4031,6 +4031,8 @@
     .dist-row .d-label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dist-bar { height: 8px; border-radius: 999px; background: color-mix(in oklch, var(--text-primary) 8%, transparent); overflow: hidden; }
     .dist-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent-cool); }
+    .coll-row .dist-row { grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) auto; }
+    .coll-row .dist-row > :last-child { font-size: 12.5px; white-space: nowrap; }
     .dist-row .d-val { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
     .config-cta {
@@ -4354,7 +4356,7 @@
 <body>
 
 <!-- ════════════════════════════════════════════════════════════════════
-     PROTOTIPO SELF-CONTAINED · FRD-06 Dashboard (Inicio del coleccionista)
+     PROTOTIPO SELF-CONTAINED · FRD-06 Dashboard (pantalla «Resumen»)
      El CSS y el JS compartidos del sistema Velvet están inlineados; este
      archivo abre solo, sin dependencias externas. Verdad visual del FRD-06.
      Pantalla por defecto: #dashboard. Read-only: cada acción es navegación.
@@ -4371,14 +4373,14 @@
       </button>
       <div class="demo-nav-dropdown" id="demo-dropdown-d6" role="menu">
         <span class="demo-nav-label">── Escritorio ──</span>
-        <a href="#dashboard" data-screen="dashboard">Dashboard · Por defecto</a>
-        <a href="#d6-dashboard-empty" data-screen="d6-dashboard-empty">Dashboard · Sin datos (inicio)</a>
-        <a href="#d6-dashboard-over-budget" data-screen="d6-dashboard-over-budget">Dashboard · Sobre presupuesto</a>
-        <a href="#d6-dashboard-no-budget" data-screen="d6-dashboard-no-budget">Dashboard · Sin presupuesto</a>
-        <a href="#d6-dashboard-loading" data-screen="d6-dashboard-loading">Dashboard · Cargando</a>
+        <a href="#dashboard" data-screen="dashboard">Resumen · Por defecto</a>
+        <a href="#d6-dashboard-empty" data-screen="d6-dashboard-empty">Resumen · Sin datos (inicio)</a>
+        <a href="#d6-dashboard-over-budget" data-screen="d6-dashboard-over-budget">Resumen · Sobre presupuesto</a>
+        <a href="#d6-dashboard-no-budget" data-screen="d6-dashboard-no-budget">Resumen · Sin presupuesto</a>
+        <a href="#d6-dashboard-loading" data-screen="d6-dashboard-loading">Resumen · Cargando</a>
         <div class="demo-nav-sep"></div>
         <span class="demo-nav-label">── Móvil ──</span>
-        <a href="#d6-dashboard-mobile" data-screen="d6-dashboard-mobile">Dashboard · Móvil</a>
+        <a href="#d6-dashboard-mobile" data-screen="d6-dashboard-mobile">Resumen · Móvil</a>
       </div>
     </div>
     <span class="demo-nav-current" id="demo-nav-current" aria-live="polite"></span>
@@ -4447,10 +4449,9 @@
 <main>
 
 <!-- ═══════════════════════════════════════════════════════════════════
-     PANTALLA · DASHBOARD (por defecto) — FR-06-01…FR-06-15
-     Cinco zonas, todas read-only, todo en moneda base (PEN). Datos de
-     coleccionista manga/figuras, con 2 pedidos con FX pendiente para que
-     el aviso de "totales parciales" sea visible (FR-06-13 · AC-06-05).
+     PANTALLA · RESUMEN (por defecto) · FR-06-30 a FR-06-36
+     Solo lectura, todo en moneda base (PEN). Datos de ejemplo, con 2 productos
+     con tipo de cambio pendiente para que se vea el aviso de totales parciales.
      ═══════════════════════════════════════════════════════════════════ -->
 <section id="dashboard" class="screen" aria-labelledby="dashboard-title">
   <div class="app-shell">
@@ -4474,8 +4475,9 @@
       <div class="page-heading">
         <div class="page-heading-title">
           <h1>Resumen</h1>
-          <span class="page-heading-meta">jueves 24 dic · todo en S/ (soles)</span>
+          <span class="page-heading-meta">jueves, 24 jun · todo en PEN</span>
         </div>
+        <span class="btn primary sm"><i data-lucide="plus"></i> Agregar compra</span>
       </div>
 
       <div class="dash-grid">
@@ -4483,16 +4485,20 @@
         <!-- ── Totales: cada cifra abre su lista ──────────────────────── -->
         <section class="dash-span-12" aria-label="Totales">
           <div class="kpi-strip">
-            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 4.610</a></span><span class="l">Debes</span></span></div>
-            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="check"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 13.590</a></span><span class="l">Pagado</span></span></div>
-            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 18.400</a></span><span class="l">Valor de productos</span></span></div>
-            <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">112</a></span><span class="l">Productos, 17 por llegar</span></span></div>
+            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 6.640</a></span><span class="l">Debes</span></span></div>
+            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="circle-dollar-sign"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 11.560</a></span><span class="l">Pagado</span></span></div>
+            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="folder-open"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 18.400</a></span><span class="l">Valor de productos</span></span></div>
+            <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">112</a></span><span class="l">Productos, <a href="#orders" data-screen-link="orders">17 por llegar</a></span></span></div>
           </div>
-          <p class="kpi-sub" style="margin-top:10px;"><strong>S/ 200,00</strong> de algo que ya te llegó, sin pago registrado. No cuenta como deuda. Por eso Debes y Pagado no llegan a sumar el Valor de productos. <a href="#orders" data-screen-link="orders" class="btn link sm">Registrar pago</a></p>
+          <p class="kpi-sub" style="margin-top:10px;"><strong>S/ 200,00</strong> de algo que ya te llegó, sin pago registrado. No cuenta como deuda. Por eso Debes y Pagado no llegan a sumar el Valor de productos. <a href="#orders" class="btn link sm" data-screen-link="orders">Registrar pago <i data-lucide="arrow-right"></i></a></p>
+          <div class="fx-warning" role="status" style="margin-top:10px;">
+            <i data-lucide="alert-triangle"></i>
+            <span>2 productos guardaron su tipo de cambio con otra moneda base. Sus importes quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="#orders" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
+          </div>
         </section>
 
-        <!-- ── ZONA 1 · Caja y obligaciones (FR-06-02…05, 13) ───────── -->
-        <section class="card s8-card-accent top-accent dash-span-8 dash-stretch" aria-labelledby="z1-title">
+        <!-- ── ZONA 1 · Caja y obligaciones (FR-06-02…05, FR-06-33) ──── -->
+        <section class="card s8-card-accent top-accent dash-span-6 dash-stretch" aria-labelledby="z1-title">
           <div class="dash-card-head">
             <div>
               <span class="s8-eyebrow-chip"><i data-lucide="wallet"></i> Caja y obligaciones</span>
@@ -4502,103 +4508,162 @@
           </div>
 
           <div style="display:grid;grid-template-columns:1fr;gap:18px;">
-            <div style="display:grid;grid-template-columns:1fr;gap:18px;">
-              <div>
-                <div class="kpi-label">A pagar este mes</div>
-                <div class="kpi-amount">S/ 1.840,00</div>
-                <p class="kpi-sub">Incluye <strong>S/ 520,00</strong> ya atrasados de pedidos cuya llegada estimada ya pasó.</p>
-              </div>
-
-              <div>
-                <div class="kpi-label" style="margin-bottom:4px;">Próximos meses</div>
-                <p class="kpi-sub" style="margin:0 0 12px;">Obligaciones futuras por fecha estimada de pago.</p>
-                <div class="mini-chart" role="img" aria-label="Obligaciones próximos meses: julio S/ 980, agosto S/ 1.310, septiembre S/ 240, octubre S/ 620, noviembre S/ 890">
-                  <div class="mini-chart-plot">
-                    <div class="mini-bar" style="height:75%;"></div>
-                    <div class="mini-bar" style="height:100%;"></div>
-                    <div class="mini-bar" style="height:18%;"></div>
-                    <div class="mini-bar" style="height:47%;"></div>
-                    <div class="mini-bar" style="height:68%;"></div>
-                  </div>
-                  <div class="mini-chart-xaxis">
-                    <div class="mini-x"><span class="mini-x-val">S/ 980</span><span class="mini-x-lab">jul</span></div>
-                    <div class="mini-x"><span class="mini-x-val">S/ 1.310</span><span class="mini-x-lab">ago</span></div>
-                    <div class="mini-x"><span class="mini-x-val">S/ 240</span><span class="mini-x-lab">sep</span></div>
-                    <div class="mini-x"><span class="mini-x-val">S/ 620</span><span class="mini-x-lab">oct</span></div>
-                    <div class="mini-x"><span class="mini-x-val">S/ 890</span><span class="mini-x-lab">nov</span></div>
-                  </div>
+            <div>
+              <div class="kpi-label">A pagar este mes</div>
+              <div class="kpi-amount"><a href="#orders" data-screen-link="orders">S/ 1.840,00</a></div>
+              <p class="kpi-sub">Incluye <a href="#orders" data-screen-link="orders">S/ 520,00</a> ya atrasados de productos cuya llegada estimada ya pasó.</p>
+            </div>
+            <div>
+              <div class="kpi-label" style="margin-bottom:4px;">Próximos meses</div>
+              <p class="kpi-sub" style="margin:0 0 12px;">Obligaciones futuras por fecha estimada de pago.</p>
+              <div class="mini-chart" role="group" aria-label="Obligaciones de los próximos meses: jul S/ 980, ago S/ 1.310, sep S/ 240">
+                <div class="mini-chart-plot">
+                  <div class="mini-bar" style="height:75%;"></div>
+                  <div class="mini-bar" style="height:100%;"></div>
+                  <div class="mini-bar" style="height:18%;"></div>
+                </div>
+                <div class="mini-chart-xaxis">
+                  <div class="mini-x"><span class="mini-x-val"><a href="#orders" data-screen-link="orders">S/ 980</a></span><span class="mini-x-lab">jul</span></div>
+                  <div class="mini-x"><span class="mini-x-val"><a href="#orders" data-screen-link="orders">S/ 1.310</a></span><span class="mini-x-lab">ago</span></div>
+                  <div class="mini-x"><span class="mini-x-val"><a href="#orders" data-screen-link="orders">S/ 240</a></span><span class="mini-x-lab">sep</span></div>
                 </div>
               </div>
             </div>
-
-            <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760,00</strong> en productos <strong>sin fecha de llegada estimada</strong>: informativo, fuera de los totales por mes.</p>
-          </div>
-
-          <!-- FX partial-totals warning (FR-06-13 · AC-06-05) -->
-          <div class="fx-warning" role="status">
-            <i data-lucide="alert-triangle"></i>
-            <span>2 pedidos guardaron su tipo de cambio con otra moneda base. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="#orders" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
+            <p class="kpi-sub">Además, <a href="#orders" data-screen-link="orders">S/ 1.510,00</a> con fecha estimada después de septiembre de 2026.</p>
+            <p class="kpi-sub">Además, <a href="#orders" data-screen-link="orders">S/ 760,00</a> en productos sin fecha de llegada estimada, informativo y fuera de los totales por mes.</p>
+            <p class="kpi-sub">Además, S/ 90,00 que pagaste en productos cancelados y no recuperaste, fuera de las cifras de arriba. <a href="#orders" data-screen-link="orders">Ver cancelados</a></p>
           </div>
         </section>
 
-        <!-- ── ZONA 2 · Presupuesto + Puntualidad (FR-06-06, 07) ────── -->
-        <div class="dash-span-4 dash-stretch right-stack">
-          <section class="card s8-card-cool top-cool rc-grow" aria-labelledby="z2-title">
-            <div class="dash-card-head">
-              <div>
-                <span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span>
-                <h2 id="z2-title">Este ciclo</h2>
-              </div>
+        <!-- ── ZONA 4c · Próximos pagos (atrasados primero) ──────────── -->
+        <section class="card top-warning dash-span-6 dash-stretch" aria-labelledby="z4c-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip"><i data-lucide="alarm-clock"></i> Próximos pagos</span>
+              <h2 id="z4c-title">Lo que toca pagar</h2>
             </div>
+          </div>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">H</div>
+            <div class="activity-main"><strong>HMV Japan</strong><small>Vinilo City Pop</small></div>
+            <div class="activity-meta"><span class="num">S/ 520,00</span><br><span class="chip warning"><i data-lucide="alarm-clock"></i> vencido 12 jun</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">S</div>
+            <div class="activity-main"><strong>Solaris Books</strong><small>Tomo 14 edición limitada</small></div>
+            <div class="activity-meta"><span class="num">S/ 320,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto, 28 jun</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">A</div>
+            <div class="activity-main"><strong>AmiAmi</strong><small>Figura escala 1/7</small></div>
+            <div class="activity-meta"><span class="num">S/ 680,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto, 4 jul</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">C</div>
+            <div class="activity-main"><strong>CDJapan</strong><small>Box set de aniversario</small></div>
+            <div class="activity-meta"><span class="num">S/ 240,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 ago</span></div>
+          </a>
+          <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a></div>
+        </section>
 
-            <div class="kpi-amount">S/ 1.290 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2.000</span></div>
-            <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual (reinicia el día 1). Es la misma plata desembolsada este mes.</p>
-
-            <div style="margin-top:16px;">
-              <div class="budget-meter" role="img" aria-label="65% del presupuesto consumido">
-                <div class="budget-meter-fill is-ok" style="width:65%;"></div>
-              </div>
-              <div class="budget-legend">
-                <span class="chip success"><i data-lucide="circle-check"></i> 65% · vas bien</span>
-                <span class="num">Quedan S/ 710</span>
-              </div>
+        <!-- ── ZONA 4b · Últimos / Próximas llegadas / Atrasados ────── -->
+        <section class="card top-info dash-span-6 dash-stretch" aria-labelledby="z4b-title">
+          <div class="dash-card-head" style="margin-bottom:14px;">
+            <div>
+              <span class="s8-eyebrow-chip"><i data-lucide="list"></i> Movimiento de productos</span>
+              <h2 id="z4b-title">Movimiento de productos</h2>
             </div>
-          </section>
+          </div>
+          <div class="mini-tabs" role="tablist" aria-label="Vista de productos" style="max-width:100%;overflow-x:auto;">
+            <button class="mini-tab is-active" role="tab" aria-selected="true" data-activity-tab="recent">Últimos</button>
+            <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="upcoming">Próximas llegadas</button>
+            <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="overdue">Atrasados <span class="badge num">2</span></button>
+          </div>
 
-          <section class="card top-success rc-grow" aria-labelledby="z2b-title">
-            <div class="dash-card-head">
-              <div>
-                <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
-                <h2 id="z2b-title">Llegadas a tiempo</h2>
-              </div>
-            </div>
-            <div class="punt-body">
-              <div class="punt-donut">
-                <div class="donut is-thin is-fluid">
-                  <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% a tiempo, 22% tarde">
-                    <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);" stroke-dasharray="78 22" stroke-dashoffset="0"></circle>
-                    <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--warning);" stroke-dasharray="22 78" stroke-dashoffset="-78"></circle>
-                  </svg>
-                  <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">A tiempo</div></div></div>
-                </div>
-              </div>
-              <div class="donut-legend punt-legend">
-                <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">A tiempo</span><span class="dl-val">78%</span></div>
-                <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Tarde</span><span class="dl-val">22%</span></div>
-              </div>
-              <p class="kpi-sub" style="margin:0;">De cada 10 pedidos, unos 8 llegan dentro de la ventana estimada.</p>
-            </div>
-          </section>
-        </div>
+          <div class="activity-pane is-active" data-activity-pane="recent" role="tabpanel">
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">A</div>
+            <div class="activity-main"><strong>AmiAmi</strong><small>Figura escala 1/7</small></div>
+            <div class="activity-meta"><span class="num">S/ 420,00</span><br><span class="text-muted">16 jun</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">S</div>
+            <div class="activity-main"><strong>Surugaya</strong><small>Artbook usado</small></div>
+            <div class="activity-meta"><span class="num">¥ 9.800</span><br><span class="text-muted">12 jun · FX pendiente</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">C</div>
+            <div class="activity-main"><strong>CDJapan</strong><small>Box set de aniversario</small></div>
+            <div class="activity-meta"><span class="num">S/ 180,00</span><br><span class="text-muted">8 jun</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">M</div>
+            <div class="activity-main"><strong>Mercado Manga PE</strong><small>Tomo 7</small></div>
+            <div class="activity-meta"><span class="num">S/ 95,00</span><br><span class="text-muted">3 jun</span></div>
+          </a>
+            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver todos los productos <i data-lucide="arrow-right"></i></a></div>
+          </div>
 
-        <!-- ── ZONA 3 · Gráficos (range-controlled trends) (FR-06-07, 08, 09, 12) ─ -->
+          <div class="activity-pane" data-activity-pane="upcoming" role="tabpanel">
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">S</div>
+            <div class="activity-main"><strong>Solaris Books</strong><small>Tomo 14 edición limitada</small></div>
+            <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 28 jun</span></div>
+            <span class="btn ghost sm">Llegó</span>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">A</div>
+            <div class="activity-main"><strong>AmiAmi</strong><small>Figura escala 1/7</small></div>
+            <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 4 jul</span></div>
+            <span class="btn ghost sm">Llegó</span>
+          </a>
+            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver lo que falta llegar <i data-lucide="arrow-right"></i></a></div>
+          </div>
+
+          <div class="activity-pane" data-activity-pane="overdue" role="tabpanel">
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">H</div>
+            <div class="activity-main"><strong>HMV Japan</strong><small>Vinilo City Pop</small></div>
+            <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 12 d</span></div>
+            <span class="btn ghost sm">Llegó</span>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">T</div>
+            <div class="activity-main"><strong>Toy Plaza</strong><small>Nendoroid</small></div>
+            <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 30 d</span></div>
+            <span class="btn ghost sm">Llegó</span>
+          </a>
+            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
+          </div>
+        </section>
+
+<!-- ── Por tienda y categoría ─────────────────────────────── -->
+        <section class="card s8-card-warm top-warm dash-span-6 dash-stretch" aria-labelledby="z5-title">
+          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-warm"><i data-lucide="store"></i> Compras</span><h2 id="z5-title">Por tienda y categoría</h2></div></div>
+          <div class="coll-row" style="grid-template-columns:minmax(0,1fr);">
+            <div>
+              <div class="kpi-label" style="margin-bottom:12px;">Tiendas</div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">A</span><span>AmiAmi</span></span><div class="dist-bar"><span style="width:100%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 7.900</a> · <a href="#orders" data-screen-link="orders">Debes S/ 2.400</a></span></div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">S</span><span>Surugaya</span></span><div class="dist-bar"><span style="width:65%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 5.100</a> · <a href="#orders" data-screen-link="orders">Debes S/ 1.310</a></span></div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">C</span><span>CDJapan</span></span><div class="dist-bar"><span style="width:35%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 2.800</a> · <a href="#orders" data-screen-link="orders">Sin deuda</a></span></div>
+            </div>
+            <div>
+              <div class="kpi-label" style="margin-bottom:12px;">Categorías</div>
+              <div class="dist-row"><span class="d-label"><span>Manga</span></span><div class="dist-bar is-count"><span style="width:100%;"></span></div><a href="#orders" data-screen-link="orders">48 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Figuras</span></span><div class="dist-bar is-count"><span style="width:83%;"></span></div><a href="#orders" data-screen-link="orders">40 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Vinilos</span></span><div class="dist-bar is-count"><span style="width:30%;"></span></div><a href="#orders" data-screen-link="orders">14 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Otros</span></span><div class="dist-bar is-count"><span style="width:21%;"></span></div><a href="#orders" data-screen-link="orders">10 unidades</a></div>
+            </div>
+          </div>
+        </section>
+
+<!-- ── ZONA 3 · Gráficos (range-controlled trends) (FR-06-07, 08, 09, 12) ─ -->
         <section class="card top-warm dash-span-12" aria-labelledby="z3-title">
           <div class="charts-head">
             <div>
               <span class="s8-eyebrow-chip tone-warm"><i data-lucide="line-chart"></i> Gráficos</span>
               <h2 id="z3-title" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Tendencias</h2>
-              <p style="color:var(--text-secondary);font-size:12.5px;margin:2px 0 0;">El rango de la derecha aplica sólo a estos tres gráficos.</p>
+              <p style="color:var(--text-secondary);font-size:12.5px;margin:2px 0 0;">El rango de la derecha aplica solo a estos gráficos.</p>
             </div>
             <div class="range-picker" id="range-picker">
               <button type="button" class="range-trigger" id="range-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="range-popover">
@@ -4636,16 +4701,26 @@
               <div class="dash-card-head">
                 <div>
                   <h2 id="z3a-title">Gasto por mes</h2>
-                  <p>Lo desembolsado cada mes, por fecha de pago.</p>
+                  <p>Lo desembolsado cada mes: pagos de productos más costos de envío.</p>
                 </div>
               </div>
               <div class="lc-wrap" id="lc-spend" aria-hidden="false"><div class="lc-plot"></div></div>
             </div>
 
+            <div class="lc-card" aria-labelledby="z3c-title">
+              <div class="dash-card-head">
+                <div>
+                  <h2 id="z3c-title">Deuda viva</h2>
+                  <p>Tu saldo pendiente al cierre de cada mes.</p>
+                </div>
+              </div>
+              <div class="lc-wrap" id="lc-debt" aria-hidden="false"><div class="lc-plot"></div></div>
+            </div>
+
             <div class="lc-card" aria-labelledby="z3b-title">
               <div class="dash-card-head">
                 <div>
-                  <h2 id="z3b-title">Pedidos hechos vs llegados</h2>
+                  <h2 id="z3b-title">Productos hechos vs llegados</h2>
                   <p>Ritmo de compra frente a llegadas.</p>
                 </div>
               </div>
@@ -4655,146 +4730,73 @@
               </div>
               <div class="lc-wrap" id="lc-activity" aria-hidden="false"><div class="lc-plot"></div></div>
             </div>
-
-            <div class="lc-card" aria-labelledby="z3c-title">
-              <div class="dash-card-head">
-                <div>
-                  <h2 id="z3c-title">Deuda viva</h2>
-                  <p>Saldo pendiente al cierre de cada mes.</p>
-                </div>
-              </div>
-              <div class="lc-wrap" id="lc-debt" aria-hidden="false"><div class="lc-plot"></div></div>
-            </div>
           </div>
         </section>
 
-        <!-- ── ZONA 4b · Recientes / Próximas / Atrasados (FR-06-10) ── -->
-        <section class="card top-info dash-span-6 dash-stretch" aria-labelledby="z4b-title">
-          <div class="dash-card-head" style="margin-bottom:14px;">
-            <div>
-              <span class="s8-eyebrow-chip"><i data-lucide="list"></i> Movimiento de pedidos</span>
-              <h2 id="z4b-title" class="visually-hidden-hint" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Movimiento de pedidos</h2>
-            </div>
-          </div>
-          <div class="mini-tabs" role="tablist" aria-label="Vista de pedidos">
-            <button class="mini-tab is-active" role="tab" aria-selected="true" data-activity-tab="recent">Últimos</button>
-            <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="upcoming">Próximas llegadas</button>
-            <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="overdue">Atrasados <span class="badge num">2</span></button>
-          </div>
-
-          <!-- Recientes -->
-          <div class="activity-pane is-active" data-activity-pane="recent" role="tabpanel">
-            <a class="activity-item" href="#orders" data-screen-link="orders">
-              <div class="store-avatar s32">A</div>
-              <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-              <div class="activity-meta"><span class="num">S/ 420,00</span><br><span class="text-muted">16 jun</span></div>
-            </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
-              <div class="store-avatar s32">S</div>
-              <div class="activity-main"><strong>Surugaya</strong><small>ORD-20260612-01</small></div>
-              <div class="activity-meta"><span class="num">¥ 9.800</span><br><span class="text-muted">12 jun · FX pendiente</span></div>
-            </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
-              <div class="store-avatar s32">C</div>
-              <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-              <div class="activity-meta"><span class="num">S/ 180,00</span><br><span class="text-muted">8 jun</span></div>
-            </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
-              <div class="store-avatar s32">M</div>
-              <div class="activity-main"><strong>Mercado Manga PE</strong><small>ORD-20260603-01</small></div>
-              <div class="activity-meta"><span class="num">S/ 95,00</span><br><span class="text-muted">3 jun</span></div>
-            </a>
-            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver todos los pedidos <i data-lucide="arrow-right"></i></a></div>
-          </div>
-
-          <!-- Próximas llegadas (30 días) -->
-          <div class="activity-pane" data-activity-pane="upcoming" role="tabpanel">
-            <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
-              <div class="store-avatar s32">S</div>
-              <div class="activity-main"><strong>Solaris Books &amp; Records</strong><small>ORD-20260508-01</small></div>
-              <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 22 jun</span></div>
-            </a>
-            <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
-              <div class="store-avatar s32">A</div>
-              <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-              <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 28 jun – 4 jul</span></div>
-            </a>
-            <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
-              <div class="store-avatar s32">C</div>
-              <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-              <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 10 jul</span></div>
-            </a>
-            <div style="margin-top:10px;"><a href="#deliveries" class="btn link sm" data-screen-link="deliveries">Ir a entregas <i data-lucide="arrow-right"></i></a></div>
-          </div>
-
-          <!-- Atrasados en llegada -->
-          <div class="activity-pane" data-activity-pane="overdue" role="tabpanel">
-            <a class="activity-item" href="#orders" data-screen-link="orders">
-              <div class="store-avatar s32">H</div>
-              <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
-              <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 12 d</span></div>
-            </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
-              <div class="store-avatar s32">T</div>
-              <div class="activity-main"><strong>Toy Plaza</strong><small>ORD-20260402-02</small></div>
-              <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 30 d</span></div>
-            </a>
-            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
-          </div>
-        </section>
-
-        <!-- ── ZONA 4c · Próximos pagos (FR-06-04, 07) ──────────────── -->
-        <section class="card top-warning dash-span-6 dash-stretch" aria-labelledby="z4c-title">
+                <!-- ── Puntualidad (FR-06-17) ─────────────────────────────── -->
+        <section class="card top-success dash-span-4 dash-stretch" aria-labelledby="z2b-title">
           <div class="dash-card-head">
             <div>
-              <span class="s8-eyebrow-chip"><i data-lucide="alarm-clock"></i> Próximos pagos</span>
-              <h2 id="z4c-title">Lo que toca pagar</h2>
+              <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
+              <h2 id="z2b-title">Llegadas dentro de plazo</h2>
             </div>
+            <button class="topbar-iconbtn-info" type="button" aria-label="Cómo medimos esto" title="Comparamos la fecha en que te llegó cada producto con la llegada que se estimaba. Si llegó después de esa ventana, cuenta como fuera de plazo." style="background:none;border:0;color:var(--text-muted);cursor:help;"><i data-lucide="info"></i></button>
           </div>
-
-          <a class="activity-item" href="#orders" data-screen-link="orders">
-            <div class="store-avatar s32">S</div>
-            <div class="activity-main"><strong>Solaris Books</strong><small>ORD-20260508-01</small></div>
-            <div class="activity-meta"><span class="num">S/ 320,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto</span></div>
-          </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
-            <div class="store-avatar s32">A</div>
-            <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-            <div class="activity-meta"><span class="num">S/ 680,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 28 jun</span></div>
-          </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
-            <div class="store-avatar s32">C</div>
-            <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-            <div class="activity-meta"><span class="num">S/ 240,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 jul</span></div>
-          </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
-            <div class="store-avatar s32">H</div>
-            <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
-            <div class="activity-meta"><span class="num">S/ 210,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 14 jul</span></div>
-          </a>
-
-          <div style="margin-top:10px;">
-            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver lo que debes <i data-lucide="arrow-right"></i></a>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+            <div class="donut is-thin" style="width:150px;height:150px;">
+              <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% en plazo, 22% fuera de plazo">
+                <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
+                <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);" stroke-dasharray="78 22" stroke-dashoffset="0"></circle>
+                <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--warning);" stroke-dasharray="22 78" stroke-dashoffset="-78"></circle>
+              </svg>
+              <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">En plazo</div></div></div>
+            </div>
+            <div class="donut-legend punt-legend">
+              <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">En plazo</span><span class="dl-val">78%</span></div>
+              <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Fuera de plazo</span><span class="dl-val">22%</span></div>
+            </div>
+            <a href="#deliveries" class="btn link sm" data-screen-link="deliveries">Ver entregas <i data-lucide="arrow-right"></i></a>
+            <p class="kpi-sub" style="margin:0;">3 llegadas sin fecha o sin llegada estimada quedan fuera del cálculo.</p>
           </div>
         </section>
 
-        <!-- ── Por tienda y categoría ─────────────────────────────── -->
-        <section class="card s8-card-warm top-warm dash-span-12" aria-labelledby="z5-title">
-          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-warm"><i data-lucide="store"></i> Compras</span><h2 id="z5-title">Por tienda y categoría</h2></div></div>
-          <div class="coll-row">
+        <!-- ── Presupuesto (FR-06-06) ─────────────────────────────── -->
+        <section class="card s8-card-cool top-cool dash-span-4 dash-stretch" aria-labelledby="z2-title">
+          <div class="dash-card-head">
             <div>
-              <div class="kpi-label" style="margin-bottom:12px;">Tiendas</div>
-              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">A</span><span>AmiAmi</span></span><div class="dist-bar"><span style="width:100%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 7.900</a> · <a href="#orders" data-screen-link="orders">Debes S/ 2.400</a></span></div>
-              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">S</span><span>Surugaya</span></span><div class="dist-bar"><span style="width:65%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 5.100</a> · <a href="#orders" data-screen-link="orders">Debes S/ 1.310</a></span></div>
-              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">C</span><span>CDJapan</span></span><div class="dist-bar"><span style="width:35%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 2.800</a> · <a href="#orders" data-screen-link="orders">Sin deuda</a></span></div>
+              <span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span>
+              <h2 id="z2-title">Este ciclo</h2>
             </div>
+          </div>
+          <div class="kpi-amount"><a href="#orders" data-screen-link="orders">S/ 1.290</a> <span style="font-size:18px;font-weight:600;color:var(--text-muted);white-space:nowrap;">de S/ 2.000</span></div>
+          <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual, contando envíos.</p>
+          <div style="margin-top:16px;">
+            <div class="budget-meter" role="img" aria-label="65% del presupuesto consumido"><div class="budget-meter-fill is-ok" style="width:65%;"></div></div>
+            <div class="budget-legend"><span class="chip success"><i data-lucide="circle-check"></i> 65% · vas bien</span><span class="num">Quedan S/ 710</span></div>
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <p class="kpi-sub" style="margin:0;">Hasta <strong>S/ 101</strong> por día para no pasarte</p>
+            <p class="text-muted" style="font-size:12.5px;margin:2px 0 8px;">Reinicia el 1 jul, en 7 días.</p>
+            <a href="#settings" class="btn link sm" data-screen-link="settings">Ajustar presupuesto <i data-lucide="arrow-right"></i></a>
+          </div>
+        </section>
+
+        <!-- ── Tu rango (FRD-12, oculto si la progresión está apagada) ── -->
+        <section class="card top-accent dash-span-4 dash-stretch" aria-labelledby="pg-title">
+          <div class="dash-card-head">
             <div>
-              <div class="kpi-label" style="margin-bottom:12px;">Categorías</div>
-              <div class="dist-row"><span class="d-label"><span>Manga</span></span><div class="dist-bar is-count"><span style="width:100%;"></span></div><a href="#orders" data-screen-link="orders">48 unidades</a></div>
-              <div class="dist-row"><span class="d-label"><span>Figuras</span></span><div class="dist-bar is-count"><span style="width:83%;"></span></div><a href="#orders" data-screen-link="orders">40 unidades</a></div>
-              <div class="dist-row"><span class="d-label"><span>Vinilos</span></span><div class="dist-bar is-count"><span style="width:30%;"></span></div><a href="#orders" data-screen-link="orders">14 unidades</a></div>
-              <div class="dist-row"><span class="d-label"><span>Otros</span></span><div class="dist-bar is-count"><span style="width:21%;"></span></div><a href="#orders" data-screen-link="orders">10 unidades</a></div>
+              <span class="s8-eyebrow-chip"><i data-lucide="trophy"></i> Tu rango</span>
+              <h2 id="pg-title">Escriba del grimorio</h2>
             </div>
+            <span class="chip neutral">Rango 3 de 10</span>
+          </div>
+          <div class="kpi-amount">940 <span style="font-size:13px;font-weight:600;color:var(--text-muted);">puntos</span></div>
+          <p style="margin:6px 0 10px;"><span class="chip success">+120 este mes</span></p>
+          <div class="budget-meter" role="img" aria-label="940 de 1370 puntos hacia Senpai del gremio"><div class="budget-meter-fill is-ok" style="width:39%;"></div></div>
+          <p class="kpi-sub" style="margin-top:8px;">940 de 1370 pts · Te faltan 430 pts para Senpai del gremio</p>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="kpi-label" style="margin-bottom:8px;">Últimas medallas</div>
+            <span class="btn link sm">Ver el álbum 6 de 28 <i data-lucide="arrow-right"></i></span>
           </div>
         </section>
 
@@ -4804,8 +4806,8 @@
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
-     PANTALLA · DASHBOARD · SOBRE PRESUPUESTO (FR-06-06 · AC-06-03)
-     Sólo cambia la zona 2 (presupuesto en rojo + señal NO-color: trama).
+     PANTALLA · RESUMEN · SOBRE PRESUPUESTO (FR-06-06 · AC-06-03)
+     Solo cambia la tarjeta de presupuesto (rojo + señal no-color: trama).
      ═══════════════════════════════════════════════════════════════════ -->
 <section id="d6-dashboard-over-budget" class="screen" aria-labelledby="ob-title">
   <div class="app-shell">
@@ -4826,26 +4828,39 @@
         <div class="app-topbar-left"><p class="app-topbar-title" id="ob-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
-      <div class="page-heading"><div class="page-heading-title"><h1>Hola, Sergio</h1><span class="page-heading-meta">presupuesto excedido este ciclo</span></div></div>
+      <div class="page-heading">
+        <div class="page-heading-title">
+          <h1>Resumen</h1>
+          <span class="page-heading-meta">jueves, 24 jun · todo en PEN</span>
+        </div>
+      </div>
+
       <div class="dash-grid">
-        <section class="card s8-card-cool dash-span-4" aria-labelledby="ob2-title">
-          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span><h2 id="ob2-title">Este ciclo</h2></div></div>
-          <div class="kpi-amount">S/ 2.430 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2.000</span></div>
-          <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual.</p>
-          <div style="margin-top:16px;">
-            <div class="budget-meter" role="img" aria-label="122% del presupuesto consumido, excedido">
-              <div class="budget-meter-fill is-over" style="width:100%;"></div>
-            </div>
-            <div class="budget-legend">
-              <span class="chip destructive"><i data-lucide="alert-triangle"></i> 122% · pasado</span>
-              <span class="num" style="color:var(--destructive);">S/ 430 de más</span>
+
+        <!-- ── Presupuesto (FR-06-06) ─────────────────────────────── -->
+        <section class="card s8-card-cool top-cool dash-span-4" aria-labelledby="ob2-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span>
+              <h2 id="ob2-title">Este ciclo</h2>
             </div>
           </div>
-          <p class="text-muted" style="font-size:12px;margin-top:14px;line-height:1.5;">La trama diagonal marca el exceso aunque no distingas el color (señal no basada sólo en color).</p>
+          <div class="kpi-amount"><a href="#orders" data-screen-link="orders">S/ 2.430</a> <span style="font-size:18px;font-weight:600;color:var(--text-muted);white-space:nowrap;">de S/ 2.000</span></div>
+          <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual, contando envíos.</p>
+          <div style="margin-top:16px;">
+            <div class="budget-meter" role="img" aria-label="122% del presupuesto consumido, excedido"><div class="budget-meter-fill is-over" style="width:100%;"></div></div>
+            <div class="budget-legend"><span class="chip destructive"><i data-lucide="alert-triangle"></i> 122% · pasado</span><span class="num" style="color:var(--destructive);">S/ 430,00 de más</span></div>
+          </div>
+          <p class="text-muted" style="font-size:12px;margin-top:14px;">La trama diagonal marca el exceso aunque no distingas el color.</p>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <p class="kpi-sub" style="margin:0;">Reinicia el 1 jul, en 7 días</p>
+            <p class="text-muted" style="font-size:12.5px;margin:2px 0 8px;">Ahí vuelves a empezar con S/ 2.000.</p>
+            <a href="#settings" class="btn link sm" data-screen-link="settings">Ajustar presupuesto <i data-lucide="arrow-right"></i></a>
+          </div>
         </section>
-        <section class="card dash-span-8" aria-labelledby="ob3-title">
-          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-warm"><i data-lucide="banknote"></i> Desembolso</span><h2 id="ob3-title">Gasto por mes</h2></div></div>
-          <p class="text-muted" style="font-size:13px;">El resto del dashboard no cambia: sólo la zona de presupuesto reacciona al exceso. <a href="#dashboard" class="btn link sm" data-screen-link="dashboard">Volver al dashboard completo <i data-lucide="arrow-right"></i></a></p>
+
+        <section class="card dash-span-8">
+          <p class="text-muted" style="font-size:13px;">El resto de Resumen no cambia. <a href="#dashboard" class="btn link sm" data-screen-link="dashboard">Volver al Resumen completo <i data-lucide="arrow-right"></i></a></p>
         </section>
       </div>
     </div>
@@ -4853,8 +4868,8 @@
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
-     PANTALLA · DASHBOARD · SIN PRESUPUESTO (FR-06-06)
-     La zona 2 muestra una invitación a configurar, no un % sin sentido.
+     PANTALLA · RESUMEN · SIN PRESUPUESTO (FR-06-06)
+     La tarjeta de presupuesto invita a configurarlo, sin porcentaje.
      ═══════════════════════════════════════════════════════════════════ -->
 <section id="d6-dashboard-no-budget" class="screen" aria-labelledby="nb-title">
   <div class="app-shell">
@@ -4875,19 +4890,32 @@
         <div class="app-topbar-left"><p class="app-topbar-title" id="nb-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
-      <div class="page-heading"><div class="page-heading-title"><h1>Hola, Sergio</h1><span class="page-heading-meta">aún sin presupuesto configurado</span></div></div>
+      <div class="page-heading">
+        <div class="page-heading-title">
+          <h1>Resumen</h1>
+          <span class="page-heading-meta">jueves, 24 jun · todo en PEN</span>
+        </div>
+      </div>
+
       <div class="dash-grid">
-        <section class="card s8-card-cool dash-span-4" aria-labelledby="nb2-title">
-          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span><h2 id="nb2-title">Aún sin definir</h2></div></div>
-          <div class="config-cta">
+
+        <!-- ── Presupuesto (FR-06-06) ─────────────────────────────── -->
+        <section class="card s8-card-cool top-cool dash-span-4" aria-labelledby="nb2-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span>
+              <h2 id="nb2-title">Aún sin definir</h2>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;">
             <div style="width:48px;height:48px;border-radius:14px;background:color-mix(in oklch,var(--accent-cool) 12%,transparent);display:grid;place-items:center;color:var(--accent-cool);"><i data-lucide="target" style="width:24px;height:24px;"></i></div>
             <p class="text-secondary" style="margin:0;font-size:13.5px;line-height:1.55;">Pon un tope mensual y te avisamos con color cuando te acerques. Sin presupuesto no hay porcentaje que mostrar.</p>
             <a href="#settings" class="btn primary" data-screen-link="settings"><i data-lucide="sliders-horizontal"></i> Configurar presupuesto</a>
           </div>
         </section>
-        <section class="card dash-span-8" aria-labelledby="nb3-title">
-          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-warm"><i data-lucide="banknote"></i> Desembolso</span><h2 id="nb3-title">Gasto por mes</h2></div></div>
-          <p class="text-muted" style="font-size:13px;">Las demás zonas funcionan igual; sólo el presupuesto pide configuración. <a href="#dashboard" class="btn link sm" data-screen-link="dashboard">Volver al dashboard completo <i data-lucide="arrow-right"></i></a></p>
+
+        <section class="card dash-span-8">
+          <p class="text-muted" style="font-size:13px;">Las demás zonas funcionan igual. <a href="#dashboard" class="btn link sm" data-screen-link="dashboard">Volver al Resumen completo <i data-lucide="arrow-right"></i></a></p>
         </section>
       </div>
     </div>
@@ -4895,9 +4923,8 @@
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
-     PANTALLA · DASHBOARD · SIN DATOS / PRIMER INGRESO (first-run)
-     Colector nuevo: nada registrado, sin presupuesto, no debe nada.
-     Cada zona en su estado vacío calmado + CTAs a primeras acciones.
+     PANTALLA · RESUMEN · SIN DATOS (FR-06-31)
+     Un solo estado vacío para toda la pantalla.
      ═══════════════════════════════════════════════════════════════════ -->
 <section id="d6-dashboard-empty" class="screen" aria-labelledby="emp-title">
   <div class="app-shell">
@@ -4920,25 +4947,26 @@
       </div>
       <div class="page-heading">
         <div class="page-heading-title">
-          <h1>Hola, Sergio</h1>
-          <span class="page-heading-meta">Bienvenido · configura tu espacio</span>
+          <h1>Resumen</h1>
+          <span class="page-heading-meta">jueves, 24 jun · todo en PEN</span>
         </div>
       </div>
 
       <div class="dash-grid">
+
         <section class="card dash-span-12" style="text-align:center;">
           <h2>Todavía no registraste productos</h2>
           <p class="kpi-sub">Agrega tu primera compra y aquí verás cuánto debes, qué viene y cuánto llevas pagado.</p>
-          <a href="#dashboard" class="btn sm">Agregar compra</a>
+          <a href="#dashboard" class="btn primary sm">Agregar compra</a>
         </section>
       </div>
     </div>
   </div>
 </section>
 
-
 <!-- ═══════════════════════════════════════════════════════════════════
-     PANTALLA · DASHBOARD · CARGANDO (skeleton SSR, sin fallback cliente)
+     PANTALLA · RESUMEN · CARGANDO (skeleton SSR, sin fallback cliente)
+     Misma rejilla que la pantalla. La tarjeta de rango no tiene hueco: depende de una preferencia.
      ═══════════════════════════════════════════════════════════════════ -->
 <section id="d6-dashboard-loading" class="screen" aria-labelledby="ld-title">
   <div class="app-shell">
@@ -4959,349 +4987,307 @@
         <div class="app-topbar-left"><p class="app-topbar-title" id="ld-title">Resumen</p></div>
         <div class="app-topbar-right"><span class="app-lang-toggle">ES</span><button class="topbar-iconbtn" type="button" aria-label="Cambiar tema"><i data-lucide="sun"></i></button></div>
       </div>
-      <div class="page-heading"><div class="page-heading-title"><div class="skeleton" style="height:26px;width:180px;border-radius:8px;"></div></div></div>
+      <div class="page-heading"><div class="skeleton" style="height:30px;width:260px;border-radius:8px;"></div></div>
+
       <div class="dash-grid">
-        <div class="card dash-span-8"><div class="skeleton" style="height:14px;width:130px;border-radius:6px;margin-bottom:16px;"></div><div class="skeleton" style="height:38px;width:60%;border-radius:8px;margin-bottom:14px;"></div><div class="skeleton" style="height:11px;width:80%;border-radius:6px;"></div></div>
-        <div class="card dash-span-4"><div class="skeleton" style="height:14px;width:110px;border-radius:6px;margin-bottom:16px;"></div><div class="skeleton" style="height:34px;width:70%;border-radius:8px;margin-bottom:16px;"></div><div class="skeleton" style="height:12px;width:100%;border-radius:999px;"></div></div>
-        <div class="card dash-span-7"><div class="skeleton" style="height:14px;width:120px;border-radius:6px;margin-bottom:18px;"></div><div style="display:flex;gap:8px;align-items:flex-end;height:150px;">
-          <div class="skeleton" style="flex:1;height:40%;border-radius:6px;"></div><div class="skeleton" style="flex:1;height:65%;border-radius:6px;"></div><div class="skeleton" style="flex:1;height:50%;border-radius:6px;"></div><div class="skeleton" style="flex:1;height:90%;border-radius:6px;"></div><div class="skeleton" style="flex:1;height:55%;border-radius:6px;"></div><div class="skeleton" style="flex:1;height:60%;border-radius:6px;"></div>
-        </div></div>
-        <div class="card dash-span-5"><div class="skeleton" style="height:14px;width:120px;border-radius:6px;margin-bottom:18px;"></div><div style="display:flex;flex-direction:column;gap:12px;"><div class="skeleton" style="height:46px;border-radius:10px;"></div><div class="skeleton" style="height:46px;border-radius:10px;"></div><div class="skeleton" style="height:46px;border-radius:10px;"></div></div></div>
+
+        <div class="dash-span-12 kpi-strip"><div class="skeleton" style="height:70px;width:100%;border-radius:8px;"></div><div class="skeleton" style="height:70px;width:100%;border-radius:8px;"></div><div class="skeleton" style="height:70px;width:100%;border-radius:8px;"></div><div class="skeleton" style="height:70px;width:100%;border-radius:8px;"></div></div>
+        <div class="card dash-span-6"><div class="skeleton" style="height:18px;width:140px;border-radius:999px;"></div><div class="skeleton" style="height:16px;width:55%;border-radius:6px;margin-top:12px;"></div><div class="skeleton" style="height:280px;width:100%;border-radius:8px;margin-top:16px;"></div></div>
+        <div class="card dash-span-6"><div class="skeleton" style="height:18px;width:140px;border-radius:999px;"></div><div class="skeleton" style="height:16px;width:55%;border-radius:6px;margin-top:12px;"></div><div class="skeleton" style="height:280px;width:100%;border-radius:8px;margin-top:16px;"></div></div>
+        <div class="card dash-span-6"><div class="skeleton" style="height:18px;width:140px;border-radius:999px;"></div><div class="skeleton" style="height:16px;width:55%;border-radius:6px;margin-top:12px;"></div><div class="skeleton" style="height:260px;width:100%;border-radius:8px;margin-top:16px;"></div></div>
+        <div class="card dash-span-6"><div class="skeleton" style="height:18px;width:140px;border-radius:999px;"></div><div class="skeleton" style="height:16px;width:55%;border-radius:6px;margin-top:12px;"></div><div class="skeleton" style="height:260px;width:100%;border-radius:8px;margin-top:16px;"></div></div>
+        <div class="card dash-span-12"><div class="skeleton" style="height:18px;width:140px;border-radius:999px;"></div><div class="skeleton" style="height:16px;width:55%;border-radius:6px;margin-top:12px;"></div><div class="skeleton" style="height:240px;width:100%;border-radius:8px;margin-top:16px;"></div></div>
+        <div class="card dash-span-6"><div class="skeleton" style="height:18px;width:140px;border-radius:999px;"></div><div class="skeleton" style="height:16px;width:55%;border-radius:6px;margin-top:12px;"></div><div class="skeleton" style="height:200px;width:100%;border-radius:8px;margin-top:16px;"></div></div>
+        <div class="card dash-span-6"><div class="skeleton" style="height:18px;width:140px;border-radius:999px;"></div><div class="skeleton" style="height:16px;width:55%;border-radius:6px;margin-top:12px;"></div><div class="skeleton" style="height:200px;width:100%;border-radius:8px;margin-top:16px;"></div></div>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
-     PANTALLA · DASHBOARD · MÓVIL (zonas apiladas, ancho 390px simulado)
+     PANTALLA · RESUMEN · MÓVIL (zonas apiladas en orden de lectura, barra inferior)
      ═══════════════════════════════════════════════════════════════════ -->
-<!-- Kept from before 2026-12-24: the over-budget, no-budget, loading and phone frames still draw the previous zones. FDD-06 prose is authoritative. -->
 <section id="d6-dashboard-mobile" class="screen" aria-labelledby="mb-title">
   <div style="max-width:412px;margin:0 auto;border:1px solid var(--border);border-radius:24px;overflow:hidden;background:var(--background);box-shadow:var(--shadow-2);">
-    <div class="app-content" style="padding:0 14px 24px;">
+    <div class="app-content" style="padding:0 14px 16px;">
       <div class="app-topbar" style="padding:14px 0;">
-        <button class="topbar-iconbtn" type="button" aria-label="Menú"><i data-lucide="menu"></i></button>
         <p class="app-topbar-title" id="mb-title" style="flex:1;">Resumen</p>
         <span class="app-lang-toggle">ES</span>
       </div>
-      <div class="page-heading" style="padding:4px 0 14px;"><div class="page-heading-title" style="flex-direction:column;align-items:flex-start;gap:2px;"><h1 style="font-size:22px;">Hola, Sergio</h1><span class="page-heading-meta">todo en S/ (soles)</span></div></div>
+      <div class="page-heading" style="padding:4px 0 14px;"><div class="page-heading-title" style="flex-direction:column;align-items:flex-start;gap:2px;"><h1 style="font-size:22px;">Resumen</h1><span class="page-heading-meta">jueves, 24 jun · todo en PEN</span></div></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;">
 
-      <!-- ── KPI strip · 2×2 (forced, viewport-independent) ─────────── -->
-      <section aria-label="Resumen general" style="margin-bottom:14px;">
-        <div class="kpi-strip" style="grid-template-columns:repeat(2,1fr);">
-          <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v">38</span><span class="l">Pedidos</span></span></div>
-          <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v">112</span><span class="l">Productos</span></span></div>
-          <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v">S/ 18.4k</span><span class="l">Comprometido</span></span></div>
-          <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v">9</span><span class="l">Tiendas</span></span></div>
-        </div>
-      </section>
-
-      <!-- ── ZONA 1 · Caja y obligaciones ───────────────────────────── -->
-      <section class="card s8-card-accent top-accent" style="margin-bottom:14px;" aria-label="Caja y obligaciones">
-        <div class="dash-card-head">
-          <div>
-            <span class="s8-eyebrow-chip"><i data-lucide="wallet"></i> Caja y obligaciones</span>
-            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Lo que tienes que tener listo</h2>
+        <!-- ── Totales: cada cifra abre su lista ──────────────────────── -->
+        <section class="" aria-label="Totales">
+          <div class="kpi-strip" style="grid-template-columns:repeat(2,1fr);">
+            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 6.640</a></span><span class="l">Debes</span></span></div>
+            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="circle-dollar-sign"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 11.560</a></span><span class="l">Pagado</span></span></div>
+            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="folder-open"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">S/ 18.400</a></span><span class="l">Valor de productos</span></span></div>
+            <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v"><a href="#orders" data-screen-link="orders">112</a></span><span class="l">Productos, <a href="#orders" data-screen-link="orders">17 por llegar</a></span></span></div>
           </div>
-        </div>
+          <p class="kpi-sub" style="margin-top:10px;"><strong>S/ 200,00</strong> de algo que ya te llegó, sin pago registrado. No cuenta como deuda. Por eso Debes y Pagado no llegan a sumar el Valor de productos. <a href="#orders" class="btn link sm" data-screen-link="orders">Registrar pago <i data-lucide="arrow-right"></i></a></p>
+          <div class="fx-warning" role="status" style="margin-top:10px;">
+            <i data-lucide="alert-triangle"></i>
+            <span>2 productos guardaron su tipo de cambio con otra moneda base. Sus importes quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="#orders" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
+          </div>
+        </section>
 
-        <div style="margin-top:12px;">
-          <div class="kpi-label">A pagar este mes</div>
-          <div class="kpi-amount">S/ 1.840,00</div>
-          <p class="kpi-sub">Incluye <strong>S/ 520,00</strong> ya atrasados de pedidos cuya llegada estimada ya pasó.</p>
-        </div>
-
-        <div style="margin-top:16px;">
-          <div class="kpi-label" style="margin-bottom:4px;">Próximos meses</div>
-          <p class="kpi-sub" style="margin:0 0 12px;">Obligaciones futuras por fecha estimada de pago.</p>
-          <div class="mini-chart" role="img" aria-label="Obligaciones próximos meses: julio S/ 980, agosto S/ 1.310, septiembre S/ 240, octubre S/ 620, noviembre S/ 890">
-            <div class="mini-chart-plot">
-              <div class="mini-bar" style="height:75%;"></div>
-              <div class="mini-bar" style="height:100%;"></div>
-              <div class="mini-bar" style="height:18%;"></div>
-              <div class="mini-bar" style="height:47%;"></div>
-              <div class="mini-bar" style="height:68%;"></div>
+        <!-- ── ZONA 1 · Caja y obligaciones (FR-06-02…05, FR-06-33) ──── -->
+        <section class="card s8-card-accent top-accent" aria-labelledby="m-z1-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip"><i data-lucide="wallet"></i> Caja y obligaciones</span>
+              <h2 id="m-z1-title">Lo que tienes que tener listo</h2>
             </div>
-            <div class="mini-chart-xaxis">
-              <div class="mini-x"><span class="mini-x-val">S/ 980</span><span class="mini-x-lab">jul</span></div>
-              <div class="mini-x"><span class="mini-x-val">S/ 1.310</span><span class="mini-x-lab">ago</span></div>
-              <div class="mini-x"><span class="mini-x-val">S/ 240</span><span class="mini-x-lab">sep</span></div>
-              <div class="mini-x"><span class="mini-x-val">S/ 620</span><span class="mini-x-lab">oct</span></div>
-              <div class="mini-x"><span class="mini-x-val">S/ 890</span><span class="mini-x-lab">nov</span></div>
+            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver lo que debes <i data-lucide="arrow-right"></i></a>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr;gap:18px;">
+            <div>
+              <div class="kpi-label">A pagar este mes</div>
+              <div class="kpi-amount"><a href="#orders" data-screen-link="orders">S/ 1.840,00</a></div>
+              <p class="kpi-sub">Incluye <a href="#orders" data-screen-link="orders">S/ 520,00</a> ya atrasados de productos cuya llegada estimada ya pasó.</p>
+            </div>
+            <div>
+              <div class="kpi-label" style="margin-bottom:4px;">Próximos meses</div>
+              <p class="kpi-sub" style="margin:0 0 12px;">Obligaciones futuras por fecha estimada de pago.</p>
+              <div class="mini-chart" role="group" aria-label="Obligaciones de los próximos meses: jul S/ 980, ago S/ 1.310, sep S/ 240">
+                <div class="mini-chart-plot">
+                  <div class="mini-bar" style="height:75%;"></div>
+                  <div class="mini-bar" style="height:100%;"></div>
+                  <div class="mini-bar" style="height:18%;"></div>
+                </div>
+                <div class="mini-chart-xaxis">
+                  <div class="mini-x"><span class="mini-x-val"><a href="#orders" data-screen-link="orders">S/ 980</a></span><span class="mini-x-lab">jul</span></div>
+                  <div class="mini-x"><span class="mini-x-val"><a href="#orders" data-screen-link="orders">S/ 1.310</a></span><span class="mini-x-lab">ago</span></div>
+                  <div class="mini-x"><span class="mini-x-val"><a href="#orders" data-screen-link="orders">S/ 240</a></span><span class="mini-x-lab">sep</span></div>
+                </div>
+              </div>
+            </div>
+            <p class="kpi-sub">Además, <a href="#orders" data-screen-link="orders">S/ 1.510,00</a> con fecha estimada después de septiembre de 2026.</p>
+            <p class="kpi-sub">Además, <a href="#orders" data-screen-link="orders">S/ 760,00</a> en productos sin fecha de llegada estimada, informativo y fuera de los totales por mes.</p>
+            <p class="kpi-sub">Además, S/ 90,00 que pagaste en productos cancelados y no recuperaste, fuera de las cifras de arriba. <a href="#orders" data-screen-link="orders">Ver cancelados</a></p>
+          </div>
+        </section>
+
+        <!-- ── ZONA 4c · Próximos pagos (atrasados primero) ──────────── -->
+        <section class="card top-warning" aria-labelledby="m-z4c-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip"><i data-lucide="alarm-clock"></i> Próximos pagos</span>
+              <h2 id="m-z4c-title">Lo que toca pagar</h2>
             </div>
           </div>
-        </div>
-
-        <div class="paidbar-wrap" style="margin-top:16px;">
-          <div class="kpi-label" style="margin-bottom:8px;">Pagado vs pendiente</div>
-          <p class="paidbar-label">Comprometido <strong>S/ 18.400</strong> en toda la colección.</p>
-          <div class="paidbar" role="img" aria-label="Del total comprometido S/ 18.400, pagado S/ 13.790 y pendiente S/ 4.610">
-            <span class="seg-paid" style="width:75%;"></span>
-            <span class="seg-pending" style="width:25%;"></span>
-          </div>
-          <div class="paidbar-ends" style="flex-direction:column;align-items:flex-start;gap:6px;">
-            <span class="pe"><span class="dot" style="background:var(--success);"></span>Pagado <strong>S/ 13.790</strong></span>
-            <span class="pe"><span class="dot" style="background:color-mix(in oklch, var(--warning) 82%, var(--text-primary));"></span>Pendiente · deuda viva <strong>S/ 4.610</strong></span>
-          </div>
-          <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760,00</strong> en pedidos <strong>sin fecha de llegada estimada</strong> — informativo, fuera de los totales por mes.</p>
-        </div>
-
-        <div class="fx-warning" role="status" style="margin-top:14px;">
-          <i data-lucide="alert-triangle"></i>
-          <span>2 pedidos guardaron su tipo de cambio con otra moneda base. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="#orders" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
-        </div>
-      </section>
-
-      <!-- ── ZONA 2 · Presupuesto ───────────────────────────────────── -->
-      <section class="card s8-card-cool top-cool" style="margin-bottom:14px;" aria-label="Presupuesto">
-        <div class="dash-card-head">
-          <div>
-            <span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span>
-            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Este ciclo</h2>
-          </div>
-        </div>
-        <div class="kpi-amount" style="margin-top:12px;">S/ 1.290 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2.000</span></div>
-        <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual (reinicia el día 1). Es la misma plata desembolsada este mes.</p>
-        <div style="margin-top:16px;">
-          <div class="budget-meter" role="img" aria-label="65% del presupuesto consumido"><div class="budget-meter-fill is-ok" style="width:65%;"></div></div>
-          <div class="budget-legend">
-            <span class="chip success"><i data-lucide="circle-check"></i> 65% · vas bien</span>
-            <span class="num">Quedan S/ 710</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── ZONA 2b · Puntualidad ──────────────────────────────────── -->
-      <section class="card top-success" style="margin-bottom:14px;" aria-label="Puntualidad">
-        <div class="dash-card-head">
-          <div>
-            <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
-            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Llegadas a tiempo</h2>
-          </div>
-        </div>
-        <div style="display:flex;justify-content:center;margin:16px 0 14px;">
-          <div class="donut is-thin" style="width:150px;height:150px;">
-            <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% a tiempo, 22% tarde">
-              <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
-              <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);" stroke-dasharray="78 22" stroke-dashoffset="0"></circle>
-              <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--warning);" stroke-dasharray="22 78" stroke-dashoffset="-78"></circle>
-            </svg>
-            <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">A tiempo</div></div></div>
-          </div>
-        </div>
-        <div class="donut-legend punt-legend">
-          <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">A tiempo</span><span class="dl-val">78%</span></div>
-          <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Tarde</span><span class="dl-val">22%</span></div>
-        </div>
-        <p class="kpi-sub" style="margin:12px 0 0;">De cada 10 pedidos, unos 8 llegan dentro de la ventana estimada.</p>
-      </section>
-
-      <!-- ── ZONA 3 · Tendencias (3 line charts stacked) ────────────── -->
-      <section class="card top-warm" style="margin-bottom:14px;" aria-label="Tendencias">
-        <div class="dash-card-head" style="margin-bottom:12px;">
-          <div>
-            <span class="s8-eyebrow-chip tone-warm"><i data-lucide="line-chart"></i> Gráficos</span>
-            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Tendencias</h2>
-          </div>
-        </div>
-        <span class="range-trigger" role="img" aria-label="Rango de estos gráficos: últimos 6 meses" style="cursor:default;align-self:flex-start;">
-          <i data-lucide="calendar" class="rt-cal"></i>
-          <span>Últimos 6 meses</span>
-        </span>
-
-        <div style="display:grid;grid-template-columns:1fr;gap:18px;margin-top:14px;">
-          <div>
-            <h3 style="font-size:14px;font-weight:600;margin:0;">Gasto por mes</h3>
-            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Lo desembolsado cada mes, por fecha de pago.</p>
-            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Gasto por mes, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polygon class="lc-area" points="16,190.0 16.0,152.8 129.2,130.3 242.4,102.3 355.6,75.1 468.8,66.5 582.0,42.1 582.0,190.0" style="fill:var(--accent)"/><polyline class="lc-line" points="16.0,152.8 129.2,130.3 242.4,102.3 355.6,75.1 468.8,66.5 582.0,42.1" style="stroke:var(--accent)"/><circle class="lc-dot" cx="16.0" cy="152.8" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="129.2" cy="130.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="242.4" cy="102.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="355.6" cy="75.1" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="468.8" cy="66.5" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="582.0" cy="42.1" r="4" style="stroke:var(--accent)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text><text class="lc-lastlabel" x="576.0" y="31.1" text-anchor="end">S/ 1,290</text></svg></div>
-          </div>
-
-          <div>
-            <h3 style="font-size:14px;font-weight:600;margin:0;">Pedidos hechos vs llegados</h3>
-            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Ritmo de compra frente a llegadas.</p>
-            <div class="chart-legend" style="margin:0 0 6px;">
-              <span><span class="legend-dot" style="background:var(--accent);"></span> Hechos</span>
-              <span><span class="legend-dot" style="background:var(--accent-cool);"></span> Llegados</span>
-            </div>
-            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Pedidos hechos vs llegados, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polyline class="lc-line" points="16.0,155.6 129.2,121.2 242.4,132.7 355.6,63.9 468.8,98.3 582.0,75.3" style="stroke:var(--accent)"/><circle class="lc-dot" cx="16.0" cy="155.6" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="129.2" cy="121.2" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="242.4" cy="132.7" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="355.6" cy="63.9" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="468.8" cy="98.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="582.0" cy="75.3" r="4" style="stroke:var(--accent)"/><polyline class="lc-line" points="16.0,132.7 129.2,132.7 242.4,86.8 355.6,144.1 468.8,155.6 582.0,63.9" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="16.0" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="129.2" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="242.4" cy="86.8" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="355.6" cy="144.1" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="468.8" cy="155.6" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="582.0" cy="63.9" r="4" style="stroke:var(--accent-cool)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text></svg></div>
-          </div>
-
-          <div>
-            <h3 style="font-size:14px;font-weight:600;margin:0;">Deuda viva</h3>
-            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Saldo pendiente al cierre de cada mes.</p>
-            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Deuda viva al cierre de cada mes, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polygon class="lc-area" points="16,190.0 16.0,62.5 129.2,18.9 242.4,21.4 355.6,27.3 468.8,41.6 582.0,31.4 582.0,190.0" style="fill:var(--warning)"/><polyline class="lc-line" points="16.0,62.5 129.2,18.9 242.4,21.4 355.6,27.3 468.8,41.6 582.0,31.4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="16.0" cy="62.5" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="129.2" cy="18.9" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="242.4" cy="21.4" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="355.6" cy="27.3" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="468.8" cy="41.6" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="582.0" cy="31.4" r="4" style="stroke:var(--warning)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text><text class="lc-lastlabel" x="576.0" y="20.4" text-anchor="end">S/ 4,610</text></svg></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── ZONA 4b · Movimiento de pedidos ────────────────────────── -->
-      <section class="card top-info" style="margin-bottom:14px;" aria-label="Movimiento de pedidos">
-        <div class="dash-card-head" style="margin-bottom:12px;">
-          <div>
-            <span class="s8-eyebrow-chip"><i data-lucide="list"></i> Movimiento de pedidos</span>
-          </div>
-        </div>
-        <div class="mini-tabs" role="tablist" aria-label="Vista de pedidos" style="margin-bottom:12px;max-width:100%;overflow-x:auto;">
-          <button class="mini-tab is-active" role="tab" aria-selected="true" data-activity-tab="recent">Últimos</button>
-          <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="upcoming">Próximas llegadas</button>
-          <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="overdue">Atrasados <span class="badge num">2</span></button>
-        </div>
-
-        <div class="activity-pane is-active" data-activity-pane="recent" role="tabpanel">
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">H</div>
+            <div class="activity-main"><strong>HMV Japan</strong><small>Vinilo City Pop</small></div>
+            <div class="activity-meta"><span class="num">S/ 520,00</span><br><span class="chip warning"><i data-lucide="alarm-clock"></i> vencido 12 jun</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">S</div>
+            <div class="activity-main"><strong>Solaris Books</strong><small>Tomo 14 edición limitada</small></div>
+            <div class="activity-meta"><span class="num">S/ 320,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto, 28 jun</span></div>
+          </a>
           <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">A</div>
-            <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
+            <div class="activity-main"><strong>AmiAmi</strong><small>Figura escala 1/7</small></div>
+            <div class="activity-meta"><span class="num">S/ 680,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto, 4 jul</span></div>
+          </a>
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">C</div>
+            <div class="activity-main"><strong>CDJapan</strong><small>Box set de aniversario</small></div>
+            <div class="activity-meta"><span class="num">S/ 240,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 ago</span></div>
+          </a>
+          <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a></div>
+        </section>
+
+        <!-- ── ZONA 4b · Últimos / Próximas llegadas / Atrasados ────── -->
+        <section class="card top-info" aria-labelledby="m-z4b-title">
+          <div class="dash-card-head" style="margin-bottom:14px;">
+            <div>
+              <span class="s8-eyebrow-chip"><i data-lucide="list"></i> Movimiento de productos</span>
+              <h2 id="m-z4b-title">Movimiento de productos</h2>
+            </div>
+          </div>
+          <div class="mini-tabs" role="tablist" aria-label="Vista de productos" style="max-width:100%;overflow-x:auto;">
+            <button class="mini-tab is-active" role="tab" aria-selected="true" data-activity-tab="recent">Últimos</button>
+            <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="upcoming">Próximas llegadas</button>
+            <button class="mini-tab" role="tab" aria-selected="false" data-activity-tab="overdue">Atrasados <span class="badge num">2</span></button>
+          </div>
+
+          <div class="activity-pane is-active" data-activity-pane="recent" role="tabpanel">
+          <a class="activity-item" href="#orders" data-screen-link="orders">
+            <div class="store-avatar s32">A</div>
+            <div class="activity-main"><strong>AmiAmi</strong><small>Figura escala 1/7</small></div>
             <div class="activity-meta"><span class="num">S/ 420,00</span><br><span class="text-muted">16 jun</span></div>
           </a>
           <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">S</div>
-            <div class="activity-main"><strong>Surugaya</strong><small>ORD-20260612-01</small></div>
+            <div class="activity-main"><strong>Surugaya</strong><small>Artbook usado</small></div>
             <div class="activity-meta"><span class="num">¥ 9.800</span><br><span class="text-muted">12 jun · FX pendiente</span></div>
           </a>
           <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">C</div>
-            <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
+            <div class="activity-main"><strong>CDJapan</strong><small>Box set de aniversario</small></div>
             <div class="activity-meta"><span class="num">S/ 180,00</span><br><span class="text-muted">8 jun</span></div>
           </a>
           <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">M</div>
-            <div class="activity-main"><strong>Mercado Manga PE</strong><small>ORD-20260603-01</small></div>
+            <div class="activity-main"><strong>Mercado Manga PE</strong><small>Tomo 7</small></div>
             <div class="activity-meta"><span class="num">S/ 95,00</span><br><span class="text-muted">3 jun</span></div>
           </a>
-          <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver todos los pedidos <i data-lucide="arrow-right"></i></a></div>
-        </div>
+            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver todos los productos <i data-lucide="arrow-right"></i></a></div>
+          </div>
 
-        <div class="activity-pane" data-activity-pane="upcoming" role="tabpanel">
-          <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+          <div class="activity-pane" data-activity-pane="upcoming" role="tabpanel">
+          <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">S</div>
-            <div class="activity-main"><strong>Solaris Books &amp; Records</strong><small>ORD-20260508-01</small></div>
-            <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 22 jun</span></div>
+            <div class="activity-main"><strong>Solaris Books</strong><small>Tomo 14 edición limitada</small></div>
+            <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 28 jun</span></div>
+            <span class="btn ghost sm">Llegó</span>
           </a>
-          <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+          <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">A</div>
-            <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-            <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 28 jun – 4 jul</span></div>
+            <div class="activity-main"><strong>AmiAmi</strong><small>Figura escala 1/7</small></div>
+            <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 4 jul</span></div>
+            <span class="btn ghost sm">Llegó</span>
           </a>
-          <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
-            <div class="store-avatar s32">C</div>
-            <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-            <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 10 jul</span></div>
-          </a>
-          <div style="margin-top:10px;"><a href="#deliveries" class="btn link sm" data-screen-link="deliveries">Ir a entregas <i data-lucide="arrow-right"></i></a></div>
-        </div>
+            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver lo que falta llegar <i data-lucide="arrow-right"></i></a></div>
+          </div>
 
-        <div class="activity-pane" data-activity-pane="overdue" role="tabpanel">
+          <div class="activity-pane" data-activity-pane="overdue" role="tabpanel">
           <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">H</div>
-            <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
+            <div class="activity-main"><strong>HMV Japan</strong><small>Vinilo City Pop</small></div>
             <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 12 d</span></div>
+            <span class="btn ghost sm">Llegó</span>
           </a>
           <a class="activity-item" href="#orders" data-screen-link="orders">
             <div class="store-avatar s32">T</div>
-            <div class="activity-main"><strong>Toy Plaza</strong><small>ORD-20260402-02</small></div>
+            <div class="activity-main"><strong>Toy Plaza</strong><small>Nendoroid</small></div>
             <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 30 d</span></div>
+            <span class="btn ghost sm">Llegó</span>
           </a>
-          <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
-        </div>
-      </section>
-
-      <!-- ── ZONA 4c · Próximos pagos ───────────────────────────────── -->
-      <section class="card top-warning" style="margin-bottom:14px;" aria-label="Próximos pagos">
-        <div class="dash-card-head">
-          <div>
-            <span class="s8-eyebrow-chip"><i data-lucide="alarm-clock"></i> Próximos pagos</span>
-            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Lo que toca pagar</h2>
+            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
           </div>
-        </div>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
-          <div class="store-avatar s32">S</div>
-          <div class="activity-main"><strong>Solaris Books</strong><small>ORD-20260508-01</small></div>
-          <div class="activity-meta"><span class="num">S/ 320,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto</span></div>
-        </a>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
-          <div class="store-avatar s32">A</div>
-          <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-          <div class="activity-meta"><span class="num">S/ 680,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 28 jun</span></div>
-        </a>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
-          <div class="store-avatar s32">C</div>
-          <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-          <div class="activity-meta"><span class="num">S/ 240,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 jul</span></div>
-        </a>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
-          <div class="store-avatar s32">H</div>
-          <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
-          <div class="activity-meta"><span class="num">S/ 210,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 14 jul</span></div>
-        </a>
-        <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a></div>
-      </section>
+        </section>
 
-      <!-- ── ZONA 5 · Estado de la colección (stacked) ──────────────── -->
-      <section class="card s8-card-warm top-warm" aria-label="Tu colección">
-        <div class="dash-card-head">
-          <div>
-            <span class="s8-eyebrow-chip tone-warm"><i data-lucide="boxes"></i> Tu colección</span>
-            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">El panorama completo</h2>
-          </div>
-          <a href="#stores" class="btn link sm" data-screen-link="stores">Ver tiendas <i data-lucide="arrow-right"></i></a>
-        </div>
-
-        <div style="margin-top:14px;">
-          <div class="kpi-label" style="margin-bottom:10px;">Por estado del pedido</div>
-          <div class="status-bar" role="img" aria-label="Pedidos por estado: Abierto 16, En camino 9, Completo 11, Cancelado 2">
-            <span class="sg-open" style="width:42%;"></span>
-            <span class="sg-transit" style="width:24%;"></span>
-            <span class="sg-done" style="width:29%;"></span>
-            <span class="sg-cancel" style="width:5%;"></span>
-          </div>
-          <div class="status-legend">
-            <span class="chip accent"><i data-lucide="circle-dot"></i> Abierto <span class="n">16</span></span>
-            <span class="chip info"><i data-lucide="truck"></i> En camino <span class="n">9</span></span>
-            <span class="chip success"><i data-lucide="circle-check"></i> Completo <span class="n">11</span></span>
-            <span class="chip neutral"><i data-lucide="ban"></i> Cancelado <span class="n">2</span></span>
-          </div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:1fr;gap:24px;margin-top:22px;">
-          <div>
-            <div class="kpi-label" style="margin-bottom:12px;">Gasto por categoría <span style="text-transform:none;letter-spacing:0;color:var(--text-muted);font-weight:400;">· dinero</span></div>
-            <div class="donut-block">
-              <div class="donut is-thin">
-                <svg viewBox="0 0 42 42" role="img" aria-label="Gasto por categoría: Figuras S/ 6.9k, Manga S/ 4.8k, Vinilos S/ 2.9k, Cards S/ 1.9k">
-                  <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
-                  <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--accent);"       stroke-dasharray="41.8 58.2" stroke-dashoffset="0"></circle>
-                  <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--accent-cool);"  stroke-dasharray="29.1 70.9" stroke-dashoffset="-41.8"></circle>
-                  <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--accent-warm);"  stroke-dasharray="17.6 82.4" stroke-dashoffset="-70.9"></circle>
-                  <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);"      stroke-dasharray="11.5 88.5" stroke-dashoffset="-88.5"></circle>
-                </svg>
-                <div class="donut-center"><div><div class="dc-total">S/ 16.5k</div><div class="dc-label">Total</div></div></div>
-              </div>
-              <div class="donut-legend">
-                <div class="dl-row"><span class="dl-dot" style="background:var(--accent);"></span><span class="dl-name">Figuras</span><span class="dl-val">S/ 6.9k</span></div>
-                <div class="dl-row"><span class="dl-dot" style="background:var(--accent-cool);"></span><span class="dl-name">Manga</span><span class="dl-val">S/ 4.8k</span></div>
-                <div class="dl-row"><span class="dl-dot" style="background:var(--accent-warm);"></span><span class="dl-name">Vinilos</span><span class="dl-val">S/ 2.9k</span></div>
-                <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">Cards</span><span class="dl-val">S/ 1.9k</span></div>
-              </div>
+<!-- ── Por tienda y categoría ─────────────────────────────── -->
+        <section class="card s8-card-warm top-warm" aria-labelledby="m-z5-title">
+          <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-warm"><i data-lucide="store"></i> Compras</span><h2 id="m-z5-title">Por tienda y categoría</h2></div></div>
+          <div class="coll-row" style="grid-template-columns:minmax(0,1fr);">
+            <div>
+              <div class="kpi-label" style="margin-bottom:12px;">Tiendas</div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">A</span><span>AmiAmi</span></span><div class="dist-bar"><span style="width:100%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 7.900</a> · <a href="#orders" data-screen-link="orders">Debes S/ 2.400</a></span></div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">S</span><span>Surugaya</span></span><div class="dist-bar"><span style="width:65%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 5.100</a> · <a href="#orders" data-screen-link="orders">Debes S/ 1.310</a></span></div>
+              <div class="dist-row"><span class="d-label"><span class="store-avatar s24">C</span><span>CDJapan</span></span><div class="dist-bar"><span style="width:35%;"></span></div><span><a href="#orders" data-screen-link="orders">S/ 2.800</a> · <a href="#orders" data-screen-link="orders">Sin deuda</a></span></div>
+            </div>
+            <div>
+              <div class="kpi-label" style="margin-bottom:12px;">Categorías</div>
+              <div class="dist-row"><span class="d-label"><span>Manga</span></span><div class="dist-bar is-count"><span style="width:100%;"></span></div><a href="#orders" data-screen-link="orders">48 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Figuras</span></span><div class="dist-bar is-count"><span style="width:83%;"></span></div><a href="#orders" data-screen-link="orders">40 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Vinilos</span></span><div class="dist-bar is-count"><span style="width:30%;"></span></div><a href="#orders" data-screen-link="orders">14 unidades</a></div>
+              <div class="dist-row"><span class="d-label"><span>Otros</span></span><div class="dist-bar is-count"><span style="width:21%;"></span></div><a href="#orders" data-screen-link="orders">10 unidades</a></div>
             </div>
           </div>
+        </section>
 
+        <section class="card top-warm" aria-label="Tendencias">
+          <span class="s8-eyebrow-chip tone-warm"><i data-lucide="line-chart"></i> Gráficos</span>
+          <h2 style="font-size:16px;font-weight:600;margin:6px 0 2px;">Tendencias</h2>
+          <p class="kpi-sub" style="margin:0 0 10px;">El rango de la derecha aplica solo a estos gráficos.</p>
+          <span class="range-trigger" role="img" aria-label="Rango de estos gráficos: últimos 6 meses" style="cursor:default;"><i data-lucide="calendar" class="rt-cal"></i><span>Últimos 6 meses</span></span>
+          <div style="display:grid;grid-template-columns:1fr;gap:18px;margin-top:14px;">
           <div>
-            <div class="kpi-label" style="margin-bottom:12px;">Productos por categoría <span style="text-transform:none;letter-spacing:0;color:var(--text-muted);font-weight:400;">· conteo</span></div>
-            <div class="dist-row"><span class="d-label">Figuras</span><div class="dist-bar is-count"><span style="width:83%;"></span></div><span class="d-val num">34</span></div>
-            <div class="dist-row"><span class="d-label">Manga</span><div class="dist-bar is-count"><span style="width:100%;"></span></div><span class="d-val num">41</span></div>
-            <div class="dist-row"><span class="d-label">Vinilos</span><div class="dist-bar is-count"><span style="width:54%;"></span></div><span class="d-val num">22</span></div>
-            <div class="dist-row"><span class="d-label">Cards</span><div class="dist-bar is-count"><span style="width:37%;"></span></div><span class="d-val num">15</span></div>
+            <h3 style="font-size:14px;font-weight:600;margin:0;">Gasto por mes</h3>
+            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Lo desembolsado cada mes: pagos de productos más costos de envío.</p>
+            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Gasto por mes, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polygon class="lc-area" points="16,190.0 16.0,152.8 129.2,130.3 242.4,102.3 355.6,75.1 468.8,66.5 582.0,42.1 582.0,190.0" style="fill:var(--accent)"/><polyline class="lc-line" points="16.0,152.8 129.2,130.3 242.4,102.3 355.6,75.1 468.8,66.5 582.0,42.1" style="stroke:var(--accent)"/><circle class="lc-dot" cx="16.0" cy="152.8" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="129.2" cy="130.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="242.4" cy="102.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="355.6" cy="75.1" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="468.8" cy="66.5" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="582.0" cy="42.1" r="4" style="stroke:var(--accent)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text><text class="lc-lastlabel" x="576.0" y="31.1" text-anchor="end">S/ 1,290</text></svg></div>
           </div>
+          <div>
+            <h3 style="font-size:14px;font-weight:600;margin:0;">Deuda viva</h3>
+            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Tu saldo pendiente al cierre de cada mes.</p>
+            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Deuda viva al cierre de cada mes, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polygon class="lc-area" points="16,190.0 16.0,62.5 129.2,18.9 242.4,21.4 355.6,27.3 468.8,41.6 582.0,31.4 582.0,190.0" style="fill:var(--warning)"/><polyline class="lc-line" points="16.0,62.5 129.2,18.9 242.4,21.4 355.6,27.3 468.8,41.6 582.0,31.4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="16.0" cy="62.5" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="129.2" cy="18.9" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="242.4" cy="21.4" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="355.6" cy="27.3" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="468.8" cy="41.6" r="4" style="stroke:var(--warning)"/><circle class="lc-dot" cx="582.0" cy="31.4" r="4" style="stroke:var(--warning)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text><text class="lc-lastlabel" x="576.0" y="20.4" text-anchor="end">S/ 6,640</text></svg></div>
+          </div>
+          <div>
+            <h3 style="font-size:14px;font-weight:600;margin:0;">Productos hechos vs llegados</h3>
+            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Ritmo de compra frente a llegadas.</p>
+            <div class="chart-legend" style="margin:0 0 6px;"><span><span class="legend-dot" style="background:var(--accent);"></span> Hechos</span><span><span class="legend-dot" style="background:var(--accent-cool);"></span> Llegados</span></div>
+            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Productos hechos vs llegados, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polyline class="lc-line" points="16.0,155.6 129.2,121.2 242.4,132.7 355.6,63.9 468.8,98.3 582.0,75.3" style="stroke:var(--accent)"/><circle class="lc-dot" cx="16.0" cy="155.6" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="129.2" cy="121.2" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="242.4" cy="132.7" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="355.6" cy="63.9" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="468.8" cy="98.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="582.0" cy="75.3" r="4" style="stroke:var(--accent)"/><polyline class="lc-line" points="16.0,132.7 129.2,132.7 242.4,86.8 355.6,144.1 468.8,155.6 582.0,63.9" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="16.0" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="129.2" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="242.4" cy="86.8" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="355.6" cy="144.1" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="468.8" cy="155.6" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="582.0" cy="63.9" r="4" style="stroke:var(--accent-cool)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text></svg></div>
+          </div>
+          </div>
+        </section>
 
-          <div>
-            <div class="kpi-label" style="margin-bottom:12px;">Tiendas top</div>
-            <div class="dist-row"><span class="d-label"><span class="store-avatar s24">A</span> AmiAmi</span><div class="dist-bar"><span style="width:100%;"></span></div><span class="d-val num">S/ 5.2k</span></div>
-            <div class="dist-row"><span class="d-label"><span class="store-avatar s24">S</span> Surugaya</span><div class="dist-bar"><span style="width:79%;"></span></div><span class="d-val num">S/ 4.1k</span></div>
-            <div class="dist-row"><span class="d-label"><span class="store-avatar s24">C</span> CDJapan</span><div class="dist-bar"><span style="width:54%;"></span></div><span class="d-val num">S/ 2.8k</span></div>
+        <!-- ── Puntualidad (FR-06-17) ─────────────────────────────── -->
+        <section class="card top-success " aria-labelledby="m-z2b-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
+              <h2 id="m-z2b-title">Llegadas dentro de plazo</h2>
+            </div>
+            <button class="topbar-iconbtn-info" type="button" aria-label="Cómo medimos esto" title="Comparamos la fecha en que te llegó cada producto con la llegada que se estimaba. Si llegó después de esa ventana, cuenta como fuera de plazo." style="background:none;border:0;color:var(--text-muted);cursor:help;"><i data-lucide="info"></i></button>
           </div>
-        </div>
-      </section>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+            <div class="donut is-thin" style="width:150px;height:150px;">
+              <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% en plazo, 22% fuera de plazo">
+                <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
+                <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);" stroke-dasharray="78 22" stroke-dashoffset="0"></circle>
+                <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--warning);" stroke-dasharray="22 78" stroke-dashoffset="-78"></circle>
+              </svg>
+              <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">En plazo</div></div></div>
+            </div>
+            <div class="donut-legend punt-legend">
+              <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">En plazo</span><span class="dl-val">78%</span></div>
+              <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Fuera de plazo</span><span class="dl-val">22%</span></div>
+            </div>
+            <a href="#deliveries" class="btn link sm" data-screen-link="deliveries">Ver entregas <i data-lucide="arrow-right"></i></a>
+            <p class="kpi-sub" style="margin:0;">3 llegadas sin fecha o sin llegada estimada quedan fuera del cálculo.</p>
+          </div>
+        </section>
+
+        <!-- ── Presupuesto (FR-06-06) ─────────────────────────────── -->
+        <section class="card s8-card-cool top-cool " aria-labelledby="m-z2-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span>
+              <h2 id="m-z2-title">Este ciclo</h2>
+            </div>
+          </div>
+          <div class="kpi-amount"><a href="#orders" data-screen-link="orders">S/ 1.290</a> <span style="font-size:18px;font-weight:600;color:var(--text-muted);white-space:nowrap;">de S/ 2.000</span></div>
+          <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual, contando envíos.</p>
+          <div style="margin-top:16px;">
+            <div class="budget-meter" role="img" aria-label="65% del presupuesto consumido"><div class="budget-meter-fill is-ok" style="width:65%;"></div></div>
+            <div class="budget-legend"><span class="chip success"><i data-lucide="circle-check"></i> 65% · vas bien</span><span class="num">Quedan S/ 710</span></div>
+          </div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+            <p class="kpi-sub" style="margin:0;">Hasta <strong>S/ 101</strong> por día para no pasarte</p>
+            <p class="text-muted" style="font-size:12.5px;margin:2px 0 8px;">Reinicia el 1 jul, en 7 días.</p>
+            <a href="#settings" class="btn link sm" data-screen-link="settings">Ajustar presupuesto <i data-lucide="arrow-right"></i></a>
+          </div>
+        </section>
+
+        <!-- ── Tu rango (FRD-12, oculto si la progresión está apagada) ── -->
+        <section class="card top-accent" aria-labelledby="m-pg-title">
+          <div class="dash-card-head">
+            <div>
+              <span class="s8-eyebrow-chip"><i data-lucide="trophy"></i> Tu rango</span>
+              <h2 id="m-pg-title">Escriba del grimorio</h2>
+            </div>
+            <span class="chip neutral">Rango 3 de 10</span>
+          </div>
+          <div class="kpi-amount">940 <span style="font-size:13px;font-weight:600;color:var(--text-muted);">puntos</span></div>
+          <p style="margin:6px 0 10px;"><span class="chip success">+120 este mes</span></p>
+          <div class="budget-meter" role="img" aria-label="940 de 1370 puntos hacia Senpai del gremio"><div class="budget-meter-fill is-ok" style="width:39%;"></div></div>
+          <p class="kpi-sub" style="margin-top:8px;">940 de 1370 pts · Te faltan 430 pts para Senpai del gremio</p>
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+            <div class="kpi-label" style="margin-bottom:8px;">Últimas medallas</div>
+            <span class="btn link sm">Ver el álbum 6 de 28 <i data-lucide="arrow-right"></i></span>
+          </div>
+        </section>
+
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin:14px 0 0;"><span class="btn primary"><i data-lucide="plus"></i> Agregar compra</span></div>
     </div>
+    <nav aria-label="Secciones" style="display:flex;border-top:1px solid var(--border);background:var(--surface);"><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="package"></i>Pedidos</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--accent);"><i data-lucide="layout-dashboard"></i>Resumen</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="truck"></i>Entregas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="store"></i>Tiendas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="menu"></i>Más</span></nav>
   </div>
 </section>
 
@@ -5429,11 +5415,11 @@
   const navCurrentEl = document.getElementById('demo-nav-current');
   const SCREEN_LABELS = {
     'dashboard':                'Dashboard',
-    'd6-dashboard-empty':       'Dashboard · Sin datos',
-    'd6-dashboard-over-budget': 'Dashboard · Sobre presupuesto',
-    'd6-dashboard-no-budget':   'Dashboard · Sin presupuesto',
-    'd6-dashboard-loading':     'Dashboard · Cargando',
-    'd6-dashboard-mobile':      'Dashboard · Móvil',
+    'd6-dashboard-empty':       'Resumen · Sin datos',
+    'd6-dashboard-over-budget': 'Resumen · Sobre presupuesto',
+    'd6-dashboard-no-budget':   'Resumen · Sin presupuesto',
+    'd6-dashboard-loading':     'Resumen · Cargando',
+    'd6-dashboard-mobile':      'Resumen · Móvil',
   };
 
   function showScreen(id) {
@@ -5603,9 +5589,9 @@
     function debtData(count) {
       const r = rng(count * 71 + 29);
       const labels = monthLabels(count);
-      const values = labels.map(() => 3700 + Math.round(r() * 1500));
+      const values = labels.map(() => 5200 + Math.round(r() * 1500));
       // Current outstanding balance matches "deuda viva" in the cash card.
-      values[values.length - 1] = 4610;
+      values[values.length - 1] = 6640;
       return { labels, unit: 'soles', series: [
         { name: 'Deuda viva', color: 'var(--warning)', values },
       ]};
@@ -5702,7 +5688,7 @@
 
     function applyRange(count, label) {
       renderLineChart(spendWrap, spendData(count), { area: true, directLast: true, aria: 'Gasto por mes, ' + count + ' meses' });
-      renderLineChart(activityWrap, activityData(count), { aria: 'Pedidos hechos vs llegados, ' + count + ' meses' });
+      renderLineChart(activityWrap, activityData(count), { aria: 'Productos hechos vs llegados, ' + count + ' meses' });
       renderLineChart(debtWrap, debtData(count), { area: true, directLast: true, aria: 'Deuda viva al cierre de cada mes, ' + count + ' meses' });
       const labelEl = document.getElementById('range-label');
       if (label && labelEl) labelEl.textContent = label;
