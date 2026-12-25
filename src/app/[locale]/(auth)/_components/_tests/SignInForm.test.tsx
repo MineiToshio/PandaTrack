@@ -27,6 +27,7 @@ const translationMap: Record<string, string> = {
   // Spanish on purpose: the server messages are English, so the two can never be confused.
   invalidCredentials: "Correo o contraseña incorrectos.",
   emailInvalid: "Ingresa un correo válido.",
+  tooManyAttempts: "Demasiados intentos. Espera unos segundos y vuelve a intentarlo.",
   generic: "Algo salió mal. Inténtalo de nuevo.",
   show: "Show password",
   hide: "Hide password",
@@ -98,7 +99,8 @@ describe("SignInForm", () => {
       "invalidCredentials",
     ],
     ["malformed email", "INVALID_EMAIL", 400, "Invalid email", "emailInvalid"],
-    ["rate limit, which has no code", undefined, 429, "Too many requests. Please try again later.", "generic"],
+    ["rate limit, which has no code", undefined, 429, "Too many requests. Please try again later.", "tooManyAttempts"],
+    ["rate limit even with a code", "INVALID_EMAIL_OR_PASSWORD", 429, "Invalid email or password", "tooManyAttempts"],
     ["server failure", "FAILED_TO_CREATE_SESSION", 401, "Failed to create session", "generic"],
     ["unknown code", "SOMETHING_NEW", 500, "Internal server error", "generic"],
     ["no code and no message", undefined, 500, undefined, "generic"],

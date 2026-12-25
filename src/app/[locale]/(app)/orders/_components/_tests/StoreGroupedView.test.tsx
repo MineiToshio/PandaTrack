@@ -548,7 +548,11 @@ describe("StoreGroupedView", () => {
 
       expect(screen.getByText("Akiba Books")).toBeInTheDocument();
       expect(screen.queryByText("storeView.viewStore")).not.toBeInTheDocument();
-      expect(screen.getAllByText("storeView.registerPayment").length).toBeGreaterThan(0);
+      for (const button of registerPaymentButtons()) expect(button).toBeEnabled();
+      fireEvent.click(registerPaymentButtons()[0]);
+      expect(openPayment).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ storeId: store.id, source: "orders" }),
+      );
     });
   });
 

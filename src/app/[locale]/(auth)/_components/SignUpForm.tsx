@@ -32,7 +32,12 @@ export default function SignUpForm({ callbackURL, signInHref }: SignUpFormProps)
   const privacyHref = `/${locale}${ROUTES.privacy}`;
 
   // The server message is English only, so it is never rendered: the code picks the localized copy.
-  const getSignUpErrorMessage = (errorCode: string | undefined) => {
+  const getSignUpErrorMessage = (errorCode: string | undefined, status: number) => {
+    // The rate limiter answers with a status and no code.
+    if (status === 429) {
+      return tErrors("tooManyAttempts");
+    }
+
     switch (errorCode) {
       case "USER_ALREADY_EXISTS":
       case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
@@ -43,6 +48,8 @@ export default function SignUpForm({ callbackURL, signInHref }: SignUpFormProps)
         return tErrors("emailInvalid");
       case "PASSWORD_TOO_SHORT":
         return t("passwordHelp");
+      case "PASSWORD_TOO_LONG":
+        return tErrors("passwordTooLong");
       default:
         return tErrors("generic");
     }
@@ -74,7 +81,7 @@ export default function SignUpForm({ callbackURL, signInHref }: SignUpFormProps)
           locale,
           error_code: signUpError.code ?? "unknown",
         });
-        setError(getSignUpErrorMessage(signUpError.code));
+        setError(getSignUpErrorMessage(signUpError.code, signUpError.status));
         return;
       }
 

@@ -7,7 +7,7 @@ status: ACTIVE
 parent: BP-02
 source_features: []
 source_issue: 136
-implementation_status: IN_PROGRESS
+implementation_status: IMPLEMENTED
 last_updated: 2026-12-25
 ---
 
@@ -36,6 +36,8 @@ This slice is the order-domain half of a cross-FRD requirement. The store-side m
 - The public store surfaces (listing, search, store detail): a `REJECTED` store already 404s there by design; this slice touches only order surfaces.
 - The Pay Products window. It is only an action on a store the collector already chose; the group header and the product detail that lead to it carry the message, and `FR-04-42` asks for it where an order surfaces its store.
 - Delivery and dashboard surfaces that also render a store name (`DeliveryCard`, `DeliveriesTable`, `DeliveryDetailHero`, `DeliverySummaryCard`, `DashboardActivityRow` / `DashboardActivityZone`, `DashboardCollectionZone`). `FR-04-42` is scoped to collector orders; those other surfaces would show a stale store name for a removed store and are a documented sibling follow-up that will reuse the same `resolveStoreTombstone` helper and the same `stores.json` copy. See Dependencies and the Cross-domain notes in [FRD-04](../../../frd-04-store-domain/frd-04-store-domain.md) and [FRD-05](../../frd-05-order-payment-shipment.md).
+- Links that still lead to not-found for a removed store: the one on the Deliveries card and the one in the dashboard top-stores list.
+- The product edit page: it shows the store name without the message.
 - Any change to order lifecycle, payments, deliveries, or filters.
 
 ## Requirements

@@ -26,6 +26,8 @@ const translationMap: Record<string, string> = {
   googleButton: "Continue with Google",
   userAlreadyExists: "Ya existe una cuenta con este correo.",
   emailInvalid: "Ingresa un correo válido.",
+  tooManyAttempts: "Demasiados intentos. Espera unos segundos y vuelve a intentarlo.",
+  passwordTooLong: "La contraseña no puede superar los 128 caracteres.",
   generic: "Algo salió mal. Inténtalo de nuevo.",
   show: "Show password",
   hide: "Hide password",
@@ -103,10 +105,12 @@ describe("SignUpForm", () => {
     ["existing account, short code", "USER_ALREADY_EXISTS", "User already exists.", "userAlreadyExists"],
     ["malformed email", "VALIDATION_ERROR", "[body.email] Invalid email address", "emailInvalid"],
     ["short password", "PASSWORD_TOO_SHORT", "Password too short", "passwordHelp"],
-    ["rate limit, which has no code", undefined, "Too many requests. Please try again later.", "generic"],
+    ["rate limit, which has no code", undefined, "Too many requests. Please try again later.", "tooManyAttempts", 429],
+    ["rate limit even with a code", "USER_ALREADY_EXISTS", "User already exists.", "tooManyAttempts", 429],
+    ["long password", "PASSWORD_TOO_LONG", "Password too long", "passwordTooLong"],
     ["unknown code", "FAILED_TO_CREATE_USER", "Failed to create user", "generic"],
-  ])("shows localized copy for %s", async (_case, code, message, expectedKey) => {
-    signUpEmailMock.mockResolvedValue({ data: null, error: { code, message } });
+  ])("shows localized copy for %s", async (_case, code, message, expectedKey, status = 400) => {
+    signUpEmailMock.mockResolvedValue({ data: null, error: { code, message, status } });
 
     render(<SignUpForm callbackURL="/en/dashboard" signInHref="/en/sign-in" />);
 

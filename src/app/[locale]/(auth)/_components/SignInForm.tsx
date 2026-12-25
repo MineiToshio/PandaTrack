@@ -11,7 +11,12 @@ import { authClient } from "@/lib/auth/auth-client";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 
 /** The server message is English only, so it is never rendered: the code picks the localized copy. */
-function getSignInErrorKey(errorCode: string | undefined) {
+function getSignInErrorKey(errorCode: string | undefined, status: number) {
+  // The rate limiter answers with a status and no code.
+  if (status === 429) {
+    return "tooManyAttempts";
+  }
+
   switch (errorCode) {
     case "INVALID_EMAIL_OR_PASSWORD":
       return "invalidCredentials";
@@ -64,7 +69,7 @@ export default function SignInForm({ callbackURL, signUpHref, forgotPasswordHref
           locale,
           error_code: signInError.code ?? "unknown",
         });
-        setError(tErrors(getSignInErrorKey(signInError.code)));
+        setError(tErrors(getSignInErrorKey(signInError.code, signInError.status)));
         return;
       }
 
