@@ -3941,6 +3941,40 @@
     .received-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-elevated); }
     .received-notice p { flex: 1 1 160px; margin: 0; font-size: 13px; color: var(--text-secondary); }
     .received-notice strong { color: var(--text-primary); }
+
+    #store-report-dialog {
+      position: fixed; inset: 0; margin: auto; color: var(--text-primary);
+      width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+      overflow: auto; animation: none;
+    }
+    #store-report-dialog::backdrop {
+      background: oklch(8% 0.02 265 / 0.55);
+      backdrop-filter: blur(8px);
+    }
+    #store-report-dialog .report-heading { display: flex; align-items: center; gap: 12px; }
+    #store-report-dialog .report-heading > button { margin-left: auto; flex-shrink: 0; }
+    #store-report-dialog .modal-icon-circle {
+      display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px;
+      border-radius: 50%; color: var(--warning);
+      background: color-mix(in oklch, var(--warning) 14%, var(--surface));
+    }
+    #store-report-dialog .modal-sub { margin: 0; }
+    #store-report-dialog .report-description,
+    #store-report-dialog #report-details-helper { margin: 12px 0; font-size: 12px; }
+    #store-report-dialog fieldset { padding: 0; border: 0; min-width: 0; }
+    #store-report-dialog legend { margin-bottom: 8px; }
+    #store-report-dialog .report-reason { position: relative; min-height: 44px; }
+    #store-report-dialog .report-reason svg { width: 16px; height: 16px; flex-shrink: 0; }
+    #store-report-dialog .report-reason input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #store-report-dialog .report-reason:has(:checked) { border-color: var(--accent); color: var(--accent); }
+    #store-report-dialog .report-reason:focus-within { outline: 2px solid var(--accent); }
+    #store-report-dialog .report-error { color: var(--destructive); font-size: 12px; margin: 0; }
+    #store-report-dialog .report-modal-footer {
+      margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); flex-wrap: wrap;
+    }
+    @media (max-width: 767px) {
+      #store-report-dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; }
+    }
 </style>
 </head>
 <body>
@@ -4137,7 +4171,7 @@
             <span class="chip accent"><i data-lucide="book-open"></i> Manga</span>
           </div>
           <div class="store-card-stats">
-            <div><strong>&mdash;</strong>Sin rese&ntilde;as</div>
+            <div><strong>–</strong>Sin rese&ntilde;as</div>
             <div><strong>35</strong>tus productos</div>
             <div style="margin-left: auto;"><span class="stars"><span class="empty">&#9733;&#9733;&#9733;&#9733;&#9733;</span></span></div>
           </div>
@@ -4768,7 +4802,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 1 · Tipo</span>
                 <h3 class="card-title">¿Qué tipo de vendedor es?</h3>
-                <div class="step-summary" data-summary>—</div>
+                <div class="step-summary" data-summary>–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
@@ -4802,7 +4836,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 2 · Identidad</span>
                 <h3 class="card-title">Identidad</h3>
-                <div class="step-summary" data-summary>—</div>
+                <div class="step-summary" data-summary>–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
@@ -4827,7 +4861,7 @@
                     <div class="uploader-preview">P</div>
                     <div class="uploader-text">
                       <strong>Sin logo todavía</strong>
-                      <small>Subí PNG, JPG o SVG. Lo recortamos cuadrado.</small>
+                      <small>Elige un archivo PNG, JPG, JPEG o WebP. Abriremos el editor de recorte antes de subir cualquier archivo.</small>
                     </div>
                     <button class="btn ghost sm" type="button"><i data-lucide="upload"></i> Subir</button>
                   </div>
@@ -4852,7 +4886,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 3 · Categorías</span>
                 <h3 class="card-title">¿Qué venden?</h3>
-                <div class="step-summary" data-summary>—</div>
+                <div class="step-summary" data-summary>–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
@@ -4903,7 +4937,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 4 · Canales</span>
                 <h3 class="card-title">¿Cómo se contacta?</h3>
-                <div class="step-summary" data-summary>—</div>
+                <div class="step-summary" data-summary>–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
@@ -5165,7 +5199,7 @@
         <div class="empty-mascot" style="background: color-mix(in oklch, var(--accent) 12%, var(--surface));display:flex;align-items:center;justify-content:center;"><i data-lucide="search-x" style="width:32px;height:32px;color:var(--accent);opacity:0.5;"></i></div>
         <h3 style="font-size: 18px; font-weight: 700; margin: 0 0 8px;">Sin resultados</h3>
         <p class="text-secondary" style="font-size: 14px; max-width: 320px; margin: 0 auto 24px; line-height: 1.5;">
-          No encontramos tiendas con esos filtros.<br>Probá con otros o limpiá los filtros.
+          Prueba con otros filtros o amplía la búsqueda.
         </p>
         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
           <button class="btn ghost"><i data-lucide="x-circle"></i> Limpiar filtros</button>
@@ -5431,12 +5465,12 @@
             <div class="subcard is-open s8-card-warm" data-collapsible>
               <button class="subcard-toggle">
                 <span class="s8-eyebrow-chip tone-warm"><i data-lucide="star"></i>Reseñas</span>
-                <span class="text-muted" style="font-size: 12px;">—</span>
+                <span class="text-muted" style="font-size: 12px;">–</span>
                 <span class="chev"><i data-lucide="chevron-down"></i></span>
               </button>
               <div class="subcard-body"><div class="subcard-body-inner">
                 <div style="display:flex;align-items:center;gap:16px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--border);">
-                  <span style="font-size:38px;font-weight:700;line-height:1;color:var(--text-muted);">—</span>
+                  <span style="font-size:38px;font-weight:700;line-height:1;color:var(--text-muted);">–</span>
                   <div>
                     <span class="stars" style="font-size:20px;color:var(--text-muted);">★★★★★</span>
                     <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">sin reseñas aún</div>
@@ -5546,27 +5580,37 @@
         </div>
       </div>
 
-      <!-- modal overlay -->
-      <div class="report-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
-        <div class="report-modal">
-          <p class="modal-title" id="report-modal-title">Reportar tienda</p>
-          <p class="modal-sub">¿Por qué quieres reportar Akiba Records?</p>
-          <div class="report-reasons">
-            <div class="report-reason"><i data-lucide="alert-circle" style="width:16px;height:16px;color:var(--text-muted);"></i> Info incorrecta</div>
-            <div class="report-reason is-selected"><i data-lucide="shield-alert" style="width:16px;height:16px;"></i> Posible estafa o fraude</div>
-            <div class="report-reason"><i data-lucide="ban" style="width:16px;height:16px;color:var(--text-muted);"></i> Contenido inapropiado</div>
-            <div class="report-reason"><i data-lucide="copy" style="width:16px;height:16px;color:var(--text-muted);"></i> Tienda duplicada</div>
+      <dialog class="report-modal" id="store-report-dialog" aria-labelledby="report-modal-title" aria-describedby="report-store-name report-description">
+        <div class="report-heading">
+          <span class="modal-icon-circle warning" aria-hidden="true"><i data-lucide="flag"></i></span>
+          <div>
+            <h3 class="modal-title" id="report-modal-title">Reportar esta tienda</h3>
+            <p class="modal-sub" id="report-store-name">Akiba Records</p>
           </div>
-          <div class="field" style="margin-bottom: 20px;">
-            <label class="field-label">Contexto adicional <span style="color: var(--text-muted); font-weight: 400;">(opcional)</span></label>
-            <textarea class="input" rows="3" placeholder="Contanos más sobre por qué reportás esta tienda…"></textarea>
+          <button class="topbar-iconbtn" type="button" data-report-close aria-label="Cancelar" autofocus><i data-lucide="x"></i></button>
+        </div>
+        <form id="store-report-form">
+          <p class="report-description" id="report-description">Puedes mantener un solo reporte abierto por tienda. Si vuelves a abrir este formulario, se actualizará tu reporte activo.</p>
+          <fieldset class="report-reasons" aria-describedby="report-reason-error">
+            <legend class="field-label">Motivo</legend>
+            <label class="report-reason"><input type="radio" name="reason" value="SPAM"><i data-lucide="shield-alert"></i>Perfil spam o estafa</label>
+            <label class="report-reason"><input type="radio" name="reason" value="DUPLICATE"><i data-lucide="copy"></i>Tienda duplicada</label>
+            <label class="report-reason"><input type="radio" name="reason" value="INCORRECT_INFO"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v6h6M12 10v4m0 4h.01"/></svg>Información incorrecta</label>
+            <label class="report-reason"><input type="radio" name="reason" value="DOES_NOT_EXIST"><i data-lucide="ban"></i>La tienda ya no existe</label>
+            <label class="report-reason"><input type="radio" name="reason" value="INAPPROPRIATE"><i data-lucide="alert-triangle"></i>Contenido inapropiado</label>
+            <p id="report-reason-error" class="report-error" role="alert" hidden>Elige un motivo para el reporte.</p>
+          </fieldset>
+          <div class="field">
+            <label class="field-label" for="store-report-details">Contexto adicional (opcional)</label>
+            <p class="text-muted" id="report-details-helper">Mantén el texto factual. Los detalles no se muestran públicamente.</p>
+            <textarea class="input" id="store-report-details" name="details" rows="5" maxlength="500" aria-describedby="report-details-helper"></textarea>
           </div>
           <div class="report-modal-footer">
-            <a href="#store-detail" class="btn ghost" data-screen-link="store-detail">Cancelar</a>
-            <button class="btn primary"><i data-lucide="send"></i> Enviar reporte</button>
+            <button class="btn ghost" type="button" data-report-close>Cancelar</button>
+            <button class="btn primary" type="submit">Guardar reporte</button>
           </div>
-        </div>
-      </div>
+        </form>
+      </dialog>
     </div>
   </div>
   <nav class="app-bottom-nav" aria-label="Secciones">
@@ -5663,14 +5707,14 @@
                   <div class="field">
                     <label class="field-label" style="color: var(--destructive);">País <span style="font-size: 11px; font-weight: 400;">(obligatorio)</span></label>
                     <select class="select is-error" aria-invalid="true" aria-describedby="err-country">
-                      <option value="" selected>Seleccioná un país…</option>
+                      <option value="" selected>Selecciona país</option>
                       <option>Colombia · CO</option>
                       <option>México · MX</option>
                       <option>Japón · JP</option>
                       <option>Chile · CL</option>
                     </select>
                     <div class="field-error-msg" id="err-country" role="alert">
-                      <i data-lucide="alert-circle"></i> Seleccioná el país de la tienda.
+                      <i data-lucide="alert-circle"></i> País no válido
                     </div>
                   </div>
                 </div>
@@ -5681,7 +5725,7 @@
                     <div class="uploader-preview">?</div>
                     <div class="uploader-text">
                       <strong>Sin logo todavía</strong>
-                      <small>Subí PNG, JPG o SVG. Lo recortamos cuadrado.</small>
+                      <small>Elige un archivo PNG, JPG, JPEG o WebP. Abriremos el editor de recorte antes de subir cualquier archivo.</small>
                     </div>
                     <button class="btn ghost sm" type="button"><i data-lucide="upload"></i> Subir</button>
                   </div>
@@ -5707,7 +5751,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 3 · Categorías</span>
                 <h3 class="card-title">¿Qué venden?</h3>
-                <div class="step-summary" data-summary>—</div>
+                <div class="step-summary" data-summary>–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
@@ -5718,7 +5762,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 4 · Canales</span>
                 <h3 class="card-title">¿Cómo se contacta?</h3>
-                <div class="step-summary" data-summary>—</div>
+                <div class="step-summary" data-summary>–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
@@ -5729,7 +5773,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 5 · Listo</span>
                 <h3 class="card-title">Revisa y confirma</h3>
-                <div class="step-summary">—</div>
+                <div class="step-summary">–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
@@ -5743,8 +5787,8 @@
               <div class="row"><span class="label">Tipo</span><span class="value">Comercio</span></div>
               <div class="row"><span class="label">Nombre</span><span class="value" style="color: var(--destructive);">Falta</span></div>
               <div class="row"><span class="label">País</span><span class="value" style="color: var(--destructive);">Falta</span></div>
-              <div class="row"><span class="label">Categorías</span><span class="value text-muted">—</span></div>
-              <div class="row"><span class="label">Canales</span><span class="value text-muted">—</span></div>
+              <div class="row"><span class="label">Categorías</span><span class="value text-muted">–</span></div>
+              <div class="row"><span class="label">Canales</span><span class="value text-muted">–</span></div>
               <div class="row"><span class="label">Estado</span><span class="value"><span class="chip info" style="padding: 2px 8px;"><i data-lucide="clock"></i> Pendiente</span></span></div>
             </div>
           </div>
@@ -5817,7 +5861,7 @@
               <div class="step-titles">
                 <span class="eyebrow">Paso 2 · Identidad</span>
                 <h3 class="card-title">Identidad</h3>
-                <div class="step-summary" data-summary>—</div>
+                <div class="step-summary" data-summary>–</div>
               </div>
               <span class="step-chev"><i data-lucide="chevron-up"></i></span>
             </button>
@@ -5868,7 +5912,7 @@
                     <div class="uploader-preview">A</div>
                     <div class="uploader-text">
                       <strong>Sin logo todavía</strong>
-                      <small>Subí PNG, JPG o SVG. Lo recortamos cuadrado.</small>
+                      <small>Elige un archivo PNG, JPG, JPEG o WebP. Abriremos el editor de recorte antes de subir cualquier archivo.</small>
                     </div>
                     <button class="btn ghost sm" type="button"><i data-lucide="upload"></i> Subir</button>
                   </div>
@@ -5890,21 +5934,21 @@
           <div class="section-card section-card-wizard" data-step="3">
             <button class="section-card-head" type="button" data-wizard-step="3">
               <span class="step-num"><span class="num">3</span></span>
-              <div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>—</div></div>
+              <div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>–</div></div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
           </div>
           <div class="section-card section-card-wizard" data-step="4">
             <button class="section-card-head" type="button" data-wizard-step="4">
               <span class="step-num"><span class="num">4</span></span>
-              <div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>—</div></div>
+              <div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>–</div></div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
           </div>
           <div class="section-card section-card-wizard" data-step="5" data-summary-static="Revisa y confirma">
             <button class="section-card-head" type="button" data-wizard-step="5">
               <span class="step-num"><span class="num">5</span></span>
-              <div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary">—</div></div>
+              <div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary">–</div></div>
               <span class="step-chev"><i data-lucide="chevron-down"></i></span>
             </button>
           </div>
@@ -6061,7 +6105,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;"><span class="chip accent"><i data-lucide="disc"></i> Vinyl</span><span class="chip accent"><i data-lucide="sparkles"></i> Anime</span></div>
           <div style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:4px;margin-top:4px;"><i data-lucide="minus" style="width:10px;height:10px;flex-shrink:0;opacity:0.4;"></i><span style="opacity:0.55;">Sin países de importación declarados</span></div>
-          <div class="store-card-stats"><div><strong>—</strong>sin reseñas</div><div><strong>0</strong>tus productos</div><div style="margin-left:auto;"><span class="stars" style="color:var(--text-muted);">★★★★★</span></div></div>
+          <div class="store-card-stats"><div><strong>–</strong>sin reseñas</div><div><strong>0</strong>tus productos</div><div style="margin-left:auto;"><span class="stars" style="color:var(--text-muted);">★★★★★</span></div></div>
         </a>
       </div>
       <p class="mobile-pagination-summary">Mostrando 1–6 de 47 tiendas</p>
@@ -6365,7 +6409,7 @@
               <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#agregar" class="btn primary"><i data-lucide="plus-circle"></i> Agregar productos aquí</a>
               <button class="btn ghost"><i data-lucide="circle-dollar-sign"></i> Pagar productos</button>
               <button class="btn ghost"><i data-lucide="git-pull-request-arrow"></i> Sugerir cambios</button>
-              <a href="#s6-store-detail-report-modal" class="btn destructive-ghost" data-screen-link="s6-store-detail-report-modal"><i data-lucide="flag"></i> Reportar tienda</a>
+              <a href="#s6-store-detail-report-modal" class="btn destructive-ghost" data-screen-link="s6-store-detail-report-modal" id="store-report-trigger"><i data-lucide="flag"></i> <span>Reportar tienda</span></a>
             </div>
           </div>
           <div class="card elevated s8-card-warm" style="margin-top:14px;">
@@ -6430,7 +6474,7 @@
           <div class="section-card section-card-wizard is-active" data-step="1">
             <button class="section-card-head" type="button" data-wizard-step="1">
               <span class="step-num"><span class="num">1</span></span>
-              <div class="step-titles"><span class="eyebrow">Paso 1 · Tipo</span><h3 class="card-title">¿Qué tipo de vendedor es?</h3><div class="step-summary" data-summary>—</div></div>
+              <div class="step-titles"><span class="eyebrow">Paso 1 · Tipo</span><h3 class="card-title">¿Qué tipo de vendedor es?</h3><div class="step-summary" data-summary>–</div></div>
               <span class="step-chev"><i data-lucide="chevron-up"></i></span>
             </button>
             <div class="section-card-body"><div class="section-card-inner">
@@ -6452,10 +6496,10 @@
               <div class="wizard-actions"><button class="btn primary" type="button" data-wizard-next>Continuar <i data-lucide="arrow-right"></i></button></div>
             </div></div>
           </div>
-          <div class="section-card section-card-wizard" data-step="2"><button class="section-card-head" type="button" data-wizard-step="2"><span class="step-num"><span class="num">2</span></span><div class="step-titles"><span class="eyebrow">Paso 2 · Identidad</span><h3 class="card-title">Identidad</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num"><span class="num">3</span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="2"><button class="section-card-head" type="button" data-wizard-step="2"><span class="step-num"><span class="num">2</span></span><div class="step-titles"><span class="eyebrow">Paso 2 · Identidad</span><h3 class="card-title">Identidad</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num"><span class="num">3</span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <div class="form-footer"><span class="autosave-indicator"><i data-lucide="check"></i> Guardado en este navegador</span></div>
         </div>
         <aside class="form-sidebar">
@@ -6463,9 +6507,9 @@
             <span class="eyebrow">Resumen</span>
             <div class="summary-list" style="margin-top:8px;">
               <div class="row"><span class="label">Tipo</span><span class="value">Comercio</span></div>
-              <div class="row"><span class="label">Nombre</span><span class="value text-muted">—</span></div>
-              <div class="row"><span class="label">País</span><span class="value text-muted">—</span></div>
-              <div class="row"><span class="label">Categorías</span><span class="value text-muted">—</span></div>
+              <div class="row"><span class="label">Nombre</span><span class="value text-muted">–</span></div>
+              <div class="row"><span class="label">País</span><span class="value text-muted">–</span></div>
+              <div class="row"><span class="label">Categorías</span><span class="value text-muted">–</span></div>
               <div class="row"><span class="label">Estado</span><span class="value"><span class="chip info" style="padding:2px 8px;"><i data-lucide="clock"></i> Pendiente</span></span></div>
             </div>
           </div>
@@ -6555,9 +6599,9 @@
             </div></div>
           </div>
           <!-- pasos 3-5: colapsados -->
-          <div class="section-card section-card-wizard" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num"><span class="num">3</span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num"><span class="num">3</span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <div class="form-footer"><span class="autosave-indicator"><i data-lucide="check"></i> Guardado en este navegador, hace 4s</span></div>
         </div>
         <aside class="form-sidebar">
@@ -6567,7 +6611,7 @@
               <div class="row"><span class="label">Tipo</span><span class="value">Comercio</span></div>
               <div class="row"><span class="label">Nombre</span><span class="value">Pop Mart Bogotá</span></div>
               <div class="row"><span class="label">País</span><span class="value">CO</span></div>
-              <div class="row"><span class="label">Categorías</span><span class="value text-muted">—</span></div>
+              <div class="row"><span class="label">Categorías</span><span class="value text-muted">–</span></div>
               <div class="row"><span class="label">Estado</span><span class="value"><span class="chip info" style="padding:2px 8px;"><i data-lucide="clock"></i> Pendiente</span></span></div>
             </div>
           </div>
@@ -6659,9 +6703,9 @@
             </div></div>
           </div>
           <!-- pasos 3-5: colapsados -->
-          <div class="section-card section-card-wizard" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num"><span class="num">3</span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num"><span class="num">3</span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <div class="form-footer"><span class="autosave-indicator"><i data-lucide="check"></i> Guardado en este navegador, hace 4s</span></div>
         </div>
         <aside class="form-sidebar">
@@ -6671,7 +6715,7 @@
               <div class="row"><span class="label">Tipo</span><span class="value">Comercio</span></div>
               <div class="row"><span class="label">Nombre</span><span class="value">Pop Mart Bogotá</span></div>
               <div class="row"><span class="label">País</span><span class="value">CO</span></div>
-              <div class="row"><span class="label">Categorías</span><span class="value text-muted">—</span></div>
+              <div class="row"><span class="label">Categorías</span><span class="value text-muted">–</span></div>
               <div class="row"><span class="label">Estado</span><span class="value"><span class="chip info" style="padding:2px 8px;"><i data-lucide="clock"></i> Pendiente</span></span></div>
             </div>
           </div>
@@ -6788,8 +6832,8 @@
             </div></div>
           </div>
           <!-- pasos 4-5: colapsados -->
-          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
-          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num"><span class="num">4</span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo se contacta?</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <div class="form-footer"><span class="autosave-indicator"><i data-lucide="check"></i> Guardado en este navegador, hace 2s</span></div>
         </div>
         <aside class="form-sidebar">
@@ -7247,7 +7291,7 @@
           <div class="section-card section-card-wizard is-active" data-step="4">
             <button class="section-card-head" type="button" data-wizard-step="4">
               <span class="step-num"><span class="num">4</span></span>
-              <div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo contactar la tienda?</h3><div class="step-summary" data-summary>—</div></div>
+              <div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo contactar la tienda?</h3><div class="step-summary" data-summary>–</div></div>
               <span class="step-chev"><i data-lucide="chevron-up"></i></span>
             </button>
             <div class="section-card-body"><div class="section-card-inner">
@@ -7313,7 +7357,7 @@
             </div></div>
           </div>
           <!-- paso 5: colapsado -->
-          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisa y confirma</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <div class="form-footer"><span class="autosave-indicator"><i data-lucide="check"></i> Guardado en este navegador, hace 3s</span></div>
         </div>
         <aside class="form-sidebar">
@@ -7556,7 +7600,7 @@
           <div class="section-card section-card-wizard is-done" data-step="3"><button class="section-card-head" type="button" data-wizard-step="3"><span class="step-num" style="background:color-mix(in oklch,var(--success) 15%,transparent);border-color:var(--success);"><span class="num" style="color:var(--success);"><i data-lucide="check" style="width:14px;height:14px;"></i></span></span><div class="step-titles"><span class="eyebrow">Paso 3 · Categorías</span><h3 class="card-title">¿Qué venden?</h3><div class="step-summary">Vinyl, Anime · Tienda física, Tienda online</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <div class="section-card section-card-wizard is-done" data-step="4"><button class="section-card-head" type="button" data-wizard-step="4"><span class="step-num" style="background:color-mix(in oklch,var(--success) 15%,transparent);border-color:var(--success);"><span class="num" style="color:var(--success);"><i data-lucide="check" style="width:14px;height:14px;"></i></span></span><div class="step-titles"><span class="eyebrow">Paso 4 · Canales</span><h3 class="card-title">¿Cómo contactar la tienda?</h3><div class="step-summary">Web, Instagram, Email · 1 dirección</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <!-- paso 5: colapsado -->
-          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisar y enviar solicitud</h3><div class="step-summary" data-summary>—</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
+          <div class="section-card section-card-wizard" data-step="5"><button class="section-card-head" type="button" data-wizard-step="5"><span class="step-num"><span class="num">5</span></span><div class="step-titles"><span class="eyebrow">Paso 5 · Listo</span><h3 class="card-title">Revisar y enviar solicitud</h3><div class="step-summary" data-summary>–</div></div><span class="step-chev"><i data-lucide="chevron-down"></i></span></button></div>
           <div class="form-footer"><span class="autosave-indicator"><i data-lucide="check"></i> Cambios guardados localmente</span></div>
         </div>
         <aside class="form-sidebar">
@@ -8568,9 +8612,49 @@ Los controles <strong>Aprobar</strong> y <strong>Retirar</strong> solo aparecen 
     's11-legal-privacy-mobile':  'S11 · Móvil · Privacidad',
   };
 
+  const reportDialog = document.getElementById('store-report-dialog');
+  const reportForm = document.getElementById('store-report-form');
+  const reportError = document.getElementById('report-reason-error');
+
+  function closeReport() {
+    reportDialog.close();
+    location.hash = 's6-store-detail-other-user';
+  }
+
+  reportDialog.querySelectorAll('[data-report-close]').forEach(button => button.addEventListener('click', closeReport));
+  reportDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeReport();
+  });
+  reportForm.addEventListener('change', () => { reportError.hidden = true; });
+  reportForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!new FormData(reportForm).get('reason')) {
+      reportError.hidden = false;
+      reportForm.querySelector('[name="reason"]').focus();
+      return;
+    }
+    closeReport();
+    clearTimeout(stubTimer);
+    document.querySelector('#store-report-trigger span').textContent = 'Actualizar reporte';
+    stubToastText.textContent = 'Tu reporte fue guardado.';
+    stubToast.classList.remove('is-hidden');
+    stubTimer = setTimeout(() => stubToast.classList.add('is-hidden'), 3500);
+  });
+
   function showScreen(id) {
+    const wasReporting = document.querySelector('#s6-store-detail-report-modal.is-active');
     if (!document.getElementById(id)) id = 'stores';
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('is-active', s.id === id));
+    if (id === 's6-store-detail-report-modal' && !reportDialog.open) {
+      reportError.hidden = true;
+      reportDialog.showModal();
+    } else if (id !== 's6-store-detail-report-modal' && reportDialog.open) {
+      reportDialog.close();
+    }
+    if (wasReporting && id === 's6-store-detail-other-user') {
+      document.getElementById('store-report-trigger').focus({ preventScroll: true });
+    }
     tabs.forEach(t => t.setAttribute('aria-current', t.dataset.screen === id ? 'true' : 'false'));
     if (navCurrentEl) {
       const label = SCREEN_LABELS[id] || id;
@@ -8714,7 +8798,7 @@ Los controles <strong>Aprobar</strong> y <strong>Retirar</strong> solo aparecen 
       if (items) { summary.textContent = `${items} ${items === 1 ? 'item' : 'items'}`; return; }
       const firstInput = card.querySelector('.input, .select');
       if (firstInput && firstInput.value) { summary.textContent = firstInput.value; return; }
-      summary.textContent = '—';
+      summary.textContent = '–';
     }
 
     function activateStep(stepNum) {
@@ -8901,8 +8985,8 @@ Los controles <strong>Aprobar</strong> y <strong>Retirar</strong> solo aparecen 
         const grid = document.createElement('div');
         grid.className = 'filter-date-range';
         grid.innerHTML = `
-          <div><label class="field-label">Desde</label><input class="input" type="text" placeholder="—" /></div>
-          <div><label class="field-label">Hasta</label><input class="input" type="text" placeholder="—" /></div>
+          <div><label class="field-label">Desde</label><input class="input" type="text" placeholder="–" /></div>
+          <div><label class="field-label">Hasta</label><input class="input" type="text" placeholder="–" /></div>
         `;
         wrap.appendChild(grid);
       }
