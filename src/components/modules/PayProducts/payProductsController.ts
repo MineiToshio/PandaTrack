@@ -29,7 +29,7 @@ import {
   type PendingPaymentAttempt,
 } from "@/lib/orders/paymentAttempt";
 
-export type PaymentSource = "orders" | "selection" | "product" | "store";
+export type PaymentSource = "orders" | "selection" | "product" | "store" | "notice";
 
 export type OpenPaymentRequest = {
   storeId: string;

@@ -33,6 +33,11 @@ export function isActiveOrderStatus(status: OrderStatus): boolean {
   return ACTIVE_ORDER_STATUS_SET.has(status);
 }
 
+/** The collector has it. A balance left on it is a payment nobody recorded, never debt. */
+export function isReceivedProduct(product: Pick<DebtProduct, "cancelledAt" | "status">): boolean {
+  return !product.cancelledAt && product.status === OrderStatus.COMPLETED;
+}
+
 export function summarizeDebt(
   products: DebtProduct[],
   payments: { storeId: string; currencyCode: string; amount: number }[],
@@ -70,7 +75,7 @@ export function summarizeDebt(
       continue;
     }
     row.committedMinor += p.lineTotal;
-    if (p.status === "COMPLETED") {
+    if (isReceivedProduct(p)) {
       row.unrecordedPaymentsMinor += p.balance;
       continue;
     }
