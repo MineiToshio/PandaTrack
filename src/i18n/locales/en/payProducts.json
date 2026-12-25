@@ -18,7 +18,7 @@
   "remaining": "left",
   "rowFacts": "Price {price}. {remaining} left.",
   "amountLabel": "This payment: {name}",
-  "receivedHeading": "Already received, not paid yet",
+  "receivedHeading": "Already received, no payment recorded",
   "search": "Search products",
   "noMatches": "No products match.",
   "willBePaid": "Will be fully paid",
@@ -100,5 +100,6 @@
   "undoFailed": "We don't know if it was undone. Try again to check.",
   "notSavedToast": "The payment to {store} wasn't saved.",
   "earlierNotSaved": "Your earlier payment wasn't saved.",
-  "reopen": "Back to the payment"
+  "reopen": "Back to the payment",
+  "unrecorded": "{amounts} with no payment recorded"
 }

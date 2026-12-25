@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
+import cashStrip from "@/i18n/locales/en/cashStrip.json";
 import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
 import orderListing from "@/i18n/locales/en/orderListing.json";
@@ -86,7 +87,11 @@ function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDetail {
 
 function Intl({ children }: { children: ReactNode }) {
   return (
-    <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ orders, common, components, orderListing }}>
+    <NextIntlClientProvider
+      locale="en"
+      timeZone="UTC"
+      messages={{ orders, common, components, orderListing, cashStrip }}
+    >
       {children}
     </NextIntlClientProvider>
   );

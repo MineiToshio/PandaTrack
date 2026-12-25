@@ -101,16 +101,19 @@ export default function StoreGroupHeader({
   const bodyId = `store-group-body-${store.id}`;
 
   const figures = resolveDebtFigures(debts);
+  // Already received with no payment recorded. It is not debt, so it is named apart from it.
+  const unrecorded = debts.filter((debt) => debt.unrecordedPaymentsMinor > 0);
   // The code ("PEN", "USD") only earns its 29px when the symbol alone is ambiguous, which is exactly
   // when this store holds more than one currency. In a single-currency group "S/" already IS PEN.
-  const showCurrencyCode = figures.length > 1;
+  const showCurrencyCode = new Set([...figures, ...unrecorded].map((figure) => figure.currencyCode)).size > 1;
   const money = (amountMinor: number, currencyCode: string) =>
     showCurrencyCode
       ? formatAmountWithSymbol(amountMinor, currencyCode, locale)
       : formatAmountSymbolOnly(amountMinor, currencyCode, locale);
 
-  const primary = figures[0];
-  const secondary = figures.slice(1);
+  // A store with nothing owed but something unrecorded says the second, not "no debt" over a zero.
+  const primary = figures[0]?.kind === "none" && unrecorded.length > 0 ? undefined : figures[0];
+  const secondary = primary ? figures.slice(1) : [];
   const hasHistory = receivedProductCount + cancelledProductCount > 0;
   // Without history the summary is the one this header always had. With it, "productos" would no
   // longer say which products, so every part names its state.
@@ -194,35 +197,54 @@ export default function StoreGroupHeader({
             </span>
           </span>
 
-          {primary && (
+          {(primary || unrecorded.length > 0) && (
             <span className="shrink-0 text-right">
-              <span
-                className={cn(
-                  "block [font-size:var(--text-body)] [font-weight:var(--font-weight-title)] whitespace-nowrap tabular-nums",
-                  primary.kind === "credit"
-                    ? "[color:var(--success-chip-text)]"
-                    : primary.kind === "none"
-                      ? "[font-weight:var(--font-weight-medium-body)] [color:var(--text-muted)]"
-                      : "[color:var(--text-primary)]",
-                )}
-              >
-                {money(primary.amountMinor, primary.currencyCode)}
-              </span>
-              {secondary.map((figure) => (
-                <span
-                  key={figure.currencyCode}
-                  className="block [font-size:var(--text-caption)] whitespace-nowrap [color:var(--text-secondary)] tabular-nums"
-                >
-                  {money(figure.amountMinor, figure.currencyCode)}
-                </span>
-              ))}
-              <span className="block [font-size:11px] [line-height:14px] whitespace-nowrap [color:var(--text-muted)]">
-                {primary.kind === "credit"
-                  ? t("storeView.creditLabel")
-                  : primary.kind === "none"
-                    ? t("storeView.noDebtLabel")
-                    : t("storeView.pendingLabel")}
-              </span>
+              {primary && (
+                <>
+                  <span
+                    className={cn(
+                      "block [font-size:var(--text-body)] [font-weight:var(--font-weight-title)] whitespace-nowrap tabular-nums",
+                      primary.kind === "credit"
+                        ? "[color:var(--success-chip-text)]"
+                        : primary.kind === "none"
+                          ? "[font-weight:var(--font-weight-medium-body)] [color:var(--text-muted)]"
+                          : "[color:var(--text-primary)]",
+                    )}
+                  >
+                    {money(primary.amountMinor, primary.currencyCode)}
+                  </span>
+                  {secondary.map((figure) => (
+                    <span
+                      key={figure.currencyCode}
+                      className="block [font-size:var(--text-caption)] whitespace-nowrap [color:var(--text-secondary)] tabular-nums"
+                    >
+                      {money(figure.amountMinor, figure.currencyCode)}
+                    </span>
+                  ))}
+                  <span className="block [font-size:11px] [line-height:14px] whitespace-nowrap [color:var(--text-muted)]">
+                    {primary.kind === "credit"
+                      ? t("storeView.creditLabel")
+                      : primary.kind === "none"
+                        ? t("storeView.noDebtLabel")
+                        : t("storeView.pendingLabel")}
+                  </span>
+                </>
+              )}
+              {unrecorded.length > 0 && (
+                <>
+                  {unrecorded.map((debt) => (
+                    <span
+                      key={debt.currencyCode}
+                      className="block [font-size:var(--text-caption)] whitespace-nowrap [color:var(--text-secondary)] tabular-nums"
+                    >
+                      {money(debt.unrecordedPaymentsMinor, debt.currencyCode)}
+                    </span>
+                  ))}
+                  <span className="block [font-size:11px] [line-height:14px] whitespace-nowrap [color:var(--text-muted)]">
+                    {t("storeView.unrecordedLabel")}
+                  </span>
+                </>
+              )}
             </span>
           )}
         </button>

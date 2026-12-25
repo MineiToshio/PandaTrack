@@ -211,4 +211,34 @@ describe("resolveDebtFigures", () => {
   it("returns nothing for a store with no currencies at all", () => {
     expect(resolveDebtFigures([])).toEqual([]);
   });
+
+  describe("received with no payment recorded", () => {
+    const unrecorded = {
+      currencyCode: "PEN",
+      debtMinor: 28000,
+      openOrderDebtMinor: 20000,
+      unrecordedPaymentsMinor: 8000,
+    };
+
+    it("stands apart from the debt, which keeps counting only what is open", () => {
+      renderHeader({ debts: [unrecorded] });
+
+      expect(screen.getByText(formatAmountSymbolOnly(20000, "PEN", "es"))).toBeInTheDocument();
+      expect(screen.getByText("storeView.pendingLabel")).toBeInTheDocument();
+      expect(screen.getByText(formatAmountSymbolOnly(8000, "PEN", "es"))).toBeInTheDocument();
+      expect(screen.getByText("storeView.unrecordedLabel")).toBeInTheDocument();
+    });
+
+    it("names the currency of each figure when they differ", () => {
+      renderHeader({
+        debts: [
+          { currencyCode: "PEN", debtMinor: 20000, openOrderDebtMinor: 20000, unrecordedPaymentsMinor: 0 },
+          { currencyCode: "USD", debtMinor: 900, openOrderDebtMinor: 0, unrecordedPaymentsMinor: 900 },
+        ],
+      });
+
+      expect(screen.getByText(formatAmountWithSymbol(20000, "PEN", "es"))).toBeInTheDocument();
+      expect(screen.getByText(formatAmountWithSymbol(900, "USD", "es"))).toBeInTheDocument();
+    });
+  });
 });

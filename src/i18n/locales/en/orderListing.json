@@ -56,7 +56,15 @@
     "withBalance": "With an outstanding balance",
     "fxPending": "Exchange rate pending",
     "remove": "Remove filter {label}",
-    "allStates": "All states"
+    "allStates": "All states",
+    "ready": "Ready at store",
+    "dueMonth": "Due in {month}",
+    "dueOverdue": "Payment overdue",
+    "dueNone": "No payment date",
+    "paidSameMonth": "Paid {month} {from} to {to}",
+    "paidRange": "Paid: {from} to {to}",
+    "paidFrom": "Paid from {date}",
+    "paidTo": "Paid until {date}"
   },
   "card": {
     "paymentPercentage": "{pct}% paid",
@@ -146,7 +154,8 @@
       "pendingCount": "{count} pending",
       "receivedCount": "{count} received",
       "cancelledCount": "{count} cancelled"
-    }
+    },
+    "unrecordedLabel": "no payment recorded"
   },
   "filters": {
     "openButton": "Filter",

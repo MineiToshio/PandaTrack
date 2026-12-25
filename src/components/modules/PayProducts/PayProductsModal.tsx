@@ -26,6 +26,7 @@ import {
   type PayDraftIssue,
   type SkippedReason,
 } from "@/lib/orders/payProductsDraft";
+import type { PayableStore } from "@/lib/orders/payProducts.types";
 import { cn } from "@/lib/styles";
 import { payRowIds } from "./PayProductRow";
 import PayProductsBar, { type BarMessage } from "./PayProductsBar";
@@ -48,6 +49,27 @@ const FULL_SCREEN_ON_PHONES = cn(
 );
 
 type PayProductsModalProps = { controller: PayProductsController };
+
+/**
+ * The server's `owedMinor` also carries what was received with no payment recorded. Splits it off, so
+ * the heading and the unassigned money notice speak of debt only.
+ */
+function splitUnrecorded(store: PayableStore | null) {
+  const byCurrency = new Map<string, number>();
+  for (const { isReceived, currencyCode, balanceMinor } of store?.products ?? []) {
+    if (isReceived && balanceMinor > 0)
+      byCurrency.set(currencyCode, (byCurrency.get(currencyCode) ?? 0) + balanceMinor);
+  }
+  const listStore = store && {
+    ...store,
+    currencies: store.currencies.map((entry) => ({
+      ...entry,
+      owedMinor: entry.owedMinor - (byCurrency.get(entry.currencyCode) ?? 0),
+    })),
+  };
+  const unrecorded = [...byCurrency].map(([currencyCode, amountMinor]) => ({ currencyCode, amountMinor }));
+  return { listStore, unrecorded };
+}
 
 /** Every phase of paying a store, in one modal that never unmounts between them. */
 export default function PayProductsModal({ controller }: PayProductsModalProps) {
@@ -355,25 +377,31 @@ function PayProductsDialog({
   }
 
   const isSaving = phase === "saving";
-  const owed = store?.currencies.filter((entry) => entry.owedMinor > 0) ?? [];
+  // What was received with no payment recorded is not debt: it is named apart from what is owed.
+  const { listStore, unrecorded } = splitUnrecorded(store);
+  const owed = listStore?.currencies.filter((entry) => entry.owedMinor > 0) ?? [];
   const storeName = store?.store.name ?? request.storeName;
   const isReady = store !== null && draft !== null && view !== null && phase !== "loading";
+
+  function describeBalances(): string[] {
+    const amounts = (entries: { currencyCode: string; amountMinor: number }[]) =>
+      formatNames(
+        entries.map((entry) => formatMoney(entry.amountMinor, entry.currencyCode)),
+        locale,
+      );
+    const debt = owed.map(({ currencyCode, owedMinor }) => ({ currencyCode, amountMinor: owedMinor }));
+    return [
+      ...(debt.length > 0 ? [t("owed", { amounts: amounts(debt) })] : []),
+      ...(unrecorded.length > 0 ? [t("unrecorded", { amounts: amounts(unrecorded) })] : []),
+    ];
+  }
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
       title={t("title")}
-      subtitle={
-        isReady && owed.length > 0
-          ? `${storeName} · ${t("owed", {
-              amounts: formatNames(
-                owed.map((entry) => formatMoney(entry.owedMinor, entry.currencyCode)),
-                locale,
-              ),
-            })}`
-          : storeName
-      }
+      subtitle={isReady ? [storeName, ...describeBalances()].join(" · ") : storeName}
       icon={<HandCoins size={24} />}
       size="lg"
       dragToDismiss={false}
@@ -409,7 +437,7 @@ function PayProductsDialog({
         {isReady ? (
           <PayProductsList
             baseId={baseId}
-            store={store}
+            store={listStore ?? store}
             draft={draft}
             view={view}
             query={screen.query}
