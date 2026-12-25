@@ -6,10 +6,10 @@ import { describe, expect, it } from "vitest";
  * Order image intake no-persistence guard.
  *
  * The image-intake feature separates producing an order draft from persisting one: extraction
- * modules turn a photo into a draft, the review screen renders it for a human to check, and only a
- * separate save action writes products and payments. This guard is the automated version of that
- * boundary: extraction and persistence must never be reachable from one file, so the review
- * screen's human confirmation can never be skipped by accident. This is a hand-rolled,
+ * modules turn a photo into a draft, the purchase form shows it for a human to check, and only the
+ * action every purchase is saved with writes products and payments. This guard is the automated
+ * version of that boundary: extraction and persistence must never be reachable from one file, so the
+ * human confirmation can never be skipped by accident. This is a hand-rolled,
  * zero-dependency check (same pattern as `em-dash-copy-guard.test.ts`) that fails loudly the
  * moment that boundary is crossed, either by
  * importing a real mutation, calling `prisma.purchasedProduct` directly, using raw SQL to write the same
@@ -17,13 +17,8 @@ import { describe, expect, it } from "vitest";
  * skip its own identity check.
  *
  * Every check below runs against every file in its scanned directory: there is no basename
- * exemption. `mapDraftToOrderCreate.ts` (the one file allowed to shape a confirmed draft into
- * order/payment mutation *input types*) is not special-cased out of these checks; it simply never
- * matches any of the banned patterns, because its only imports are draft/order *type and schema*
- * modules, never `@/lib/prisma`, a mutation module, or a raw model write. If a legitimate future
- * change to that file needs an import that trips one of these patterns, the fix is to move the
- * persistence-shaped code to where persistence is allowed (the save action), not to carve a
- * basename exception back into this guard.
+ * exemption, and no file that both reads photos and saves purchases. The form receives its save
+ * action from the page, and the photo block inside it only knows how to read.
  */
 
 const REPO_ROOT = process.cwd();
@@ -33,22 +28,6 @@ const SRC_DIR = join(REPO_ROOT, "src");
 const SRC_TEST_DIR = join(REPO_ROOT, "src", "test");
 const NEXT_CONFIG_PATH = join(REPO_ROOT, "next.config.ts");
 const GUARD_FILE_PATH = join(REPO_ROOT, "src", "test", "image-intake-no-persistence-guard.test.ts");
-
-// The one file allowed to import both the extraction action and the save action: the client
-// coordinator that owns the review screen's "extract, let the user confirm, then save" sequence.
-// See the co-location check below for why this is the sole exception rather than a relaxed rule.
-const IMAGE_INTAKE_SCREEN_PATH = join(
-  REPO_ROOT,
-  "src",
-  "app",
-  "[locale]",
-  "(app)",
-  "orders",
-  "new",
-  "image",
-  "_components",
-  "ImageIntakeScreen.tsx",
-);
 
 // Target module paths, resolved once and compared by absolute path (never by the specifier's own
 // spelling). Extension-free on purpose: a resolved import specifier never carries `.ts`/`.tsx`
@@ -61,7 +40,7 @@ const VALIDATE_UPLOAD_MODULE_PATH = join(IMAGE_INTAKE_DIR, "validateUpload");
 const DRAFT_SCHEMA_MODULE_PATH = join(IMAGE_INTAKE_DIR, "draftSchema");
 const ORDERS_ACTIONS_DIR = join(REPO_ROOT, "src", "app", "[locale]", "(app)", "orders", "_actions");
 const EXTRACT_ACTION_MODULE_PATH = join(ORDERS_ACTIONS_DIR, "imageIntakeExtractAction");
-const SAVE_ACTION_MODULE_PATH = join(ORDERS_ACTIONS_DIR, "imageIntakeSaveAction");
+const SAVE_ACTION_MODULE_PATH = join(ORDERS_ACTIONS_DIR, "orderActions");
 const ORDERS_MUTATIONS_DIR = join(REPO_ROOT, "src", "lib", "data", "orders");
 const DELIVERIES_MUTATIONS_DIR = join(REPO_ROOT, "src", "lib", "data", "deliveries");
 
@@ -293,21 +272,14 @@ describe("image intake no-persistence guard", () => {
 
   it("never lets an extraction module/action and an order-persistence module/action share one file", () => {
     // The dangerous shape is one file that can both produce a draft (or talk to the model that
-    // produces it) and persist an order, because that skips the human confirmation step the
-    // review screen exists for. The confirmation lives in the gap between the two Server Actions:
-    // extractOrderFromImagesAction returns a draft, the review screen renders it, and only a
-    // second, separate call to saveOrderFromDraftAction ever writes it. A file that can reach both
+    // produces it) and persist an order, because that skips the human confirmation. The confirmation
+    // lives between two Server Actions: extractOrderFromImagesAction returns a draft that fills the
+    // purchase form, and only pressing Save calls createOrderAction. A file that can reach both
     // halves makes that human step optional by accident, whether it does so by importing the
     // underlying model/engine modules directly, or by importing the two actions that wrap them.
     //
-    // The real save action is deliberately still possible: it may import mapDraftToOrderCreate (a
-    // pure structural transform, never a Prisma caller) together with an orders mutation module,
-    // because that pair is exactly "take a confirmed draft, shape it, call createOrder" with a
-    // human already in the loop.
-    //
-    // Allowed:     mapDraftToOrderCreate + orderMutations (or any orders/deliveries mutation)
     // Prohibited:  extractionEngine|geminiProvider|imageIntakeExtractAction (module or symbol)
-    //              together with orderMutations|prisma|imageIntakeSaveAction (module or symbol)
+    //              together with orderMutations|prisma|orderActions (module or symbol)
     // Prohibited:  draftSchema together with prisma (direct, not through a mutation module)
     //
     // Scanned across all of src/ (not just src/app/): the dangerous pair is defined by what a file
@@ -320,7 +292,7 @@ describe("image intake no-persistence guard", () => {
     // re-export or a barrel file that changes the module path without renaming what it hands out).
     // Either signal alone is enough to call a file "reaches this side".
     const extractActionSymbolPattern = /\bextractOrderFromImagesAction\b/;
-    const saveActionSymbolPattern = /\bsaveOrderFromDraftAction\b/;
+    const saveActionSymbolPattern = /\bcreateOrderAction\b/;
 
     function reachesExtractionSide(filePath: string, content: string): boolean {
       return (
@@ -342,12 +314,6 @@ describe("image intake no-persistence guard", () => {
 
     const offenders: string[] = [];
     for (const { path, content } of readFiles(collectFullSrcFilesExcludingGuardSuite())) {
-      // The one legitimate exception: the "use client" coordinator on the review screen imports
-      // both actions on purpose, because the human confirmation happens between the two calls, in
-      // its own "review" phase state, not inside either action. It is allowlisted by exact path,
-      // not by basename or directory, so nothing else can claim the exemption by imitating its name.
-      if (path === IMAGE_INTAKE_SCREEN_PATH) continue;
-
       const hasExtraction = reachesExtractionSide(path, content);
       const hasPersistence = reachesPersistenceSide(path, content);
       const hasDraftSchema = importsModule(path, content, DRAFT_SCHEMA_MODULE_PATH);
@@ -356,8 +322,8 @@ describe("image intake no-persistence guard", () => {
         offenders.push(
           `${relativePath(path)}: reaches the extraction side (extractionEngine, geminiProvider, ` +
             "imageIntakeExtractAction, or the extractOrderFromImagesAction symbol) and the " +
-            "persistence side (an orders/deliveries mutation, @/lib/prisma, imageIntakeSaveAction, " +
-            "or the saveOrderFromDraftAction symbol) in the same file",
+            "persistence side (an orders/deliveries mutation, @/lib/prisma, orderActions, " +
+            "or the createOrderAction symbol) in the same file",
         );
         continue;
       }
@@ -371,12 +337,8 @@ describe("image intake no-persistence guard", () => {
       "An extracted order can only be persisted by passing through the confirmation step of the " +
         "normal save flow. A file that can reach both the extraction/model side of image intake and " +
         "the order-persistence side bypasses that human confirmation, whether it does so through the " +
-        "underlying modules or through the two Server Actions that wrap them. The legitimate " +
-        "save-action wiring goes through mapDraftToOrderCreate plus an orders mutation module, not " +
-        "Prisma or the extraction engine directly; the legitimate UI wiring is the allowlisted " +
-        "ImageIntakeScreen.tsx coordinator, because its confirmation happens in the review phase " +
-        "between the two action calls. If a legitimate new file needs this pair, move the code " +
-        "that needs it into (or behind) that coordinator instead of widening this allowlist.\n" +
+        "underlying modules or through the two Server Actions that wrap them. The photo block hands " +
+        "its draft to the purchase form, and the page hands the form its save action: keep it so.\n" +
         offenders.join("\n"),
     ).toEqual([]);
   });

@@ -14,14 +14,17 @@ function render(pattern: string, values: Record<string, unknown> = {}): string {
 }
 
 describe("photo quota copy (es)", () => {
-  it("states the passive counter with the collector's own number", () => {
-    expect(render(esImageIntake.quota.counter, { count: 17 })).toBe("Te quedan 17 fotos este mes");
-    expect(render(esImageIntake.quota.counter, { count: 1 })).toBe("Te quedan 1 foto este mes");
+  it("states what is left and the daily limit with the collector's own numbers", () => {
+    expect(render(esImageIntake.form.remaining, { count: 17 })).toBe("Te quedan 17 este mes.");
+    expect(render(esImageIntake.form.remaining, { count: 1 })).toBe("Te queda 1 este mes.");
+    expect(render(esImageIntake.form.dailyOverflow, { count: 3, excess: 2 })).toBe(
+      "Hoy puedes leer 3 fotos más. Quita 2.",
+    );
   });
 
-  it("explains the cost once, in photos, never in credits or tokens", () => {
-    expect(esImageIntake.quota.explainer).toBe("Cada foto que subes gasta una de tu bolsa mensual.");
-    expect(esImageIntake.quota.helper).toBe("Sube las fotos que necesites. Cada foto gasta una de tu cuota mensual.");
+  it("names the button by how many photos it reads", () => {
+    expect(render(esImageIntake.form.read, { count: 1 })).toBe("Leer foto");
+    expect(render(esImageIntake.form.read, { count: 3 })).toBe("Leer 3 fotos");
   });
 
   it("states both numbers and both remedies on the single interruption", () => {
@@ -38,7 +41,6 @@ describe("photo quota copy (es)", () => {
       "Ya usaste tus 20 fotos con IA de este mes. Se renuevan el 1 de agosto. " +
         "Puedes seguir registrando compras a mano, sin límite y con todas las funciones.",
     );
-    expect(esImageIntake.quota.exhaustedCta).toBe("Registrar a mano");
   });
 
   it("says foto everywhere, never extracción, crédito, or token", () => {

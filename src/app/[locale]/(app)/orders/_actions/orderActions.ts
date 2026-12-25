@@ -83,6 +83,16 @@ function parseInitialPayment(
   return { amount: parseDecimalToMinorUnits(amountRaw, currencyCode), paymentDate, lines };
 }
 
+/** Several payments of different days. Anything that is not a list becomes a value the schema refuses. */
+function parsePayments(raw: FormDataEntryValue | null): unknown {
+  if (typeof raw !== "string" || raw === "") return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export async function createOrderAction(
   _prev: OrderActionResult | null,
   formData: FormData,
@@ -144,6 +154,7 @@ export async function createOrderAction(
     items,
     pricesApproximate: formData.get("pricesApproximate") === "true",
     initialPayment: parseInitialPayment(formData, currencyCode),
+    payments: parsePayments(formData.get("payments")),
   };
 
   const parsed = orderCreateSchema.safeParse(raw);
@@ -156,12 +167,13 @@ export async function createOrderAction(
     return { success: false, error: "validation", fieldErrors };
   }
 
+  const { initialPayment, payments } = parsed.data;
   // A photo payment needs the attempt lock and receipt to make retries idempotent.
-  if (formData.has("imageIntakeUsageId") && parsed.data.initialPayment && !usageId.success)
+  if (((formData.has("imageIntakeUsageId") && initialPayment) || payments) && !usageId.success)
     return { success: false, error: "validation" };
 
   try {
-    const result = await createOrder(userId, parsed.data, usageId.success ? usageId.data : undefined);
+    const result = await createOrder(userId, parsed.data, usageId.success ? usageId.data : undefined, payments);
     if (!result.ok) {
       if (result.error === "IMAGE_INTAKE_FOREIGN_ATTEMPT") return { success: false, error: "account_changed" };
       if (result.error === "IMAGE_INTAKE_NOT_LINKABLE") return { success: false, error: "validation" };
@@ -178,11 +190,25 @@ export async function createOrderAction(
     revalidateCollectionSurfaces();
     const posthog = getPostHogClient();
     posthog.capture({ distinctId: userId, event: POSTHOG_EVENTS.ORDER.CREATED });
-    if (parsed.data.initialPayment) {
+    if (fromPhoto) {
+      const declared = payments ?? (initialPayment ? [initialPayment] : []);
+      const splits = declared.flatMap(({ lines }) => (lines ? [lines] : []));
+      posthog.capture({
+        distinctId: userId,
+        event: POSTHOG_EVENTS.IMAGE_INTAKE.ORDER_SAVED_FROM_IMAGE,
+        properties: {
+          product_count: parsed.data.items.length,
+          payments_recorded: result.paymentIds.length,
+          breakdown_payments: splits.length,
+          breakdown_lines: splits.reduce((sum, lines) => sum + lines.length, 0),
+        },
+      });
+    }
+    if (initialPayment) {
       posthog.capture({
         distinctId: userId,
         event: POSTHOG_EVENTS.ORDER.CREATED_WITH_ADVANCE,
-        properties: { orderId: result.orderId, split: parsed.data.initialPayment.lines ? "manual" : "automatic" },
+        properties: { orderId: result.orderId, split: initialPayment.lines ? "manual" : "automatic" },
       });
     }
     // Flushing analytics is a network round trip the collector has no reason to wait for.

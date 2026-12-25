@@ -1,49 +1,79 @@
 {
-  "title": "Crear desde imagen",
-  "backToList": "Compras",
+  "form": {
+    "optional": "Opcional",
+    "title": "Llenar con fotos",
+    "hidePhotos": "Ocultar fotos",
+    "showPhotos": "{count, plural, one {Ver la foto} other {Ver las # fotos}}",
+    "whatToUpload": "<strong>Qué puedes subir:</strong> capturas del chat, del correo o de la página de la tienda, o una foto de la boleta. Una compra a la vez.",
+    "whatWeFill": "<strong>Qué llenamos:</strong> la tienda, los productos, los precios, lo que adelantaste y las fechas, si se ven en la foto.",
+    "reviewBeforeSaving": "Puedes revisar y cambiar todo antes de guardar.",
+    "noPhotos": "¿No tienes foto? Llena el formulario de abajo.",
+    "limits": "PNG, JPEG o WebP, hasta {cap} al día.",
+    "remaining": "{count, plural, one {Te queda # este mes.} other {Te quedan # este mes.}}",
+    "read": "{count, plural, one {Leer foto} other {Leer # fotos}}",
+    "readAgain": "{count, plural, one {Volver a leer la foto} other {Volver a leer las # fotos}}",
+    "rereadReplaces": "Cambiaste a mano datos que salieron de las fotos. Si vuelves a leer, se reemplazan.",
+    "dailyOverflow": "{count, plural, one {Hoy puedes leer # foto más.} other {Hoy puedes leer # fotos más.}} Quita {excess}.",
+    "dailySpent": "Ya leíste {cap} fotos hoy. Sigue mañana o llena el formulario a mano.",
+    "clear": "Quitar las fotos y lo que llenaron",
+    "filled": "{count, plural, one {Llenamos el formulario con tu foto} other {Llenamos el formulario con tus # fotos}}",
+    "foundList": "Encontramos {list}.",
+    "missingList": "No vimos {list}.",
+    "reviewAndSave": "Revisa y cambia lo que haga falta antes de guardar.",
+    "keptTyped": "Dejamos como estaba lo que ya habías escrito.",
+    "found": {
+      "store": "la tienda",
+      "products": "{count, plural, one {# producto} other {# productos}}",
+      "pricedProducts": "{count, plural, one {# producto con su precio} other {# productos con su precio}}",
+      "paid": "un pago de {amount}",
+      "window": "la fecha de llegada"
+    },
+    "missing": {
+      "store": "la tienda",
+      "products": "los productos",
+      "prices": "{count, plural, one {el precio de un producto} other {el precio de # productos}}",
+      "paid": "pagos",
+      "window": "la fecha de llegada"
+    },
+    "notice": {
+      "doubtful": "No estamos seguros de cómo separar «{phrase}». Revisa sus productos.",
+      "notNameable": "No supimos qué trae «{phrase}». Lo pusimos como un solo producto.",
+      "openRange": "«{phrase}» es un rango: pusimos un producto por cada número.",
+      "evenSplit": "Repartimos {amount} de «{phrase}» en partes iguales. Ajusta los precios si uno vale más.",
+      "shipping": "Vimos un envío de {amount}. No se guarda con la compra: anótalo cuando registres la entrega.",
+      "referenceUnnamed": "Un producto solo trae su enlace. Escribe su nombre o agrega una captura de su página y vuelve a leer:",
+      "referenceDoubtful": "Leímos «{name}» de su enlace, pero no estamos seguros. Revisa el nombre:",
+      "referenceLink": "Abrir el enlace del producto en {host}, en una pestaña nueva"
+    }
+  },
   "currencyGate": {
     "title": "Primero elige tu moneda base",
     "description": "Necesitamos saber en qué moneda registras tus compras antes de leer las fotos. Sin eso, el total que encontremos podría quedar en la moneda equivocada.",
-    "cta": "Ir a configuración",
-    "secondary": "Registrar a mano"
+    "cta": "Ir a configuración"
   },
   "upload": {
-    "title": "Sube la captura",
-    "description": "Leemos tus fotos y llenamos la compra.",
     "dropzoneTitle": "Agregar fotos",
-    "dropzoneHint": "Captura de chat, correo, página de la tienda o recibo",
     "chooseMore": "Agregar más fotos",
-    "helper": "Sube las fotos que necesites. Se aceptan PNG, JPEG y WebP.",
     "attachedTitle": "Fotos adjuntas ({count})",
     "removeOne": "Quitar {name}",
-    "submit": "Extraer datos",
     "listLabel": "Fotos adjuntas",
     "dragPasteHint": "Arrástralas aquí o pégalas desde el portapapeles",
     "dropActive": "Suelta las fotos aquí",
-    "linkHintToggle": "¿Solo tienes el enlace del producto?",
-    "linkHint": "Adjunta una captura de su ficha en la tienda: de ahí sacamos el nombre. Si la agregas después, hay que volver a leer todas las fotos.",
-    "guidanceOneOrder": "Sube <strong>una compra a la vez</strong>: todo se guarda junto.",
-    "guidanceOrder": "Leemos <strong>en orden</strong>: primero la compra, las fichas de producto al final.",
-    "guidanceLabel": "Antes de subir",
     "position": "Foto {position}",
     "zoomOpen": "Ver la foto {position} en grande",
     "moveEarlier": "Mover la foto {position} antes",
     "moveLater": "Mover la foto {position} después",
     "reorderAnnouncement": "Foto movida a la posición {position} de {total}.",
-    "reorderHint": "Arrastra las fotos para cambiar el orden, o usa las flechas de cada foto."
+    "reorderHint": "Leemos las fotos en orden. Arrástralas para cambiarlo, o usa las flechas de cada foto."
   },
   "quota": {
-    "counter": "Te quedan {count, plural, one {# foto} other {# fotos}} este mes",
-    "explainer": "Cada foto que subes gasta una de tu bolsa mensual.",
-    "helper": "Sube las fotos que necesites. Cada foto gasta una de tu cuota mensual.",
     "overflow": "Vas a subir {attached, plural, one {# foto} other {# fotos}} y te quedan {remaining}. Quita {excess} o guarda el resto para el mes que viene.",
     "exhaustedTitle": "Ya usaste tus {limit} fotos con IA de este mes.",
-    "exhausted": "Se renuevan el {renewalDate}. Puedes seguir registrando compras a mano, sin límite y con todas las funciones.",
-    "exhaustedCta": "Registrar a mano"
+    "exhausted": "Se renuevan el {renewalDate}. Puedes seguir registrando compras a mano, sin límite y con todas las funciones."
   },
   "processing": {
     "title": "Leyendo tus fotos",
-    "subtitle": "Suele tomar entre tres y ocho segundos. No cierres esta pantalla.",
+    "subtitle": "Suele tomar entre 20 y 40 segundos. No cierres esta pantalla.",
     "stepsLabel": "Progreso de la lectura",
     "optimizing": "Optimizando imágenes...",
     "uploading": "Subiendo...",
@@ -88,158 +118,11 @@
     "productCeilingExceeded": "Son demasiados productos para una compra. Las fotos piden {productCount} y una compra admite {maxProducts}. Únelos en un solo producto o divídelo en dos compras.",
     "missingBaseCurrency": "Primero elige tu moneda base en configuración.",
     "unauthorized": "Tu sesión expiró. Vuelve a iniciar sesión.",
-    "serverError": "Algo salió mal. Inténtalo de nuevo.",
-    "saveInvalidDraft": "Faltan datos para crear la compra. Revisa la tienda, la fecha, la moneda y el total.",
-    "saveStoreRequired": "Elige la tienda antes de guardar.",
-    "saveOrderDateRequired": "Escribe la fecha de la compra antes de guardar.",
-    "saveTotalRequired": "Escribe el total de la compra antes de guardar.",
-    "savePriceRequired": "El total no alcanza para los productos sin precio. Ponles precio o corrige el total.",
-    "saveTotalZero": "El total no puede ser 0 si hay productos con precio. Corrige el total o, si son regalos, pon sus precios en 0."
+    "serverError": "Algo salió mal. Inténtalo de nuevo."
   },
-  "review": {
-    "title": "Revisa y confirma",
-    "headerWithDoubts": "Encontramos {productCount, plural, one {# producto} other {# productos}} por {total}. {doubtCount, plural, one {Revisa # dato y guarda.} other {Revisa # datos y guarda.}}",
-    "headerClean": "Todo salió limpio de las fotos. Revísalo y guarda.",
-    "edit": {
-      "blankName": "El producto {position} se quedó sin nombre. Escríbele uno para poder guardar la compra."
-    },
-    "fieldsTitle": "Datos de la compra",
-    "store": {
-      "label": "Tienda",
-      "placeholder": "Busca la tienda",
-      "empty": "No encontramos tiendas con ese nombre.",
-      "mobileTitle": "Elige la tienda",
-      "mobileSearch": "Buscar tienda",
-      "listLabel": "Tiendas disponibles",
-      "readFromChat": "De las fotos: \"{phrase}\"",
-      "help": "Elígela de tu lista para poder guardar la compra.",
-      "createLabel": "Crear una tienda nueva",
-      "notFoundQuestion": "¿No está en tu lista?"
-    },
-    "fields": {
-      "orderDate": "Fecha de la compra",
-      "currency": "Moneda",
-      "total": "Total",
-      "deliveryRange": "Entrega estimada"
-    },
-    "provenance": {
-      "assumed": "asumido",
-      "derived": "calculado",
-      "missing": "falta",
-      "assumedHint": "Las fotos no lo dicen. Lo completamos nosotros, así que conviene revisarlo.",
-      "missingHint": "No lo encontramos en las fotos. Complétalo si lo sabes.",
-      "totalHint": "Las fotos no dicen un total. Usa la suma de los productos o escríbelo.",
-      "totalDerivedHint": "Las fotos no dicen un total. Lo calculamos sumando {count, plural, one {el precio del # producto} other {el precio de los # productos}}."
-    },
-    "fx": {
-      "label": "Tipo de cambio {from} a {to}",
-      "placeholder": "Ej. 3.75",
-      "loading": "Consultando la tasa...",
-      "rateDate": "Tasa del {date}. Puedes cambiarla.",
-      "help": "Cuántos {to} equivalen a 1 {from}.",
-      "unavailable": "No pudimos consultar la tasa de hoy. Escríbela tú o déjala vacía: la compra se guarda igual y luego lo reconcilias desde la lista.",
-      "invalid": "Escribe un número válido, con hasta 6 decimales, o deja el campo vacío."
-    },
-    "groupsTitle": "Productos",
-    "group": {
-      "splitWhy": "Los vendieron juntos, pero pueden llegarte en días distintos.",
-      "splitDoubtWhy": "Si viene sellado de editorial, únelo en uno.",
-      "sealed": "Lo dejamos como un solo producto.",
-      "sealedWhy": "Viene sellado de editorial, así que llega completo o no llega.",
-      "notNameable": "No supimos qué trae.",
-      "notNameableWhy": "Lo guardamos como un producto.",
-      "openRangeWhy": "Las fotos piden un rango, así que creamos un producto por cada número.",
-      "sourceQuote": "De las fotos: \"{phrase}\"",
-      "mergeAction": "Unir en uno",
-      "splitAction": "Separar",
-      "comingSoon": "Disponible pronto",
-      "summaryMeta": "{count, plural, one {# producto} other {# productos}} · {unitPrice} c/u · {total}",
-      "summaryMetaNoPrice": "{count, plural, one {# producto} other {# productos}}",
-      "expand": "Ver los {count}",
-      "collapse": "Ocultar los {count}",
-      "rangeSeparator": "{first} a {last}",
-      "priceSplitUneven": "Repartimos {total} en partes iguales. Ajusta si una pieza vale más que la otra",
-      "doubtful": "No estamos seguros",
-      "warning": "Precio repartido",
-      "noPrice": "Sin precio",
-      "rowsLabel": "Productos del grupo",
-      "categoryNone": "Sin categoría",
-      "categorySuggested": "sugerida",
-      "categoryMixed": "Categorías distintas",
-      "categoryProductAria": "Categoría de {product}: {category}. Cámbiala",
-      "categoryGroupAria": "Categoría de los {count} productos: {category}. Cámbiala",
-      "categoryGroupHint": "Se aplica a los {count} productos",
-      "referenceLinkAria": "Abrir el enlace del producto en {host}, en una pestaña nueva",
-      "nameFieldLabel": "Nombre del producto {position}",
-      "priceFieldLabel": "Precio del producto {position}",
-      "priceNotANumber": "Escribe el precio como número, sin separadores de miles ni símbolos. Ejemplo: 115.00",
-      "categorySuggestedHint": "Las categorías son sugerencias nuestras. Cámbialas si no encajan.",
-      "referenceLinkLead": "Enlace de las fotos:",
-      "bundleLabel": "Vendidos juntos en la foto: «{phrase}»",
-      "splitProduct": "Separar {name}"
-    },
-    "productSheet": {
-      "title": "{count, plural, one {Podemos nombrar mejor este producto} other {Podemos nombrar mejor estos # productos}}",
-      "reasonHostOnly": "Del enlace solo sacamos el dominio: \"{name}\". Las fotos no dicen qué producto es.",
-      "reasonDoubtful": "Leímos \"{name}\" del enlace de {host}, pero no estamos seguros de qué es.",
-      "body": "Adjunta una captura de su ficha en la tienda y lo nombramos de ahí. El precio y el total siguen saliendo de la compra, nunca de la ficha.",
-      "cost": "Volver a leer gasta otra vez las {count, plural, one {# foto} other {# fotos}} que ya subiste, más la que agregues: la lectura es una sola pasada sobre todas las fotos.",
-      "costWithBalance": "Volver a leer gasta otra vez las {count, plural, one {# foto} other {# fotos}} que ya subiste, más la que agregues: la lectura es una sola pasada sobre todas las fotos. Te quedan {remaining} este mes.",
-      "costUnaffordable": "Volver a leer costaría {needed, plural, one {# foto} other {# fotos}} (las que ya subiste más la nueva) y te quedan {remaining} este mes.",
-      "cta": "Agregar la captura de la ficha",
-      "optional": "No es obligatorio: puedes guardar así y cambiarle el nombre después."
-    },
-    "payments": {
-      "title": "Pagos",
-      "row": "Pago del {date}",
-      "empty": "No encontramos pagos en las fotos.",
-      "amountLabel": "Pago {position}",
-      "dateLabel": "Fecha del pago",
-      "add": "Agregar pago",
-      "removeLabel": "Quitar pago {position}",
-      "breakdownCleared": "Cambiaste los productos, así que quitamos el desglose de los pagos. Vuelve a marcarlos.",
-      "invalidAmount": "Revisa el importe de este pago. Usa un monto válido en {currency}.",
-      "reviewSplit": "Revisa el desglose de este pago. Los importes deben sumar el pago sin superar el precio de cada producto.",
-      "breakdownNeedsAmount": "Ponle importe a este pago o quítalo para continuar.",
-      "breakdownNeedsDate": "Ponle fecha a este pago para continuar.",
-      "breakdownDateTooEarly": "La fecha del pago no puede ser anterior a la de la compra.",
-      "breakdownDateInFuture": "La fecha del pago no puede ser futura.",
-      "breakdownExceedsBalance": "Con los pagos anteriores, este pago supera el total de la compra. Ajusta los importes."
-    },
-    "totals": {
-      "paidFull": "Pagado completo",
-      "paidTotal": "Total pagado",
-      "matches": "Coincide con el total",
-      "paid": "Adelanto pagado",
-      "total": "Total de la compra",
-      "mismatchTitle": "Los productos no suman el total",
-      "mismatchBody": "Los productos suman {products} y el total de la compra dice {total}. Guardamos el total tal como está: revisa cuál de los dos es el correcto.",
-      "mismatchBodyZero": "Los productos suman {products} y el total de la compra dice {total}. Revisa cuál de los dos es el correcto.",
-      "calculated": "Los productos suman {total}",
-      "calculatedPartial": "Los productos con precio suman {total} · {count, plural, one {# sin precio} other {# sin precio}}",
-      "calculatedNone": "Ningún producto tiene precio todavía",
-      "useCalculated": "Usar este total"
-    },
-    "delivery": {
-      "cost": "Costo de envío",
-      "costNotSaved": "Lo leímos de las fotos, pero se guarda recién cuando registres la entrega."
-    },
-    "save": "Crear compra",
-    "manual": "Completar a mano",
-    "saving": "Creando la compra...",
-    "sections": {
-      "orderEyebrow": "Paso 1",
-      "productsEyebrow": "Paso 2",
-      "paymentsEyebrow": "Paso 3"
-    }
-  },
-  "save": {},
   "share": {
     "attach": "No encontramos las fotos que compartiste. Adjúntalas aquí y seguimos desde ahí.",
     "ios": "En iPhone el atajo abre esta pantalla, pero no puede traer las fotos. Adjunta las fotos que compartiste.",
     "failed": "No pudimos recibir lo que compartiste. Adjunta las fotos aquí e inténtalo de nuevo."
-  },
-  "entry": {
-    "wizardHint": "¿Tienes una captura? Créalo desde una imagen"
   }
 }

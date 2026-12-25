@@ -29,14 +29,20 @@ import { inheritProductTypeFromPrevious } from "@/lib/orders/orderItemUtils";
 import ItemTypePicker from "./ItemTypePicker";
 import IconButton from "@/components/core/IconButton";
 
-type OrderItemsTableConfig = { showQuantity?: boolean; sortable?: boolean; hasRowAction?: boolean };
+type OrderItemsTableConfig = { showQuantity?: boolean; sortable?: boolean; hasRowAction?: boolean; showPaid?: boolean };
 
-function orderItemsColumns({ showQuantity = true, sortable = true, hasRowAction = false }: OrderItemsTableConfig) {
+function orderItemsColumns({
+  showQuantity = true,
+  sortable = true,
+  hasRowAction = false,
+  showPaid = false,
+}: OrderItemsTableConfig) {
   return [
     ...(sortable ? ["sort"] : []),
     "name",
     ...(showQuantity ? ["quantity"] : []),
     "price",
+    ...(showPaid ? ["paid"] : []),
     "type",
     ...(hasRowAction ? ["action"] : []),
     "delete",
@@ -58,10 +64,23 @@ export type ItemRow = {
   productTypeKey: string;
 };
 
+export type ItemRowErrors = { name?: string; quantity?: string; unitPrice?: string; paid?: string };
+
+/** The Paid column as the form resolves it. The rows never carry it: it follows their prices. */
+export type PaidCells = {
+  /** What each row shows, by row id. */
+  values: Record<string, string>;
+  /** Share of each product already paid, as a localized label. */
+  shares: Record<string, string>;
+  /** Several dated payments fill the column, so its cells cannot be typed over. */
+  readOnly?: boolean;
+  onChange: (rowId: string, value: string) => void;
+};
+
 // Logical left-to-right column order inside an item row. Used by the
 // Ctrl+Shift+arrow navigation to compute focus targets.
-type ColumnKey = "name" | "qty" | "price" | "type";
-const COLUMN_ORDER: readonly ColumnKey[] = ["name", "qty", "price", "type"] as const;
+type ColumnKey = "name" | "qty" | "price" | "paid" | "type";
+const COLUMN_ORDER: readonly ColumnKey[] = ["name", "qty", "price", "paid", "type"] as const;
 
 function cellInputId(column: ColumnKey, rowId: string): string {
   return `item-${column}-${rowId}`;
@@ -107,6 +126,9 @@ type OrderItemRowProps = {
   nameError?: string;
   quantityError?: string;
   unitPriceError?: string;
+  paid?: PaidCells;
+  paidError?: string;
+  currencyCode?: string;
   typePickerOpen: boolean;
   onTypePickerOpenChange: (open: boolean) => void;
   onNameChange: (rowId: string, value: string) => void;
@@ -130,6 +152,9 @@ function OrderItemRow({
   nameError,
   quantityError,
   unitPriceError,
+  paid,
+  paidError,
+  currencyCode,
   typePickerOpen,
   onTypePickerOpenChange,
   onNameChange,
@@ -266,6 +291,55 @@ function OrderItemRow({
         )}
       </td>
 
+      {/* Paid */}
+      {paid && (
+        <td className="px-[3px] py-[2px] text-right align-top">
+          <div className="relative inline-block">
+            {paid.shares[row.rowId] && (
+              <span
+                id={`item-paid-share-${row.rowId}`}
+                className="pointer-events-none absolute top-1/2 left-1.5 -translate-y-1/2 text-[11px] [color:var(--text-muted)] tabular-nums"
+              >
+                {paid.shares[row.rowId]}
+              </span>
+            )}
+            <input
+              id={cellInputId("paid", row.rowId)}
+              type="text"
+              inputMode="decimal"
+              value={paid.values[row.rowId] ?? ""}
+              placeholder="0"
+              readOnly={paid.readOnly}
+              aria-label={t("itemPaidLabel")}
+              aria-invalid={!!paidError}
+              aria-describedby={
+                paidError
+                  ? `item-paid-error-${row.rowId}`
+                  : paid.shares[row.rowId]
+                    ? `item-paid-share-${row.rowId}`
+                    : undefined
+              }
+              onChange={(e) => paid.onChange(row.rowId, sanitizeDecimalInput(e.target.value, currencyCode))}
+              onKeyDown={(e) => onCellKeyDown(e, { column: "paid", rowId: row.rowId })}
+              className={cn(
+                CELL_INPUT_BASE,
+                "w-[124px] py-1.5 pr-1 pl-12 text-right",
+                paidError && "[box-shadow:inset_0_0_0_1px_var(--destructive)]",
+              )}
+            />
+          </div>
+          {paidError && (
+            <p
+              id={`item-paid-error-${row.rowId}`}
+              className="mt-0.5 text-[11px] [color:var(--destructive-chip-text)]"
+              role="alert"
+            >
+              {paidError}
+            </p>
+          )}
+        </td>
+      )}
+
       {/* Type */}
       <td className="px-[3px] py-[2px] align-top">
         <ItemTypePicker
@@ -320,7 +394,9 @@ type OrderItemsGridProps = {
   onChange: (rows: ItemRow[]) => void;
   productTypeKeys: string[];
   tProductTypes: (key: string) => string;
-  itemErrors?: Record<string, { name?: string; quantity?: string; unitPrice?: string }>;
+  itemErrors?: Record<string, ItemRowErrors>;
+  /** Adds the Paid column. The edit form and the lists without money leave it out. */
+  paid?: PaidCells;
   createNewRow: () => ItemRow;
   /** Currency code shown in the "Precio unit. ({currency})" header. */
   currencyCode?: string;
@@ -364,6 +440,7 @@ export default function OrderItemsGrid({
   productTypeKeys,
   tProductTypes,
   itemErrors = {},
+  paid,
   createNewRow,
   currencyCode,
   showQuantity = true,
@@ -427,7 +504,7 @@ export default function OrderItemsGrid({
     [rows, onChange],
   );
 
-  // Unified keyboard handler for all four cells of every row.
+  // Unified keyboard handler for every cell of every row.
   //
   // Design decision: every functional shortcut uses `Ctrl + Shift` as the single
   // base combo — literal Ctrl on both Mac and Windows (`event.ctrlKey`, NOT
@@ -444,11 +521,12 @@ export default function OrderItemsGrid({
   //   Ctrl + Shift + Enter              insert new row below the current row, focus its name cell
   //   Ctrl + Shift + Backspace | Delete delete current row, move focus to same column of previous
   //   Alt + Shift + ↑/↓                 reorder current row up / down one position
-  // Without the quantity column its key is not a focus target, so Ctrl+Shift+←/→ has to walk the
-  // columns that exist rather than the canonical four.
+  // An absent column is not a focus target, so Ctrl+Shift+←/→ has to walk the columns that exist
+  // rather than the canonical five.
+  const showPaid = paid !== undefined;
   const navigableColumns = useMemo(
-    () => (showQuantity ? COLUMN_ORDER : COLUMN_ORDER.filter((column) => column !== "qty")),
-    [showQuantity],
+    () => COLUMN_ORDER.filter((column) => (showQuantity || column !== "qty") && (showPaid || column !== "paid")),
+    [showQuantity, showPaid],
   );
 
   const handleCellKeyDown = useCallback(
@@ -561,6 +639,9 @@ export default function OrderItemsGrid({
           nameError={itemErrors[row.rowId]?.name}
           quantityError={itemErrors[row.rowId]?.quantity}
           unitPriceError={itemErrors[row.rowId]?.unitPrice}
+          paid={paid}
+          paidError={itemErrors[row.rowId]?.paid}
+          currencyCode={currencyCode}
           typePickerOpen={openTypePickerRowId === row.rowId}
           onTypePickerOpenChange={(open) => setOpenTypePickerRowId(open ? row.rowId : null)}
           onNameChange={(rowId, value) => updateRow(rowId, { name: value })}
@@ -588,6 +669,7 @@ export default function OrderItemsGrid({
             showQuantity={showQuantity}
             sortable={sortable}
             hasRowAction={!!renderRowAction}
+            showPaid={showPaid}
           >
             {renderedRows}
           </OrderItemsTable>
@@ -604,18 +686,20 @@ export function OrderItemsTable({
   showQuantity = true,
   sortable = true,
   hasRowAction = false,
+  showPaid = false,
 }: {
   children: ReactNode;
   currencyCode?: string;
   showQuantity?: boolean;
   sortable?: boolean;
   hasRowAction?: boolean;
+  showPaid?: boolean;
 }) {
   const t = useTranslations("orders.form");
   const headerCellClass =
     "[border-bottom:1px_solid_var(--border)] px-1.5 pt-[3px] pb-[7px] text-[11px] [font-weight:var(--font-weight-title)] [color:var(--text-muted)] whitespace-nowrap";
   const priceHeader = currencyCode ? `${t("itemUnitPriceLabel")} (${currencyCode})` : t("itemUnitPriceLabel");
-  const columnCount = orderItemsColumns({ showQuantity, sortable, hasRowAction }).length;
+  const columnCount = orderItemsColumns({ showQuantity, sortable, hasRowAction, showPaid }).length;
   return (
     <OrderItemsColumnCountContext.Provider value={columnCount}>
       <table role="grid" aria-label={t("itemsSectionTitle")} className="w-full border-separate border-spacing-0">
@@ -633,6 +717,11 @@ export function OrderItemsTable({
             <th scope="col" className={cn(headerCellClass, "w-[130px] text-right")}>
               {priceHeader}
             </th>
+            {showPaid && (
+              <th scope="col" className={cn(headerCellClass, "w-[134px] text-right")}>
+                {currencyCode ? `${t("itemPaidLabel")} (${currencyCode})` : t("itemPaidLabel")}
+              </th>
+            )}
             <th scope="col" className={cn(headerCellClass, "w-[110px] text-left")}>
               {t("itemProductTypeLabel")}
             </th>

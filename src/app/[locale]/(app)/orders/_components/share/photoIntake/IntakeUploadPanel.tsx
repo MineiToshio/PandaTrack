@@ -1,23 +1,11 @@
 "use client";
 
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  GripVertical,
-  ImageIcon,
-  Package,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, GripVertical, ImageIcon, UploadCloud, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { type DragEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type DragEvent, useEffect, useId, useRef, useState } from "react";
 import posthog from "posthog-js";
-import Button from "@/components/core/Button/Button";
 import Card from "@/components/core/Card";
-import AlertBanner from "@/components/modules/AlertBanner";
 import Modal from "@/components/modules/Modal/Modal";
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { ACCEPTED_IMAGE_MIME_TYPES } from "@/lib/imageIntake/constants";
@@ -45,19 +33,6 @@ export type IntakeUploadPanelProps = {
    * one conversation in the order this list shows them.
    */
   onReorder: (fromIndex: number, toIndex: number) => void;
-  onSubmit: () => void;
-  /** Photos left in the monthly bag; `null` when no cap applies, which hides every quota line. */
-  remainingPhotos: number | null;
-  /** Photos that must be removed for the batch to fit; `null` when it already fits. */
-  overflowExcess: number | null;
-  /**
-   * True when at least one attached photo was already measured and refused. The banner above names
-   * them; this is what stops the collector from paying a compression pass and an upload to be told
-   * the same thing again.
-   */
-  hasUnreadablePhotos: boolean;
-  /** Shown once per device, the first time the collector reaches this surface. */
-  showFirstTimeExplainer: boolean;
 };
 
 /**
@@ -78,14 +53,6 @@ const REORDER_BUTTON_CLASS = cn(
   "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
   "md:before:inset-0",
 );
-
-/**
- * Emphasis renderer shared by the guidance lines, so the rule inside each sentence is picked out
- * the same way and the two cannot drift apart visually.
- */
-function renderStrong(chunks: ReactNode): ReactNode {
-  return <strong className="[font-weight:var(--font-weight-title)] [color:var(--text-primary)]">{chunks}</strong>;
-}
 
 /** True when the MIME type is one this surface, and the server validator, accepts. */
 function isAcceptedImageType(mimeType: string): boolean {
@@ -138,7 +105,7 @@ function isFileDrag(source: DataTransfer | null | undefined): boolean {
 
 /**
  * True when the event came from somewhere the user is typing. The paste door must never take a
- * keystroke away from a field, and this flow has editable fields on the screens that follow.
+ * keystroke away from a field, and the photos share the screen with a whole form.
  */
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -148,7 +115,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 /**
  * The attach surface: a dropzone-shaped picker, an ordered thumbnail grid with a remove and two
- * reorder controls per photo, and the extraction CTA.
+ * reorder controls per photo.
  *
  * The grid is a sequence, not a set. Everything attached here is read as one conversation in the
  * order shown, so each tile states its position and can be moved, by dragging it or by the arrow
@@ -169,25 +136,11 @@ export default function IntakeUploadPanel({
   onUnsupportedFiles,
   onRemove,
   onReorder,
-  onSubmit,
-  remainingPhotos,
-  overflowExcess,
-  hasUnreadablePhotos,
-  showFirstTimeExplainer,
 }: IntakeUploadPanelProps) {
   const t = useTranslations("imageIntake.upload");
-  const tQuota = useTranslations("imageIntake.quota");
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
-  const linkHintId = useId();
   const [isDragActive, setIsDragActive] = useState(false);
-  /**
-   * Second level of the guidance, closed by default. The advice behind it applies to a minority of
-   * orders and the review screen asks for the same screenshot again, pointing at the product it is
-   * missing; what only this screen can offer is the chance to attach it before the read, which is a
-   * single pass over every photo.
-   */
-  const [isLinkHintOpen, setIsLinkHintOpen] = useState(false);
   /** Index being dragged for a reorder, and the tile it is currently hovering. */
   const [reorderSourceIndex, setReorderSourceIndex] = useState<number | null>(null);
   const [reorderTargetIndex, setReorderTargetIndex] = useState<number | null>(null);
@@ -212,10 +165,6 @@ export default function IntakeUploadPanel({
 
   const handlePick = () => {
     inputRef.current?.click();
-  };
-
-  const handleToggleLinkHint = () => {
-    setIsLinkHintOpen((open) => !open);
   };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -334,8 +283,8 @@ export default function IntakeUploadPanel({
    * A `paste` event only reaches the focused element, and right after a screenshot nothing inside
    * this panel holds focus, so a container-scoped listener would demand a preliminary click and
    * defeat the shortcut it exists to provide. The two guards that make a document-wide listener safe
-   * are the mount lifetime and the target check: this panel renders only in the upload phase, so
-   * leaving that phase removes the listener with it, and a paste that came from a field or that
+   * are the mount lifetime and the target check: leaving
+   * the form removes the listener with it, and a paste that came from a field or that
    * carries no image is left untouched so ordinary typing keeps working.
    */
   useEffect(() => {
@@ -359,76 +308,12 @@ export default function IntakeUploadPanel({
 
   return (
     <div
-      className="flex flex-col gap-[var(--space-5)]"
+      className="flex flex-col gap-[var(--space-4)]"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className="flex flex-col gap-[var(--space-2)]">
-        <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-          <h2 className="[font-size:var(--text-subtitle)] [font-weight:var(--font-weight-title)] [color:var(--text-primary)]">
-            {t("title")}
-          </h2>
-          {/* Passive counter: information, never a gate, and never an alert that steals focus
-              when the number changes. */}
-          {remainingPhotos !== null && (
-            <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1 [font-size:var(--text-caption)] [color:var(--text-secondary)] [background:var(--surface-elevated)] [border:1px_solid_var(--border)]">
-              <ImageIcon size={13} aria-hidden />
-              {tQuota("counter", { count: remainingPhotos })}
-            </span>
-          )}
-        </div>
-        <p className="[font-size:var(--text-body)] [color:var(--text-secondary)]">{t("description")}</p>
-        {showFirstTimeExplainer && remainingPhotos !== null && (
-          <p className="[font-size:var(--text-caption)] [color:var(--text-muted)]">{tQuota("explainer")}</p>
-        )}
-        {/*
-          Two levels of guidance, not one wall of it. The first level holds the two rules that
-          decide how the whole batch is read, so both are stated without asking for a click; the
-          second holds the product-sheet advice, which applies to a minority of orders and is
-          therefore a click away rather than a tax on everyone's attention.
-
-          The order line stays on level one even though it costs words. The extraction reads the
-          photos as one conversation from the first to the last, so an unordered batch is read
-          wrong; the reorder hint beside the grid explains how to move a photo, never that the
-          position is read, and it appears only after a second photo is attached, which is too
-          late to change how the collector picked them.
-        */}
-        <section aria-label={t("guidanceLabel")} className="flex flex-col gap-[var(--space-2)]">
-          <AlertBanner tone="info" icon={<Package size={16} />}>
-            <p>{t.rich("guidanceOneOrder", { strong: renderStrong })}</p>
-            <p className="mt-1">{t.rich("guidanceOrder", { strong: renderStrong })}</p>
-          </AlertBanner>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={handleToggleLinkHint}
-            aria-expanded={isLinkHintOpen}
-            aria-controls={linkHintId}
-            trailingIcon={
-              <ChevronDown
-                size={14}
-                aria-hidden
-                className={cn("transition-transform", isLinkHintOpen && "rotate-180")}
-                style={{ transitionDuration: "var(--motion-fast)" }}
-              />
-            }
-          >
-            {t("linkHintToggle")}
-          </Button>
-          <p
-            id={linkHintId}
-            hidden={!isLinkHintOpen}
-            className="[font-size:var(--text-caption)] [color:var(--text-muted)]"
-          >
-            {t("linkHint")}
-          </p>
-        </section>
-      </div>
-
       <input
         ref={inputRef}
         id={inputId}
@@ -444,8 +329,9 @@ export default function IntakeUploadPanel({
           type="button"
           onClick={handlePick}
           className={cn(
-            "flex w-full flex-col items-center justify-center gap-[var(--space-2)]",
-            "rounded-[var(--radius-xl)] px-[var(--space-4)] py-[var(--space-8)]",
+            "flex w-full items-center justify-center gap-[var(--space-2)]",
+            "rounded-[var(--radius-xl)] px-[var(--space-4)]",
+            hasAttachments ? "min-h-11 py-[var(--space-2)]" : "flex-col py-[var(--space-5)]",
             "transition-colors",
             isDragActive
               ? "[color:var(--text-primary)] [background:color-mix(in_oklch,var(--accent)_var(--state-selected-bg-mix),var(--surface))] [border:1px_dashed_var(--accent)]"
@@ -453,15 +339,16 @@ export default function IntakeUploadPanel({
             "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
           )}
         >
-          <UploadCloud size={28} aria-hidden />
+          <UploadCloud size={hasAttachments ? 18 : 28} aria-hidden />
           <span className="[font-size:var(--text-body)] [font-weight:var(--font-weight-medium-body)] [color:var(--text-primary)]">
             {dropzoneLabel}
           </span>
-          <span className="[font-size:var(--text-caption)]">{t("dropzoneHint")}</span>
           {/* Neither dropping nor pasting exists on a touch screen, so the line advertising them is
               gated in CSS at the desktop breakpoint rather than branched on a viewport read, which
               would render the desktop wording first and swap it after hydration. */}
-          <span className="hidden [font-size:var(--text-caption)] md:block">{t("dragPasteHint")}</span>
+          {!hasAttachments && (
+            <span className="hidden [font-size:var(--text-caption)] md:block">{t("dragPasteHint")}</span>
+          )}
         </button>
       </Card>
 
@@ -479,7 +366,7 @@ export default function IntakeUploadPanel({
             {attachments.map((attachment, index) => (
               <li
                 key={attachment.id}
-                draggable
+                draggable={attachments.length > 1}
                 onDragStart={handleItemDragStart(index)}
                 onDragOver={handleItemDragOver(index)}
                 onDrop={handleItemDrop(index)}
@@ -525,17 +412,19 @@ export default function IntakeUploadPanel({
                 )}
                 {/* The position, stated rather than inferred: the order is what the extraction
                     reads, so it must be visible without counting tiles. */}
-                <span
-                  className={cn(
-                    "absolute top-1 left-1 flex min-w-6 items-center gap-1 rounded-[var(--radius-pill)] px-1.5 py-0.5",
-                    "[font-size:var(--text-caption)] [font-weight:var(--font-weight-medium-body)]",
-                    "[color:var(--text-primary)] [background:var(--surface-elevated)] [border:1px_solid_var(--border)]",
-                  )}
-                >
-                  <GripVertical size={12} aria-hidden className="[color:var(--text-muted)]" />
-                  <span className="sr-only">{t("position", { position: index + 1 })}</span>
-                  <span aria-hidden>{index + 1}</span>
-                </span>
+                {attachments.length > 1 && (
+                  <span
+                    className={cn(
+                      "absolute top-1 left-1 flex min-w-6 items-center gap-1 rounded-[var(--radius-pill)] px-1.5 py-0.5",
+                      "[font-size:var(--text-caption)] [font-weight:var(--font-weight-medium-body)]",
+                      "[color:var(--text-primary)] [background:var(--surface-elevated)] [border:1px_solid_var(--border)]",
+                    )}
+                  >
+                    <GripVertical size={12} aria-hidden className="[color:var(--text-muted)]" />
+                    <span className="sr-only">{t("position", { position: index + 1 })}</span>
+                    <span aria-hidden>{index + 1}</span>
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => onRemove(attachment.id)}
@@ -607,7 +496,7 @@ export default function IntakeUploadPanel({
           // intrinsic size would force a square box, letterboxing the real image down far smaller
           // than the space actually available. `fill` + `object-contain` sizes off the image's own
           // aspect ratio instead, using the full height and width this box offers.
-          <div className="relative h-[75vh] w-full">
+          <div className="relative h-[66vh] w-full md:h-[75vh]">
             <Image
               src={zoomedAttachment.previewUrl}
               alt=""
@@ -619,23 +508,6 @@ export default function IntakeUploadPanel({
           </div>
         )}
       </Modal>
-
-      {overflowExcess !== null && remainingPhotos !== null && (
-        <AlertBanner tone="warning" role="status" icon={<AlertTriangle size={16} />}>
-          {tQuota("overflow", { attached: attachments.length, remaining: remainingPhotos, excess: overflowExcess })}
-        </AlertBanner>
-      )}
-
-      <div className="flex flex-col gap-[var(--space-2)]">
-        {remainingPhotos !== null && (
-          <p className="[font-size:var(--text-caption)] [color:var(--text-muted)]">{tQuota("helper")}</p>
-        )}
-        <p className="[font-size:var(--text-caption)] [color:var(--text-muted)]">{t("helper")}</p>
-      </div>
-
-      <Button type="button" variant="primary" size="lg" fullWidth onClick={onSubmit} disabled={overflowExcess !== null || hasUnreadablePhotos}>
-        {t("submit")}
-      </Button>
     </div>
   );
 }

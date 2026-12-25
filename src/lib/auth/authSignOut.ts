@@ -2,7 +2,6 @@
 
 import { beginPostHogSignOut, finishPostHogSignOut } from "@/lib/analytics/posthogClient";
 import { clearAllPendingSettlements } from "@/lib/deliveries/pendingSettlementStore";
-import { clearManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
 import { clearShareStash } from "@/lib/pwa/shareStash";
 import { authClient } from "./auth-client";
 
@@ -29,7 +28,6 @@ import { authClient } from "./auth-client";
  */
 export async function signOutClient(options?: { onSuccess?: () => void }): Promise<void> {
   beginPostHogSignOut();
-  clearManualPrefillStash();
   await clearShareStash();
   clearAllPendingSettlements();
 

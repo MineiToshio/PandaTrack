@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import AlertBanner from "@/components/modules/AlertBanner";
 import { getFreshBrowserSession, isAuthSessionStorageEvent } from "@/lib/auth/authSessionChanges";
-import { clearManualPrefillStash } from "@/lib/imageIntake/manualPrefillStash";
 
 type Props = {
   userId: string;
@@ -17,13 +16,9 @@ export default function OrderDraftAccountBoundary({ userId, children }: Props) {
   const [discarded, setDiscarded] = useState(false);
   const accountChanged = userId !== mountedUserId;
 
-  const discardDraft = useCallback(() => {
-    clearManualPrefillStash();
-    setDiscarded(true);
-  }, []);
+  const discardDraft = useCallback(() => setDiscarded(true), []);
 
   useEffect(() => {
-    if (accountChanged) clearManualPrefillStash();
     if (discarded || accountChanged) return;
     let generation = 0;
 
@@ -61,11 +56,7 @@ export default function OrderDraftAccountBoundary({ userId, children }: Props) {
   }, [accountChanged, discarded, discardDraft, mountedUserId]);
 
   if (discarded || accountChanged) {
-    return (
-      <AlertBanner tone="destructive">
-        {t("draftAccountChanged")}
-      </AlertBanner>
-    );
+    return <AlertBanner tone="destructive">{t("draftAccountChanged")}</AlertBanner>;
   }
 
   return children(discardDraft);

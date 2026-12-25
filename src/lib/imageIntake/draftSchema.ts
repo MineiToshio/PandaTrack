@@ -184,7 +184,7 @@ const paymentSchema = z
 // see the prompt's "Delivery windows" section for the exact rule. The save path maps them onto the
 // order's own expected-delivery fields; `cost` has no counterpart on the order, and no delivery
 // record is created from a draft, since a delivery represents a shipment that was actually
-// dispatched (see `mapDraftToOrderCreate.ts`).
+// dispatched.
 const deliverySchema = z
   .object({
     expectedFrom: isoDateFieldSchema,

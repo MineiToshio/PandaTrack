@@ -57,11 +57,6 @@ function renderPanel(): { surface: HTMLElement; dropzone: HTMLElement } {
       onUnsupportedFiles={onUnsupportedFiles}
       onRemove={vi.fn()}
       onReorder={vi.fn()}
-      onSubmit={vi.fn()}
-      remainingPhotos={17}
-      overflowExcess={null}
-      hasUnreadablePhotos={false}
-      showFirstTimeExplainer={false}
     />,
   );
   // The drop target is the whole surface, not just the dashed card: a photo released over the
@@ -69,7 +64,7 @@ function renderPanel(): { surface: HTMLElement; dropzone: HTMLElement } {
   const surface = container.firstElementChild as HTMLElement;
   // Reached through its own hint rather than by accessible name: the name changes while a drag is
   // hovering, which is precisely what half of these tests assert on.
-  const dropzone = screen.getByText("upload.dropzoneHint").closest("button") as HTMLElement;
+  const dropzone = screen.getByText("upload.dropzoneTitle").closest("button") as HTMLElement;
   return { surface, dropzone };
 }
 
@@ -288,11 +283,6 @@ describe("IntakeUploadPanel paste door", () => {
         onUnsupportedFiles={onUnsupportedFiles}
         onRemove={vi.fn()}
         onReorder={vi.fn()}
-        onSubmit={vi.fn()}
-        remainingPhotos={17}
-        overflowExcess={null}
-        hasUnreadablePhotos={false}
-        showFirstTimeExplainer={false}
       />,
     );
 

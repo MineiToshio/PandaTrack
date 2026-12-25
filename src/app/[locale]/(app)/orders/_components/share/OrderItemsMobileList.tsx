@@ -9,8 +9,8 @@ import { cn } from "@/lib/styles";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { formatAmount } from "@/lib/currency";
-import { type ItemRow, createEmptyRow } from "./OrderItemsGrid";
-import OrderAddProductSheet, { type ProductFormValue } from "./OrderAddProductSheet";
+import { type ItemRow, type ItemRowErrors, type PaidCells, createEmptyRow } from "./OrderItemsGrid";
+import OrderAddProductSheet, { type PaidSheetConfig, type ProductFormValue } from "./OrderAddProductSheet";
 
 type Props = {
   rows: ItemRow[];
@@ -23,8 +23,10 @@ type Props = {
   showQuantity?: boolean;
   /** Forwarded to the sheet; see `OrderAddProductSheet`. */
   priceRequired?: boolean;
-  /** Same shape as `OrderItemsGrid`. The compact row names its price error, the one a list can point at. */
-  itemErrors?: Record<string, { name?: string; quantity?: string; unitPrice?: string }>;
+  /** Same shape as `OrderItemsGrid`. The compact row names its money errors, the ones a list can point at. */
+  itemErrors?: Record<string, ItemRowErrors>;
+  /** Shows what was paid on each row and lets the sheet change it. */
+  paid?: PaidCells & Pick<PaidSheetConfig, "helper" | "follow">;
   /** Compact intake composition; manual forms keep their card rows and add button. */
   compact?: boolean;
   showAddButton?: boolean;
@@ -47,6 +49,7 @@ export default function OrderItemsMobileList({
   showQuantity = true,
   priceRequired = false,
   itemErrors = {},
+  paid,
   compact = false,
   showAddButton = true,
   keepEmptyRow = true,
@@ -77,6 +80,7 @@ export default function OrderItemsMobileList({
         ? rows.map((row) => (row === placeholder ? { ...newRow, rowId: row.rowId } : row))
         : [...rows, newRow],
     );
+    if (val.paid !== undefined) paid?.onChange(placeholder?.rowId ?? newRow.rowId, val.paid);
   };
 
   const handleEdit = (rowId: string, val: ProductFormValue) => {
@@ -93,6 +97,7 @@ export default function OrderItemsMobileList({
           : r,
       ),
     );
+    if (val.paid !== undefined) paid?.onChange(rowId, val.paid);
   };
 
   const handleDelete = (rowId: string) => {
@@ -124,7 +129,9 @@ export default function OrderItemsMobileList({
             const priceCents = parseDecimalToMinorUnits(row.unitPrice, currencyCode);
             const priceLabel =
               priceCents != null ? (formatPrice?.(priceCents) ?? formatAmount(priceCents, currencyCode)) : null;
-            const priceError = itemErrors[row.rowId]?.unitPrice;
+            const priceError = itemErrors[row.rowId]?.unitPrice ?? itemErrors[row.rowId]?.paid;
+            const paidCents = paid ? parseDecimalToMinorUnits(paid.values[row.rowId] ?? "", currencyCode) : null;
+            const paidShare = paid?.shares[row.rowId];
             const priceErrorId = `item-price-error-${row.rowId}`;
             const rowBody = (
               <>
@@ -144,6 +151,9 @@ export default function OrderItemsMobileList({
                   <span className="text-[11px] [color:var(--text-muted)]">
                     {/* "×1" on every row is noise where quantity is fixed at one by construction. */}
                     {showQuantity ? `×${qty}${priceLabel ? ` · ${priceLabel}` : ""}` : (priceLabel ?? "")}
+                    {paidCents
+                      ? ` · ${tAdd("paidMeta", { amount: formatAmount(paidCents, currencyCode) })}${paidShare ? ` (${paidShare})` : ""}`
+                      : ""}
                   </span>
                 </span>
               </>
@@ -215,6 +225,15 @@ export default function OrderItemsMobileList({
         productTypeKeys={productTypeKeys}
         tProductTypes={tProductTypes}
         currencyCode={currencyCode}
+        paid={
+          paid && !paid.readOnly
+            ? {
+                value: editingRow ? (paid.values[editingRow.rowId] ?? "") : "",
+                helper: paid.helper,
+                follow: paid.follow,
+              }
+            : undefined
+        }
         onCategoryConfirmed={editingRow ? () => onCategoryPicked?.(editingRow.rowId) : undefined}
         onSubmit={(val) => {
           if (editingRow) handleEdit(editingRow.rowId, val);

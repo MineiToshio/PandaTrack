@@ -5,6 +5,17 @@ import { allocateProducts } from "./productAllocation";
 import { findUncoveredLines, isZeroTotalWithPrices } from "./productPricing";
 import { domainDateSchema } from "@/lib/domainDateSchema";
 
+/** The money declared with a new order, whichever of the two fields carries it, with its issue path. */
+function declaredPayments<T>(data: {
+  initialPayment?: T | null;
+  payments?: T[];
+}): { payment: T; path: (string | number)[] }[] {
+  return [
+    ...(data.initialPayment ? [{ payment: data.initialPayment, path: ["initialPayment"] }] : []),
+    ...(data.payments ?? []).map((payment, index) => ({ payment, path: ["payments", index] })),
+  ];
+}
+
 /**
  * Zero-decimal currencies have no subunit, so a ×100 minor-units amount must land on a whole
  * major amount. Flags `totalCost` and any item `unitPrice` that carry fractional subunits when
@@ -17,6 +28,7 @@ function zeroDecimalAmountRefinement(
     totalCost?: number;
     items?: { unitPrice?: number | null }[];
     initialPayment?: { amount: number; lines?: { amountMinor: number }[] } | null;
+    payments?: { amount: number; lines?: { amountMinor: number }[] }[];
   },
   ctx: z.RefinementCtx,
 ) {
@@ -30,22 +42,24 @@ function zeroDecimalAmountRefinement(
       message: "TOTAL_COST_FRACTIONAL_SUBUNITS",
     });
   }
-  if (data.initialPayment && !isWholeMajorAmount(data.initialPayment.amount)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["initialPayment", "amount"],
-      message: "AMOUNT_FRACTIONAL_SUBUNITS",
-    });
-  }
-  data.initialPayment?.lines?.forEach((line, index) => {
-    if (!isWholeMajorAmount(line.amountMinor)) {
+  for (const { payment, path } of declaredPayments(data)) {
+    if (!isWholeMajorAmount(payment.amount)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["initialPayment", "lines", index, "amountMinor"],
+        path: [...path, "amount"],
         message: "AMOUNT_FRACTIONAL_SUBUNITS",
       });
     }
-  });
+    payment.lines?.forEach((line, index) => {
+      if (!isWholeMajorAmount(line.amountMinor)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [...path, "lines", index, "amountMinor"],
+          message: "AMOUNT_FRACTIONAL_SUBUNITS",
+        });
+      }
+    });
+  }
   data.items?.forEach((item, index) => {
     if (typeof item.unitPrice === "number" && !isWholeMajorAmount(item.unitPrice)) {
       ctx.addIssue({
@@ -76,6 +90,8 @@ export const MAX_PRODUCT_NOTE_LENGTH = 2000;
 // Upper bound on line items per order write. Guards the DB and downstream loops against an
 // unbounded array from a tampered client payload; far above any realistic single-order size.
 const MAX_ORDER_ITEMS = 200;
+/** Upper bound on the payments one new order may carry, the most a reading of its photos can return. */
+const MAX_ORDER_PAYMENTS = 60;
 
 const currencyCodeSchema = z
   .string()
@@ -158,11 +174,12 @@ function initialPaymentLinesRefinement(
     totalCost: number;
     items: { position: number; quantity: number; unitPrice?: number | null }[];
     initialPayment?: { amount: number; lines?: { position: number; amountMinor: number }[] };
+    payments?: { amount: number; lines?: { position: number; amountMinor: number }[] }[];
   },
   ctx: z.RefinementCtx,
 ) {
-  const lines = data.initialPayment?.lines;
-  if (!data.initialPayment || !lines) return;
+  const declared = declaredPayments(data).filter(({ payment }) => payment.lines);
+  if (!declared.length) return;
   // A discount or surcharge changes the capacity of each line. Use the write path's rounding.
   const items = [...data.items].sort((a, b) => a.position - b.position);
   let totals: number[];
@@ -174,35 +191,38 @@ function initialPaymentLinesRefinement(
       [],
     ).totals;
   } catch {
-    ctx.addIssue({ code: "custom", path: ["initialPayment", "lines"], message: "INITIAL_PAYMENT_LINE_INVALID" });
+    ctx.addIssue({ code: "custom", path: [...declared[0].path, "lines"], message: "INITIAL_PAYMENT_LINE_INVALID" });
     return;
   }
-  const totalByPosition = new Map(items.map((item, index) => [item.position, totals[index]]));
-  const seen = new Set<number>();
-  lines.forEach((line, index) => {
-    const total = totalByPosition.get(line.position);
-    if (total === undefined || seen.has(line.position)) {
+  // Several payments share the same products, so each takes from what the ones before it left.
+  const leftByPosition = new Map(items.map((item, index) => [item.position, totals[index]]));
+  for (const { payment, path } of declared) {
+    const lines = payment.lines ?? [];
+    const seen = new Set<number>();
+    lines.forEach((line, index) => {
+      const left = leftByPosition.get(line.position);
+      if (left === undefined || seen.has(line.position)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [...path, "lines", index, "position"],
+          message: "INITIAL_PAYMENT_LINE_INVALID",
+        });
+      } else if (line.amountMinor > left) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [...path, "lines", index, "amountMinor"],
+          message: "INITIAL_PAYMENT_LINE_EXCEEDS_PRODUCT",
+        });
+      } else leftByPosition.set(line.position, left - line.amountMinor);
+      seen.add(line.position);
+    });
+    if (lines.reduce((sum, line) => sum + line.amountMinor, 0) !== payment.amount) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["initialPayment", "lines", index, "position"],
-        message: "INITIAL_PAYMENT_LINE_INVALID",
-      });
-    } else if (line.amountMinor > total) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["initialPayment", "lines", index, "amountMinor"],
-        message: "INITIAL_PAYMENT_LINE_EXCEEDS_PRODUCT",
+        path: [...path, "lines"],
+        message: "INITIAL_PAYMENT_LINES_MISMATCH",
       });
     }
-    seen.add(line.position);
-  });
-  const assigned = lines.reduce((sum, line) => sum + line.amountMinor, 0);
-  if (assigned !== data.initialPayment.amount) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ["initialPayment", "lines"],
-      message: "INITIAL_PAYMENT_LINES_MISMATCH",
-    });
   }
 }
 
@@ -221,6 +241,8 @@ export const orderCreateSchema = z
     note: z.string().max(MAX_PRODUCT_NOTE_LENGTH).nullable().optional(),
     items: z.array(orderItemRowSchema).min(1).max(MAX_ORDER_ITEMS, { message: "TOO_MANY_ITEMS" }),
     initialPayment: initialPaymentSchema.optional(),
+    /** Several payments of different days, read from the photos of one purchase. Replaces `initialPayment`. */
+    payments: z.array(initialPaymentSchema).min(1).max(MAX_ORDER_PAYMENTS, { message: "TOO_MANY_PAYMENTS" }).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.expectedDeliveryFrom && data.expectedDeliveryTo) {
@@ -232,19 +254,21 @@ export const orderCreateSchema = z
         });
       }
     }
-    if (data.initialPayment && data.initialPayment.amount > data.totalCost) {
+    if (data.initialPayment && data.payments) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payments"], message: "PAYMENTS_DECLARED_TWICE" });
+    }
+    const declared = declaredPayments(data);
+    if (declared.length && declared.reduce((sum, { payment }) => sum + payment.amount, 0) > data.totalCost) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["initialPayment", "amount"],
+        path: [...declared[0].path, "amount"],
         message: "INITIAL_PAYMENT_EXCEEDS_TOTAL",
       });
     }
-    if (data.initialPayment && data.initialPayment.paymentDate < data.orderDate) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["initialPayment", "paymentDate"],
-        message: "DATE_BEFORE_ORDER",
-      });
+    for (const { payment, path } of declared) {
+      if (payment.paymentDate < data.orderDate) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [...path, "paymentDate"], message: "DATE_BEFORE_ORDER" });
+      }
     }
     if (isZeroTotalWithPrices(data.totalCost, data.items)) {
       // The total is what is wrong here, so it is named alone, before any price it fails to cover.

@@ -14,7 +14,7 @@ export type IntakeProcessingPanelProps = {
 
 /**
  * Names the three stages of a submission instead of showing an indeterminate spinner. The wait is
- * three to eight seconds of real work, and a bare spinner over that length reads as a hang rather
+ * twenty to forty seconds of real work, and a bare spinner over that length reads as a hang rather
  * than as progress.
  */
 export default function IntakeProcessingPanel({ activeStep }: IntakeProcessingPanelProps) {
@@ -22,8 +22,10 @@ export default function IntakeProcessingPanel({ activeStep }: IntakeProcessingPa
   const activeIndex = INTAKE_PROCESSING_STEPS.indexOf(activeStep);
 
   return (
-    <section className="flex flex-col items-center gap-[var(--space-5)] py-[var(--space-10)] text-center">
-      <h2 className="[font-size:var(--text-subtitle)] [font-weight:var(--font-weight-title)] [color:var(--text-primary)]">{t("title")}</h2>
+    <section className="flex flex-col items-center gap-[var(--space-5)] py-[var(--space-2)] text-center">
+      <h3 className="[font-size:var(--text-subtitle)] [font-weight:var(--font-weight-title)] [color:var(--text-primary)]">
+        {t("title")}
+      </h3>
       <p className="max-w-sm [font-size:var(--text-body)] [color:var(--text-secondary)]">{t("subtitle")}</p>
 
       <ol
