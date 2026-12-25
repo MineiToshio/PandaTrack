@@ -132,11 +132,11 @@ Same skeleton as sign-up minus the terms checkbox: head `"Bienvenido de nuevo"` 
 `"Inicia sesión para seguir con tu colección."`, Google, divider, Email, Password. The
 password field's label row is a flex pair — `<label>Contraseña` on the left, an inline
 `auth-link` `"¿La olvidaste?"` on the right (→ forgot-password). Primary `"Iniciar sesión"`,
-`auth-foot` `"¿No tienes cuenta? Crea una gratis"` (FR-01-05).
+`auth-foot` `"¿No tienes cuenta? Crea una gratis"` (FR-01-05). On success, sign-in opens the valid return destination or Pedidos (`/{locale}/orders?view=pending`).
 
 **Error variant** (`#s11-sign-in-error`) is the same card with a **top error banner**
-(`auth-form-error`, `role="alert"`, `alert-circle` icon) carrying
-`"Email o contraseña incorrectos. Revisa los datos e inténtalo de nuevo."`, and **both
+(`auth-form-error`, `role="alert"`, `alert-circle` icon) with the server message or the fallback
+`"Correo o contraseña incorrectos."`, and **both
 inputs in `.input.is-error` + `aria-invalid="true"`**. This is the canonical auth error
 treatment: one banner at the top of the card, fields tinted, no toast.
 
@@ -285,10 +285,8 @@ Owned by the system — see [states.md](../../../design/states.md) and
 
 The single, deliberate error mock. On failed sign-in: the `auth-form-error` banner
 (`role="alert"`) appears at the top of the card with
-`"Email o contraseña incorrectos. Revisa los datos e inténtalo de nuevo."`, both fields
-take `.input.is-error` + `aria-invalid="true"`, and focus returns to the email field. The
-message is intentionally **generic** (no "this email doesn't exist") — same anti-enumeration
-spirit as forgot-password.
+`"Correo o contraseña incorrectos."`, both fields
+take the shared error styling and `aria-invalid="true"`. The shown copy is the fallback when no server message is available.
 
 ### 5.4 Flow-specific behaviors
 
@@ -329,7 +327,7 @@ Key strings (es), by surface and tone:
 | Email divider        | quiet               | `"o con tu email"`                                                                                   |
 | Password helper      | concrete            | `"Mínimo 8 caracteres."`                                                                             |
 | Terms checkbox       | factual             | `"Acepto los Términos y la Política de privacidad."`                                                 |
-| Sign-in error banner | corrective, generic | `"Email o contraseña incorrectos. Revisa los datos e inténtalo de nuevo."`                           |
+| Sign-in error banner | corrective, generic | `"Correo o contraseña incorrectos."`                           |
 | Forgot head          | reassuring          | `"¿Olvidaste tu contraseña?"` / `"Escribe tu email y te enviaremos un enlace para crear una nueva."` |
 | Forgot neutral note  | trust-building      | `"Por tu seguridad, siempre mostramos este mensaje, exista o no una cuenta con ese email."`          |
 | Reset head           | guiding             | `"Crea una nueva contraseña"` / `"Elige una contraseña que no uses en otro sitio."`                  |

@@ -81,28 +81,28 @@ This FRD defines PandaTrack's risk-based automated testing strategy for AI-assis
 
 ## Playwright Configuration
 
-- Config: `playwright.config.ts` — `testDir: ./e2e`, single `chromium` project, `workers: 1`, `fullyParallel: false`, `retries: 0` (unconditional)
+- Config: `playwright.config.ts` — `testDir: ./e2e`, one `chromium` project, one worker, parallel execution disabled, and one retry
 - Base URL: `http://localhost:3000` by default; overridable via `PLAYWRIGHT_BASE_URL` / `PLAYWRIGHT_HOST` / `PLAYWRIGHT_PORT` env vars
-- Authenticated tests: guarded by `shouldSkipAuthenticatedE2E()` which checks `E2E_USER_EMAIL` + `E2E_USER_PASSWORD`; the shared helper lives in `e2e/_helpers/auth.ts` (`signInAndLandOnDashboard`)
-- `deliveries.spec.ts` additionally skips its authenticated tests when `PLAYWRIGHT_PORT` is set to anything other than `3000`, because the authenticated flow relies on Better Auth's local trusted origin on `localhost:3000`
-- Timeouts: `actionTimeout: 10 s`, `navigationTimeout: 15 s`, per-test `timeout: 30 s`
+- Authenticated tests: guarded by `shouldSkipAuthenticatedE2E()` which checks `E2E_USER_EMAIL` + `E2E_USER_PASSWORD`; the shared helper lives in `e2e/_helpers/auth.ts` (`signInAndLandOnHome` and `signInAndLandOnDashboard`)
+- Authenticated specs use `skipUnlessAuthenticatedEnv()` to check credentials and a trusted local origin.
+- Timeouts: action 20 s, navigation 60 s, assertion 15 s, per test 90 s
 - Artifacts on failure: screenshot + video retained; trace on first retry
 - `webServer` config: starts `npm run dev` on the configured port; reuses an existing server in non-CI environments
 
 ## E2E Spec Catalog
 
-All specs live in `e2e/`. "Yes" specs skip their tests when credentials are absent; "Mixed" specs always run their unauthenticated tests (e.g. the standalone delivery-create redirect) and skip only the authenticated ones.
+All specs live in `e2e/`. "Yes" specs skip their tests when credentials are absent; "Mixed" specs always run their unauthenticated tests (e.g. the unauthenticated Deliveries redirect) and skip only the authenticated ones.
 
 | Spec file                   | Domain                                                                               | Auth-gated tests |
 | --------------------------- | ------------------------------------------------------------------------------------ | ---------------- |
-| `e2e/landing.spec.ts`       | Landing CTAs, FAQ, waitlist                                                          | No               |
+| `e2e/landing.spec.ts` | Sign-up CTA, sign-in link, FAQ, and absence of waitlist | No |
 | `e2e/auth.spec.ts`          | Sign-in redirect, password recovery, sign-up error mapping                           | No               |
-| `e2e/app-layout.spec.ts`    | Mobile drawer, sidebar persistence, desktop account menu, breadcrumbs                | Yes              |
+| `e2e/app-layout.spec.ts` | Anonymous redirect, Orders as home, bottom bar and drawer, sidebar persistence, account menu, breadcrumbs | Mixed |
 | `e2e/settings.spec.ts`      | Settings tabs, currency change modal                                                 | Yes              |
 | `e2e/stores.spec.ts`        | Store create form, logo control toggle, logo crop reopen, required-field validation  | Yes              |
 | `e2e/store-listing.spec.ts` | Stores/store-detail unauthenticated redirect                                         | No               |
-| `e2e/deliveries.spec.ts`    | Delivery create, mark delivered, reopen, delete + order re-derivation                | Mixed            |
-| `e2e/orders.spec.ts`        | Order create-route auth redirect, cancelled-order edit guard, FX reconciliation flag | Mixed            |
+| `e2e/deliveries.spec.ts` | Anonymous redirect, saved status filters, individual and batch arrival, undo, restore, correction | Mixed |
+| `e2e/orders.spec.ts` | Store and product search, editing and price correction, store list at multiple viewport sizes | Yes |
 
 ## Design-Token Guard
 
@@ -115,10 +115,11 @@ Legitimate hardcoded colors (OG images, transactional emails, the `global-error`
 
 ## Shared E2E Helpers
 
-`e2e/_helpers/auth.ts` exports two utilities used across authenticated specs:
+`e2e/_helpers/auth.ts` provides these shared utilities for collector tests:
 
 - `shouldSkipAuthenticatedE2E()` — returns `true` when `E2E_USER_EMAIL` or `E2E_USER_PASSWORD` is absent; specs call `test.skip(shouldSkipAuthenticatedE2E(), …)` to skip gracefully instead of failing.
-- `signInAndLandOnDashboard(page)` — clears cookies, navigates to sign-in, fills credentials, retries up to 3 times, and asserts the dashboard URL. The dev test credentials are documented in the project memory file `reference_dev_credentials.md`.
+- `signInAndLandOnHome(page)` signs in and waits for the pending Orders list.
+- `signInAndLandOnDashboard(page)` signs in the same way, then explicitly opens Resumen.
 
 ## Browser-Testing Patterns Rule
 
@@ -128,7 +129,7 @@ Legitimate hardcoded colors (OG images, transactional emails, the `global-error`
 - **React-aware `dispatchEvent`**: use `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set` before dispatching `input` events on controlled inputs from outside React's render loop; prefer `fireEvent.change` / `userEvent.type` when possible.
 - **`preview_eval` navigation**: never chain `await` after `window.location.href` assignment — the evaluation context is destroyed by navigation; use a split call.
 - **Mobile viewport**: set `page.setViewportSize` before navigation in viewport-specific tests.
-- **Dev-login pattern**: use `signInAndLandOnDashboard` for protected `(app)/*` routes in E2E rather than ad-hoc sign-in sequences.
+- **Dev-login pattern**: use the shared sign-in helpers for protected `(app)/*` routes.
 
 These conventions complement (do not replace) the risk-based strategy. They apply wherever the covered component patterns appear in tests.
 

@@ -193,8 +193,8 @@ These surfaces are **system screens** owned by the design system, not new produc
 The surfaces in scope and their data/behavior contract:
 
 - **Locale route error** (`[locale]/error.tsx`, new): receives `{ error, reset }`; loads `common.error` copy via next-intl; renders the destructive `EmptyState appearance="page"`; captures once (`public_shell`); actions: retry (`reset()`), go-home (locale root `/`).
-- **App route error** (`(app)/error.tsx`, existing, FRD-03): unchanged behavior; documented here as part of the tier map.
-- **App 404** (`(app)/not-found.tsx`, existing, FRD-03) and **public 404** (`[locale]/not-found.tsx`, existing): unchanged; documented as the neutral tier.
+- **App route error** (`(app)/error.tsx`, FRD-03): retry calls `reset()`; the home action opens `/{locale}/orders?view=pending`.
+- **App 404** (`(app)/not-found.tsx`): one home action opens pending Orders. **Public 404** (`[locale]/not-found.tsx`): the home action opens the localized root.
 - **Global error** (`global-error.tsx`, existing, hardened): self-contained bilingual fallback; captures once.
 
 No data is loaded from Prisma by any of these surfaces; they are presentation and capture only.

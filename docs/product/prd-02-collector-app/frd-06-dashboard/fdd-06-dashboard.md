@@ -71,7 +71,7 @@ its functional-group mapping:
 4. **Presupuesto** — `FR-06-06`
 5. **Tu rango** (only while progression is on) — `FR-12-35`, `FR-12-38`
 6. **Tendencias** (four range-scoped line charts) — `FR-06-07`, `FR-06-08`, `FR-06-09`, `FR-06-21`, `FR-06-24`, `FR-06-12`, `FR-06-25`
-7. **Movimiento de pedidos** (recent / upcoming / overdue tabs) — `FR-06-10`
+7. **Movimiento de productos** (recent / upcoming / overdue tabs) — `FR-06-10`
 8. **Próximos pagos** — `FR-06-18` (`FR-06-04`, `FR-06-07`)
 9. **Colección** — `FR-06-11`, `FR-06-20`
 
@@ -142,8 +142,8 @@ filled backgrounds, so the surfaces stay quiet.
 `--surface-elevated` with a hairline border, a **3px colored top edge**, and a **tinted lucide
 icon tile** (`14%`-mix background in its accent). The four accents are in a **fixed order**
 (`accent → cool → warm → success`), one metric each: **Pedidos** (`package`, `38`),
-**Productos** (`boxes`, `112`), **Valor de pedidos** (`wallet`, `S/ 18,400`), **Tiendas donde
-compraste** (`store`, `9`). This is a low-weight glance summary of `FR-06-11` totals; "Valor de pedidos" (`Order.totalCost`,
+**Productos** (`boxes`, `112`), **Valor de productos** (`wallet`, `S/ 18,400`), **Tiendas donde
+compraste** (`store`, `9`). This is a low-weight glance summary of `FR-06-11` totals; "Valor de productos" (`Order.totalCost`,
 paid + still owed — the word "comprometido" is avoided as confusing) is labeled distinctly so it is
 never read as disbursed spend, and carries an always-available tooltip explaining it. The
 partial/complete state is shown by the icon only (info-toned; warning-toned naming the excluded
@@ -155,20 +155,19 @@ Eyebrow `wallet · "Caja y obligaciones"`, title `"Lo que tienes que tener listo
 `"Ver pedidos →"` link. Body, stacked:
 
 - **A pagar este mes** — the protagonist `kpi-amount` (`S/ 1.840,00`) with a `kpi-sub` naming
-  the folded-in overdue portion: `"Incluye S/ 520,00 ya atrasados de pedidos cuya llegada
+  the folded-in overdue portion: `"Incluye S/ 520,00 ya atrasados de productos cuya llegada
 estimada ya pasó."` (`FR-06-02`, `BR-06-01`).
 - **Próximos meses** — a **framed mini bar chart** (`.mini-chart`): a bordered surface with a
-  baseline axis and faint gridlines, five month columns (`jul … nov`), each a `.mini-bar` whose
+  baseline axis and faint gridlines, three month columns (`jul … sept`), each a `.mini-bar` whose
   height encodes the outstanding total, with the amount + month label below (`FR-06-03`,
-  `BR-06-02`). The whole chart is a single `role="img"` with an aria-label enumerating the five
+  `BR-06-02`). The whole chart is a single `role="img"` with an aria-label enumerating the three
   values.
 - **Pagado vs pendiente** — a segmented `.paidbar`: `seg-paid` in `--success` and `seg-pending`
   in a warning-tone mix (`color-mix(--warning 82%, --text-primary)`). The `.paidbar-label`
   states the committed total (`Comprometido S/ 18.400 en toda la colección`) and the
-  `.paidbar-ends` legend splits it into **Pagado S/ 13.790** and **Pendiente · deuda viva
-  S/ 4.610** — i.e. committed = paid + deuda viva (`FR-06-19`, `FR-06-04`, `BR-06-08`).
-- **Deuda sin fecha** — a `kpi-sub` informative note: `"Además, S/ 760,00 en pedidos sin fecha
-de llegada estimada — informativo, fuera de los totales por mes."` (`FR-06-05`, `BR-06-02`).
+  `.paidbar-ends` legend splits it into **Pagado S/ 13.790** and **Pendiente S/ 4.610**. Committed value equals paid plus pending, including received products (`FR-06-19`).
+- **Deuda sin fecha** — a `kpi-sub` informative note: `"Además, S/ 760,00 en productos sin fecha
+de llegada estimada, informativo y fuera de los totales por mes."` (`FR-06-05`, `BR-06-02`).
 - The **FX partial-totals warning** (`.fx-warning`) closes the zone when any order is FX-pending
   (`FR-06-13`, see §5.3).
 
@@ -324,22 +323,22 @@ Beyond the line, each chart card carries four gridlines, an axis-label row, mark
 optional area polygon and last-point label, a hover crosshair, and a floating tooltip; the whole
 SVG is one `role="img"` with an aria-label naming the series and its month count.
 
-**ZONA 4b · Movimiento de pedidos** (`top-info`, span-6). Eyebrow `list · "Movimiento de
+**ZONA 4b · Movimiento de productos** (`top-info`, span-6). Eyebrow `list · "Movimiento de
 pedidos"` (the visible `h2` is visually hidden — the eyebrow is the label). Below the eyebrow, a
 `.mini-tabs` switcher (`Últimos` / `Próximas llegadas` / `Atrasados` with a count `badge`) drives
 three `.activity-pane`s (`FR-06-10`):
 
-- **Últimos** (recent ~10 by order date): `.activity-item` rows — `StoreAvatar s32` + store name
+- **Últimos** (up to five by purchase date): `.activity-item` rows — `StoreAvatar s32` + store name
   - `MonoCode` `ORD-…` + amount + date. The FX-pending Surugaya row shows `¥ 9.800` and
     `"12 jun · FX pendiente"` (order currency, not a misleading base figure). Footer link
-    `"Ver todos los pedidos →"`.
-- **Próximas llegadas** (next 30 days): rows with an `info` chip `"llega {fecha}"` (`truck`),
+    `"Ver todos los productos →"`.
+- **Próximas llegadas** (next 30 days): up to five rows with an `info` chip `"llega {fecha}"` (`truck`),
   footer `"Ir a entregas →"`.
-- **Atrasados** (overdue): rows with a `warning` chip `"atrasado Nd"` (`alert-circle`), footer
+- **Atrasados** (overdue): up to five rows, with a badge for the full late count. Rows with a `warning` chip `"atrasado Nd"` (`alert-circle`), footer
   `"Revisar atrasados →"`.
 
 **ZONA 4c · Próximos pagos** (`top-warning`, span-6). Eyebrow `alarm-clock · "Próximos pagos"`,
-title `"Lo que toca pagar"`. An itemized list of upcoming payments (`FR-06-18`): each row is a
+title `"Lo que toca pagar"`. A list of up to five dated open balances (`FR-06-18`): each row is a
 `StoreAvatar` · amount (`num`) · a due-date chip. A single left-aligned `"Ver pedidos →"` link
 closes the zone — **no divider and no total footer**.
 
@@ -348,15 +347,12 @@ Three states, each true on its own (revised 2026-12-25): `vencido {fecha}` (`war
 `alarm-clock`) when the window's last day is past; `vence pronto, {fecha}` (`warning`,
 `calendar-clock`) when the window has started or starts within the 30-day lookahead "próximas
 llegadas" already uses; `vence {fecha}` (`info`, `calendar`) beyond it. The date is the window's
-first day while it is ahead and its last day once it has started. The earlier rule gave the
+first day through that day and its last day after that. The earlier rule gave the
 `warning` `"vence pronto"` chip to whatever sat at index 0, which is a statement about the sort
 order dressed as a statement about time: with the list sorted ascending, the top row is the oldest
 window, so the chip read "vence pronto" precisely when the payment was most overdue.
 
-**Delivered pedidos do not appear here** (`FR-06-18a`). They stay inside every obligation total on
-the zones above, because the money is still owed; they leave this list because a past arrival date
-sorts to the top and never leaves it. The widget was once observed rendering five rows, all five
-delivered pedidos from 2022. Their door is the orders list "Solo con saldo pendiente" filter.
+Received products are outside the upcoming payment list and the open debt figures. Their outstanding balances appear under **Pagos que no registraste**, which links to received products with a positive balance.
 
 **ZONA 5 · Colección** (`s8-card-warm top-warm`, span-12). Eyebrow `boxes · "Tu colección"`,
 title `"El panorama completo"`, a `"Ver tiendas →"` link (`FR-06-11`, `FR-06-20`). Body:
@@ -528,7 +524,7 @@ a calm empty or CTA state — never fake data**:
 puntualidad."`
 - **Tendencias**: the range picker is **inert/disabled**; each of the four charts shows a small
   `.empty-zone sm` `"Aún no hay datos suficientes."`
-- **Movimiento de pedidos**: an `.empty-zone` (`package-plus`) `"Todavía no registraste pedidos"`
+- **Movimiento de productos**: an `.empty-zone` (`package-plus`) `"Todavía no registraste productos"`
   with the primary CTA `"Agregar productos"` → the add form.
 - **Próximos pagos**: an `.empty-zone` (`calendar-check`) `"No tienes pagos próximos"`.
 - **Colección**: an `.empty-zone` (`sparkles`) `"Tu colección aparecerá aquí"` with a ghost CTA
@@ -572,14 +568,9 @@ are fixed to the active period (`FR-06-12`).
 > demonstrate that the control drives its charts and nothing else, and reconciles the last point of
 > the spend and debt charts to the card figures. Real series come from the aggregation payload.
 
-### 5.5 Activity tabs & read-only model
+### 5.5 Activity tabs and quick arrival
 
-The `.mini-tabs` in Movimiento de pedidos toggle `is-active` panes locally (recent / upcoming /
-overdue). Per `FR-06-15`, the Dashboard performs **no mutations**: every interactive element is
-exactly one of (a) a navigation link/CTA into the owning surface, (b) the chart range picker, or
-(c) the activity tab switcher — and (b)/(c) only re-render local presentation. There are no
-optimistic updates, confirm modals, or inline editing. This is the deliberate inverse of the
-optimistic-mutation default that governs the list workspaces.
+The tabs in **Movimiento de productos** switch between recent, upcoming, and overdue products. Each row opens its product in Pedidos. Upcoming and overdue rows also offer **Llegó**, which opens **Ya me llegó** without leaving Resumen. After saving, the activity lists refresh.
 
 ### 5.6 Motion
 
@@ -604,29 +595,27 @@ Key strings (es), by surface and tone:
 | --------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Greeting              | warm, personal         | `"Hola, Alex"` + meta `"jueves 18 jun · todo en S/ (soles)"`                                                                              |
 | Cash zone title       | direct, plain          | `"Lo que tienes que tener listo"`                                                                                                         |
-| A pagar — overdue sub | concrete               | `"Incluye S/ 520,00 ya atrasados de pedidos cuya llegada estimada ya pasó."`                                                              |
-| Deuda sin fecha note  | reassuring             | `"Además, S/ 760,00 en pedidos sin fecha de llegada estimada — informativo, fuera de los totales por mes."`                               |
+| A pagar — overdue sub | concrete               | `"Incluye S/ 520,00 ya atrasados de productos cuya llegada estimada ya pasó."`                                                              |
+| Deuda sin fecha note  | reassuring             | `"Además, S/ 760,00 en productos sin fecha de llegada estimada, informativo y fuera de los totales por mes."`                               |
 | Budget OK chip        | encouraging            | `"65% · vas bien"` + `"Quedan S/ 710"`                                                                                                    |
 | Budget over chip      | factual, not scolding  | `"122% · pasado"` + `"S/ 430 de más"`                                                                                                     |
 | Budget cycle helper   | clarifying             | `"Consumido en el ciclo actual."` (the reset date moved to the card's foot)                                                               |
 | Budget foot           | concrete, forward      | `"Hasta S/ 30.76 por día para no pasarte"` + `"Reinicia el 1 ene, en 13 días."` → `"Ajustar presupuesto"`                                 |
 | No-budget CTA         | inviting               | `"Pon un tope mensual y te avisamos con color cuando te acerques."` → `"Configurar presupuesto"`                                          |
-| Punctuality helper    | plain                  | `"De cada 10 pedidos, unos 8 llegan dentro de la ventana estimada."`                                                                      |
+| Punctuality helper    | plain                  | `"1 llegada sin fecha estimada o sin entrega registrada queda fuera del cálculo."`                                                                      |
 | Trends scope note     | clarifying             | `"El rango de la derecha aplica solo a estos gráficos."`                                                                                  |
 | Trends clamped window | matter-of-fact         | `"Tu historial empieza en {month}, así que los gráficos parten de ahí."`                                                                  |
-| Comprometido card     | plain, non-accounting  | `"Comprometido por mes"` + `"El valor de los pedidos que hiciste cada mes, los pagues cuando los pagues."` + `"Comprometido en el rango"` |
+| Comprometido card     | plain, non-accounting  | `"Comprometido por mes"` + `"El valor de los productos que hiciste cada mes, los pagues cuando los pagues."` + `"Comprometido en el rango"` |
 | FX warning            | calm, actionable       | `"… Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales."` → `"Reconciliar tipo de cambio"`   |
 | Overdue activity chip | neutral-urgent         | `"atrasado 12 d"`                                                                                                                         |
 | Nearest payment chip  | gentle-urgent          | `"vence pronto"`                                                                                                                          |
 | Empty · cash          | reassuring             | `"No debes nada por ahora"`                                                                                                               |
-| Empty · movimiento    | encouraging            | `"Todavía no registraste pedidos"` → `"Agregar productos"`                                                                                |
+| Empty · movimiento    | encouraging            | `"Todavía no registraste productos"` → `"Agregar productos"`                                                                                |
 | Empty · colección     | inviting               | `"Tu colección aparecerá aquí"` → `"Explorar tiendas"`                                                                                    |
 | Collection zone title | celebratory-restrained | `"El panorama completo"`                                                                                                                  |
-| Order-value KPI label | distinct from spend    | `"Valor de pedidos"` (+ tooltip: `"Suma del valor de todos tus pedidos activos: lo que ya pagaste más lo que aún debes."`)                |
+| Order-value KPI label | distinct from spend    | `"Valor de productos"` (+ tooltip: `"Suma del valor de todos tus productos activos: lo que ya pagaste más lo que aún debes."`)                |
 
-Tone rule for this FRD: the Dashboard is **read-only**, so it carries **no confirmations or
-errors**; the mascot register applies only to the empty/celebratory edges (the floating panda
-bubble), never inside a money figure (decálogo #6).
+Use factual copy for money figures and encouragement for first-run states. Quick arrival uses the shared arrival copy.
 
 ---
 
@@ -651,7 +640,7 @@ Mobile-first; desktop is extra room (decálogo #10). Breakpoint behavior is the 
   - **Tendencias**: the four line charts render **full width, stacked**, as static SVG; the range
     picker degrades to a **read-only** `range-trigger` (an `img`-labelled "Últimos 6 meses" chip),
     no popover.
-  - **Movimiento de pedidos**: same tabs, made horizontally scrollable (`overflow-x:auto`).
+  - **Movimiento de productos**: same tabs, made horizontally scrollable (`overflow-x:auto`).
   - **Colección**: the status bar + the three distribution blocks stack in a single column.
     No zone is hidden on mobile — density is reduced, not content.
 

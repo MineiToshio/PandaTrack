@@ -134,8 +134,7 @@ The pattern that closes the gap has two halves, and both are needed:
    `src/test/image-intake-response-schema-guard.test.ts`.
 2. **An opt-in smoke script, outside `npm run test`.** A few real calls, built from the SAME
    production functions the app calls (imported, never copied: a copy drifts and stops proving
-   anything), that fail loudly with the provider's own error detail. See
-   `scripts/local/smoke-image-intake.ts`, run with `npm run smoke-image-intake`.
+   anything), that fail loudly with the provider's own error detail. The previous image-intake smoke script is absent from this checkout, although the package script still points to it.
 
 A smoke script against a model must also assert the DATA it gets back, not only that the request was
 accepted and the answer parsed. A schema proves the shape and says nothing about the unit, so a
@@ -178,7 +177,7 @@ Use these commands locally:
 Current representative coverage:
 
 - unit coverage for isolated analytics helper behavior
-- landing waitlist coverage for server-action contracts, client validation/submission behavior, and share interactions
+- landing E2E coverage for sign-up, sign-in, FAQ, and absence of the retired waitlist
 - Playwright coverage for critical landing CTA, auth entry, password recovery, and unauthenticated dashboard access flows
 
 ## Running the authenticated E2E suite off port 3000
@@ -292,11 +291,8 @@ Use this convention:
 
 Example:
 
-- `src/app/[locale]/(landing)/_components/Waitlist/Waitlist.tsx`
-- `src/app/[locale]/(landing)/_components/Waitlist/submitWaitlist.ts`
-- `src/app/[locale]/(landing)/_components/Waitlist/_tests/Waitlist.test.tsx`
-- `src/app/[locale]/(landing)/_components/Waitlist/_tests/submitWaitlist.test.ts`
-- `src/app/[locale]/(landing)/_components/Waitlist/_tests/WaitlistShare.test.tsx`
+- `src/app/[locale]/(app)/orders/_components/CashStrip.tsx`
+- `src/app/[locale]/(app)/orders/_components/_tests/CashStrip.test.tsx`
 - `e2e/landing.spec.ts`
 - `e2e/auth.spec.ts`
 
@@ -378,7 +374,7 @@ For workflows that already have Playwright coverage, E2E validation is not optio
 Examples:
 
 - auth flow changes: `npm run test:e2e -- e2e/auth.spec.ts`
-- landing CTA/waitlist changes: `npm run test:e2e -- e2e/landing.spec.ts`
+- landing sign-up CTA changes: `npm run test:e2e -- e2e/landing.spec.ts`
 - broader routing or multiple covered flows: `npm run test:e2e`
 
 ## Practical rollout
@@ -420,9 +416,7 @@ credentials defined in the workflow and discards the database when it ends.
 For a local reproduction, create an empty database such as `pandatrack_ci_sim`, set
 `DATABASE_URL` to it, and use the app and login environment values from the workflow. Run the
 migrations and seed, then run Playwright with Kit and both Sentry DSNs explicitly empty so
-`collector-ci@example.com` stays out of the real Kit list and Sentry project. Remove or clear any
-values for these three variables in `.env.local` first, since Playwright loads that file with
-override enabled.
+`collector-ci@example.com` stays out of the real Kit list and Sentry project. Playwright preserves the explicitly exported values.
 
 ```bash
 CI=true KIT_API_KEY= SENTRY_DSN= NEXT_PUBLIC_SENTRY_DSN= npx playwright test e2e/auth.spec.ts e2e/orders.spec.ts
