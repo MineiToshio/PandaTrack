@@ -137,7 +137,7 @@ panes). Only one pane is mounted/visible at a time via `is-active`.
 
 **Deep link to a tab (added 2026-12-19).** `/settings?tab=profile|account|preferences` opens the
 page on that tab, so a surface outside settings can land the collector on the pane that owns the
-setting it points at: the dashboard's budget card ("Configurar presupuesto", "Ajustar
+setting it points at: the budget card in Resumen ("Configurar presupuesto", "Ajustar
 presupuesto") opens Preferencias. A missing or unknown value falls back to Perfil. The param only
 sets the initial tab; switching tabs afterwards does not rewrite the URL.
 
@@ -216,22 +216,27 @@ FRD-03 and add no new functional requirement.
   autosaved: changing the selection stages a pending choice and reveals an explicit `"Guardar"` /
   `"Cancelar"` confirm with a one-line hint ("No convierte tus datos anteriores."); only `"Guardar"`
   commits (`FR-07-20`, `FR-07-32`). After a commit, when the change left foreign-currency orders with
-  stale rates, a single conditional shortcut — `"Actualizar tasas · {n} pedidos →"` — links into the
+  stale rates, a single conditional shortcut — `"Actualizar tasas · {count} productos"` — links into the
   existing `/orders` FX reconciliation flow; it renders only when `n > 0`. (Replaces the former
   base-currency modal and its two-path "save without / save and update" footer — the reconcile
   entry point already lives on `/orders`, so a single save plus a conditional shortcut is enough.)
 - **Categorías favoritas** — `category-chips`: multi-select `cat-chip` toggles (Vinyl / Manga
   / Figuras / Anime / Cards / Plush); active chips take an `--accent` 10% tint. Heading copy
-  asks `"¿Qué tipos de productos coleccionás?"` (`FR-07-22`, `FR-07-23`).
+  asks `"Se muestran como filtros predeterminados al explorar tiendas."` (`FR-07-22`, `FR-07-23`).
 - **Presupuesto mensual** — inline `$300,00` numeric input + a `reset día` select (1–31),
   positive whole units only (`FR-07-24`/`FR-07-25`).
 
-On **mobile only**, a full-width ghost-destructive `"Cerrar sesión"` button sits at the foot
+Below the collector preferences, **Rango y medallas** contains the **Ocultar mi progresión**
+switch and **Borrar historial**. The switch applies immediately and reverts with a toast if
+saving fails. Deletion opens **Borrar tu historial de puntos** with **Borrar para siempre**
+and **Cancelar**. **Notificaciones** follows with this device’s reminder controls.
+
+On **mobile only**, a centered, destructive-outline `"Cerrar sesión"` button sits at the foot
 of the Preferences pane; desktop omits it (sign-out lives in the sidebar account menu).
 
 ### 2.6 Modals & sheets
 
-Six sub-flows, each adaptive (desktop centered dialog `m01b` / mobile bottom sheet
+Six profile and account sub-flows, plus confirmation for deleting progression history. All are adaptive (desktop centered dialog `m01b` / mobile bottom sheet
 `s7-mob-sheet`). Anatomy and behavior in §5.4. (Base currency is no longer among them — it
 changed to an inline confirm select in the Preferences pane; see the Moneda base row above.)
 
@@ -366,13 +371,13 @@ grab handle only on those two confirms.
 | --------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Username (`…-modal-username`)     | `tone-default`     | `@`-prefixed input + repeated `s8-cooldown-chip` with exact date `"Próximo cambio: {date}"` (`FR-07-33`)        | `"Guardar"` (disabled while cooldown active)                                         |
 | Display name (`…-displayname`)    | `tone-default`     | free-form input + live char counter (maxlength 50, `aria-describedby`)                                          | `"Guardar"`                                                                          |
-| Avatar upload (`…-avatar`)        | `tone-default`     | `s8-avatar-dropzone` ("Arrastrá una imagen aquí…", PNG/JPG/WebP máx 5 MB) → **circular `ImageCropper`** preview | `"Recortar y confirmar"` (disabled until image chosen; confirm persists, `FR-07-10`) |
-| Avatar remove (`…-avatar-remove`) | `tone-destructive` | explains the exact image cannot be restored and the initial fallback returns (`FR-07-12`, ADR 0012)             | `"Eliminar foto"` (destructive)                                                      |
-| Email (`…-modal-email`)           | `tone-warning`     | new email + **current password** field; explains verification restarts (`FR-07-16`)                             | `"Cambiar email"`                                                                    |
-| Password (`…-modal-password`)     | `tone-default`     | current + new + confirm; **inline strength meter + rule checklist** (length/upper/number)                       | `"Guardar contraseña"`                                                               |
+| Avatar upload (`…-avatar`)        | `tone-default`     | `s8-avatar-dropzone` ("Arrastra tu foto aquí", "PNG, JPEG o WebP, hasta 10 MB.") → **circular `ImageCropper`** preview | `"Usar esta foto"` (disabled until image chosen; confirm persists, `FR-07-10`) |
+| Avatar remove (`…-avatar-remove`) | `tone-destructive` | explains the exact image cannot be restored and the initial fallback returns (`FR-07-12`, ADR 0012)             | `"Sí, eliminar foto"` (destructive)                                                      |
+| Email (`…-modal-email`)           | `tone-warning`     | new email + **current password** field; explains verification restarts (`FR-07-16`)                             | `"Confirmar cambio"`                                                                |
+| Password (`…-modal-password`)     | `tone-default`     | new + confirm; current password for changes; strength meter and 8-character minimum                       | `"Guardar contraseña"`                                                               |
 
 > Prototype honesty: the avatar modal currently renders the empty dropzone with a disabled
-> `"Recortar y confirmar"` button (the circular `ImageCropper` step is described here but not
+> `"Usar esta foto"` button (the circular `ImageCropper` step is described here but not
 > yet drawn in the prototype), and the password modal currently shows three plain inputs
 > without the strength meter/rule checklist. Both are the FRD-specified target (`FR-07-10`,
 > FRD Phase-B "Password rules inline"); the prototype is the workshop snapshot, this FDD is
@@ -410,7 +415,7 @@ Preferences pane (no modal, no separate sheet; the same on desktop and mobile):
   is derived at read time. On
   success the action returns the count of foreign-currency orders still needing a rate. When that
   count is `> 0`, the row swaps the confirm for a single conditional shortcut
-  `"Actualizar tasas · {n} pedidos →"` linking into the existing `/orders` FX reconciliation flow;
+  `"Actualizar tasas · {count} productos"` linking to `/orders?view=pending&fxPending=true`;
   it renders only when `n > 0` and forces no navigation. (Replaces the former base-currency modal
   and its two-path "save without / save and update" footer.)
 
@@ -434,18 +439,17 @@ Key strings (es), by surface and tone:
 | Username modal chip       | concrete          | `"Próximo cambio: {date}"`                                                                    |
 | Account card              | reassuring        | `"Email, contraseña y acceso"` / `"Los cambios sensibles requieren tu contraseña actual."`    |
 | Email verified            | factual           | `"Verificado"`                                                                                |
-| Avatar dropzone           | inviting          | `"Arrastrá una imagen aquí o buscá en tu dispositivo"` · `"PNG · JPG · WebP · máx 5 MB"`      |
+| Avatar dropzone           | inviting          | `"Arrastra tu foto aquí"` · `"PNG, JPEG o WebP, hasta 10 MB."`      |
 | Interface card            | quiet             | `"Tema e idioma"` / `"Los cambios son inmediatos."`                                           |
 | Collector card            | helpful           | `"País, moneda y categorías"` / `"Cambiar la moneda base no convierte tus datos anteriores."` |
-| Categories prompt         | conversational    | `"¿Qué tipos de productos coleccionás?"`                                                      |
+| Categories prompt         | conversational    | `"Se muestran como filtros predeterminados al explorar tiendas."`                                                      |
 | Currency confirm hint     | cautionary        | `"No convierte tus datos anteriores."`                                                        |
 | Currency confirm / cancel | active / neutral  | `"Guardar"` · `"Cancelar"`                                                                    |
-| Currency reconcile link   | active            | `"Actualizar tasas · {n} pedidos →"` (conditional, `n > 0`)                                   |
+| Currency reconcile link   | active            | `"Actualizar tasas · {count} productos"` (conditional, `n > 0`)                                   |
 | Sign out (mobile)         | quiet-destructive | `"Cerrar sesión"`                                                                             |
 
 Tone rule for this FRD: settings is a **utility surface** — no mascot in confirmations or
-errors (decálogo #6); copy stays plain and conversational, and the voseo register (`actualicés`,
-`coleccionás`, `buscá`) is intentional for `es`. The `en` locale mirrors the same keys with
+errors (decálogo #6); copy stays plain and conversational. The `en` locale mirrors the same keys with
 neutral, region-agnostic copy.
 
 ---
@@ -460,8 +464,8 @@ Mobile-first; desktop is extra room (decálogo #10). Breakpoint behavior is the 
   `s8-seg-btn`: Perfil · Cuenta · Prefs). Both drive the same panes.
 - **Panes stack** (`#s8-settings-profile-mobile`, `…-account-mobile`, `…-preferences-mobile`):
   the same section cards render full-width, single column, with the Profile avatar hero and
-  Collector controls unchanged; the Preferences pane gains the full-width `"Cerrar sesión"`
-  ghost-destructive button at its foot.
+  Collector controls unchanged; the Preferences pane gains the centered, destructive-outline `"Cerrar sesión"`
+  button at its foot.
 - **Modals → sheets**: all sub-flows render as `s7-mob-sheet` (vaul) on mobile — username,
   display-name, and avatar (with `s7-mob-picker-row` actions subir / eliminar). Base currency
   is **not** a sheet — it is the inline confirm select from the Preferences pane (see the

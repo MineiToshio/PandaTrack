@@ -66,8 +66,7 @@ Three constraints shape every visual decision here:
    rank or medals (`BR-12-09`). The whole layer can be switched off in one toggle (`FR-12-38`),
    and the switch removes the navigation entry, the widget, and every overlay together — there
    is no "half off" state.
-3. **Calm where it recurs, loud where it's earned.** The dashboard widget and the sidebar's
-   compact rank glance render with **no animation** — static rings, no sheen sweep (the
+3. **Calm where it recurs, loud where it's earned.** The rank widget in Resumen renders with **no animation** — static rings, no sheen sweep (the
    prototype hard-codes this with an `#p1` override that turns off `.stage-sheen` and dims the
    emblem glow). The full animation vocabulary (holo sweep, shine, confetti, rays, sparks) is
    reserved for the album, the medal detail, and the two celebration surfaces — see §3.1 and
@@ -77,10 +76,10 @@ Three constraints shape every visual decision here:
 
 | #   | Screen                                            | Route                                  | Prototype anchor |
 | --- | ------------------------------------------------- | -------------------------------------- | ---------------- |
-| 1   | Dashboard · `"Tu rango"` widget                   | `/{locale}/dashboard`                  | `#p1`            |
+| 1   | Resumen · `"Tu rango"` widget                   | `/{locale}/dashboard`                  | `#p1`            |
 | 2   | Progreso · Resumen (default tab)                  | `/{locale}/progress`                   | `#p2`            |
-| 3   | Progreso · Rangos                                 | `/{locale}/progress?tab=rangos`        | `#p3`            |
-| 4   | Progreso · Medallas (album)                       | `/{locale}/progress?tab=medallas`      | `#p4`            |
+| 3   | Progreso · Rangos                                 | `/{locale}/progress/ranks`        | `#p3`            |
+| 4   | Progreso · Medallas (album)                       | `/{locale}/progress/medals`      | `#p4`            |
 | 5   | Progreso · Medallas · Detail (subview)            | `/{locale}/progress/medals/[medalKey]` | `#p5`            |
 | 6   | Global · unlock toast                             | (overlay, any authenticated screen)    | `#p6`            |
 | 7a  | Global · full-screen celebration, medal variant   | (overlay, any authenticated screen)    | `#p7`            |
@@ -117,7 +116,7 @@ All product screens live inside the collector **App Shell** (see
 [interface-patterns.md → Layout & app shell](../../../design/interface-patterns.md)). The
 shell is system chrome and is **not** redefined here.
 
-### 2.1 Dashboard widget, `"Tu rango"` (`#p1`)
+### 2.1 Resumen widget, `"Tu rango"` (`#p1`)
 
 `FR-12-35` fixes the widget's content; its slot is the right half of the dashboard's second top
 row, beside `Presupuesto`, as recorded in
@@ -141,14 +140,13 @@ rank-widget (card, accent family — "your things", see §3.1)
   rank-widget-foot
     eyebrow "Últimas medallas"
     medal-tick-row: up to 5 MedalStage s-tick (38px), calm — no sheen, dimmed glow
-    ghost button "Ver el álbum {N} de {M} →"
+    link "Ver el álbum {N} de {M}"
 ```
 
-Mobile (`m-widget`): the same content stacks vertically, centered header row (`RankEmblem e-sm`,
-56px), the tick row drops to `s-tick-mob` (32px, 4 shown instead of 5 in the prototype), and the
-footer collapses the ghost button + count into one text line, `"{N} de {M} · Ver el álbum"`.
-`FR-12-35` also requires "no mutation" here — the widget is a pure link into `/{locale}/progress`,
-consistent with the dashboard's read-only contract (`FRD-06 · FR-06-15`).
+The widget follows Presupuesto when the cards stack. It shows up to four medals below `sm`
+and five at wider widths. The rank emblem is 56px below `sm` and 84px above. The card links
+to `/{locale}/progress`; **Ver el álbum {N} de {M}** links directly to `/{locale}/progress/medals`.
+With progression hidden, Presupuesto fills the row.
 
 **Sidebar footer glance (prototype-only, not a named FRD-12 surface).** Every screen in the
 prototype (`#p1`–`#p8`) carries a compact `"Tu progreso"` line in the sidebar footer — a 38px
@@ -565,6 +563,9 @@ the full-screen celebration fires for a rank-up (`FR-12-37`) and, separately, fo
 at the `Holográfica` or `Firmada` rarity tiers — the two highest of the print-run ramp — and for
 no other rarity, which continues to use only the unlock toast (`FR-12-36`). The prototype's
 worked example (`Firmada`, the rarest tier) is one instance of that rule, not the whole of it.
+
+All celebration variants allow an outside press and the mobile drag gesture. Esc dismisses the
+topmost layer.
 
 **Three implementation decisions taken while building the real surfaces (2026-08-23), recorded
 here rather than left to be rediscovered as regressions:**
@@ -1048,7 +1049,7 @@ Key strings (es), by surface and tone:
 | Event permanence                  | firm                    | `"Fuera de la ventana no se desbloquea nunca más."` (`BR-12-20`)                                                                                                                                                                                                                                                                                                          |
 | Unlock toast kicker               | celebratory-restrained  | `"Medalla desbloqueada"`                                                                                                                                                                                                                                                                                                                                                  |
 | Rank-up celebration sub           | celebratory, reassuring | `"{lore} Rango N de 10, y este no se pierde nunca."`                                                                                                                                                                                                                                                                                                                      |
-| First-run empty                   | encouraging             | `"Todavía no tienes puntos. Registra tu primer pedido y empieza."`                                                                                                                                                                                                                                                                                                        |
+| First-run empty                   | encouraging             | `"Todavía no tienes puntos. Registra tu primer producto y empieza."`                                                                                                                                                                                                                                                                                                        |
 | Rules explainer, entry link       | quiet, unpushy          | `"Cómo funciona"` (§2.9, `FR-12-48`)                                                                                                                                                                                                                                                                                                                                      |
 | Rules explainer, deferred credit  | plain, de-dramatising   | `"No es un error ni un retraso: un pedido sin ningún pago anotado todavía es una intención. El primer pago es lo que lo vuelve real."` (`BR-12-13`)                                                                                                                                                                                                                       |
 | Rules explainer, reserved figures | candid                  | `"Los números exactos no se publican, justamente para que no se puedan optimizar."` (`BR-12-22`)                                                                                                                                                                                                                                                                          |

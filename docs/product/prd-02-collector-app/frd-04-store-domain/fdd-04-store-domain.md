@@ -316,9 +316,9 @@ creator (FR-04-33/34, [ADR 0009](../../../design/decisions/0009-private-person-s
 
 Screens 25 through 30 (plus the softened `PENDING` disclaimer) document the **admin inline
 moderation scope** (`FR-04-40 … FR-04-51`, `BR-04-22 … BR-04-29`, `AC-04-20 … AC-04-31`),
-**planned, not yet shipped**. They render only for an administrator viewer, gated server-side
+now available. The moderation controls render only for administrators, gated server-side
 by `requireAdmin()` (see [PRD-03 · FRD-01](../../prd-03-admin-and-moderation/frd-01-admin-identity-and-access/frd-01-admin-identity-and-access.md)),
-and every mutation is audited (§5.8). A non-admin viewer sees the unchanged public surfaces.
+and every moderation mutation is audited (§5.8). The derived report notice is visible to all viewers.
 
 Requirements traced throughout: `FR-04-01 … FR-04-51`, `BR-04-01 … BR-04-29`,
 `AC-04-01 … AC-04-31` (see [`frd-04-store-domain.md`](./frd-04-store-domain.md)).
@@ -511,9 +511,9 @@ the listing by default and drop out of the order-creation picker. The switch rid
 direct-edit-vs-change-request derivation as every other field (FR-04-37); it is absent from
 the create flow (a new store is always active).
 
-### 2.4 Admin inline moderation & governance (planned, `FR-04-40 … FR-04-51`)
+### 2.4 Admin inline moderation & governance (`FR-04-40 … FR-04-51`)
 
-This scope is **planned, not yet shipped**. It layers admin-only affordances onto the same
+These controls add admin-only actions to the same
 detail surface described in §2.2 without changing the public reading column. Everything below
 renders only when the viewer is an administrator (gated server-side by `requireAdmin()`); a
 non-admin sees the unchanged public store. The admin surfaces reuse the existing detail
@@ -779,8 +779,7 @@ BR-04-12):
 
 There is **no** "Guardar tienda" / watchlist action anywhere in the code. The owner's pending
 reports surface is the governance-summary banner above the layout, not an aside button. The
-private note (`StoreNoteForm`) occupies the third aside slot for any viewer. Admin moderation
-tooling beyond this is an Open Question, not yet built.
+private note (`StoreNoteForm`) occupies the note slot. Administrators also see the Gestión slot (§2.4).
 
 The **Pagar productos** ghost button sits between **Agregar productos aquí** and the edit affordance,
 only when there is something to pay. Under the payment progress rows of **Resumen**, received
@@ -789,6 +788,8 @@ products with a balance show the received-without-payment notice with **Registra
 The shared screen handles confirmation and undo. Confirmed changes refresh **Pagos a esta tienda**
 and **Resumen** on the same page. Historical payment notes stay in the payment history.
 See [FRD-04 · FR-04-60](frd-04-store-domain.md#payments).
+
+“Ver productos vinculados” opens Pedidos with the pending view and this store selected.
 
 ### 5.5 Create-flow interactions
 
@@ -839,13 +840,13 @@ Mutations are **optimistic** — see the `optimistic-client-updates` policy and
 - Hover/press, reduced-motion, and the transform/opacity rule are system-level and inherited
   unchanged.
 
-### 5.8 Admin inline moderation & governance (planned, `FR-04-40 … FR-04-51`)
+### 5.8 Admin inline moderation & governance (`FR-04-40 … FR-04-51`)
 
 Admin-only, gated by `requireAdmin()`, and layered onto the detail surface (§2.4). Every
 mutation is **optimistic** like the rest of the app and each one writes an append-only
 `AdminAuditLog` entry through the shared audit helper (`FR-04-51`, BR-04-29); the audit is a
 backend concern with **no visual footprint beyond a confirmation `Toast`** in the existing toast
-pattern (§5.7). The planned analytics events (`store_approved`, `store_removed`, `store_report_resolved`,
+pattern (§5.7). The analytics events (`store_approved`, `store_removed`, `store_report_resolved`,
 `store_report_dismissed`, `store_change_request_applied`, `store_change_request_rejected`, plus the
 product-type pair) fire alongside the audit write. The two report-resolution events carry an
 `open_reports_remaining` count, so a resolution that reached `0` is the one that cleared the store's
@@ -908,7 +909,7 @@ Tone rule for this FRD: **confirmations, reports, and errors carry no mascot** (
 the panda appears only in the empty/celebratory register (e.g. the `sleeping` mascot in the
 filtered-empty state).
 
-### 6.1 Admin moderation copy (planned, `FR-04-40 … FR-04-51`)
+### 6.1 Admin moderation copy (`FR-04-40 … FR-04-51`)
 
 Admin-only strings for the scope in §2.4 / §5.8. Voice is **operational and neutral**: it names
 the action and its consequence plainly, without alarm or mascot. These belong to the same
@@ -962,13 +963,14 @@ specifics:
   pagination becomes a centered results summary + a `"Cargar más"` ghost button — no numbered
   pages and no per-page selector on mobile, the same `ListPagination` mobile layout used by
   orders and deliveries ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)).
-- **FilterDrawer → Sheet**: on mobile the drawer renders as a right-edge `Sheet` (vaul); same
-  sections, same dismissal contract.
+- **FilterDrawer → Sheet**: on mobile the filter drawer is a bottom sheet. It closes on Apply,
+  X or Esc when topmost. An outside press or downward drag leaves it open.
 - **Detail → stacked**: the two-column `detail-grid` collapses to one column (hero → subcards
-  → aside cards). Primary navigation moves into the topbar burger drawer.
+  → aside cards). The mobile bottom bar links to Tiendas; Más opens the shell drawer.
 - **Wizard → mobile**: the wizard fills the viewport with no tab bar; the `Stepper` scrolls
   horizontally; date/currency/country pickers use the mobile picker pattern. Modals
-  (report, category request, duplicate, logo, preview) render as `ModalSheet`.
+  (report, category request, duplicate, logo crop, preview) render as `ModalSheet`. The
+  detail logo viewer stays centered and closes on an outside press.
 
 ---
 
@@ -996,7 +998,7 @@ specifically here:
   interactive review stars carry descriptive labels; the `ProgressBar` exposes
   `aria-valuenow/min/max`.
 
-Admin moderation scope (§2.4, planned) specifics:
+Admin moderation scope (§2.4) specifics:
 
 - **Admin controls have accessible names**: every moderation control is a real `<button>` or
   link with a visible text label ("Aprobar tienda", "Retirar tienda", "Resolver", "Descartar",
@@ -1029,7 +1031,7 @@ Admin moderation scope (§2.4, planned) specifics:
   0002/0003/0006/0007/0008/0009/0013/0014.
 - **Functional contract**: [`frd-04-store-domain.md`](./frd-04-store-domain.md) and its
   blueprint/work-orders, including the admin inline moderation scope `FR-04-40 … FR-04-51`,
-  `BR-04-22 … BR-04-29`, `AC-04-20 … AC-04-31` (planned, gated by
+  `BR-04-22 … BR-04-29`, `AC-04-20 … AC-04-31` (gated by
   [PRD-03 · FRD-01](../../prd-03-admin-and-moderation/frd-01-admin-identity-and-access/frd-01-admin-identity-and-access.md)).
 - **Workshop raw material (historical)**: distilled from the redesign subproject; see git history. This FDD + the prototype are the
   durable record.

@@ -30,7 +30,7 @@ All authenticated `(app)` routes render inside one shell with a left navigation 
 - **Expanded** — full width: logo plus name, labeled nav links, full account widget.
 - **Collapsed** — narrow rail: nav icons only, compact logo, avatar.
 - **The manual collapse/expand toggle PUSHes; hover-expand FLOATs.** The pinned toggle changes the shell grid width so the main content reflows (PUSH). Hover/focus-expand on the collapsed rail FLOATs instead: the rail widens to full width and overlays the content (raised `z-index` + shadow) without shifting the content column. This supersedes the original PUSH-on-hover rule (see [ADR 0003](decisions/0003-demo-decisions.md), updated 2026-06-17) — FLOAT-on-hover is the shipped, intended behavior.
-- **Mobile / tablet** — the sidebar collapses into a burger-triggered drawer. The same account affordance that lives in the expanded sidebar footer appears in the drawer; do not split core account actions between the header and the drawer.
+- **Mobile / tablet** — the sidebar becomes a drawer opened by **Más** in the bottom bar, or by the header menu when the bar is absent. The same account affordance that lives in the expanded sidebar footer appears in the drawer; do not split core account actions between the header and the drawer.
 
 The sidebar collapse state persists per user.
 
@@ -385,7 +385,7 @@ The shell top bar owns the breadcrumb chain: ancestors are links, the current se
 
 ### Bottom bar (phones and tablets)
 
-Below `lg` the primary navigation is a bottom bar with five equal targets (icon over label): Pedidos, Resumen, Entregas, Tiendas and Más, which opens the drawer ([FRD-03 · `FR-03-15`](../product/prd-02-collector-app/frd-03-collector-app-shell/frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24)). One bottom surface at a time: the bar leaves on detail, creation and edit screens, whose sticky action bar owns that edge, and while typing on a touch device. Content reserves its height and the safe area; floating elements sit above it.
+Below `lg` the primary navigation is a bottom bar with five equal targets (icon over label): Pedidos, Resumen, Entregas, Tiendas and Más, which opens the drawer ([FRD-03 · `FR-03-15`](../product/prd-02-collector-app/frd-03-collector-app-shell/frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24)). One bottom surface at a time: the bar is omitted below the Pedidos and Entregas list routes and on the new-store form. Other routes, including store detail, keep the bar. It is hidden while typing on a touch device. Content reserves its height and the safe area; floating elements sit above it.
 
 ### Back / up navigation
 
@@ -428,7 +428,7 @@ There is exactly **one** modal component in the app: `<Modal>` (`src/components/
 - **Forbidden:** building a dialog/overlay from an ad-hoc `<Portal>` plus `<div>`, or copying the visual of any legacy modal.
 - The public `<Modal>` is a smart wrapper that renders adaptively by viewport (see [ADR 0008](decisions/0008-modal-enhancement.md)):
   - **Desktop (≥ 768px)** → centered dialog with Semantic Depth (a 48px tonal icon-circle, title + subtitle in a header row, a footer divider, spring entrance).
-  - **Mobile (< 768px)** → **bottom sheet** with sticky CTA footer, and `safe-area-inset-bottom`, inheriting the same Semantic Depth language. The grab bar appears only on the surfaces that can be dragged away (see below).
+  - **Mobile (< 768px)** → **bottom sheet** with sticky CTA footer, and `safe-area-inset-bottom`, inheriting the same Semantic Depth language. The grab bar appears only on the surfaces that can be dragged away (see below). Read-only image viewers can use `presentation="centered"` to stay centered at every width.
 - Internally it delegates to `ModalDialog` (desktop), `ModalSheet` (mobile, built on **Vaul**), and a shared `ModalContent`. Callsites import only `<Modal>` — the others are internal and never imported directly.
 
 **A loose gesture does not close.** By default a click or tap on the backdrop, or dragging the mobile sheet down, does nothing, so typed or picked data is never lost by accident; the close button, Esc and Cancel keep working, with their discard questions. Only surfaces that are looked at or answered yes/no opt in with `closeOnOutsideClick` (viewed image, celebration, read-only summary, plain confirm). Anything with a field, checkbox, radio, file or picker does not, and a modal with several modes decides per mode. `<Sheet>` closes on an outside press by default (menus, option lists); a sheet that collects data passes `closeOnOutsideClick={false}`. The same prop governs the drag and its grab bar on the mobile modal: without it, neither exists.
@@ -870,7 +870,7 @@ When a control fills a computed amount, keep its accessible name in sync with th
 
 On Pedidos, a money or count figure that links must open a list holding exactly what it adds up, built with the list's own URL builder and predicate ([ADR 0049](decisions/0049-orders-home-and-figures-match-their-list.md)). A figure that no list explains stays plain text. The link's accessible name carries the label and the value. Resumen's cards are not held to this rule.
 
-**Figure strip.** A one-line summary above a list: the figures as links, then pressed-state chips with counts (`aria-pressed`, grouped under one label) that narrow the list. A figure ignores the list's current filters, so it never changes under them. A missing base currency or exchange rate is stated, never shown as zero.
+**Figure strip.** In Pedidos the debt summary sits beside the shortcut chips on desktop and above them on mobile. **Debes en total** opens the pending balances, and **Este mes** includes earlier unpaid amounts. The chips **Listo en tienda**, **Atrasado** and **Por pagar** show their counts and expose pressed state in the **Ver solo** group. Switching one on resets search and filters so its rows match the count. Received products with a balance appear in a separate notice and are excluded from debt. Missing currency or exchange rates have an explicit message.
 
 ## 15. Progress Meters
 

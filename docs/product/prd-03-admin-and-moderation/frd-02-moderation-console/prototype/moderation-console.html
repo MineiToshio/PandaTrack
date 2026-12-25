@@ -596,7 +596,7 @@
           Pantallas <i data-lucide="chevron-down"></i>
         </button>
         <div class="demo-nav-dropdown" id="screensMenu" role="menu">
-          <a href="#inbox" data-screen="inbox">Bandeja de moderacion</a>
+          <a href="#inbox" data-screen="inbox">Bandeja de moderación</a>
           <span class="demo-nav-label">Revision por tipo</span>
           <a href="#review-store" data-screen="review-store">Tienda pendiente</a>
           <a href="#review-report" data-screen="review-report">Reporte</a>
@@ -659,18 +659,21 @@
     <div class="app-shell">
       <aside class="app-sidebar" aria-label="Navegacion principal">
         <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-        <a href="#" class="app-nav-link" data-stub><i data-lucide="layout-dashboard"></i>Hoy</a>
         <a href="#" class="app-nav-link" data-stub><i data-lucide="package"></i>Pedidos</a>
+        <a href="#" class="app-nav-link" data-stub><i data-lucide="layout-dashboard"></i>Resumen</a>
         <a href="#" class="app-nav-link" data-stub><i data-lucide="truck"></i>Entregas</a>
         <a href="#" class="app-nav-link" data-stub><i data-lucide="store"></i>Tiendas</a>
+        <a href="#" class="app-nav-link" data-stub><i data-lucide="trophy"></i>Progreso</a>
         <a href="#" class="app-nav-link" data-stub><i data-lucide="settings"></i>Ajustes</a>
-        <span class="demo-nav-label app-nav-section">Administracion</span>
-        <a href="#inbox" class="app-nav-link is-active" id="nav-moderation"><i data-lucide="shield"></i>Moderacion<span class="nav-count num">6</span></a>
+        <span class="demo-nav-label app-nav-section">Administración</span>
+        <a href="#inbox" class="app-nav-link is-active" id="nav-moderation"><i data-lucide="shield"></i>Moderación</a>
+        <a href="#" class="app-nav-link" data-stub><i data-lucide="camera"></i>Fotos con IA</a>
+        <a href="#" class="app-nav-link" data-stub><i data-lucide="trending-up"></i>Progresión</a>
         <a href="#audit" class="app-nav-link" id="nav-audit"><i data-lucide="scroll-text"></i>Registro</a>
         <div class="app-sidebar-footer">
           <button class="app-sidebar-user" type="button" aria-label="Menu de usuario">
             <span class="avatar">S</span>
-            <span class="info"><strong>Sergio Minei</strong><small>admin@pandatrack.dev</small></span>
+            <span class="info"><strong>Alex Ejemplo</strong><small>admin@example.com</small></span>
             <span class="chev"><i data-lucide="chevrons-up-down"></i></span>
           </button>
           <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar / expandir sidebar">
@@ -684,9 +687,9 @@
           <nav class="breadcrumbs" aria-label="Breadcrumbs">
             <a href="#" data-stub>Inicio</a>
             <span class="sep"><i data-lucide="chevron-right"></i></span>
-            <a href="#inbox">Moderacion</a>
+            <a href="#inbox">Moderación</a>
             <span class="sep"><i data-lucide="chevron-right"></i></span>
-            <span class="current" id="crumb">Bandeja de moderacion</span>
+            <span class="current" id="crumb">Bandeja de moderación</span>
           </nav>
           <div class="app-topbar-spacer"></div>
           <button type="button" class="lang-toggle" id="langToggle"><i data-lucide="languages"></i> ES</button>
@@ -697,11 +700,11 @@
         </div>
 
         <!-- ══ Workspace: master-detail (inbox + per-type review pane) ══ -->
-        <section class="screen-workspace is-active" id="inbox" aria-label="Bandeja de moderacion">
+        <section class="screen-workspace is-active" id="inbox" aria-label="Bandeja de moderación">
           <div class="page-heading">
-            <span class="eyebrow">Moderacion</span>
-            <h1>Bandeja de moderacion</h1>
-            <p>Todo lo pendiente por revisar, ordenado por impacto. Elige un elemento para revisarlo aqui mismo.</p>
+            <span class="eyebrow">Moderación</span>
+            <h1>Bandeja de moderación</h1>
+            <p>Todo lo pendiente por revisar, ordenado por impacto. Elige un elemento para revisarlo aquí mismo.</p>
           </div>
 
           <div class="queue-counts">
@@ -753,7 +756,7 @@
               <div class="mod-empty-pane" id="detailPlaceholder">
                 <div>
                   <span class="icon"><i data-lucide="mouse-pointer-click"></i></span>
-                  <p>Selecciona un elemento de la bandeja para revisarlo aqui.</p>
+                  <p>Selecciona un elemento de la bandeja para revisarlo aquí.</p>
                 </div>
               </div>
 
@@ -1060,8 +1063,8 @@
         <!-- ══ Empty inbox ══ -->
         <section class="screen" id="inbox-empty">
           <div class="page-heading">
-            <span class="eyebrow">Moderacion</span>
-            <h1>Bandeja de moderacion</h1>
+            <span class="eyebrow">Moderación</span>
+            <h1>Bandeja de moderación</h1>
             <p>Todo lo pendiente por revisar, ordenado por impacto.</p>
           </div>
           <div class="empty">
@@ -1074,7 +1077,7 @@
         <!-- ══ Audit log ══ -->
         <section class="screen" id="audit">
           <div class="page-heading">
-            <span class="eyebrow">Moderacion</span>
+            <span class="eyebrow">Moderación</span>
             <h1>Registro de actividad</h1>
             <p>Cada accion privilegiada queda registrada.</p>
           </div>
@@ -1091,7 +1094,7 @@
                 <tr><td class="when">21 jul, 19:07</td><td>owner</td><td class="action-key mono">productType.approve</td><td class="target">Sobres coleccionables</td><td>—</td></tr>
               </tbody>
             </table>
-            <div class="pager"><button class="btn ghost sm" type="button"><i data-lucide="history"></i> Mas antiguos</button></div>
+            <div class="pager"><button class="btn ghost sm" type="button"><i data-lucide="history"></i> Más antiguos</button></div>
           </div>
         </section>
 
@@ -1118,17 +1121,22 @@
             <h3 class="m01b-title" id="removalTitle">Retirar tienda</h3>
             <button class="m01b-close" type="button" data-close-modal aria-label="Cerrar"><i data-lucide="x"></i></button>
           </div>
-          <p class="m01b-subtitle" id="removalSub">Elige un motivo. La tienda dejara de mostrarse en las superficies publicas; los pedidos que la referencian se conservan.</p>
+          <p class="m01b-subtitle" id="removalSub">Estantería Nube</p>
         </div>
       </div>
       <div class="m01b-body">
-        <div class="modal-reasons" role="radiogroup" aria-label="Motivo de retiro">
-          <label class="reason"><input type="radio" name="removal-reason" /> Spam</label>
-          <label class="reason"><input type="radio" name="removal-reason" /> Abuso o estafa</label>
+        <p>Elige el motivo. La tienda deja de ser pública, pero los productos que la referencian se conservan.</p>
+        <div class="modal-reasons" role="radiogroup" aria-label="Motivos neutrales">
           <label class="reason"><input type="radio" name="removal-reason" /> Tienda duplicada</label>
-          <label class="reason"><input type="radio" name="removal-reason" /> Informacion falsa</label>
-          <label class="reason"><input type="radio" name="removal-reason" /> Otro motivo</label>
+          <label class="reason"><input type="radio" name="removal-reason" /> Tienda cerrada o sin actividad</label>
+          <label class="reason"><input type="radio" name="removal-reason" /> Información falsa o engañosa</label>
         </div>
+        <div class="modal-reasons" role="radiogroup" aria-label="Motivo de sanción">
+          <label class="reason"><input type="radio" name="removal-reason" /> Abuso, estafa o fraude</label>
+        </div>
+        <label for="removal-note">Nota interna (opcional)</label>
+        <textarea id="removal-note" maxlength="500"></textarea>
+        <p>Solo visible para administradores en el registro de auditoría.</p>
       </div>
       <div class="m01b-footer">
         <button class="btn ghost" type="button" data-close-modal>Cancelar</button>
@@ -1264,9 +1272,9 @@
     var STANDALONE_IDS = ["inbox-empty", "audit", "access-denied"];
     var DEFAULT_PANEL = "review-report";
     var CRUMBS = {
-      inbox: "Bandeja de moderacion", "review-store": "Bandeja de moderacion", "review-report": "Bandeja de moderacion",
-      "review-cluster": "Bandeja de moderacion", "review-change": "Bandeja de moderacion", "review-change-drift": "Bandeja de moderacion",
-      "review-type": "Bandeja de moderacion", "inbox-empty": "Bandeja de moderacion",
+      inbox: "Bandeja de moderación", "review-store": "Bandeja de moderación", "review-report": "Bandeja de moderación",
+      "review-cluster": "Bandeja de moderación", "review-change": "Bandeja de moderación", "review-change-drift": "Bandeja de moderación",
+      "review-type": "Bandeja de moderación", "inbox-empty": "Bandeja de moderación",
       audit: "Registro de actividad", "access-denied": "Acceso restringido"
     };
     var SCREEN_LABELS = {
@@ -1306,7 +1314,7 @@
         });
       }
 
-      document.getElementById("crumb").textContent = CRUMBS[id] || "Bandeja de moderacion";
+      document.getElementById("crumb").textContent = CRUMBS[id] || "Bandeja de moderación";
 
       // Sidebar admin entry points: Moderacion active for workspace + empty inbox; Registro for audit.
       var modActive = showWorkspace || id === "inbox-empty";

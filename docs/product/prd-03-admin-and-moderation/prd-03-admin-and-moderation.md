@@ -29,7 +29,7 @@ PandaTrack Admin and Moderation is the privileged surface that lets a trusted ad
 It has two complementary facets:
 
 - Inline privileged controls that an administrator sees while using the normal collector app (approve a store, remove a store, resolve a report, apply or reject a community change request, approve a product-type request). These controls live in the collector app UI and are owned by PRD-02 (FRD-04); this PRD owns the role that unlocks them and the audit trail that records them.
-- A dedicated admin space at `/[locale]/admin` where the administrator sees, in one place, everything pending moderation and moves from there to act.
+- A dedicated admin space at `/[locale]/admin` where the administrator sees, in one place, the moderation queue and can act from its review pane. The administration menu also links to Fotos con IA, Progresión and Registro.
 
 The surface is embedded in the same repository and deployment as the rest of PandaTrack. It is not a separate application or repository. It is localized with the same i18n system as the collector app so that administrators and future moderators can operate in Spanish or English.
 
@@ -37,13 +37,13 @@ The surface is embedded in the same repository and deployment as the rest of Pan
 
 The store domain (PRD-02, FRD-04) shipped the "citizen" half of governance: any authenticated collector can create a store, report a store, propose changes to an approved store as a diff-based change request, and suggest a new product type. Every one of those records has a lifecycle with terminal states (`APPROVED`, `REJECTED`, `REVIEWED`, `DISMISSED`) defined in the schema. (The schema also carried a `FLAGGED` store status at the time; it is removed, because the public "has reports" signal is derived from open reports rather than persisted as a moderation state, see [ADR 0019](../../design/decisions/0019-derived-trust-signals-moderation-status-lifecycle-only.md).)
 
-None of those terminal transitions is reachable today. There is no role in the database (admin identity is a transitional environment allowlist), no privileged route, and no mutation that resolves a report, applies a change request, or approves a pending store. FRD-04 records an explicit open question about the store lifecycle beyond creation, and PRD-02 deliberately deferred the "full moderation backoffice" as out of scope. PRD-03 is where that deferred capability now lives, cut to a minimal but real first release.
+Before this PRD, admin identity used an environment allowlist and the collector app had no privileged moderation routes. The branch now reads the database role and ships both inline store moderation and the administration workspace.
 
 A key product decision shapes this PRD: pending stores stay publicly visible. Approval gates search-engine indexing and trust signals, not in-app visibility. This is intentional, to prevent duplicate store creation (two collectors creating the same store because they cannot see each other's pending one). Because unmoderated stores are therefore live the moment they are created, this PRD treats a working removal (takedown) as a first-release requirement, not a later refinement.
 
 ## Problem
 
-Without an administration and moderation surface:
+Before the administration and moderation surface:
 
 - pending, duplicate, spam, or abusive stores are publicly visible with no way to remove them
 - community reports accumulate with no way to review, resolve, or dismiss them

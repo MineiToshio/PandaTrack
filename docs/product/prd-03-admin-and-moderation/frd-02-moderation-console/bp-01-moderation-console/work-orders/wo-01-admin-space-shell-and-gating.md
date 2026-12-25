@@ -83,7 +83,7 @@ Relevant acceptance criteria:
 
 ## UX Notes
 
-- Access refusal is a redirect to the collector dashboard as the effective behavior, with a minimal access-denied panel (from the `admin` namespace, copy per FDD-02 §6.4) as the fallback for a direct hit that is not redirected. It never renders moderation data (`FR-02-04`, `AC-02-01`, `AC-02-16`).
+- Access refusal is a redirect to the collector home, `/[locale]/orders?view=pending`, as the effective behavior, with a minimal access-denied panel (from the `admin` namespace, copy per FDD-02 §6.4) as the fallback for a direct hit that is not redirected. It never renders moderation data (`FR-02-04`, `AC-02-01`, `AC-02-16`).
 - The Administracion section is a permanent part of the collector sidebar for administrators: because the admin segment nests inside `(app)`, an administrator sees the section across the whole app, not only inside `/admin`, matching the design intent in FDD-02 §1.
 - The admin landing (`/[locale]/admin`) and the audit route (`/[locale]/admin/audit`) render stub content inside the inherited shell in this slice; their functional views arrive in `WO-02` and `WO-03`.
 

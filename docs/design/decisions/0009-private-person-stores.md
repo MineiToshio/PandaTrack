@@ -132,3 +132,11 @@ El agente de S6 Fase A modificó el FRD `frd-04-store-domain.md` directamente si
 > **Cualquier agente del subproyecto que necesite modificar archivos fuera del subproyecto de rediseño (reglas, FRDs, blueprints, work orders, code en `src/` durante Fase A) debe flaggear el cambio en chat ANTES de aplicarlo, y esperar aprobación humana.**
 
 Esa regla queda formalizada en la metodología del subproyecto §7.bis.bis (sub-cláusula nueva) (histórico).
+
+
+## Nota 2026-12-25: los contactos de Persona se conservan
+
+La edición de una tienda Persona conserva los canales de contacto, las direcciones y el logo
+que ya existían. El formulario y la ficha omiten esos datos. La aprobación de solicitudes
+también conserva esos campos, y la revisión administrativa omite las eliminaciones de campos
+no editables que pudieran figurar en solicitudes antiguas.

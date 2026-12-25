@@ -70,6 +70,9 @@ arrive, not a money amount.** Cost is a caption, shown only when known.
 | 5   | Delivery detail · `IN_TRANSIT` | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail`                |
 | 6   | Delivery detail · `DELIVERED`  | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-delivered`      |
 | 7   | Delivery detail · `CANCELLED`  | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-cancelled`      |
+| 8 | Detail · undone arrival | `/{locale}/deliveries/[id]` | `#s9-delivery-detail-undone` |
+| 9 | Correct an arrival | `/{locale}/deliveries/[id]/edit` | `#s9-delivery-correct` |
+| 10 | Modal · quick arrival | (Pedidos or Resumen overlay) | `#s9-quick-arrival` |
 | 11  | Edit delivery                  | `/{locale}/deliveries/[id]/edit`  | `#s9-delivery-edit`                  |
 | 12  | Modal · mark delivered         | (detail overlay)                  | `#s9-delivery-mark-delivered-modal`  |
 | 13  | Modal · cancel delivery        | (detail overlay)                  | `#s9-delivery-cancel-modal`          |
@@ -100,7 +103,7 @@ Vertical rhythm, top to bottom:
 ```
 app-topbar (sticky)     título "Entregas" (desktop, no breadcrumb at list root)
 page-heading            <h1>Entregas</h1> + meta "3 en camino · 24 recibidas"
-orders-toolbar          search · FilterTriggerButton · sort select
+orders-toolbar          search · FilterTriggerButton (sort in the drawer)
 orders-filter-chips     removable chips for active filters (none by default)
 card (tabular list)     header row + expandable rows + pagination
 ```
@@ -275,7 +278,7 @@ not design surfaces.
 
 **Quick arrival, "Ya me llegó" (`FR-08-48`, `FR-08-49`).** `QuickArrivalModal`
 (`src/components/modules/QuickArrival/`) writes a delivery this FRD owns; its launchers live on
-the Orders store view and the dashboard, described in
+the Pedidos views and Resumen, described in
 [FDD-05](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md) and
 [FDD-06](../frd-06-dashboard/fdd-06-dashboard.md). It is one adaptive `Modal` (success tone). Outside presses and downward drags leave it open. Esc closes an open calendar first.
 
@@ -283,17 +286,16 @@ the Orders store view and the dashboard, described in
 2. **Lo que llegó**: a plain list with `×quantity`, no checkboxes; only the list scrolls.
 3. **¿Cuándo llegó?**, today by default, no future dates. No cost, currency or dispatch date is
    asked.
-4. Only when something is owed, the checkbox **Ya pagué el saldo pendiente**, checked, with "Se
+4. Only when a balance remains after eligible credit, the checkbox **Ya pagué el saldo pendiente**, checked, with "Se
    registrará un pago total de {amount}, con fecha {date}." and **Cambiar fecha** (one total per
    currency). Unchecked: "La llegada quedará sin pago registrado. Puedes registrarlo después."
-5. A single primary, **Anotar llegada** or **Anotar llegada de N productos**.
+5. **Anotar llegada** for a single-product launcher. The store selection uses **Anotar llegada de N productos**, including one.
 
 The amount already accounts for eligible unassigned funds
 ([ADR 0045](../../../design/decisions/0045-pay-products.md)). The dialog closes on submit
 (Optimistic Confirmation). If the amount changed before confirmation it reopens with the same
 selection and dates, shows "El monto cambió, revísalo de nuevo" and keeps confirm disabled until
-the new amount loads. If only the payment failed, the delivery detail shows "Falta registrar un
-pago de esta entrega." with **Reintentar**.
+the new amount loads. The detail has a **Reintentar** action if an earlier payment retry is pending.
 
 ---
 
@@ -368,12 +370,13 @@ Outside presses and downward drags leave **Marcar como llegada** and **Eliminar 
 
 ### 5.5 Optimistic behavior & motion
 
-All mutations are **optimistic** — see
+Marking as arrived, cancelling and reopening apply an **optimistic** update — see
 [optimistic-client-updates.mdc] policy and [motion.md](../../../design/motion.md):
 
-- Modal/sheet flows close **synchronously** on submit (Optimistic Confirmation); the
+- Mark-arrived and cancellation modals close **synchronously** on submit; the
   hero/chips update locally; on failure they revert with a toast (the parent coordinator owns
   rollback).
+- Undo waits for the server before returning to the list. Delete also waits before closing its confirmation.
 - List row → detail uses **View Transitions** keyed `dlv-{humanId}` (the row's
   `view-transition-name` matches the detail hero).
 - Hover/press, reduced-motion, and the transform/opacity rule are all system-level and
