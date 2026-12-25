@@ -44,6 +44,8 @@ demo_anchors:
 
 # FDD-04 · Store Domain — Feature Design Document
 
+> **Update 2026-12-24.** On the store detail, the create action is **Agregar compra** and links to `/{locale}/orders/new?store={id}` without a method chooser. Under the payment progress rows, received products with a balance show the received-without-payment notice with **Registrar pago** ([FRD-05 · `FR-05-95`](../frd-05-order-payment-shipment/frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24)).
+
 > **What this document is.** The FDD is "the prototype in words": the durable, text
 > form of the visual and interaction design for FRD-04, so the feature's design is
 > reconstructible without depending on the redesign subproject. It

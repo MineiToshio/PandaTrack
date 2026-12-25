@@ -12,6 +12,8 @@ implementation_status: IMPLEMENTED
 
 # WO-04 Store Public Discovery and Detail
 
+> **Update 2026-12-24.** The store page create button links straight to the add form with the store preselected, and the page shows the received-without-payment notice. Current behavior: [FRD-05 · Adding a purchase](../../../frd-05-order-payment-shipment/frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+
 ## Summary
 
 Ship the public store listing and detail experience, including search, filters, pending/inactive messaging, and business-vs-person visibility rules.
