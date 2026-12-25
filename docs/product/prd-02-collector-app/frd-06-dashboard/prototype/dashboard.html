@@ -4330,7 +4330,30 @@
 
     /* Próximos pagos table — chip after the amount, right-aligned */
     .activity-meta .chip { margin-top: 5px; }
-  </style>
+  
+    /* ─── Current shell below lg: bottom bar, controls in the drawer ── */
+    .app-bottom-nav { display: none; }
+    @media (max-width: 1023px) {
+      .app-shell { grid-template-columns: minmax(0, 1fr); }
+      .app-content { min-width: 0; }
+      .app-content .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .app-content .form-grid > * { min-width: 0; }
+      .app-bottom-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: sticky; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+      .app-bottom-nav > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; font: inherit; font-size: 12px; font-weight: 500; background: none; border: 0; color: var(--text-secondary); text-decoration: none; cursor: pointer; }
+      .app-bottom-nav svg { width: 20px; height: 20px; }
+      .app-bottom-nav [aria-current] { color: var(--accent); }
+      .app-topbar .lang-toggle, .app-topbar .theme-toggle-compact { display: none; }
+    }
+    @media (max-width: 640px) {
+      .demo-header { gap: 8px; padding-inline: 10px; }
+      .demo-brand { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .demo-brand-text, .demo-brand span, .demo-nav-current, #palette-current-name, .palette-switch { display: none; }
+    }
+    .app-sidebar-collapse-btn { justify-content: space-between; }
+    @media (max-width: 1023px) { .app-topbar .app-lang-toggle, .app-topbar .topbar-iconbtn { display: none; } }
+    @media (max-width: 640px) { .demo-brand { display: block; } .demo-brand .demo-brand-mark { display: none; } }
+    @media (max-width: 1023px) { .page-heading > .btn { position: fixed; right: 16px; bottom: 72px; z-index: 41; border-radius: 999px; box-shadow: var(--shadow-2); } }
+</style>
 </head>
 <body>
 
@@ -4436,14 +4459,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
     <div class="app-content">
@@ -4474,7 +4498,7 @@
             <i data-lucide="alert-triangle"></i>
             <span>2 productos guardaron su tipo de cambio con otra moneda base. Sus importes quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="#orders" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
           </div>
-        </section>
+</section>
 
         <!-- ── ZONA 1 · Caja y obligaciones (FR-06-02…05, FR-06-33) ──── -->
         <section class="card s8-card-accent top-accent dash-span-6 dash-stretch" aria-labelledby="z1-title">
@@ -4782,6 +4806,13 @@
       </div>
     </div>
   </div>
+          <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -4792,14 +4823,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
     <div class="app-content">
@@ -4836,7 +4868,7 @@
             <p class="text-muted" style="font-size:12.5px;margin:2px 0 8px;">Ahí vuelves a empezar con S/ 2.000.</p>
             <a href="#settings" class="btn link sm" data-screen-link="settings">Ajustar presupuesto <i data-lucide="arrow-right"></i></a>
           </div>
-        </section>
+</section>
 
         <section class="card dash-span-8">
           <p class="text-muted" style="font-size:13px;">El resto de Resumen no cambia. <a href="#dashboard" class="btn link sm" data-screen-link="dashboard">Volver al Resumen completo <i data-lucide="arrow-right"></i></a></p>
@@ -4844,6 +4876,13 @@
       </div>
     </div>
   </div>
+          <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -4854,14 +4893,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
     <div class="app-content">
@@ -4891,7 +4931,7 @@
             <p class="text-secondary" style="margin:0;font-size:13.5px;line-height:1.55;">Pon un tope mensual y te avisamos con color cuando te acerques. Sin presupuesto no hay porcentaje que mostrar.</p>
             <a href="#settings" class="btn primary" data-screen-link="settings"><i data-lucide="sliders-horizontal"></i> Configurar presupuesto</a>
           </div>
-        </section>
+</section>
 
         <section class="card dash-span-8">
           <p class="text-muted" style="font-size:13px;">Las demás zonas funcionan igual. <a href="#dashboard" class="btn link sm" data-screen-link="dashboard">Volver al Resumen completo <i data-lucide="arrow-right"></i></a></p>
@@ -4899,6 +4939,13 @@
       </div>
     </div>
   </div>
+          <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -4909,14 +4956,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
     <div class="app-content">
@@ -4938,10 +4986,17 @@
           <h2>Todavía no registraste productos</h2>
           <p class="kpi-sub">Agrega tu primera compra y aquí verás cuánto debes, qué viene y cuánto llevas pagado.</p>
           <a href="#dashboard" class="btn primary sm"><i data-lucide="plus"></i> Agregar</a>
-        </section>
+</section>
       </div>
     </div>
   </div>
+          <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -4952,14 +5007,15 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="package"></i>Pedidos</a>
-      <a href="#dashboard" class="app-nav-link is-active"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="truck"></i>Entregas</a>
+      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
       <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
       <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
-        <button class="app-sidebar-user" type="button" aria-label="Menú de usuario"><span class="avatar">S</span><span class="info"><strong>Sergio Minei</strong><small>sergio@pandatrack.dev</small></span><span class="chev"><i data-lucide="chevrons-up-down"></i></span></button>
-        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar sidebar"><i data-lucide="panel-left-close"></i><span class="label">Colapsar</span></button>
+        <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
+        <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
       </div>
     </aside>
     <div class="app-content" aria-busy="true">
@@ -4982,6 +5038,13 @@
       </div>
     </div>
   </div>
+  <nav class="app-bottom-nav" aria-label="Secciones">
+    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
+    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
+    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
+  </nav>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -4992,7 +5055,6 @@
     <div class="app-content" style="padding:0 14px 16px;">
       <div class="app-topbar" style="padding:14px 0;">
         <p class="app-topbar-title" id="mb-title" style="flex:1;">Resumen</p>
-        <span class="app-lang-toggle">ES</span>
       </div>
       <div class="page-heading" style="padding:4px 0 14px;"><div class="page-heading-title" style="flex-direction:column;align-items:flex-start;gap:2px;"><h1 style="font-size:22px;">Resumen</h1><span class="page-heading-meta">jueves, 24 jun · todo en PEN</span></div></div>
       <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;">
@@ -5267,7 +5329,7 @@
       </div>
       <div style="display:flex;justify-content:flex-end;margin:14px 0 0;"><span class="btn primary"><i data-lucide="plus"></i> Agregar</span></div>
     </div>
-    <nav aria-label="Secciones" style="display:flex;border-top:1px solid var(--border);background:var(--surface);"><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="package"></i>Pedidos</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--accent);"><i data-lucide="layout-dashboard"></i>Resumen</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="truck"></i>Entregas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="store"></i>Tiendas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="menu"></i>Más</span></nav>
+    <nav aria-label="Secciones" style="display:flex;border-top:1px solid var(--border);background:var(--surface);"><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="shopping-bag"></i>Pedidos</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--accent);"><i data-lucide="layout-dashboard"></i>Resumen</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="package"></i>Entregas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="store"></i>Tiendas</span><span style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;padding:8px 0;font-size:11px;color:var(--text-secondary);"><i data-lucide="menu"></i>Más</span></nav>
   </div>
 </section>
 
@@ -5393,7 +5455,7 @@
   const tabs = document.querySelectorAll('.demo-nav-dropdown a');
   const navCurrentEl = document.getElementById('demo-nav-current');
   const SCREEN_LABELS = {
-    'dashboard':                'Dashboard',
+    'dashboard':                'Resumen',
     'd6-dashboard-empty':       'Resumen · Sin datos',
     'd6-dashboard-over-budget': 'Resumen · Sobre presupuesto',
     'd6-dashboard-no-budget':   'Resumen · Sin presupuesto',
