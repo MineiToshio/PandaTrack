@@ -27,7 +27,7 @@ Product owner decisions of 2026-12-24 ([ADR 0049](../../../design/decisions/0049
 - `FR-06-33`: A figure or chart point that offers a link opens the Pedidos list filtered by the same predicate the figure adds up (`due`, `balance`, `ready`, `paidFrom`/`paidTo`, category, store). A figure no list can explain, such as shipping spend alone, is plain text. Links are measured with `dashboard_figure_link_clicked`.
 - `FR-06-34`: A debt is **vencido** only after the last day of its arrival window: on the last day it is not overdue yet. "A pagar este mes" counts windows that start in this month plus everything earlier. An upcoming payment shows the first day of its window until it starts and the last day afterwards, and overdue rows come first.
   Debt whose window starts after the months shown is stated in its own line, linked to its list, so no dated debt is hidden and the empty state never claims there is nothing ahead.
-- `FR-06-35`: "By store and category" lists up to six stores by debt with what was bought and what is owed there, and up to six categories plus "Otros" in units. A store row opens its purchases, its debt opens them filtered by balance.
+- `FR-06-35`: "By store and category" lists up to six stores by amount bought, with what was bought and what is owed there, and up to six categories plus "Otros" in units. A store row opens its purchases, its debt opens them filtered by balance.
 - `FR-06-36`: The trend section has three charts (spend, outstanding debt, placed against arrived). The committed-value-per-month chart, the KPI strip, the status and delivery-state donuts and the paid-versus-outstanding bar are removed.
 - `BR-06-14`: A delivery with cost zero adds nothing to any total and never marks a total as partial for lack of an exchange rate.
 
@@ -79,7 +79,7 @@ Everything in this FRD is built, across [`BP-01 · WO-01…WO-07`](bp-01-dashboa
 - Analytics live under `POSTHOG_EVENTS.DASHBOARD.*`; copy lives in `src/i18n/locales/{es,en}/dashboard.json`.
 - The upstream domains the dashboard reads from: orders, payments, and exchange-rate context in [`FRD-05`](../frd-05-order-payment-shipment/frd-05-order-payment-shipment.md); deliveries, delivery cost, and product delivery state in [`FRD-08`](../frd-08-delivery-management/frd-08-delivery-management.md); base currency, budget, and budget reset day in [`FRD-07`](../frd-07-user-settings/frd-07-user-settings.md).
 
-Since 2026-12-24 the screen follows the Resumen requirements above. Where the built screen departs from the design record, see [`fdd-06-dashboard.md` §10](fdd-06-dashboard.md).
+Since 2026-12-24 the screen follows the Resumen requirements above; its design record is [`fdd-06-dashboard.md`](fdd-06-dashboard.md).
 
 ### Planned
 
