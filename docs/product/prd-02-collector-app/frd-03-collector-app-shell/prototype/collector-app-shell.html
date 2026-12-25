@@ -4021,10 +4021,10 @@
       </div>
       <a href="#pedidos" class="app-nav-link is-active" aria-current="page"><i data-lucide="shopping-bag"></i>Pedidos</a>
       <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard" class="app-nav-link"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex">
           <span class="avatar">A</span>
@@ -4077,8 +4077,8 @@
   <nav class="app-bottom-nav" aria-label="Secciones">
     <a href="#pedidos" aria-current="page"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer aria-haspopup="dialog" aria-controls="app-nav-drawer"><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4094,9 +4094,9 @@
   <nav aria-label="Navegación principal">
     <a href="#pedidos" aria-current="page"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="../../frd-06-dashboard/prototype/dashboard.html#dashboard"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
-    <a href="#progress"><i data-lucide="trophy"></i>Progreso</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2"><i data-lucide="trophy"></i>Progreso</a>
   </nav>
   <div class="sh-drawer-foot">
     <div class="sh-prefs">
@@ -4599,8 +4599,10 @@
   // Internal screen links (e.g., preorder rows → order detail)
   document.querySelectorAll('[data-screen-link]').forEach(el => {
     el.addEventListener('click', e => {
-      e.preventDefault();
       const target = el.dataset.screenLink;
+      // A screen that lives in a sibling prototype is reached through the link itself.
+      if (!document.getElementById(target)) return;
+      e.preventDefault();
       // Mini view-transition decorativa: fade+slide
       const current = document.querySelector('.screen.is-active');
       if (current) {

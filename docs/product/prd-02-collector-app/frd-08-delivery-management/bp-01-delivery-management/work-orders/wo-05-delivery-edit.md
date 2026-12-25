@@ -18,7 +18,7 @@ implementation_status: IMPLEMENTED
 
 ## Current behavior
 
-The same edit URL opens **Corregir llegada** for a received delivery or the edit form for a legacy in-transit delivery. A cancelled or undone record redirects to its detail. Correction lets the collector change the arrival date and product selection. It requires at least one product and revalidates the arrival and linked payment at save time.
+The same edit URL opens **Corregir llegada** for a received delivery or the edit form for a legacy in-transit delivery. A cancelled or undone record redirects to its detail. Correction lets the collector change the product selection, the arrival date and the cost (`FR-08-52`, `FR-08-53`). It requires at least one product and refuses the save when the arrival changed since it was read. A removed product loses only the payments this arrival created for it (the form states the amount before saving); an added product is received without payment, and payment dates never move.
 
 ## Original implementation record
 

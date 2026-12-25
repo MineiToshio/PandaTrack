@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PandaTrack · FRD-06 Dashboard · Prototipo (Velvet)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
   <style>
     /* ─────────────────────────────────────────────────────────────
        Tokens OKLCH — Bento Atelier (directions §4.4 + ADR Decisión 1)
@@ -4479,12 +4476,12 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
       <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
         <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
@@ -4508,10 +4505,10 @@
         <!-- ── KPI overview strip (full width, low weight) ──────────── -->
         <section class="dash-span-12" aria-label="Resumen general">
           <div class="kpi-strip">
-            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v">38</span><span class="l">Pedidos</span></span></div>
+            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v">38</span><span class="l">Compras</span></span></div>
             <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v">112</span><span class="l">Productos</span></span></div>
-            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v">S/ 18.4k</span><span class="l">Comprometido</span></span></div>
-            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v">9</span><span class="l">Tiendas</span></span></div>
+            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v">S/ 18.4k</span><span class="l">Valor de productos</span></span></div>
+            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v">9</span><span class="l">Tiendas donde compraste</span></span></div>
           </div>
         </section>
 
@@ -4522,15 +4519,15 @@
               <span class="s8-eyebrow-chip"><i data-lucide="wallet"></i> Caja y obligaciones</span>
               <h2 id="z1-title">Lo que tienes que tener listo</h2>
             </div>
-            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a>
+            <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr;gap:18px;">
             <div style="display:grid;grid-template-columns:1fr;gap:18px;">
               <div>
                 <div class="kpi-label">A pagar este mes</div>
-                <div class="kpi-amount">S/ 1.840,00</div>
-                <p class="kpi-sub">Incluye <strong>S/ 520,00</strong> ya atrasados de productos cuya llegada estimada ya pasó.</p>
+                <div class="kpi-amount">S/ 1,840.00</div>
+                <p class="kpi-sub">Incluye <strong>S/ 520.00</strong> ya atrasados de productos cuya llegada estimada ya pasó.</p>
               </div>
 
               <div>
@@ -4544,7 +4541,7 @@
                   </div>
                   <div class="mini-chart-xaxis">
                     <div class="mini-x"><span class="mini-x-val">S/ 980</span><span class="mini-x-lab">jul</span></div>
-                    <div class="mini-x"><span class="mini-x-val">S/ 1.310</span><span class="mini-x-lab">ago</span></div>
+                    <div class="mini-x"><span class="mini-x-val">S/ 1,310</span><span class="mini-x-lab">ago</span></div>
                     <div class="mini-x"><span class="mini-x-val">S/ 240</span><span class="mini-x-lab">sept</span></div>
                   </div>
                 </div>
@@ -4553,23 +4550,23 @@
 
             <div class="paidbar-wrap">
               <div class="kpi-label" style="margin-bottom:8px;">Pagado vs pendiente</div>
-              <p class="paidbar-label">Comprometido <strong>S/ 18.400</strong> en toda la colección.</p>
-              <div class="paidbar" role="img" aria-label="Del total comprometido S/ 18.400, pagado S/ 13.790 y pendiente S/ 4.610">
+              <p class="paidbar-label">Comprometido <strong>S/ 18,400</strong> en toda la colección.</p>
+              <div class="paidbar" role="img" aria-label="Del total comprometido S/ 18.400, pagado S/ 13,790 y pendiente S/ 4,610">
                 <span class="seg-paid" style="width:75%;"></span>
                 <span class="seg-pending" style="width:25%;"></span>
               </div>
               <div class="paidbar-ends">
-                <span class="pe"><span class="dot" style="background:var(--success);"></span>Pagado <strong>S/ 13.790</strong></span>
-                <span class="pe"><span class="dot" style="background:color-mix(in oklch, var(--warning) 82%, var(--text-primary));"></span>Pendiente <strong>S/ 4.610</strong></span>
+                <span class="pe"><span class="dot" style="background:var(--success);"></span>Pagado <strong>S/ 13,790</strong></span>
+                <span class="pe"><span class="dot" style="background:color-mix(in oklch, var(--warning) 82%, var(--text-primary));"></span>Pendiente <strong>S/ 4,610</strong></span>
               </div>
-              <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760,00</strong> en productos <strong>sin fecha de llegada estimada</strong>, informativo y fuera de los totales por mes.</p>
+              <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760.00</strong> en productos <strong>sin fecha de llegada estimada</strong>, informativo y fuera de los totales por mes.</p>
             </div>
           </div>
 
           <!-- FX partial-totals warning (FR-06-13 · AC-06-05) -->
           <div class="fx-warning" role="status">
             <i data-lucide="alert-triangle"></i>
-            <span>2 pedidos guardaron su tipo de cambio con otra moneda base. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="#orders" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
+            <span>2 productos guardaron su tipo de cambio con otra moneda base. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
           </div>
         </section>
 
@@ -4583,7 +4580,7 @@
               </div>
             </div>
 
-            <div class="kpi-amount">S/ 1.290 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2.000</span></div>
+            <div class="kpi-amount">S/ 1,290 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2,000</span></div>
             <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual (reinicia el día 1). Es la misma plata desembolsada este mes.</p>
 
             <div style="margin-top:16px;">
@@ -4601,23 +4598,23 @@
             <div class="dash-card-head">
               <div>
                 <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
-                <h2 id="z2b-title">Llegadas a tiempo</h2>
+                <h2 id="z2b-title">Llegadas dentro de plazo</h2>
               </div>
             </div>
             <div class="punt-body">
               <div class="punt-donut">
                 <div class="donut is-thin is-fluid">
-                  <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% a tiempo, 22% tarde">
+                  <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% en plazo, 22% fuera de plazo">
                     <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
                     <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);" stroke-dasharray="78 22" stroke-dashoffset="0"></circle>
                     <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--warning);" stroke-dasharray="22 78" stroke-dashoffset="-78"></circle>
                   </svg>
-                  <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">A tiempo</div></div></div>
+                  <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">En plazo</div></div></div>
                 </div>
               </div>
               <div class="donut-legend punt-legend">
-                <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">A tiempo</span><span class="dl-val">78%</span></div>
-                <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Tarde</span><span class="dl-val">22%</span></div>
+                <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">En plazo</span><span class="dl-val">78%</span></div>
+                <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Fuera de plazo</span><span class="dl-val">22%</span></div>
               </div>
               <p class="kpi-sub" style="margin:0;">1 llegada sin fecha estimada o sin entrega registrada queda fuera del cálculo.</p>
             </div>
@@ -4630,7 +4627,7 @@
             <div>
               <span class="s8-eyebrow-chip tone-warm"><i data-lucide="line-chart"></i> Gráficos</span>
               <h2 id="z3-title" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Tendencias</h2>
-              <p style="color:var(--text-secondary);font-size:12.5px;margin:2px 0 0;">El rango de la derecha aplica sólo a estos tres gráficos.</p>
+              <p style="color:var(--text-secondary);font-size:12.5px;margin:2px 0 0;">El rango de la derecha aplica solo a estos gráficos.</p>
             </div>
             <div class="range-picker" id="range-picker">
               <button type="button" class="range-trigger" id="range-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="range-popover">
@@ -4668,7 +4665,7 @@
               <div class="dash-card-head">
                 <div>
                   <h2 id="z3a-title">Gasto por mes</h2>
-                  <p>Lo desembolsado cada mes, por fecha de pago.</p>
+                  <p>Lo desembolsado cada mes: pagos de productos más costos de envío.</p>
                 </div>
               </div>
               <div class="lc-wrap" id="lc-spend" aria-hidden="false"><div class="lc-plot"></div></div>
@@ -4677,7 +4674,7 @@
             <div class="lc-card" aria-labelledby="z3b-title">
               <div class="dash-card-head">
                 <div>
-                  <h2 id="z3b-title">Pedidos hechos vs llegados</h2>
+                  <h2 id="z3b-title">Productos hechos vs llegados</h2>
                   <p>Ritmo de compra frente a llegadas.</p>
                 </div>
               </div>
@@ -4716,62 +4713,62 @@
 
           <!-- Recientes -->
           <div class="activity-pane is-active" data-activity-pane="recent" role="tabpanel">
-            <a class="activity-item" href="#orders" data-screen-link="orders">
+            <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
               <div class="store-avatar s32">A</div>
               <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-              <div class="activity-meta"><span class="num">S/ 420,00</span><br><span class="text-muted">16 jun</span></div>
+              <div class="activity-meta"><span class="num">S/ 420.00</span><br><span class="text-muted">16 jun</span></div>
             </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
+            <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
               <div class="store-avatar s32">S</div>
               <div class="activity-main"><strong>Surugaya</strong><small>ORD-20260612-01</small></div>
-              <div class="activity-meta"><span class="num">¥ 9.800</span><br><span class="text-muted">12 jun · FX pendiente</span></div>
+              <div class="activity-meta"><span class="num">¥ 9,800</span><br><span class="text-muted">12 jun · FX pendiente</span></div>
             </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
+            <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
               <div class="store-avatar s32">C</div>
               <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-              <div class="activity-meta"><span class="num">S/ 180,00</span><br><span class="text-muted">8 jun</span></div>
+              <div class="activity-meta"><span class="num">S/ 180.00</span><br><span class="text-muted">8 jun</span></div>
             </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
+            <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
               <div class="store-avatar s32">M</div>
               <div class="activity-main"><strong>Mercado Manga PE</strong><small>ORD-20260603-01</small></div>
-              <div class="activity-meta"><span class="num">S/ 95,00</span><br><span class="text-muted">3 jun</span></div>
+              <div class="activity-meta"><span class="num">S/ 95.00</span><br><span class="text-muted">3 jun</span></div>
             </a>
-            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver todos los productos <i data-lucide="arrow-right"></i></a></div>
+            <div style="margin-top:10px;"><a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn link sm" data-screen-link="orders">Ver todos los productos <i data-lucide="arrow-right"></i></a></div>
           </div>
 
           <!-- Próximas llegadas (30 días) -->
           <div class="activity-pane" data-activity-pane="upcoming" role="tabpanel">
-            <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+            <a class="activity-item" href="../../frd-08-delivery-management/prototype/delivery-management.html" data-screen-link="deliveries">
               <div class="store-avatar s32">S</div>
               <div class="activity-main"><strong>Solaris Books &amp; Records</strong><small>ORD-20260508-01</small></div>
               <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 22 jun</span></div>
             </a>
-            <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+            <a class="activity-item" href="../../frd-08-delivery-management/prototype/delivery-management.html" data-screen-link="deliveries">
               <div class="store-avatar s32">A</div>
               <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
               <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 28 jun – 4 jul</span></div>
             </a>
-            <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+            <a class="activity-item" href="../../frd-08-delivery-management/prototype/delivery-management.html" data-screen-link="deliveries">
               <div class="store-avatar s32">C</div>
               <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
               <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 10 jul</span></div>
             </a>
-            <div style="margin-top:10px;"><a href="#deliveries" class="btn link sm" data-screen-link="deliveries">Ir a entregas <i data-lucide="arrow-right"></i></a></div>
+            <div style="margin-top:10px;"><a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="btn link sm" data-screen-link="deliveries">Ir a entregas <i data-lucide="arrow-right"></i></a></div>
           </div>
 
           <!-- Atrasados en llegada -->
           <div class="activity-pane" data-activity-pane="overdue" role="tabpanel">
-            <a class="activity-item" href="#orders" data-screen-link="orders">
+            <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
               <div class="store-avatar s32">H</div>
               <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
               <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 12 d</span></div>
             </a>
-            <a class="activity-item" href="#orders" data-screen-link="orders">
+            <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
               <div class="store-avatar s32">T</div>
               <div class="activity-main"><strong>Toy Plaza</strong><small>ORD-20260402-02</small></div>
               <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 30 d</span></div>
             </a>
-            <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
+            <div style="margin-top:10px;"><a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
           </div>
         </section>
 
@@ -4784,29 +4781,29 @@
             </div>
           </div>
 
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">S</div>
             <div class="activity-main"><strong>Solaris Books</strong><small>ORD-20260508-01</small></div>
-            <div class="activity-meta"><span class="num">S/ 320,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto</span></div>
+            <div class="activity-meta"><span class="num">S/ 320.00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto</span></div>
           </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">A</div>
             <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-            <div class="activity-meta"><span class="num">S/ 680,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 28 jun</span></div>
+            <div class="activity-meta"><span class="num">S/ 680.00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 28 jun</span></div>
           </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">C</div>
             <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-            <div class="activity-meta"><span class="num">S/ 240,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 jul</span></div>
+            <div class="activity-meta"><span class="num">S/ 240.00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 jul</span></div>
           </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">H</div>
             <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
-            <div class="activity-meta"><span class="num">S/ 210,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 14 jul</span></div>
+            <div class="activity-meta"><span class="num">S/ 210.00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 14 jul</span></div>
           </a>
 
           <div style="margin-top:10px;">
-            <a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a>
+            <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a>
           </div>
         </section>
 
@@ -4817,11 +4814,11 @@
               <span class="s8-eyebrow-chip tone-warm"><i data-lucide="boxes"></i> Tu colección</span>
               <h2 id="z5-title">El panorama completo</h2>
             </div>
-            <a href="#stores" class="btn link sm" data-screen-link="stores">Ver tiendas <i data-lucide="arrow-right"></i></a>
+            <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="btn link sm" data-screen-link="stores">Ver tiendas <i data-lucide="arrow-right"></i></a>
           </div>
 
           <div>
-            <div class="kpi-label" style="margin-bottom:10px;">Por estado del pedido</div>
+            <div class="kpi-label" style="margin-bottom:10px;">Por estado del producto</div>
             <div class="status-bar" role="img" aria-label="Pedidos por estado: Abierto 16, En camino 9, Completo 11, Cancelado 2">
               <span class="sg-open" style="width:42%;"></span>
               <span class="sg-transit" style="width:24%;"></span>
@@ -4918,10 +4915,10 @@
     </div>
   </div>
     <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4934,12 +4931,12 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
       <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
         <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
@@ -4954,7 +4951,7 @@
       <div class="dash-grid">
         <section class="card s8-card-cool dash-span-4" aria-labelledby="ob2-title">
           <div class="dash-card-head"><div><span class="s8-eyebrow-chip tone-cool"><i data-lucide="gauge"></i> Presupuesto</span><h2 id="ob2-title">Este ciclo</h2></div></div>
-          <div class="kpi-amount">S/ 2.430 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2.000</span></div>
+          <div class="kpi-amount">S/ 2,430 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2,000</span></div>
           <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual.</p>
           <div style="margin-top:16px;">
             <div class="budget-meter" role="img" aria-label="122% del presupuesto consumido, excedido">
@@ -4975,10 +4972,10 @@
     </div>
   </div>
     <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -4991,12 +4988,12 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
       <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
         <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
@@ -5014,7 +5011,7 @@
           <div class="config-cta">
             <div style="width:48px;height:48px;border-radius:14px;background:color-mix(in oklch,var(--accent-cool) 12%,transparent);display:grid;place-items:center;color:var(--accent-cool);"><i data-lucide="target" style="width:24px;height:24px;"></i></div>
             <p class="text-secondary" style="margin:0;font-size:13.5px;line-height:1.55;">Pon un tope mensual y te avisamos con color cuando te acerques. Sin presupuesto no hay porcentaje que mostrar.</p>
-            <a href="#settings" class="btn primary" data-screen-link="settings"><i data-lucide="sliders-horizontal"></i> Configurar presupuesto</a>
+            <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="btn primary" data-screen-link="settings"><i data-lucide="sliders-horizontal"></i> Configurar presupuesto</a>
           </div>
         </section>
         <section class="card dash-span-8" aria-labelledby="nb3-title">
@@ -5025,10 +5022,10 @@
     </div>
   </div>
     <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -5042,12 +5039,12 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
       <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
         <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
@@ -5070,10 +5067,10 @@
         <!-- ── KPI overview strip · todo en cero (bordes + iconos, cifras apagadas) ── -->
         <section class="dash-span-12" aria-label="Resumen general">
           <div class="kpi-strip">
-            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Pedidos</span></span></div>
+            <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Compras</span></span></div>
             <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Productos</span></span></div>
-            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">S/ 0</span><span class="l">Comprometido</span></span></div>
-            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Tiendas</span></span></div>
+            <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">S/ 0</span><span class="l">Valor de productos</span></span></div>
+            <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v" style="color:var(--text-muted);">0</span><span class="l">Tiendas donde compraste</span></span></div>
           </div>
         </section>
 
@@ -5087,12 +5084,12 @@
           </div>
 
           <div class="kpi-label">A pagar este mes</div>
-          <div class="kpi-amount" style="color:var(--text-muted);">S/ 0,00</div>
+          <div class="kpi-amount" style="color:var(--text-muted);">S/ 0.00</div>
 
           <div class="empty-zone" style="margin-top:16px;">
             <span class="ez-ic"><i data-lucide="piggy-bank"></i></span>
             <span class="ez-title">No debes nada por ahora</span>
-            <p>Cuando registres pedidos con pagos pendientes, verás aquí lo que te toca tener listo cada mes: totales, atrasos y próximos vencimientos.</p>
+            <p>Cuando registres productos con pagos pendientes, verás aquí lo que te toca tener listo cada mes: totales, atrasos y próximos vencimientos.</p>
           </div>
         </section>
 
@@ -5108,7 +5105,7 @@
             <div class="config-cta">
               <div style="width:48px;height:48px;border-radius:14px;background:color-mix(in oklch,var(--accent-cool) 12%,transparent);display:grid;place-items:center;color:var(--accent-cool);"><i data-lucide="target" style="width:24px;height:24px;"></i></div>
               <p class="text-secondary" style="margin:0;font-size:13.5px;line-height:1.55;">Aún no configuraste tu presupuesto mensual. Pon un tope y te avisamos con color cuando te acerques.</p>
-              <a href="#settings" class="btn primary" data-screen-link="settings"><i data-lucide="sliders-horizontal"></i> Configurar presupuesto</a>
+              <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="btn primary" data-screen-link="settings"><i data-lucide="sliders-horizontal"></i> Configurar presupuesto</a>
             </div>
           </section>
 
@@ -5116,7 +5113,7 @@
             <div class="dash-card-head">
               <div>
                 <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
-                <h2 id="emp-z2b-title">Llegadas a tiempo</h2>
+                <h2 id="emp-z2b-title">Llegadas dentro de plazo</h2>
               </div>
             </div>
             <div class="empty-zone" style="border:none;background:transparent;padding:14px 8px;">
@@ -5132,7 +5129,7 @@
             <div>
               <span class="s8-eyebrow-chip tone-warm"><i data-lucide="line-chart"></i> Gráficos</span>
               <h2 id="emp-z3-title" style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Tendencias</h2>
-              <p style="color:var(--text-secondary);font-size:12.5px;margin:2px 0 0;">El rango de la derecha aplica sólo a estos tres gráficos.</p>
+              <p style="color:var(--text-secondary);font-size:12.5px;margin:2px 0 0;">El rango de la derecha aplica solo a estos gráficos.</p>
             </div>
             <div class="range-picker">
               <button type="button" class="range-trigger" disabled aria-disabled="true" style="opacity:0.55;cursor:not-allowed;">
@@ -5148,7 +5145,7 @@
               <div class="dash-card-head">
                 <div>
                   <h2 id="emp-z3a-title">Gasto por mes</h2>
-                  <p>Lo desembolsado cada mes, por fecha de pago.</p>
+                  <p>Lo desembolsado cada mes: pagos de productos más costos de envío.</p>
                 </div>
               </div>
               <div class="empty-zone sm"><span class="ez-ic"><i data-lucide="line-chart"></i></span><p>Aún no hay datos suficientes.</p></div>
@@ -5157,7 +5154,7 @@
             <div class="lc-card" aria-labelledby="emp-z3b-title">
               <div class="dash-card-head">
                 <div>
-                  <h2 id="emp-z3b-title">Pedidos hechos vs llegados</h2>
+                  <h2 id="emp-z3b-title">Productos hechos vs llegados</h2>
                   <p>Ritmo de compra frente a llegadas.</p>
                 </div>
               </div>
@@ -5187,8 +5184,8 @@
           <div class="empty-zone" style="min-height:220px;justify-content:center;">
             <span class="ez-ic"><i data-lucide="package-plus"></i></span>
             <span class="ez-title">Todavía no registraste productos</span>
-            <p>Registra tu primer pedido y aquí verás los últimos movimientos, las próximas llegadas y los atrasos.</p>
-            <a href="#orders" class="btn primary" data-screen-link="orders"><i data-lucide="plus"></i> Agregar productos</a>
+            <p>Registra tu primer producto y aquí verás los últimos movimientos, las próximas llegadas y los atrasos.</p>
+            <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn primary" data-screen-link="orders"><i data-lucide="plus"></i> Agregar productos</a>
           </div>
         </section>
 
@@ -5218,8 +5215,8 @@
           <div class="empty-zone">
             <span class="ez-ic"><i data-lucide="sparkles"></i></span>
             <span class="ez-title">Tu colección aparecerá aquí</span>
-            <p>A medida que registres pedidos, verás el reparto por estado, categoría y tienda. ¿No sabes por dónde empezar? Explora tiendas de confianza.</p>
-            <a href="#stores" class="btn ghost" data-screen-link="stores"><i data-lucide="store"></i> Explorar tiendas</a>
+            <p>A medida que registres productos, verás el reparto por estado, categoría y tienda. ¿No sabes por dónde empezar? Explora tiendas de confianza.</p>
+            <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="btn ghost" data-screen-link="stores"><i data-lucide="store"></i> Explorar tiendas</a>
           </div>
         </section>
 
@@ -5227,10 +5224,10 @@
     </div>
   </div>
     <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -5242,12 +5239,12 @@
   <div class="app-shell">
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand"><div class="demo-brand-mark">P</div>PandaTrack</div>
-      <a href="#orders" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
+      <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="app-nav-link"><i data-lucide="shopping-bag"></i>Pedidos</a>
       <a href="#dashboard" class="app-nav-link is-active" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-      <a href="#deliveries" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
-      <a href="#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
-      <a href="#progress" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
-      <a href="#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
+      <a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="app-nav-link"><i data-lucide="package"></i>Entregas</a>
+      <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="app-nav-link"><i data-lucide="store"></i>Tiendas</a>
+      <a href="../../frd-12-collector-progression/prototype/collector-progression.html#p2" class="app-nav-link"><i data-lucide="trophy"></i>Progreso</a>
+      <a href="../../frd-07-user-settings/prototype/user-settings.html#settings" class="app-nav-link"><i data-lucide="settings"></i>Ajustes</a>
       <div class="app-sidebar-footer">
         <button class="app-sidebar-user" type="button" aria-label="Acciones de cuenta de Alex Demo"><span class="avatar">A</span><span class="info"><strong>alex</strong><small>Alex Demo</small></span><span class="chev"><i data-lucide="chevron-down"></i></span></button>
         <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral"><span class="label">Contraer barra lateral</span><i data-lucide="panel-left-close"></i></button>
@@ -5270,10 +5267,10 @@
     </div>
   </div>
     <nav class="app-bottom-nav" aria-label="Secciones">
-    <a href="#orders"><i data-lucide="shopping-bag"></i>Pedidos</a>
+    <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos"><i data-lucide="shopping-bag"></i>Pedidos</a>
     <a href="#dashboard" aria-current="page"><i data-lucide="layout-dashboard"></i>Resumen</a>
-    <a href="#deliveries"><i data-lucide="package"></i>Entregas</a>
-    <a href="#stores"><i data-lucide="store"></i>Tiendas</a>
+    <a href="../../frd-08-delivery-management/prototype/delivery-management.html"><i data-lucide="package"></i>Entregas</a>
+    <a href="../../frd-04-store-domain/prototype/store-domain.html#stores"><i data-lucide="store"></i>Tiendas</a>
     <button type="button" data-open-drawer><i data-lucide="menu"></i>Más</button>
   </nav>
 </section>
@@ -5292,10 +5289,10 @@
       <!-- ── KPI strip · 2×2 (forced, viewport-independent) ─────────── -->
       <section aria-label="Resumen general" style="margin-bottom:14px;">
         <div class="kpi-strip" style="grid-template-columns:repeat(2,minmax(0,1fr));">
-          <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v">38</span><span class="l">Pedidos</span></span></div>
+          <div class="kpi-strip-tile t-accent"><span class="kpi-ic"><i data-lucide="package"></i></span><span class="kpi-txt"><span class="v">38</span><span class="l">Compras</span></span></div>
           <div class="kpi-strip-tile t-cool"><span class="kpi-ic"><i data-lucide="boxes"></i></span><span class="kpi-txt"><span class="v">112</span><span class="l">Productos</span></span></div>
-          <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v">S/ 18.4k</span><span class="l">Comprometido</span></span></div>
-          <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v">9</span><span class="l">Tiendas</span></span></div>
+          <div class="kpi-strip-tile t-warm"><span class="kpi-ic"><i data-lucide="wallet"></i></span><span class="kpi-txt"><span class="v">S/ 18.4k</span><span class="l">Valor de productos</span></span></div>
+          <div class="kpi-strip-tile t-success"><span class="kpi-ic"><i data-lucide="store"></i></span><span class="kpi-txt"><span class="v">9</span><span class="l">Tiendas donde compraste</span></span></div>
         </div>
       </section>
 
@@ -5310,8 +5307,8 @@
 
         <div style="margin-top:12px;">
           <div class="kpi-label">A pagar este mes</div>
-          <div class="kpi-amount">S/ 1.840,00</div>
-          <p class="kpi-sub">Incluye <strong>S/ 520,00</strong> ya atrasados de productos cuya llegada estimada ya pasó.</p>
+          <div class="kpi-amount">S/ 1,840.00</div>
+          <p class="kpi-sub">Incluye <strong>S/ 520.00</strong> ya atrasados de productos cuya llegada estimada ya pasó.</p>
         </div>
 
         <div style="margin-top:16px;">
@@ -5325,7 +5322,7 @@
             </div>
             <div class="mini-chart-xaxis">
               <div class="mini-x"><span class="mini-x-val">S/ 980</span><span class="mini-x-lab">jul</span></div>
-              <div class="mini-x"><span class="mini-x-val">S/ 1.310</span><span class="mini-x-lab">ago</span></div>
+              <div class="mini-x"><span class="mini-x-val">S/ 1,310</span><span class="mini-x-lab">ago</span></div>
               <div class="mini-x"><span class="mini-x-val">S/ 240</span><span class="mini-x-lab">sept</span></div>
             </div>
           </div>
@@ -5333,21 +5330,21 @@
 
         <div class="paidbar-wrap" style="margin-top:16px;">
           <div class="kpi-label" style="margin-bottom:8px;">Pagado vs pendiente</div>
-          <p class="paidbar-label">Comprometido <strong>S/ 18.400</strong> en toda la colección.</p>
-          <div class="paidbar" role="img" aria-label="Del total comprometido S/ 18.400, pagado S/ 13.790 y pendiente S/ 4.610">
+          <p class="paidbar-label">Comprometido <strong>S/ 18,400</strong> en toda la colección.</p>
+          <div class="paidbar" role="img" aria-label="Del total comprometido S/ 18.400, pagado S/ 13,790 y pendiente S/ 4,610">
             <span class="seg-paid" style="width:75%;"></span>
             <span class="seg-pending" style="width:25%;"></span>
           </div>
           <div class="paidbar-ends" style="flex-direction:column;align-items:flex-start;gap:6px;">
-            <span class="pe"><span class="dot" style="background:var(--success);"></span>Pagado <strong>S/ 13.790</strong></span>
-            <span class="pe"><span class="dot" style="background:color-mix(in oklch, var(--warning) 82%, var(--text-primary));"></span>Pendiente <strong>S/ 4.610</strong></span>
+            <span class="pe"><span class="dot" style="background:var(--success);"></span>Pagado <strong>S/ 13,790</strong></span>
+            <span class="pe"><span class="dot" style="background:color-mix(in oklch, var(--warning) 82%, var(--text-primary));"></span>Pendiente <strong>S/ 4,610</strong></span>
           </div>
-          <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760,00</strong> en productos <strong>sin fecha de llegada estimada</strong>, informativo y fuera de los totales por mes.</p>
+          <p class="kpi-sub" style="margin-top:10px;">Además, <strong>S/ 760.00</strong> en productos <strong>sin fecha de llegada estimada</strong>, informativo y fuera de los totales por mes.</p>
         </div>
 
         <div class="fx-warning" role="status" style="margin-top:14px;">
           <i data-lucide="alert-triangle"></i>
-          <span>2 pedidos guardaron su tipo de cambio con otra moneda base. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="#orders" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
+          <span>2 productos guardaron su tipo de cambio con otra moneda base. Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales. <a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">Reconciliar tipo de cambio</a></span>
         </div>
       </section>
 
@@ -5359,7 +5356,7 @@
             <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Este ciclo</h2>
           </div>
         </div>
-        <div class="kpi-amount" style="margin-top:12px;">S/ 1.290 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2.000</span></div>
+        <div class="kpi-amount" style="margin-top:12px;">S/ 1,290 <span style="font-size:18px;font-weight:600;color:var(--text-muted);">/ 2,000</span></div>
         <p class="kpi-sub" style="margin-top:6px;">Consumido en el ciclo actual (reinicia el día 1). Es la misma plata desembolsada este mes.</p>
         <div style="margin-top:16px;">
           <div class="budget-meter" role="img" aria-label="65% del presupuesto consumido"><div class="budget-meter-fill is-ok" style="width:65%;"></div></div>
@@ -5375,22 +5372,22 @@
         <div class="dash-card-head">
           <div>
             <span class="s8-eyebrow-chip"><i data-lucide="clock"></i> Puntualidad</span>
-            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Llegadas a tiempo</h2>
+            <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Llegadas dentro de plazo</h2>
           </div>
         </div>
         <div style="display:flex;justify-content:center;margin:16px 0 14px;">
           <div class="donut is-thin" style="width:150px;height:150px;">
-            <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% a tiempo, 22% tarde">
+            <svg viewBox="0 0 42 42" role="img" aria-label="Puntualidad de llegadas: 78% en plazo, 22% fuera de plazo">
               <circle class="donut-track" cx="21" cy="21" r="15.915"></circle>
               <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--success);" stroke-dasharray="78 22" stroke-dashoffset="0"></circle>
               <circle class="donut-ring" cx="21" cy="21" r="15.915" style="stroke:var(--warning);" stroke-dasharray="22 78" stroke-dashoffset="-78"></circle>
             </svg>
-            <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">A tiempo</div></div></div>
+            <div class="donut-center"><div><div class="dc-total">78%</div><div class="dc-label">En plazo</div></div></div>
           </div>
         </div>
         <div class="donut-legend punt-legend">
-          <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">A tiempo</span><span class="dl-val">78%</span></div>
-          <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Tarde</span><span class="dl-val">22%</span></div>
+          <div class="dl-row"><span class="dl-dot" style="background:var(--success);"></span><span class="dl-name">En plazo</span><span class="dl-val">78%</span></div>
+          <div class="dl-row"><span class="dl-dot" style="background:var(--warning);"></span><span class="dl-name">Fuera de plazo</span><span class="dl-val">22%</span></div>
         </div>
         <p class="kpi-sub" style="margin:12px 0 0;">1 llegada sin fecha estimada o sin entrega registrada queda fuera del cálculo.</p>
       </section>
@@ -5411,18 +5408,18 @@
         <div style="display:grid;grid-template-columns:1fr;gap:18px;margin-top:14px;">
           <div>
             <h3 style="font-size:14px;font-weight:600;margin:0;">Gasto por mes</h3>
-            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Lo desembolsado cada mes, por fecha de pago.</p>
+            <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Lo desembolsado cada mes: pagos de productos más costos de envío.</p>
             <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Gasto por mes, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polygon class="lc-area" points="16,190.0 16.0,152.8 129.2,130.3 242.4,102.3 355.6,75.1 468.8,66.5 582.0,42.1 582.0,190.0" style="fill:var(--accent)"/><polyline class="lc-line" points="16.0,152.8 129.2,130.3 242.4,102.3 355.6,75.1 468.8,66.5 582.0,42.1" style="stroke:var(--accent)"/><circle class="lc-dot" cx="16.0" cy="152.8" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="129.2" cy="130.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="242.4" cy="102.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="355.6" cy="75.1" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="468.8" cy="66.5" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="582.0" cy="42.1" r="4" style="stroke:var(--accent)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text><text class="lc-lastlabel" x="576.0" y="31.1" text-anchor="end">S/ 1,290</text></svg></div>
           </div>
 
           <div>
-            <h3 style="font-size:14px;font-weight:600;margin:0;">Pedidos hechos vs llegados</h3>
+            <h3 style="font-size:14px;font-weight:600;margin:0;">Productos hechos vs llegados</h3>
             <p style="color:var(--text-secondary);font-size:12px;margin:2px 0 6px;">Ritmo de compra frente a llegadas.</p>
             <div class="chart-legend" style="margin:0 0 6px;">
               <span><span class="legend-dot" style="background:var(--accent);"></span> Hechos</span>
               <span><span class="legend-dot" style="background:var(--accent-cool);"></span> Llegados</span>
             </div>
-            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Pedidos hechos vs llegados, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polyline class="lc-line" points="16.0,155.6 129.2,121.2 242.4,132.7 355.6,63.9 468.8,98.3 582.0,75.3" style="stroke:var(--accent)"/><circle class="lc-dot" cx="16.0" cy="155.6" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="129.2" cy="121.2" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="242.4" cy="132.7" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="355.6" cy="63.9" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="468.8" cy="98.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="582.0" cy="75.3" r="4" style="stroke:var(--accent)"/><polyline class="lc-line" points="16.0,132.7 129.2,132.7 242.4,86.8 355.6,144.1 468.8,155.6 582.0,63.9" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="16.0" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="129.2" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="242.4" cy="86.8" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="355.6" cy="144.1" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="468.8" cy="155.6" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="582.0" cy="63.9" r="4" style="stroke:var(--accent-cool)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text></svg></div>
+            <div class="lc-plot"><svg class="lc-svg" viewBox="0 0 600 220" role="img" aria-label="Productos hechos vs llegados, 6 meses"><line class="lc-grid" x1="16" y1="18.0" x2="582" y2="18.0"/><line class="lc-grid" x1="16" y1="61.0" x2="582" y2="61.0"/><line class="lc-grid" x1="16" y1="104.0" x2="582" y2="104.0"/><line class="lc-grid" x1="16" y1="147.0" x2="582" y2="147.0"/><line class="lc-grid" x1="16" y1="190.0" x2="582" y2="190.0"/><polyline class="lc-line" points="16.0,155.6 129.2,121.2 242.4,132.7 355.6,63.9 468.8,98.3 582.0,75.3" style="stroke:var(--accent)"/><circle class="lc-dot" cx="16.0" cy="155.6" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="129.2" cy="121.2" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="242.4" cy="132.7" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="355.6" cy="63.9" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="468.8" cy="98.3" r="4" style="stroke:var(--accent)"/><circle class="lc-dot" cx="582.0" cy="75.3" r="4" style="stroke:var(--accent)"/><polyline class="lc-line" points="16.0,132.7 129.2,132.7 242.4,86.8 355.6,144.1 468.8,155.6 582.0,63.9" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="16.0" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="129.2" cy="132.7" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="242.4" cy="86.8" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="355.6" cy="144.1" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="468.8" cy="155.6" r="4" style="stroke:var(--accent-cool)"/><circle class="lc-dot" cx="582.0" cy="63.9" r="4" style="stroke:var(--accent-cool)"/><text class="lc-axis" x="16.0" y="210" text-anchor="middle">ene</text><text class="lc-axis" x="129.2" y="210" text-anchor="middle">feb</text><text class="lc-axis" x="242.4" y="210" text-anchor="middle">mar</text><text class="lc-axis" x="355.6" y="210" text-anchor="middle">abr</text><text class="lc-axis" x="468.8" y="210" text-anchor="middle">may</text><text class="lc-axis" x="582.0" y="210" text-anchor="middle">jun</text></svg></div>
           </div>
 
           <div>
@@ -5447,60 +5444,60 @@
         </div>
 
         <div class="activity-pane is-active" data-activity-pane="recent" role="tabpanel">
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">A</div>
             <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-            <div class="activity-meta"><span class="num">S/ 420,00</span><br><span class="text-muted">16 jun</span></div>
+            <div class="activity-meta"><span class="num">S/ 420.00</span><br><span class="text-muted">16 jun</span></div>
           </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">S</div>
             <div class="activity-main"><strong>Surugaya</strong><small>ORD-20260612-01</small></div>
-            <div class="activity-meta"><span class="num">¥ 9.800</span><br><span class="text-muted">12 jun · FX pendiente</span></div>
+            <div class="activity-meta"><span class="num">¥ 9,800</span><br><span class="text-muted">12 jun · FX pendiente</span></div>
           </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">C</div>
             <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-            <div class="activity-meta"><span class="num">S/ 180,00</span><br><span class="text-muted">8 jun</span></div>
+            <div class="activity-meta"><span class="num">S/ 180.00</span><br><span class="text-muted">8 jun</span></div>
           </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">M</div>
             <div class="activity-main"><strong>Mercado Manga PE</strong><small>ORD-20260603-01</small></div>
-            <div class="activity-meta"><span class="num">S/ 95,00</span><br><span class="text-muted">3 jun</span></div>
+            <div class="activity-meta"><span class="num">S/ 95.00</span><br><span class="text-muted">3 jun</span></div>
           </a>
-          <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver todos los productos <i data-lucide="arrow-right"></i></a></div>
+          <div style="margin-top:10px;"><a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn link sm" data-screen-link="orders">Ver todos los productos <i data-lucide="arrow-right"></i></a></div>
         </div>
 
         <div class="activity-pane" data-activity-pane="upcoming" role="tabpanel">
-          <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+          <a class="activity-item" href="../../frd-08-delivery-management/prototype/delivery-management.html" data-screen-link="deliveries">
             <div class="store-avatar s32">S</div>
             <div class="activity-main"><strong>Solaris Books &amp; Records</strong><small>ORD-20260508-01</small></div>
             <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 22 jun</span></div>
           </a>
-          <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+          <a class="activity-item" href="../../frd-08-delivery-management/prototype/delivery-management.html" data-screen-link="deliveries">
             <div class="store-avatar s32">A</div>
             <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
             <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 28 jun – 4 jul</span></div>
           </a>
-          <a class="activity-item" href="#deliveries" data-screen-link="deliveries">
+          <a class="activity-item" href="../../frd-08-delivery-management/prototype/delivery-management.html" data-screen-link="deliveries">
             <div class="store-avatar s32">C</div>
             <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
             <div class="activity-meta"><span class="chip info"><i data-lucide="truck"></i> llega 10 jul</span></div>
           </a>
-          <div style="margin-top:10px;"><a href="#deliveries" class="btn link sm" data-screen-link="deliveries">Ir a entregas <i data-lucide="arrow-right"></i></a></div>
+          <div style="margin-top:10px;"><a href="../../frd-08-delivery-management/prototype/delivery-management.html" class="btn link sm" data-screen-link="deliveries">Ir a entregas <i data-lucide="arrow-right"></i></a></div>
         </div>
 
         <div class="activity-pane" data-activity-pane="overdue" role="tabpanel">
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">H</div>
             <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
             <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 12 d</span></div>
           </a>
-          <a class="activity-item" href="#orders" data-screen-link="orders">
+          <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
             <div class="store-avatar s32">T</div>
             <div class="activity-main"><strong>Toy Plaza</strong><small>ORD-20260402-02</small></div>
             <div class="activity-meta"><span class="chip warning"><i data-lucide="alert-circle"></i> atrasado 30 d</span></div>
           </a>
-          <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
+          <div style="margin-top:10px;"><a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn link sm" data-screen-link="orders">Revisar atrasados <i data-lucide="arrow-right"></i></a></div>
         </div>
       </section>
 
@@ -5512,27 +5509,27 @@
             <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">Lo que toca pagar</h2>
           </div>
         </div>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
+        <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
           <div class="store-avatar s32">S</div>
           <div class="activity-main"><strong>Solaris Books</strong><small>ORD-20260508-01</small></div>
-          <div class="activity-meta"><span class="num">S/ 320,00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto</span></div>
+          <div class="activity-meta"><span class="num">S/ 320.00</span><br><span class="chip warning"><i data-lucide="calendar-clock"></i> vence pronto</span></div>
         </a>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
+        <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
           <div class="store-avatar s32">A</div>
           <div class="activity-main"><strong>AmiAmi</strong><small>ORD-20260616-02</small></div>
-          <div class="activity-meta"><span class="num">S/ 680,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 28 jun</span></div>
+          <div class="activity-meta"><span class="num">S/ 680.00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 28 jun</span></div>
         </a>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
+        <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
           <div class="store-avatar s32">C</div>
           <div class="activity-main"><strong>CDJapan</strong><small>ORD-20260608-03</small></div>
-          <div class="activity-meta"><span class="num">S/ 240,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 jul</span></div>
+          <div class="activity-meta"><span class="num">S/ 240.00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 10 jul</span></div>
         </a>
-        <a class="activity-item" href="#orders" data-screen-link="orders">
+        <a class="activity-item" href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" data-screen-link="orders">
           <div class="store-avatar s32">H</div>
           <div class="activity-main"><strong>HMV Japan</strong><small>ORD-20260420-01</small></div>
-          <div class="activity-meta"><span class="num">S/ 210,00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 14 jul</span></div>
+          <div class="activity-meta"><span class="num">S/ 210.00</span><br><span class="chip info"><i data-lucide="calendar"></i> vence 14 jul</span></div>
         </a>
-        <div style="margin-top:10px;"><a href="#orders" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a></div>
+        <div style="margin-top:10px;"><a href="../../frd-05-order-payment-shipment/prototype/order-payment-shipment.html#pedidos" class="btn link sm" data-screen-link="orders">Ver pedidos <i data-lucide="arrow-right"></i></a></div>
       </section>
 
       <!-- ── ZONA 5 · Estado de la colección (stacked) ──────────────── -->
@@ -5542,11 +5539,11 @@
             <span class="s8-eyebrow-chip tone-warm"><i data-lucide="boxes"></i> Tu colección</span>
             <h2 style="font-size:16px;font-weight:600;letter-spacing:-0.01em;margin:6px 0 0;">El panorama completo</h2>
           </div>
-          <a href="#stores" class="btn link sm" data-screen-link="stores">Ver tiendas <i data-lucide="arrow-right"></i></a>
+          <a href="../../frd-04-store-domain/prototype/store-domain.html#stores" class="btn link sm" data-screen-link="stores">Ver tiendas <i data-lucide="arrow-right"></i></a>
         </div>
 
         <div style="margin-top:14px;">
-          <div class="kpi-label" style="margin-bottom:10px;">Por estado del pedido</div>
+          <div class="kpi-label" style="margin-bottom:10px;">Por estado del producto</div>
           <div class="status-bar" role="img" aria-label="Pedidos por estado: Abierto 16, En camino 9, Completo 11, Cancelado 2">
             <span class="sg-open" style="width:42%;"></span>
             <span class="sg-transit" style="width:24%;"></span>
@@ -5609,13 +5606,31 @@
 </main>
 
 <!-- Bubble panda · siempre visible (registro celebratorio/vacío, decálogo #6) -->
-<button class="panda-bubble" aria-label="Pan, asistente PandaTrack">🐼</button>
 
 <!-- Stub toast (links fuera del demo) -->
 <div class="neutral-toast is-hidden" id="stub-toast" role="status" aria-live="polite">
   <span id="stub-toast-text">Esta pantalla aún no está en el prototipo.</span>
 </div>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script>
+  // Bundled Lucide glyphs, so the prototype opens without network access.
+  const prototypeIcons = {"activity":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-activity\" aria-hidden=\"true\"><path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"></path></svg>","alarm-clock":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-alarm-clock\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"13\" r=\"8\"></circle><path d=\"M12 9v4l2 2\"></path><path d=\"M5 3 2 6\"></path><path d=\"m22 6-3-3\"></path><path d=\"M6.38 18.7 4 21\"></path><path d=\"M17.64 18.67 20 21\"></path></svg>","alert-circle":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-alert-circle\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"></line><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"></line></svg>","alert-triangle":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-alert-triangle\" aria-hidden=\"true\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"></path><path d=\"M12 9v4\"></path><path d=\"M12 17h.01\"></path></svg>","arrow-right":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-right\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path></svg>","ban":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-ban\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M4.929 4.929 19.07 19.071\"></path></svg>","banknote":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-banknote\" aria-hidden=\"true\"><rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"></rect><circle cx=\"12\" cy=\"12\" r=\"2\"></circle><path d=\"M6 12h.01M18 12h.01\"></path></svg>","boxes":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-boxes\" aria-hidden=\"true\"><path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z\"></path><path d=\"m7 16.5-4.74-2.85\"></path><path d=\"m7 16.5 5-3\"></path><path d=\"M7 16.5v5.17\"></path><path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z\"></path><path d=\"m17 16.5-5-3\"></path><path d=\"m17 16.5 4.74-2.85\"></path><path d=\"M17 16.5v5.17\"></path><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z\"></path><path d=\"M12 8 7.26 5.15\"></path><path d=\"m12 8 4.74-2.85\"></path><path d=\"M12 13.5V8\"></path></svg>","calendar":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar\" aria-hidden=\"true\"><path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path></svg>","calendar-check":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar-check\" aria-hidden=\"true\"><path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path><path d=\"m9 16 2 2 4-4\"></path></svg>","calendar-clock":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar-clock\" aria-hidden=\"true\"><path d=\"M16 14v2.2l1.6 1\"></path><path d=\"M16 2v4\"></path><path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"></path><path d=\"M3 10h5\"></path><path d=\"M8 2v4\"></path><circle cx=\"16\" cy=\"16\" r=\"6\"></circle></svg>","check":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-check\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"></path></svg>","chevron-down":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-down\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"></path></svg>","chevron-left":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-left\" aria-hidden=\"true\"><path d=\"m15 18-6-6 6-6\"></path></svg>","chevron-right":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-right\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"></path></svg>","circle-check":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-check\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"m9 12 2 2 4-4\"></path></svg>","circle-dot":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-circle-dot\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><circle cx=\"12\" cy=\"12\" r=\"1\"></circle></svg>","clock":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-clock\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 6v6l4 2\"></path></svg>","dot":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-dot\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"></circle></svg>","gauge":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-gauge\" aria-hidden=\"true\"><path d=\"m12 14 4-4\"></path><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"></path></svg>","grid":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-grid\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M3 9h18\"></path><path d=\"M3 15h18\"></path><path d=\"M9 3v18\"></path><path d=\"M15 3v18\"></path></svg>","group":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-group\" aria-hidden=\"true\"><path d=\"M3 7V5c0-1.1.9-2 2-2h2\"></path><path d=\"M17 3h2c1.1 0 2 .9 2 2v2\"></path><path d=\"M21 17v2c0 1.1-.9 2-2 2h-2\"></path><path d=\"M7 21H5c-1.1 0-2-.9-2-2v-2\"></path><rect width=\"7\" height=\"5\" x=\"7\" y=\"7\" rx=\"1\"></rect><rect width=\"7\" height=\"5\" x=\"10\" y=\"12\" rx=\"1\"></rect></svg>","info":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-info\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><path d=\"M12 16v-4\"></path><path d=\"M12 8h.01\"></path></svg>","layout-dashboard":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-layout-dashboard\" aria-hidden=\"true\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"></rect><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"></rect><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"></rect></svg>","line-chart":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-line-chart\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"></path><path d=\"m19 9-5 5-4-4-3 3\"></path></svg>","list":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-list\" aria-hidden=\"true\"><path d=\"M3 5h.01\"></path><path d=\"M3 12h.01\"></path><path d=\"M3 19h.01\"></path><path d=\"M8 5h13\"></path><path d=\"M8 12h13\"></path><path d=\"M8 19h13\"></path></svg>","menu":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-menu\" aria-hidden=\"true\"><path d=\"M4 5h16\"></path><path d=\"M4 12h16\"></path><path d=\"M4 19h16\"></path></svg>","moon":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-moon\" aria-hidden=\"true\"><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"></path></svg>","package":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-package\" aria-hidden=\"true\"><path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"></path><path d=\"M12 22V12\"></path><polyline points=\"3.29 7 12 12 20.71 7\"></polyline><path d=\"m7.5 4.27 9 5.15\"></path></svg>","package-plus":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-package-plus\" aria-hidden=\"true\"><path d=\"M12 22V12\"></path><path d=\"M16 17h6\"></path><path d=\"M19 14v6\"></path><path d=\"M21 10.535V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955\"></path><path d=\"M3.29 7 12 12l8.71-5\"></path><path d=\"m7.5 4.27 8.997 5.148\"></path></svg>","panel-left-close":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-panel-left-close\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M9 3v18\"></path><path d=\"m16 15-3-3 3-3\"></path></svg>","piggy-bank":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-piggy-bank\" aria-hidden=\"true\"><path d=\"M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z\"></path><path d=\"M16 10h.01\"></path><path d=\"M2 8v1a2 2 0 0 0 2 2h1\"></path></svg>","plus":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg>","settings":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-settings\" aria-hidden=\"true\"><path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle></svg>","shopping-bag":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-shopping-bag\" aria-hidden=\"true\"><path d=\"M16 10a4 4 0 0 1-8 0\"></path><path d=\"M3.103 6.034h17.794\"></path><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"></path></svg>","sliders-horizontal":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sliders-horizontal\" aria-hidden=\"true\"><path d=\"M10 5H3\"></path><path d=\"M12 19H3\"></path><path d=\"M14 3v4\"></path><path d=\"M16 17v4\"></path><path d=\"M21 12h-9\"></path><path d=\"M21 19h-5\"></path><path d=\"M21 5h-7\"></path><path d=\"M8 10v4\"></path><path d=\"M8 12H3\"></path></svg>","sparkles":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sparkles\" aria-hidden=\"true\"><path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"></path><path d=\"M20 2v4\"></path><path d=\"M22 4h-4\"></path><circle cx=\"4\" cy=\"20\" r=\"2\"></circle></svg>","store":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-store\" aria-hidden=\"true\"><path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"></path><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"></path><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"></path></svg>","sun":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-sun\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"></circle><path d=\"M12 2v2\"></path><path d=\"M12 20v2\"></path><path d=\"m4.93 4.93 1.41 1.41\"></path><path d=\"m17.66 17.66 1.41 1.41\"></path><path d=\"M2 12h2\"></path><path d=\"M20 12h2\"></path><path d=\"m6.34 17.66-1.41 1.41\"></path><path d=\"m19.07 4.93-1.41 1.41\"></path></svg>","target":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-target\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><circle cx=\"12\" cy=\"12\" r=\"6\"></circle><circle cx=\"12\" cy=\"12\" r=\"2\"></circle></svg>","trending-down":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-trending-down\" aria-hidden=\"true\"><path d=\"M16 17h6v-6\"></path><path d=\"m22 17-8.5-8.5-5 5L2 7\"></path></svg>","trophy":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-trophy\" aria-hidden=\"true\"><path d=\"M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978\"></path><path d=\"M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978\"></path><path d=\"M18 9h1.5a1 1 0 0 0 0-5H18\"></path><path d=\"M4 22h16\"></path><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"></path><path d=\"M6 9H4.5a1 1 0 0 1 0-5H6\"></path></svg>","truck":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-truck\" aria-hidden=\"true\"><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"></path><path d=\"M15 18H9\"></path><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"></path><circle cx=\"17\" cy=\"18\" r=\"2\"></circle><circle cx=\"7\" cy=\"18\" r=\"2\"></circle></svg>","wallet":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-wallet\" aria-hidden=\"true\"><path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"></path><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"></path></svg>"};
+  window.lucide = {
+    createIcons() {
+      document.querySelectorAll('i[data-lucide]').forEach(icon => {
+        const svg = prototypeIcons[icon.dataset.lucide];
+        if (!svg) return;
+        const template = document.createElement('template');
+        template.innerHTML = svg;
+        const glyph = template.content.firstElementChild;
+        for (const attribute of icon.attributes) {
+          if (attribute.name === 'class') glyph.classList.add(...icon.classList);
+          else if (attribute.name !== 'data-lucide') glyph.setAttribute(attribute.name, attribute.value);
+        }
+        icon.replaceWith(glyph);
+      });
+    }
+  };
+</script>
 <script>
   // ── Theme management (light/dark, localStorage) ──────────────
   const THEME_KEY = 'pandatrack-frd06-theme';
@@ -5759,8 +5774,10 @@
   // Internal screen links with a small fade transition
   document.querySelectorAll('[data-screen-link]').forEach(el => {
     el.addEventListener('click', e => {
-      e.preventDefault();
       const target = el.dataset.screenLink;
+      // A screen that lives in a sibling prototype is reached through the link itself.
+      if (!document.getElementById(target)) return;
+      e.preventDefault();
       const current = document.querySelector('.screen.is-active');
       if (current) {
         current.style.transition = 'opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1)';
@@ -5796,7 +5813,7 @@
     el.addEventListener('click', e => {
       const href = el.getAttribute('href') || '';
       const id = href.replace('#', '');
-      if (!document.getElementById(id)) { e.preventDefault(); showStubToast(el.textContent.trim()); }
+      if (href.startsWith('#') && !document.getElementById(id)) { e.preventDefault(); showStubToast(el.textContent.trim()); }
     });
   });
   document.querySelector('.panda-bubble')?.addEventListener('click', () => showStubToast('Pan'));
@@ -5895,7 +5912,7 @@
       const r = rng(count * 97 + 13);
       const labels = monthLabels(count);
       const values = labels.map(() => 320 + Math.round(r() * 760));
-      // Reconcile the current month with the budget card: spent this cycle = S/ 1.290.
+      // Reconcile the current month with the budget card: spent this cycle = S/ 1,290.
       values[values.length - 1] = 1290;
       return { labels, unit: 'soles', series: [
         { name: 'Gasto', color: 'var(--accent)', values },
@@ -6003,7 +6020,7 @@
 
     function applyRange(count, label) {
       renderLineChart(spendWrap, spendData(count), { area: true, directLast: true, aria: 'Gasto por mes, ' + count + ' meses' });
-      renderLineChart(activityWrap, activityData(count), { aria: 'Pedidos hechos vs llegados, ' + count + ' meses' });
+      renderLineChart(activityWrap, activityData(count), { aria: 'Productos hechos vs llegados, ' + count + ' meses' });
       renderLineChart(debtWrap, debtData(count), { area: true, directLast: true, aria: 'Deuda viva al cierre de cada mes, ' + count + ' meses' });
       const labelEl = document.getElementById('range-label');
       if (label && labelEl) labelEl.textContent = label;

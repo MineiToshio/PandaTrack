@@ -134,9 +134,11 @@ The pattern that closes the gap has two halves, and both are needed:
    `src/test/image-intake-response-schema-guard.test.ts`.
 2. **An opt-in smoke script, outside `npm run test`.** A few real calls, built from the SAME
    production functions the app calls (imported, never copied: a copy drifts and stops proving
-   anything), that fail loudly with the provider's own error detail. The previous image-intake smoke script is absent from this checkout, although the package script still points to it.
+   anything), that fail loudly with the provider's own error detail. For image intake it is `npm run smoke-image-intake`.
 
-When restoring the smoke script, check known synthetic receipt amounts as well as the response schema. A valid integer such as `59` can still be wrong by two decimal places.
+A smoke script against a model must also assert the DATA it gets back, not only that the request was accepted and the answer parsed. A schema proves the shape and says nothing about the unit, so a model answering `59` where `5990` was meant produces a valid draft and a wrong order. The image-intake smoke renders synthetic receipts with known amounts and fails loudly when a returned figure is exactly a hundred times off, which is the only way that class of bug is visible at all.
+
+Smoke scripts live in `scripts/local/`, which `.gitignore` excludes: `smoke-image-intake` exists as a local file on the owner's machine and is not part of the repository, so a fresh clone or worktree has the package script but not the file behind it. Document each one in the README's script table with its real cost, and state which changes oblige a run.
 
 ## Next.js App Router guidance
 

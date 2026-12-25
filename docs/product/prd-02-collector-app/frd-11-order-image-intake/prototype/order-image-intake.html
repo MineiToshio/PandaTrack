@@ -1547,7 +1547,11 @@ input.control{display:block}
       photo.querySelector('a').ariaLabel = 'Ver la foto ' + (index + 1) + ' en grande';
     });
     var read = card.querySelector('.limits a.btn[href]');
-    if (read) read.textContent = photos.length === 1 ? 'Leer foto' : 'Leer ' + photos.length + ' fotos';
+    if (read) {
+      var icon = read.querySelector('svg');
+      read.textContent = photos.length === 1 ? 'Leer foto' : 'Leer ' + photos.length + ' fotos';
+      if (icon) read.prepend(icon);
+    }
     if (!photos.length) location.hash = 'intake-upload-empty';
   }
   document.addEventListener('click', function(event) {
@@ -1560,7 +1564,8 @@ input.control{display:block}
       var photos = document.getElementById(target.getAttribute('aria-controls'));
       photos.hidden = !photos.hidden;
       target.setAttribute('aria-expanded', String(!photos.hidden));
-      target.textContent = photos.hidden ? 'Ver las 3 fotos' : 'Ocultar fotos';
+      var total = photos.querySelectorAll('.thumb').length;
+      target.textContent = photos.hidden ? (total === 1 ? 'Ver la foto' : 'Ver las ' + total + ' fotos') : 'Ocultar fotos';
     } else if (target.textContent.trim() === 'Quitar las fotos y lo que llenaron') {
       location.hash = 'intake-upload-empty';
     } else if (target.matches('button.drop')) {
@@ -1581,6 +1586,7 @@ input.control{display:block}
       document.querySelector('#intake-photo-zoom a[aria-label="Cerrar"]').href = zoomReturn;
     } else if (target.matches('a[href="#intake-processing"]')) {
       var count = list?.children.length || 3;
+      var read = list ? [...list.children].map(photo => photo.cloneNode(true)) : null;
       clearTimeout(timer);
       timer = setTimeout(function() {
         if (location.hash !== '#intake-processing') return;
@@ -1588,6 +1594,11 @@ input.control{display:block}
         result.querySelector('.filled').textContent = count === 1
           ? 'Llenamos el formulario con tu foto'
           : 'Llenamos el formulario con tus ' + count + ' fotos';
+        var kept = result.querySelector('.thumbs');
+        if (kept && read) {
+          kept.replaceChildren(...read);
+          refreshPhotos(result.querySelector('section[aria-label="Llenar con fotos"]'), kept);
+        }
         var disclosure = result.querySelector('[data-photos-toggle]');
         if (disclosure.getAttribute('aria-expanded') === 'false') disclosure.click();
         location.hash = 'intake-filled';

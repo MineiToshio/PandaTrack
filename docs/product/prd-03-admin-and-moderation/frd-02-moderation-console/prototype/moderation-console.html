@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  PandaTrack · FRD-02 Consola de Moderacion · Prototipo (Velvet)
+  PandaTrack · FRD-02 Consola de Moderación · Prototipo (Velvet)
   Self-contained visual reference: open by double-click, no build step.
   Non-authoritative design aid (may drift from shipped pixels).
   Only external references: Google Fonts (Inter + JetBrains Mono) and Lucide UMD.
@@ -20,7 +20,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PandaTrack · FRD-02 Consola de Moderacion · Prototipo (Velvet)</title>
+  <title>PandaTrack · FRD-02 Consola de Moderación · Prototipo (Velvet)</title>
 
 
 
@@ -597,13 +597,19 @@
   .proto-admin-bottom > * { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:56px; color:var(--text-secondary); font-size:12px; text-decoration:none; }
   main { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
 }
-</style>
+
+    /* Phones: the prototype bar keeps the screen picker and theme reachable. */
+    @media (max-width: 767px) {
+      .demo-header { gap: 8px; padding-inline: 8px; }
+      .demo-brand { font-size: 0; gap: 0; }
+      .demo-header .palette-switch { display: none; }
+    }</style>
 </head>
 <body>
   <header class="demo-header" role="banner">
     <div class="demo-brand">
       <div class="demo-brand-mark">P</div>
-      PandaTrack · FRD-02 Consola de Moderacion
+      PandaTrack · FRD-02 Consola de Moderación
     </div>
 
     <nav class="demo-nav" aria-label="Pantallas del prototipo">
@@ -613,7 +619,7 @@
         </button>
         <div class="demo-nav-dropdown" id="screensMenu" role="menu">
           <a href="#inbox" data-screen="inbox">Bandeja de moderación</a>
-          <span class="demo-nav-label">Revision por tipo</span>
+          <span class="demo-nav-label">Revisión por tipo</span>
           <a href="#review-store" data-screen="review-store">Tienda pendiente</a>
           <a href="#review-report" data-screen="review-report">Reporte</a>
           <a href="#review-cluster" data-screen="review-cluster">Reportes acumulados</a>
@@ -622,7 +628,7 @@
           <a href="#review-type" data-screen="review-type">Tipo de producto</a>
           <div class="demo-nav-sep"></div>
           <span class="demo-nav-label">Otros estados</span>
-          <a href="#inbox-empty" data-screen="inbox-empty">Bandeja vacia</a>
+          <a href="#inbox-empty" data-screen="inbox-empty">Bandeja vacía</a>
           <a href="#audit" data-screen="audit">Registro de actividad</a>
           <a href="#access-denied" data-screen="access-denied">Acceso restringido</a>
         </div>
@@ -659,7 +665,7 @@
         </button>
         <button class="palette-option" data-palette-set="forest" role="menuitemradio">
           <span class="swatches"><span class="sw" style="background:oklch(50% 0.13 145)"></span><span class="sw" style="background:oklch(66% 0.18 35)"></span><span class="sw" style="background:oklch(60% 0.06 250)"></span></span>
-          <span class="info"><strong>Forest</strong><small>Naturalista · ranger / botanica</small></span>
+          <span class="info"><strong>Forest</strong><small>Naturalista · ranger / botánica</small></span>
           <span class="check"><i data-lucide="check"></i></span>
         </button>
       </div>
@@ -692,8 +698,8 @@
             <span class="info"><strong>Alex Ejemplo</strong><small>admin@example.com</small></span>
             <span class="chev"><i data-lucide="chevrons-up-down"></i></span>
           </button>
-          <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Colapsar / expandir sidebar">
-            <i data-lucide="panel-left-close"></i><span class="label">Colapsar</span>
+          <button class="app-sidebar-collapse-btn" type="button" data-sidebar-toggle aria-label="Contraer barra lateral">
+            <i data-lucide="panel-left-close"></i><span class="label">Contraer barra lateral</span>
           </button>
         </div>
       </aside>
@@ -783,24 +789,24 @@
                   <span class="eyebrow-chip tone-warning"><i data-lucide="clock"></i> Tienda pendiente</span>
                   <h2>Nueva Tienda Anime</h2>
                   <div class="mod-meta">
-                    <span class="chip neutral"><i data-lucide="store"></i> Minorista</span>
-                    <span class="chip neutral"><i data-lucide="globe"></i> Japon</span>
-                    <span class="chip neutral"><i data-lucide="wifi"></i> En linea</span>
-                    <span class="chip warning"><i data-lucide="loader"></i> En revision</span>
+                    <span class="chip neutral"><i data-lucide="store"></i> Comercio</span>
+                    <span class="chip neutral"><i data-lucide="globe"></i> Japón</span>
+                    <span class="chip neutral"><i data-lucide="wifi"></i> En línea</span>
+                    <span class="chip warning"><i data-lucide="loader"></i> En revisión</span>
                   </div>
                 </div>
                 <div class="mod-sec">
                   <p class="mod-sec-title"><i data-lucide="clipboard-list"></i> Resumen de la tienda</p>
                   <dl class="mod-kv">
-                    <dt>Tipo de vendedor</dt><dd>Minorista</dd>
-                    <dt>Pais</dt><dd>Japon</dd>
-                    <dt>Presencia</dt><dd>En linea</dd>
-                    <dt>Categorias</dt><dd><div class="taglist"><span class="pill">Figuras</span><span class="pill">Peluches</span><span class="pill">Nendoroids</span></div></dd>
+                    <dt>Tipo de vendedor</dt><dd>Comercio</dd>
+                    <dt>País</dt><dd>Japón</dd>
+                    <dt>Presencia</dt><dd>En línea</dd>
+                    <dt>Categorías</dt><dd><div class="taglist"><span class="pill">Figuras</span><span class="pill">Peluches</span><span class="pill">Nendoroids</span></div></dd>
                     <dt>Canales de contacto</dt><dd><div class="taglist"><span class="pill">Instagram</span><span class="pill">WhatsApp</span></div></dd>
-                    <dt>Importa desde</dt><dd><div class="taglist"><span class="pill">Japon</span><span class="pill">China</span></div></dd>
+                    <dt>Importa desde</dt><dd><div class="taglist"><span class="pill">Japón</span><span class="pill">China</span></div></dd>
                   </dl>
                 </div>
-                <p class="mod-hint" style="padding-top:16px">Al aprobar, la tienda se publica y queda indexable. Retirar la excluye de las superficies publicas.</p>
+                <p class="mod-hint" style="padding-top:16px">Aprobar publica e indexa la tienda; retirar la excluye de las superficies públicas.</p>
                 <div class="mod-actions">
                   <button class="btn primary" type="button"><i data-lucide="check"></i> Aprobar</button>
                   <button class="btn destructive-ghost" type="button" data-open-removal><i data-lucide="trash-2"></i> Retirar</button>
@@ -816,7 +822,7 @@
                   <span class="eyebrow-chip tone-destructive"><i data-lucide="flag"></i> Reporte</span>
                   <h2>Panda Store</h2>
                   <div class="mod-meta">
-                    <span class="chip neutral"><i data-lucide="store"></i> Minorista</span>
+                    <span class="chip neutral"><i data-lucide="store"></i> Comercio</span>
                     <span class="chip neutral"><i data-lucide="globe"></i> Chile</span>
                     <span class="chip success"><i data-lucide="check-circle"></i> Aprobada</span>
                   </div>
@@ -839,7 +845,7 @@
                   <p class="mod-sec-title"><i data-lucide="history"></i> Reportes anteriores en esta tienda</p>
                   <div class="mod-report">
                     <div class="r-head">
-                      <span class="chip destructive"><i data-lucide="triangle-alert"></i> Informacion falsa</span>
+                      <span class="chip destructive"><i data-lucide="triangle-alert"></i> Información falsa</span>
                       <span class="r-when"><span class="chip success" style="font-size:11px;padding:1px 8px;"><i data-lucide="check"></i> Resuelto</span> · hace 3 sem</span>
                     </div>
                   </div>
@@ -861,8 +867,8 @@
                   <span class="eyebrow-chip tone-destructive"><i data-lucide="layers"></i> Reportes acumulados</span>
                   <h2>Figuras XYZ</h2>
                   <div class="mod-meta">
-                    <span class="chip neutral"><i data-lucide="store"></i> Minorista</span>
-                    <span class="chip neutral"><i data-lucide="globe"></i> Mexico</span>
+                    <span class="chip neutral"><i data-lucide="store"></i> Comercio</span>
+                    <span class="chip neutral"><i data-lucide="globe"></i> México</span>
                     <span class="chip success"><i data-lucide="check-circle"></i> Aprobada</span>
                     <span class="chip destructive"><i data-lucide="flag"></i> 3 reportes abiertos</span>
                   </div>
@@ -870,7 +876,7 @@
                 <div class="mod-sec">
                   <p class="mod-sec-title"><i data-lucide="layers"></i> Reportes abiertos</p>
                   <div class="mod-report">
-                    <div class="r-head"><span class="chip destructive"><i data-lucide="triangle-alert"></i> Informacion falsa</span><span class="r-when">hace 4 d</span></div>
+                    <div class="r-head"><span class="chip destructive"><i data-lucide="triangle-alert"></i> Información falsa</span><span class="r-when">hace 4 d</span></div>
                     <p class="mod-quote">"Cobra pre-reservas y no entrega. Ya somos varios afectados."</p>
                     <div class="mod-reporter"><i data-lucide="user"></i> <b>@fig_hunter</b> <span class="mod-admin-only"><i data-lucide="eye-off"></i> Solo admin</span></div>
                     <div class="mod-actions" style="padding-top:10px;border-top:none;background:transparent;">
@@ -897,7 +903,7 @@
                     </div>
                   </div>
                 </div>
-                <p class="mod-hint" style="padding-top:16px">Cada reporte se resuelve o descarta por separado: son afirmaciones independientes. El aviso publico de la ficha sale de estos mismos reportes abiertos, asi que desaparece solo cuando se resuelve el ultimo. No hay marcado manual. Retirar excluye la tienda de las superficies publicas.</p>
+                <p class="mod-hint" style="padding-top:16px">Cada reporte se resuelve o descarta por separado: son afirmaciones independientes. El aviso público de la ficha sale de estos mismos reportes abiertos, así que desaparece solo cuando se resuelve el último. No hay marcado manual. Retirar excluye la tienda de las superficies públicas.</p>
                 <div class="mod-actions">
                   <button class="btn destructive-ghost" type="button" data-open-removal><i data-lucide="trash-2"></i> Retirar tienda</button>
                   <span class="spacer"></span>
@@ -912,14 +918,14 @@
                   <span class="eyebrow-chip tone-warm"><i data-lucide="pencil"></i> Cambio propuesto</span>
                   <h2>Anime Shop</h2>
                   <div class="mod-meta">
-                    <span class="chip neutral"><i data-lucide="store"></i> Minorista</span>
+                    <span class="chip neutral"><i data-lucide="store"></i> Comercio</span>
                     <span class="chip neutral"><i data-lucide="globe"></i> Argentina</span>
                     <span class="chip warning"><i data-lucide="pencil"></i> 4 campos modificados</span>
                   </div>
                 </div>
                 <div class="mod-sec">
                   <p class="mod-sec-title"><i data-lucide="git-compare"></i> Cambios propuestos</p>
-                  <p class="diff-note"><i data-lucide="info"></i> Al aprobar, cada lista (categorias, canales, direcciones, importaciones) queda exactamente como se propone. Los cambios se muestran por elemento: lo que se agrega, lo que se elimina y lo que se mantiene.</p>
+                  <p class="diff-note"><i data-lucide="info"></i> Al aprobar, cada lista (categorías, canales, direcciones, importaciones) queda exactamente como se propone. Los cambios se muestran por elemento: lo que se agrega, lo que se elimina y lo que se mantiene.</p>
                   <div class="diff-fields">
                     <!-- scalar -->
                     <div class="diff-field">
@@ -934,9 +940,9 @@
                     <div class="diff-field">
                       <div class="diff-field-head"><i data-lucide="wifi"></i> Presencia <span class="diff-field-kind">campo de texto</span></div>
                       <div class="diff-scalar">
-                        <span class="diff-before">En linea</span>
+                        <span class="diff-before">En línea</span>
                         <span class="diff-arrow"><i data-lucide="arrow-right"></i></span>
-                        <span class="diff-after">En linea y fisica</span>
+                        <span class="diff-after">En línea y física</span>
                       </div>
                     </div>
                     <!-- list: contact channels -->
@@ -951,7 +957,7 @@
                     <div class="diff-field">
                       <div class="diff-field-head"><i data-lucide="globe"></i> Importa desde <span class="diff-field-kind">lista · reemplazo completo</span></div>
                       <div class="diff-items">
-                        <div class="diff-item is-keep"><span class="di-glyph"><i data-lucide="equal"></i></span><span class="di-value">Japon</span><span class="di-tag">Se mantiene</span></div>
+                        <div class="diff-item is-keep"><span class="di-glyph"><i data-lucide="equal"></i></span><span class="di-value">Japón</span><span class="di-tag">Se mantiene</span></div>
                         <div class="diff-item is-add"><span class="di-glyph"><i data-lucide="plus"></i></span><span class="di-value">Corea del Sur</span><span class="di-tag">Se agrega</span></div>
                         <div class="diff-item is-remove"><span class="di-glyph"><i data-lucide="minus"></i></span><span class="di-value">China</span><span class="di-tag">Se elimina</span></div>
                       </div>
@@ -960,7 +966,7 @@
                 </div>
                 <div class="mod-sec">
                   <p class="mod-sec-title"><i data-lucide="message-square"></i> Comentario de quien propone</p>
-                  <p class="mod-quote">"Ahora tambien tienen local fisico en Palermo y empezaron a traer de Corea; ya no traen de China. Actualizo los datos."</p>
+                  <p class="mod-quote">"Ahora también tienen local físico en Palermo y empezaron a traer de Corea; ya no traen de China. Actualizo los datos."</p>
                   <div class="mod-reporter"><i data-lucide="user"></i> Propuesto por <b>@animeshop_fan</b> · hace 5 h</div>
                 </div>
                 <div class="mod-actions">
@@ -979,8 +985,8 @@
                   <span class="eyebrow-chip tone-warning"><i data-lucide="git-compare"></i> Cambio propuesto</span>
                   <h2>Retro Cards</h2>
                   <div class="mod-meta">
-                    <span class="chip neutral"><i data-lucide="store"></i> Minorista</span>
-                    <span class="chip neutral"><i data-lucide="globe"></i> Peru</span>
+                    <span class="chip neutral"><i data-lucide="store"></i> Comercio</span>
+                    <span class="chip neutral"><i data-lucide="globe"></i> Perú</span>
                     <span class="chip warning"><i data-lucide="triangle-alert"></i> Con desfase</span>
                   </div>
                 </div>
@@ -988,7 +994,7 @@
                   <div class="store-banner warning" role="status">
                     <i data-lucide="alert-triangle" class="banner-icon"></i>
                     <div class="banner-copy">
-                      <strong>La tienda cambio desde que se propuso este cambio.</strong>
+                      <strong>La tienda cambió desde que se propuso este cambio.</strong>
                       <span>Al aprobar se recalcula contra el estado actual de la tienda. Cada campo con desfase muestra dos valores: ahora y la propuesta.</span>
                     </div>
                   </div>
@@ -1000,18 +1006,18 @@
                     <div class="diff-field is-drift">
                       <div class="diff-field-head"><i data-lucide="type"></i> Nombre <span class="diff-field-kind">campo de texto</span></div>
                       <div class="dv-pair">
-                        <div class="dv-cell is-current"><span class="dv-label">Ahora</span><span class="dv-value">Retro Cards Peru</span></div>
+                        <div class="dv-cell is-current"><span class="dv-label">Ahora</span><span class="dv-value">Retro Cards Perú</span></div>
                         <div class="dv-cell is-proposed"><span class="dv-label">Propuesta</span><span class="dv-value">Retro Cards PE</span></div>
                       </div>
-                      <p class="mod-hint" style="padding:8px 0 0">Otra persona edito el nombre despues de enviarse la solicitud. Al aprobar, la propuesta reemplaza el valor actual.</p>
+                      <p class="mod-hint" style="padding:8px 0 0">Otra persona editó el nombre después de enviarse la solicitud. Al aprobar, la propuesta reemplaza el valor actual.</p>
                     </div>
                     <!-- clean scalar: presence -->
                     <div class="diff-field">
                       <div class="diff-field-head"><i data-lucide="wifi"></i> Presencia <span class="diff-field-kind">campo de texto</span></div>
                       <div class="diff-scalar">
-                        <span class="diff-before">En linea</span>
+                        <span class="diff-before">En línea</span>
                         <span class="diff-arrow"><i data-lucide="arrow-right"></i></span>
-                        <span class="diff-after">En linea y fisica</span>
+                        <span class="diff-after">En línea y física</span>
                       </div>
                     </div>
                     <!-- drift + already applied: contact channels list -->
@@ -1021,16 +1027,16 @@
                         <div class="diff-item is-keep"><span class="di-glyph"><i data-lucide="equal"></i></span><span class="di-value">Instagram</span><span class="di-tag">Se mantiene</span></div>
                         <div class="diff-item is-keep"><span class="di-glyph"><i data-lucide="equal"></i></span><span class="di-value">WhatsApp</span><span class="di-tag">Se mantiene</span></div>
                       </div>
-                      <p class="mod-hint" style="padding:8px 0 0">La tienda ya agrego WhatsApp. La propuesta coincide con el estado actual: aprobar no cambia nada en este campo.</p>
+                      <p class="mod-hint" style="padding:8px 0 0">La tienda ya agregó WhatsApp. La propuesta coincide con el estado actual: aprobar no cambia nada en este campo.</p>
                     </div>
                   </div>
                 </div>
                 <div class="mod-sec">
                   <p class="mod-sec-title"><i data-lucide="message-square"></i> Comentario de quien propone</p>
-                  <p class="mod-quote">"Corrijo el nombre y agrego el WhatsApp de atencion."</p>
+                  <p class="mod-quote">"Corrijo el nombre y agrego el WhatsApp de atención."</p>
                   <div class="mod-reporter"><i data-lucide="user"></i> Propuesto por <b>@cards_collector</b> · hace 6 d</div>
                 </div>
-                <p class="mod-hint" style="padding-top:16px">Al aprobar, cada lista queda exactamente como se propone y solo se aplican los campos que aun tienen efecto sobre el estado actual.</p>
+                <p class="mod-hint" style="padding-top:16px">Al aprobar, cada lista queda exactamente como se propone y solo se aplican los campos que aún tienen efecto sobre el estado actual.</p>
                 <div class="mod-actions">
                   <button class="btn primary" type="button"><i data-lucide="check-check"></i> Aprobar y aplicar</button>
                   <button class="btn destructive-ghost" type="button"><i data-lucide="x"></i> Rechazar</button>
@@ -1053,15 +1059,15 @@
                 </div>
                 <div class="mod-sec">
                   <p class="mod-sec-title"><i data-lucide="message-square"></i> Motivo</p>
-                  <p class="mod-quote">"Muchas tiendas venden sobres de cartas (Pokemon, deportivas) y no hay una categoria que los agrupe."</p>
+                  <p class="mod-quote">"Muchas tiendas venden sobres de cartas (Pokémon, deportivas) y no hay una categoría que los agrupe."</p>
                 </div>
                 <div class="mod-sec">
-                  <p class="mod-sec-title"><i data-lucide="tags"></i> En el catalogo</p>
+                  <p class="mod-sec-title"><i data-lucide="tags"></i> En el catálogo</p>
                   <div class="mod-catalog">
-                    <div class="cap"><i data-lucide="sparkles"></i> Al aprobar se crea esta entrada global del catalogo</div>
+                    <div class="cap"><i data-lucide="sparkles"></i> Al aprobar se crea esta entrada global del catálogo</div>
                     <dl class="mod-kv">
-                      <dt>Nombre en espanol</dt><dd>Sobres coleccionables</dd>
-                      <dt>Nombre en ingles</dt><dd>Collectible packs</dd>
+                      <dt>Nombre en español</dt><dd>Sobres coleccionables</dd>
+                      <dt>Nombre en inglés</dt><dd>Collectible packs</dd>
                       <dt>Clave</dt><dd><span class="mono">collectible-packs</span></dd>
                     </dl>
                   </div>
@@ -1085,7 +1091,7 @@
           </div>
           <div class="empty">
             <span class="icon"><i data-lucide="check-check"></i></span>
-            <h3>Todo al dia</h3>
+            <h3>Todo al día</h3>
             <p>No hay nada pendiente por moderar.</p>
           </div>
         </section>
@@ -1095,19 +1101,19 @@
           <div class="page-heading">
             <span class="eyebrow">Moderación</span>
             <h1>Registro de actividad</h1>
-            <p>Cada accion privilegiada queda registrada.</p>
+            <p>Cada acción privilegiada queda registrada.</p>
           </div>
           <div class="table-wrap">
             <table class="audit">
               <thead>
-                <tr><th>Cuando</th><th>Admin</th><th>Accion</th><th>Objetivo</th><th>Motivo</th></tr>
+                <tr><th>Cuándo</th><th>Admin</th><th>Acción</th><th>Objetivo</th><th>Motivo</th></tr>
               </thead>
               <tbody>
-                <tr><td class="when">22 jul, 14:03</td><td>owner</td><td class="action-key mono">store.remove</td><td class="target">Panda Store</td><td>spam</td></tr>
-                <tr><td class="when">22 jul, 13:58</td><td>owner</td><td class="action-key mono">report.resolve</td><td class="target">Figuras XYZ</td><td>—</td></tr>
-                <tr><td class="when">22 jul, 13:41</td><td>owner</td><td class="action-key mono">changeRequest.apply</td><td class="target">Anime Shop</td><td>—</td></tr>
-                <tr><td class="when">22 jul, 11:20</td><td>owner</td><td class="action-key mono">store.approve</td><td class="target">Coleccion Retro</td><td>—</td></tr>
-                <tr><td class="when">21 jul, 19:07</td><td>owner</td><td class="action-key mono">productType.approve</td><td class="target">Sobres coleccionables</td><td>—</td></tr>
+                <tr><td class="when">22 jul, 14:03</td><td>owner</td><td class="action-key mono">Tienda retirada de las superficies públicas</td><td class="target">Panda Store</td><td>spam</td></tr>
+                <tr><td class="when">22 jul, 13:58</td><td>owner</td><td class="action-key mono">Reporte resuelto</td><td class="target">Figuras XYZ</td><td>—</td></tr>
+                <tr><td class="when">22 jul, 13:41</td><td>owner</td><td class="action-key mono">Solicitud de cambio aplicada</td><td class="target">Anime Shop</td><td>—</td></tr>
+                <tr><td class="when">22 jul, 11:20</td><td>owner</td><td class="action-key mono">Tienda aprobada y publicada</td><td class="target">Colección Retro</td><td>—</td></tr>
+                <tr><td class="when">21 jul, 19:07</td><td>owner</td><td class="action-key mono">Tipo de producto aprobado</td><td class="target">Sobres coleccionables</td><td>—</td></tr>
               </tbody>
             </table>
             <div class="pager"><button class="btn ghost sm" type="button"><i data-lucide="history"></i> Más antiguos</button></div>
@@ -1119,7 +1125,7 @@
           <div class="empty access-denied">
             <span class="icon"><i data-lucide="lock"></i></span>
             <h3>Acceso restringido</h3>
-            <p>Esta area es solo para administradores.</p>
+            <p>Esta área es solo para administradores.</p>
           </div>
         </section>
 
@@ -1336,7 +1342,7 @@
     var SCREEN_LABELS = {
       inbox: "Bandeja", "review-store": "Tienda pendiente", "review-report": "Reporte", "review-cluster": "Reportes acumulados",
       "review-change": "Cambio propuesto", "review-change-drift": "Cambio · con desfase", "review-type": "Tipo de producto",
-      "inbox-empty": "Bandeja vacia", audit: "Registro de actividad", "access-denied": "Acceso restringido"
+      "inbox-empty": "Bandeja vacía", audit: "Registro de actividad", "access-denied": "Acceso restringido"
     };
     var navCurrentEl = document.getElementById("demo-nav-current");
     function isDesktop() { return window.matchMedia("(min-width: 861px)").matches; }
