@@ -1,8 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import {
-  signInAsAdmin,
-  skipUnlessAdminEnv,
-} from "./_helpers/auth";
+import { signInAsAdmin, skipUnlessAdminEnv } from "./_helpers/auth";
 import { deleteStoresBySlug } from "./_helpers/dbCleanup";
 
 // Column headers come from the `admin` namespace, asserted per locale so the test proves the viewer
