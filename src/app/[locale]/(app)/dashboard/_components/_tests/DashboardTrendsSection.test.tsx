@@ -45,9 +45,9 @@ describe("DashboardTrendsSection", () => {
   it("opens this month's spend and each chart's list", async () => {
     await renderSection();
 
-    expect(screen.getByRole("link", { name: /ver lo pagado este mes$/ })).toHaveAttribute("href", THIS_MONTH);
-    expect(screen.getByRole("link", { name: "Ver lo pagado este mes" })).toHaveAttribute("href", THIS_MONTH);
-    expect(screen.getByRole("link", { name: /julio de 2026, \$10\.00: ver lo pagado/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /ver productos con pagos este mes$/ })).toHaveAttribute("href", THIS_MONTH);
+    expect(screen.getByRole("link", { name: "Productos con pagos este mes" })).toHaveAttribute("href", THIS_MONTH);
+    expect(screen.getByRole("link", { name: /julio de 2026, \$10\.00: ver productos con pagos/ })).toHaveAttribute(
       "href",
       THIS_MONTH,
     );
@@ -70,6 +70,6 @@ describe("DashboardTrendsSection", () => {
   it("offers no paid list for a month of shipping alone", async () => {
     await renderSection({ deliveries: [SHIPPING] }, [makeOrder({ id: "unpaid", totalCost: 100 })]);
 
-    expect(screen.queryByRole("link", { name: /ver lo pagado este mes/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /productos con pagos este mes/i })).not.toBeInTheDocument();
   });
 });

@@ -28,7 +28,7 @@
     "title": "Lo que tienes que tener listo",
     "seeOrders": "Ver lo que debes",
     "currentMonthLabel": "A pagar este mes",
-    "overdueNote": "Incluye <link>{amount}</link> ya vencidos, de productos cuya llegada estimada ya pasó.",
+    "overdueNote": "Incluye <link>{amount}</link> ya atrasados de productos cuya llegada estimada ya pasó.",
     "upcomingMonthsLabel": "Próximos meses",
     "upcomingMonthsHelper": "Obligaciones futuras por fecha estimada de pago.",
     "upcomingMonthsChartLabel": "Obligaciones de los próximos meses: {summary}",
@@ -56,16 +56,20 @@
     "uncategorized": "Sin categoría",
     "units": "{count, plural, one {# unidad} other {# unidades}}",
     "partialNote": "Solo cuenta productos con tipo de cambio reconciliado, así que las cifras son parciales.",
-    "empty": "Todavía no hay productos para agrupar."
+    "empty": "Todavía no hay productos para agrupar.",
+    "atLeast": "Al menos {amount}",
+    "unconverted": "Sin convertir",
+    "storeLink": "{store}, {total} en compras",
+    "debtLink": "{debt}: ver lo pendiente de {store}"
   },
   "links": {
     "dueThisMonth": "{amount}: ver lo que toca pagar este mes",
-    "overdue": "{amount}: ver lo vencido",
+    "overdue": "{amount}: ver lo atrasado",
     "noDate": "{amount}: ver lo que no tiene fecha estimada",
     "dueMonth": "{month}, {amount}: ver lo que vence ese mes",
-    "paidThisMonth": "{amount}: ver lo pagado este mes",
-    "paidInMonth": "{month}, {amount}: ver lo pagado ese mes",
-    "budget": "{amount}: ver lo pagado en este ciclo"
+    "paidThisMonth": "{amount}: ver productos con pagos este mes",
+    "paidInMonth": "{month}, {amount}: ver productos con pagos ese mes",
+    "budget": "{amount}: ver productos con pagos en este ciclo"
   },
   "trends": {
     "eyebrow": "Gráficos",
@@ -91,7 +95,7 @@
       "seriesName": "Gasto",
       "chartAria": "Gasto por mes, {count} meses",
       "includesDeliveries": "Incluye {amount} de envíos.",
-      "seePaid": "Ver lo pagado este mes"
+      "seePaid": "Productos con pagos este mes"
     },
     "debt": {
       "title": "Deuda viva",

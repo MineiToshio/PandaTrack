@@ -21,41 +21,65 @@ async function renderZone(orders: DashboardOrderInput[], overrides: Partial<Buil
   render(await DashboardByStoreZone({ data: buildData(orders, overrides), locale: "es" }));
 }
 
-const storeLinks = () => within(screen.getByRole("region", { name: "Por tienda" })).getAllByRole("link");
+const storeRows = () => within(screen.getByRole("region", { name: "Por tienda" })).getAllByRole("listitem");
+const hrefsIn = (row: HTMLElement) =>
+  within(row)
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
 
 describe("DashboardByStoreZone - stores", () => {
-  it("lists six stores and adds the rest up in one row, so the debts still reach the total", async () => {
+  it("shows what was bought and what is owed, each opening its own list", async () => {
+    await renderZone([
+      orderAt("a", 800, { openBalanceMinor: 300 }),
+      makeOrder({ id: "a2", store: makeStore("a"), status: "COMPLETED", totalCost: 200, openBalanceMinor: 0 }),
+    ]);
+
+    const [row] = storeRows();
+    expect(row).toHaveTextContent("$10.00");
+    expect(row).toHaveTextContent("Debes $3.00");
+    expect(hrefsIn(row)).toEqual([
+      "/es/orders?view=pending&view=received&store=a",
+      "/es/orders?view=pending&store=a&balance=true",
+    ]);
+  });
+
+  it("lists six stores and adds the rest up in one row, so totals and debts still reach theirs", async () => {
     await renderZone(["a", "b", "c", "d", "e", "f", "g", "h"].map((id, index) => orderAt(id, 800 - index * 100)));
 
-    const links = storeLinks();
-    expect(links).toHaveLength(7);
-    expect(links[0]).toHaveTextContent("Debes $8.00");
-    expect(links[6]).toHaveTextContent("2 tiendas más");
-    expect(links[6]).toHaveTextContent("Debes $3.00");
-    expect(links[6]).toHaveAttribute("href", "/es/orders?view=pending&store=g&store=h&balance=true");
+    const rows = storeRows();
+    expect(rows).toHaveLength(7);
+    expect(rows[6]).toHaveTextContent("2 tiendas más");
+    expect(rows[6]).toHaveTextContent("$3.00Debes $3.00");
+    expect(hrefsIn(rows[6])).toEqual([
+      "/es/orders?view=pending&view=received&store=g&store=h",
+      "/es/orders?view=pending&store=g&store=h&balance=true",
+    ]);
   });
 
-  it("filters by balance only for a store that is owed", async () => {
-    await renderZone([orderAt("a", 500), orderAt("b", 500, { openBalanceMinor: 0 })]);
+  it("offers no debt list for a settled store", async () => {
+    await renderZone([orderAt("a", 500, { openBalanceMinor: 0 })]);
 
-    const [owed, settled] = storeLinks();
-    expect(owed).toHaveAttribute("href", "/es/orders?view=pending&store=a&balance=true");
-    expect(settled).toHaveTextContent("Sin deuda");
-    expect(settled).toHaveAttribute("href", "/es/orders?view=pending&store=b");
+    const [row] = storeRows();
+    expect(row).toHaveTextContent("Sin deuda");
+    expect(hrefsIn(row)).toEqual(["/es/orders?view=pending&view=received&store=a"]);
   });
 
-  it("never calls a store debt-free when its debt could not be converted", async () => {
+  it("never calls a store debt-free or worth nothing when it could not be converted", async () => {
     await renderZone([orderAt("a", 500, { currencyCode: "EUR", exchangeRateBaseCode: null })]);
 
-    expect(storeLinks()[0]).toHaveTextContent("Debes, sin convertir");
+    const [row] = storeRows();
+    expect(row).toHaveTextContent("Sin convertir");
+    expect(row).toHaveTextContent("Debes, sin convertir");
     expect(screen.queryByText("Sin deuda")).not.toBeInTheDocument();
   });
 
   it("claims neither debt nor its absence without a base currency", async () => {
     await renderZone([orderAt("a", 500)], { baseCurrencyCode: null });
 
+    const [row] = storeRows();
     expect(screen.queryByText("Sin deuda")).not.toBeInTheDocument();
-    expect(storeLinks()[0]).toHaveTextContent("—");
+    expect(row).toHaveTextContent("—");
+    expect(hrefsIn(row)).toHaveLength(1);
   });
 });
 

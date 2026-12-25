@@ -29,7 +29,7 @@ describe("DashboardCashZone - figure links", () => {
     await renderZone(DEBTS);
 
     expect(hrefOf(/ver lo que toca pagar este mes/)).toBe("/es/orders?view=pending&due=2026-07");
-    expect(hrefOf(/ver lo vencido/)).toBe("/es/orders?view=pending&due=overdue");
+    expect(hrefOf(/ver lo atrasado/)).toBe("/es/orders?view=pending&due=overdue");
     expect(hrefOf(/ver lo que no tiene fecha/)).toBe("/es/orders?view=pending&due=none");
     expect(hrefOf(/agosto de 2026, .*ver lo que vence ese mes/)).toBe("/es/orders?view=pending&due=2026-08");
     expect(hrefOf(/^Ver lo que debes$/)).toBe("/es/orders?view=pending&balance=true");

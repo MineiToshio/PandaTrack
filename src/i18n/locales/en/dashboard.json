@@ -28,7 +28,7 @@
     "title": "What you need to have ready",
     "seeOrders": "View what you owe",
     "currentMonthLabel": "Due this month",
-    "overdueNote": "Includes <link>{amount}</link> already overdue, from products whose estimated arrival has passed.",
+    "overdueNote": "Includes <link>{amount}</link> already overdue from products whose estimated arrival has passed.",
     "upcomingMonthsLabel": "Coming months",
     "upcomingMonthsHelper": "Upcoming obligations by estimated payment date.",
     "upcomingMonthsChartLabel": "Obligations for the coming months: {summary}",
@@ -56,16 +56,20 @@
     "uncategorized": "Uncategorized",
     "units": "{count, plural, one {# unit} other {# units}}",
     "partialNote": "Only products with a reconciled exchange rate count, so these figures are partial.",
-    "empty": "No products to group yet."
+    "empty": "No products to group yet.",
+    "atLeast": "At least {amount}",
+    "unconverted": "Not converted",
+    "storeLink": "{store}, {total} in purchases",
+    "debtLink": "{debt}: see what is pending at {store}"
   },
   "links": {
     "dueThisMonth": "{amount}: see what is due this month",
     "overdue": "{amount}: see what is overdue",
     "noDate": "{amount}: see what has no estimated date",
     "dueMonth": "{month}, {amount}: see what is due that month",
-    "paidThisMonth": "{amount}: see what you paid this month",
-    "paidInMonth": "{month}, {amount}: see what you paid that month",
-    "budget": "{amount}: see what you paid this cycle"
+    "paidThisMonth": "{amount}: see products with payments this month",
+    "paidInMonth": "{month}, {amount}: see products with payments that month",
+    "budget": "{amount}: see products with payments this cycle"
   },
   "trends": {
     "eyebrow": "Charts",
@@ -91,7 +95,7 @@
       "seriesName": "Spend",
       "chartAria": "Spend by month, {count} months",
       "includesDeliveries": "Includes {amount} of shipping.",
-      "seePaid": "View what you paid this month"
+      "seePaid": "Products with payments this month"
     },
     "debt": {
       "title": "Live debt",

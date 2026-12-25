@@ -11,7 +11,8 @@ import {
 import { POSTHOG_EVENTS } from "@/lib/constants";
 import { listAuthoredStoreProductTypeNamesCached } from "@/lib/data/catalog/storeProductTypeQueries";
 import type { DashboardData, StoreCashRow } from "@/lib/data/dashboard/dashboardTypes";
-import { BOUGHT_VIEWS, dashboardListHref } from "../_utils/dashboardLinks";
+import { cn } from "@/lib/styles";
+import { BOUGHT_VIEWS, dashboardListHref, figureLinkAnalytics } from "../_utils/dashboardLinks";
 import { formatDashboardMoney } from "../_utils/dashboardMoney";
 import DashboardZoneCard from "./DashboardZoneCard";
 import DashboardZoneView from "./DashboardZoneView";
@@ -26,23 +27,32 @@ const STORE_ROWS = 6;
 const CATEGORY_ROWS = 6;
 const NO_AMOUNT = "—";
 const ROW_CLASS = "flex items-center gap-2.5 px-1 py-2";
-const LINK_ROW_CLASS =
-  "-mx-1 flex min-h-11 items-center gap-2.5 rounded-[var(--radius-md)] px-1 py-2 transition-colors hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]";
+const HOVER_ROW_CLASS =
+  "-mx-1 rounded-[var(--radius-md)] transition-colors hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)]";
+const LINK_ROW_CLASS = cn(
+  HOVER_ROW_CLASS,
+  "flex min-h-11 items-center gap-2.5 px-1 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
+);
+/** A store row is a link stretched over the row, with the debt as a second link above it. */
+const STRETCHED_LINK_CLASS =
+  "after:absolute after:inset-0 after:rounded-[var(--radius-md)] after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:[outline-color:var(--focus-ring)]";
 
 type RankedRowProps = {
-  name: string;
+  name: ReactNode;
+  /** Full text of a truncated name. */
+  title: string;
   value: string;
   /** Share of the largest row, 0 to 1. */
   share: number;
   color: string;
-  note?: string;
+  note?: ReactNode;
 };
 
-function RankedRow({ name, value, share, color, note }: RankedRowProps) {
+function RankedRow({ name, title, value, share, color, note }: RankedRowProps) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="min-w-0 truncate [font-size:13px] [color:var(--text-primary)]" title={name}>
+        <span className="min-w-0 truncate [font-size:13px] [color:var(--text-primary)]" title={title}>
           {name}
         </span>
         <span className="ml-auto [font-size:12.5px] [font-weight:var(--font-weight-title)] [color:var(--text-primary)] tabular-nums">
@@ -73,7 +83,7 @@ function RankedList({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-/** What is owed to each store and where the money went by category, each row opening its list. */
+/** What was bought from and is owed to each store, and the same by category, each with its list. */
 export default async function DashboardByStoreZone({ data, locale }: DashboardByStoreZoneProps) {
   const [t, tTypes, authoredNames] = await Promise.all([
     getTranslations({ locale, namespace: "dashboard" }),
@@ -106,23 +116,38 @@ export default async function DashboardByStoreZone({ data, locale }: DashboardBy
   }
 
   // Without a base currency nobody can tell who is owed, so no row claims either way.
-  const owes = (amountMinor: number, isPartial: boolean): boolean =>
-    baseCurrencyCode !== null && (amountMinor > 0 || isPartial);
-  const debtLabel = (amountMinor: number, isPartial: boolean): string => {
-    if (!baseCurrencyCode) return NO_AMOUNT;
-    if (amountMinor > 0) {
-      return t(isPartial ? "byStore.owesAtLeast" : "byStore.owes", { amount: money(amountMinor) });
-    }
-    return t(isPartial ? "byStore.owesUnconverted" : "byStore.noDebt");
+  const debtNote = (rows: StoreCashRow[], amountMinor: number, isPartial: boolean, store: string): ReactNode => {
+    if (!baseCurrencyCode) return undefined;
+    if (amountMinor === 0 && !isPartial) return t("byStore.noDebt");
+    const debt =
+      amountMinor > 0
+        ? t(isPartial ? "byStore.owesAtLeast" : "byStore.owes", { amount: money(amountMinor) })
+        : t("byStore.owesUnconverted");
+    return (
+      <Link
+        href={dashboardListHref(locale, { stores: rows.map((row) => row.storeId), balance: true })}
+        aria-label={t("byStore.debtLink", { debt, store })}
+        {...figureLinkAnalytics("store_debt")}
+        className="relative z-10 inline-flex min-h-11 items-center underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:[outline-color:var(--focus-ring)] md:min-h-0"
+      >
+        {debt}
+      </Link>
+    );
   };
+  const boughtLabel = (amountMinor: number, isPartial: boolean): string => {
+    if (!baseCurrencyCode) return NO_AMOUNT;
+    if (!isPartial) return money(amountMinor);
+    return amountMinor > 0 ? t("byStore.atLeast", { amount: money(amountMinor) }) : t("byStore.unconverted");
+  };
+  const boughtHref = (rows: StoreCashRow[]) =>
+    dashboardListHref(locale, { views: [...BOUGHT_VIEWS], stores: rows.map((row) => row.storeId) });
 
   const shownStores = stores.slice(0, STORE_ROWS);
   const otherStores = stores.slice(STORE_ROWS);
+  const otherName = t("byStore.otherStores", { count: otherStores.length });
+  const otherTotalMinor = otherStores.reduce((sum, row) => sum + row.totalMinor, 0);
   const otherDebtMinor = otherStores.reduce((sum, row) => sum + row.outstandingMinor, 0);
-  const otherIsPartial = otherStores.some((row) => row.isPartial);
-  const largestDebt = Math.max(1, otherDebtMinor, ...shownStores.map((row) => row.outstandingMinor));
-  const storeHref = (rows: StoreCashRow[], balance: boolean) =>
-    dashboardListHref(locale, { stores: rows.map((row) => row.storeId), balance });
+  const largestTotal = Math.max(1, otherTotalMinor, ...shownStores.map((row) => row.totalMinor));
 
   const spendByKey = new Map(collection.spendByType.map((entry) => [entry.productTypeKey, entry.committedMinor]));
   const categories = collection.productCountByType
@@ -149,42 +174,62 @@ export default async function DashboardByStoreZone({ data, locale }: DashboardBy
         <div className="flex flex-col gap-5">
           <RankedList title={t("byStore.storesLabel")}>
             {shownStores.map((row) => (
-              <li key={row.storeId}>
-                <Link
-                  href={storeHref([row], owes(row.outstandingMinor, row.isPartial))}
-                  {...getPosthogDataAttributes(POSTHOG_EVENTS.DASHBOARD.TOP_STORE_CTA_CLICKED, {
-                    source: "by_store",
-                    store_id: row.storeId,
-                  })}
-                  className={LINK_ROW_CLASS}
-                >
-                  {row.storeLogoUrl ? (
-                    <StoreAvatar
-                      store={{ name: row.storeName, logo: { src: row.storeLogoUrl, aspect: "square" } }}
-                      size={24}
-                    />
-                  ) : (
-                    <StoreAvatar store={{ name: row.storeName }} size={24} />
-                  )}
-                  <RankedRow
-                    name={row.storeName}
-                    value={debtLabel(row.outstandingMinor, row.isPartial)}
-                    share={row.outstandingMinor / largestDebt}
-                    color="var(--accent-cool)"
+              <li key={row.storeId} className={cn(HOVER_ROW_CLASS, "relative flex items-center gap-2.5 px-1 py-2")}>
+                {row.storeLogoUrl ? (
+                  <StoreAvatar
+                    store={{ name: row.storeName, logo: { src: row.storeLogoUrl, aspect: "square" } }}
+                    size={24}
                   />
-                </Link>
+                ) : (
+                  <StoreAvatar store={{ name: row.storeName }} size={24} />
+                )}
+                <RankedRow
+                  name={
+                    <Link
+                      href={boughtHref([row])}
+                      aria-label={t("byStore.storeLink", {
+                        store: row.storeName,
+                        total: boughtLabel(row.totalMinor, row.totalIsPartial),
+                      })}
+                      {...getPosthogDataAttributes(POSTHOG_EVENTS.DASHBOARD.TOP_STORE_CTA_CLICKED, {
+                        source: "by_store",
+                        store_id: row.storeId,
+                      })}
+                      className={STRETCHED_LINK_CLASS}
+                    >
+                      {row.storeName}
+                    </Link>
+                  }
+                  title={row.storeName}
+                  value={boughtLabel(row.totalMinor, row.totalIsPartial)}
+                  share={row.totalMinor / largestTotal}
+                  color="var(--accent-cool)"
+                  note={debtNote([row], row.outstandingMinor, row.isPartial, row.storeName)}
+                />
               </li>
             ))}
             {otherStores.length > 0 && (
-              <li>
-                <Link href={storeHref(otherStores, owes(otherDebtMinor, otherIsPartial))} className={LINK_ROW_CLASS}>
-                  <RankedRow
-                    name={t("byStore.otherStores", { count: otherStores.length })}
-                    value={debtLabel(otherDebtMinor, otherIsPartial)}
-                    share={otherDebtMinor / largestDebt}
-                    color="var(--accent-cool)"
-                  />
-                </Link>
+              <li className={cn(HOVER_ROW_CLASS, "relative flex items-center gap-2.5 px-1 py-2")}>
+                <RankedRow
+                  name={
+                    <Link href={boughtHref(otherStores)} className={STRETCHED_LINK_CLASS}>
+                      {otherName}
+                    </Link>
+                  }
+                  title={otherName}
+                  value={boughtLabel(
+                    otherTotalMinor,
+                    otherStores.some((row) => row.totalIsPartial),
+                  )}
+                  share={otherTotalMinor / largestTotal}
+                  color="var(--accent-cool)"
+                  note={debtNote(
+                    otherStores,
+                    otherDebtMinor,
+                    otherStores.some((row) => row.isPartial),
+                    otherName,
+                  )}
+                />
               </li>
             )}
           </RankedList>
@@ -194,6 +239,7 @@ export default async function DashboardByStoreZone({ data, locale }: DashboardBy
               const row = (
                 <RankedRow
                   name={categoryName(entry.key)}
+                  title={categoryName(entry.key)}
                   value={money(entry.valueMinor)}
                   share={entry.valueMinor / largestValue}
                   color="var(--accent)"
@@ -223,6 +269,7 @@ export default async function DashboardByStoreZone({ data, locale }: DashboardBy
               <li className={ROW_CLASS}>
                 <RankedRow
                   name={t("byStore.otherCategories")}
+                  title={t("byStore.otherCategories")}
                   value={money(otherValueMinor)}
                   share={otherValueMinor / largestValue}
                   color="var(--accent)"
@@ -232,7 +279,7 @@ export default async function DashboardByStoreZone({ data, locale }: DashboardBy
             )}
           </RankedList>
 
-          {collection.spendByTypeIsPartial && (
+          {(collection.spendByTypeIsPartial || stores.some((row) => row.totalIsPartial)) && (
             <p className="[font-size:12px] [line-height:1.5] [color:var(--text-muted)]">{t("byStore.partialNote")}</p>
           )}
         </div>
