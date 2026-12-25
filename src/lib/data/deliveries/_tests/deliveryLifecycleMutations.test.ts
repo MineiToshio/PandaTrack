@@ -6,6 +6,7 @@ import { readSettlementPlan } from "../../orders/storePaymentQueries";
 import {
   createDelivery,
   editDelivery,
+  recordArrival,
   markDeliveryDelivered,
   reopenDelivery,
   cancelDelivery,
@@ -141,6 +142,26 @@ it("applies credit before charging only the outstanding amount", async () => {
     amountMinor: 150,
   });
   expect(tx.storePayment.create.mock.calls[0][0].data).toMatchObject({ amount: 850, settledByDeliveryId: "d" });
+});
+it.each([
+  { base: "PEN", currencyCode: "PEN" },
+  { base: null, currencyCode: "USD" },
+])("records an arrival at no cost in $currencyCode, dispatched the day it arrived", async ({ base, currencyCode }) => {
+  tx.user.findUnique.mockResolvedValue({ baseCurrencyCode: base });
+  tx.purchasedProduct.findMany.mockResolvedValue([product({ currencyCode: "USD" })]);
+  const stale = { cost: 900, currencyCode: "JPY", exchangeRate: 2, deliveryDate: new Date("2026-04-01") };
+  expect(await recordArrival("u", { storeId: "s", productIds: ["p"], receivedDate: day, ...stale })).toMatchObject({
+    ok: true,
+  });
+  expect(tx.delivery.create.mock.calls[0][0].data).toMatchObject({
+    cost: 0,
+    currencyCode,
+    exchangeRate: null,
+    exchangeRateBaseCode: null,
+    deliveryDate: day,
+    receivedDate: day,
+    status: "DELIVERED",
+  });
 });
 it.each(["new", "in-transit"])("refuses a stale settlement preview for a %s delivery", async (kind) => {
   const [preview] = await readSettlementPlan(

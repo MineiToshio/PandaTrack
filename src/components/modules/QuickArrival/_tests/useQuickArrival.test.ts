@@ -57,10 +57,6 @@ function buildSubmitInput(overrides: Partial<QuickArrivalSubmitInput> = {}): Qui
   return {
     productIds: ["item-1"],
     receivedDate: new Date("2026-06-12T00:00:00.000Z"),
-    shippedDate: null,
-    cost: 0,
-    currencyCode: "USD",
-    exchangeRate: null,
     settleRemainder: true,
     ...overrides,
   };

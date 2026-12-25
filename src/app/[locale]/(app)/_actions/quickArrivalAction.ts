@@ -4,9 +4,8 @@ import * as Sentry from "@sentry/nextjs";
 import { getSession } from "@/lib/auth/auth-server";
 import { getPostHogClient } from "@/lib/analytics/posthog-server";
 import { POSTHOG_EVENTS } from "@/lib/constants";
-import { createDelivery } from "@/lib/data/deliveries/deliveryMutations";
+import { recordArrival } from "@/lib/data/deliveries/deliveryMutations";
 import { getDeliverySourceOrder } from "@/lib/data/deliveries/deliveryQueries";
-import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import {
   deliveryQuickArrivalSchema,
   quickArrivalSourceSchema,
@@ -22,12 +21,6 @@ export type QuickArrivalActionInput = {
   source?: QuickArrivalSource;
   productIds: string[];
   receivedDate: Date;
-  /** Omitted when the collector does not know when the store dispatched it. */
-  shippedDate?: Date | null;
-  /** Minor units, already parsed by the client form. */
-  cost?: number;
-  currencyCode?: string;
-  exchangeRate?: number | null;
   /** Settlement on arrival (`WO-08`, `ADR 0032`). */
   settleRemainder: boolean;
   settlementDate?: Date;
@@ -49,9 +42,8 @@ export type QuickArrivalActionResult =
  * Records a delivery that already reached the collector, in one step ("ya me llegó").
  *
  * The store is resolved from the owned order rather than trusted from the client, and the write
- * itself goes through the shared `createDelivery` transaction with `receivedDate` set, so the
- * delivery is born DELIVERED and the source order status is re-derived exactly as it would be
- * through the wizard plus mark-delivered.
+ * itself goes through `recordArrival`, which decides the cost, the currency and the dispatch date
+ * of a box that is already here.
  */
 export async function quickArrivalAction(input: QuickArrivalActionInput): Promise<QuickArrivalActionResult> {
   const session = await getSession();
@@ -73,23 +65,11 @@ export async function quickArrivalAction(input: QuickArrivalActionInput): Promis
   // The cancelled-order refusal is no longer checked here: it lives inside `createDelivery`, so
   // every entry point into a delivery inherits it instead of only this one.
 
-  const preferences = await getCollectorPreferencesSnapshot(userId);
-  const baseCurrencyCode = preferences?.baseCurrencyCode ?? null;
-  if (baseCurrencyCode && parsed.data.currencyCode !== baseCurrencyCode && parsed.data.exchangeRate == null) {
-    return { ok: false, error: "EXCHANGE_RATE_REQUIRED" };
-  }
-
   try {
-    const result = await createDelivery(userId, {
+    const result = await recordArrival(userId, {
       storeId: sourceOrder.storeId,
-      // The shipping date is genuinely unknowable once the box is already here; standing it in
-      // with the arrival date keeps the required column honest about the only fact we have.
-      deliveryDate: parsed.data.shippedDate ?? parsed.data.receivedDate,
-      receivedDate: parsed.data.receivedDate,
-      cost: parsed.data.cost,
-      currencyCode: parsed.data.currencyCode,
-      exchangeRate: parsed.data.exchangeRate,
       productIds: parsed.data.productIds,
+      receivedDate: parsed.data.receivedDate,
       settleRemainder: parsed.data.settleRemainder,
       settlementDate: parsed.data.settlementDate,
       settlementIntents: parsed.data.settlementIntents,
@@ -117,7 +97,6 @@ export async function quickArrivalAction(input: QuickArrivalActionInput): Promis
         product_count: result.productCount,
         order_id: parsed.data.orderId,
         entry_point: source.success ? source.data : "unknown",
-        had_shipped_date: parsed.data.shippedDate != null,
         backdated: parsed.data.receivedDate.toDateString() !== new Date().toDateString(),
         settled: summary.settled,
         settlement_branch: summary.branch,
@@ -140,8 +119,6 @@ export async function quickArrivalAction(input: QuickArrivalActionInput): Promis
       scope.setContext("quickArrival", {
         orderId: parsed.data.orderId,
         productCount: parsed.data.productIds.length,
-        currencyCode: parsed.data.currencyCode,
-        hasExchangeRate: parsed.data.exchangeRate != null,
       });
       Sentry.captureException(error);
     });

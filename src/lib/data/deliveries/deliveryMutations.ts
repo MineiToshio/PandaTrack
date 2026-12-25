@@ -254,10 +254,10 @@ async function receive(
   }));
   return { credited: combineCredits(credited, completion, delivery), moneyOutcomes: outcomes, closedOrders };
 }
-export async function createDelivery(
-  userId: string,
-  input: DeliveryCreateInput & ReceiptOptions,
-): Promise<CreateDeliveryResult> {
+/** `currencyCode` is only optional for an arrival, whose cost of 0 needs no currency from anyone. */
+type CreateDeliveryInput = Omit<DeliveryCreateInput, "currencyCode"> & { currencyCode?: string } & ReceiptOptions;
+
+export async function createDelivery(userId: string, input: CreateDeliveryInput): Promise<CreateDeliveryResult> {
   const ids = [...new Set(input.productIds)];
   if (!ids.length) return { ok: false, error: "NO_PRODUCTS_SELECTED" };
   const result = await runSerializableTransaction<CreateDeliveryTxOutcome>(async (tx) => {
@@ -274,7 +274,8 @@ export async function createDelivery(
       return { ok: false, error: "PRODUCT_NOT_ELIGIBLE", ineligibleProductIds };
     const humanReadableId = await generateDeliveryHumanReadableId(tx, userId, input.deliveryDate);
     const user = await tx.user.findUnique({ where: { id: userId }, select: { baseCurrencyCode: true } });
-    const fx = resolveFxPair(input.currencyCode, input.exchangeRate ?? null, user?.baseCurrencyCode ?? null);
+    const currencyCode = input.currencyCode ?? user?.baseCurrencyCode ?? products[0].currencyCode;
+    const fx = resolveFxPair(currencyCode, input.exchangeRate ?? null, user?.baseCurrencyCode ?? null);
     const { id: deliveryId } = await tx.delivery.create({
       data: {
         userId,
@@ -284,7 +285,7 @@ export async function createDelivery(
         receivedDate: input.receivedDate,
         status: input.receivedDate ? "DELIVERED" : "IN_TRANSIT",
         cost: input.cost,
-        currencyCode: input.currencyCode,
+        currencyCode,
         expectedArrivalFrom: input.expectedArrivalFrom,
         expectedArrivalTo: input.expectedArrivalTo,
         ...fx,
@@ -312,6 +313,27 @@ export async function createDelivery(
   if (!result.ok) return result;
   const { credited, ...success } = result;
   return { ...success, progression: await settleProgression(userId, credited) };
+}
+/**
+ * Records a box that is already in the collector's hands. Its cost and its dispatch date are not
+ * known at that point, so neither is taken from the caller: cost 0 in the collector's own currency
+ * (the product's when they have none), and dispatched the day it arrived.
+ */
+export function recordArrival(
+  userId: string,
+  input: { storeId: string; productIds: string[]; receivedDate: Date } & Omit<ReceiptOptions, "restore">,
+): Promise<CreateDeliveryResult> {
+  const { storeId, productIds, receivedDate, settleRemainder, settlementDate, settlementIntents } = input;
+  return createDelivery(userId, {
+    storeId,
+    productIds,
+    deliveryDate: receivedDate,
+    receivedDate,
+    cost: 0,
+    settleRemainder,
+    settlementDate,
+    settlementIntents,
+  });
 }
 export type DeliveryLifecycleError =
   "DELIVERY_NOT_FOUND" | "INVALID_STATUS" | "PRODUCTS_IN_OTHER_DELIVERY" | "RECEIVED_DATE_REQUIRED";

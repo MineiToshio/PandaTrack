@@ -34,10 +34,7 @@ import {
 // ---------------------------------------------------------------------------
 
 export type SettlementPlanPreview =
-  | { kind: "nothingToSettle" }
-  | { kind: "computedFull"; amountMinor: number; appliedUnassignedMinor: number }
-  | { kind: "computedPartial"; amountMinor: number; undetailed: boolean }
-  | { kind: "manual"; reasonCode: "missingPrice" | "undetailedMoney"; referenceAmountMinor: number };
+  { kind: "nothingToSettle" } | { kind: "computedFull"; amountMinor: number; appliedUnassignedMinor: number };
 
 export type SettlementOrderContext = {
   orderId: string;

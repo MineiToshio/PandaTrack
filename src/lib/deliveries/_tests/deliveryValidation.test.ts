@@ -95,10 +95,6 @@ describe("deliveryStoreArrivalSchema", () => {
       storeId: VALID_CUID,
       productIds: [VALID_CUID],
       receivedDate: YESTERDAY,
-      shippedDate: null,
-      cost: 0,
-      currencyCode: "USD",
-      exchangeRate: null,
       settleRemainder: true,
       settlementIntents: [{ orderId: VALID_CUID, previewVersion: "a".repeat(64) }],
       ...overrides,
@@ -147,18 +143,10 @@ describe("deliveryStoreArrivalSchema", () => {
     if (!result.success) expect(result.error.issues.map((e) => e.message)).toContain("RECEIVED_DATE_IN_FUTURE");
   });
 
-  it("rejects a box that arrived before it was dispatched", () => {
-    const result = deliveryStoreArrivalSchema.safeParse(
-      buildInput({ receivedDate: YESTERDAY, shippedDate: utcMidnightToday() }),
-    );
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.issues.map((e) => e.message)).toContain("RECEIVED_BEFORE_SHIPPED");
-  });
-
-  it("rejects a fractional-subunit cost for a zero-decimal currency", () => {
-    const result = deliveryStoreArrivalSchema.safeParse(buildInput({ currencyCode: "JPY", cost: 500050 }));
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.issues.map((e) => e.message)).toContain("COST_FRACTIONAL_SUBUNITS");
+  it("strips the shipping facts the server decides", () => {
+    const stale = { cost: 500050, currencyCode: "JPY", exchangeRate: 2, shippedDate: utcMidnightToday() };
+    const result = deliveryStoreArrivalSchema.parse(buildInput(stale));
+    for (const key of Object.keys(stale)) expect(result).not.toHaveProperty(key);
   });
 });
 
@@ -170,10 +158,6 @@ describe("settlement-on-arrival schema fields (WO-08)", () => {
       orderId: VALID_CUID,
       productIds: [VALID_CUID],
       receivedDate: YESTERDAY,
-      shippedDate: null,
-      cost: 0,
-      currencyCode: "USD",
-      exchangeRate: null,
       settleRemainder: true,
       settlementIntents: [{ orderId: VALID_CUID, previewVersion: "a".repeat(64) }],
       ...overrides,
