@@ -206,6 +206,30 @@ export const deliveryEditSchema = z
   .superRefine(expectedArrivalRefinement)
   .superRefine(zeroDecimalCostRefinement);
 
+const arrivalFactsFields = {
+  productIds: arrivalFields.productIds,
+  receivedDate: arrivalFields.receivedDate,
+  cost: deliveryCostSchema,
+  currencyCode: currencyCodeSchema,
+  exchangeRate: exchangeRateSchema.nullable(),
+};
+
+/**
+ * A correction of a delivery that already arrived. `expected` is the arrival as the collector saw it
+ * when they opened the form, so one made elsewhere in the meantime is not silently overwritten.
+ */
+export const deliveryCorrectArrivalSchema = z
+  .object({
+    deliveryId: z.string().cuid({ message: "INVALID_DELIVERY_ID" }),
+    ...arrivalFactsFields,
+    expected: z.object({
+      ...arrivalFactsFields,
+      // Compared, never written: an old row may hold a rate today's limits would refuse.
+      exchangeRate: z.number().nullable(),
+    }),
+  })
+  .superRefine(zeroDecimalCostRefinement);
+
 export const deliveryMarkDeliveredSchema = z.object({
   deliveryId: z.string().cuid({ message: "INVALID_DELIVERY_ID" }),
   receivedDate: domainDateSchema.refine((d) => d <= new Date(), { message: "RECEIVED_DATE_IN_FUTURE" }),

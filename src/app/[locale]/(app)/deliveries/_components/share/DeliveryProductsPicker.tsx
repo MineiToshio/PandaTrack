@@ -25,6 +25,11 @@ type DeliveryProductsPickerProps = {
    * "En esta entrega" chip; deselected-current rows tint warning with the linked-product notice.
    */
   currentIds?: string[];
+  /**
+   * Set when correcting an arrival: the payment it recorded for each product, already formatted.
+   * Taking a product out removes exactly that, so its row says so before anything is saved.
+   */
+  arrivalPaymentLabels?: Record<string, string>;
   /** Restores the initial selection (create-mode footer "Deshacer"). */
   onUndo?: () => void;
   /** DOM id for the search input (the `/` shortcut focuses it). */
@@ -44,12 +49,14 @@ export default function DeliveryProductsPicker({
   onQueryChange,
   primaryOrderId,
   currentIds,
+  arrivalPaymentLabels,
   onUndo,
   searchInputId,
 }: DeliveryProductsPickerProps) {
   const t = useTranslations("deliveries");
   const locale = useLocale();
   const isEditMode = currentIds != null;
+  const isArrival = arrivalPaymentLabels != null;
   const currentIdSet = useMemo(() => new Set(currentIds ?? []), [currentIds]);
   const [collapsedOrderIds, setCollapsedOrderIds] = useState<string[]>([]);
 
@@ -110,7 +117,7 @@ export default function DeliveryProductsPicker({
                   aria-expanded={!isCollapsed}
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                 >
-                  <span className="shrink-0 font-mono text-[12px] [font-weight:var(--font-weight-mono)] [color:var(--text-primary)]">
+                  <span className="max-w-40 shrink-0 truncate font-mono text-[12px] [font-weight:var(--font-weight-mono)] [color:var(--text-primary)] sm:max-w-none">
                     {group.orderHumanReadableId}
                   </span>
                   <span className="min-w-0 truncate text-[12px] [color:var(--text-muted)]">
@@ -143,6 +150,7 @@ export default function DeliveryProductsPicker({
                     const isSelected = selectedIds.includes(product.orderItemId);
                     const isCurrent = currentIdSet.has(product.orderItemId);
                     const isBeingRemoved = isEditMode && isCurrent && !isSelected;
+                    const paymentLabel = arrivalPaymentLabels?.[product.orderItemId];
                     const ItemIcon = getStoreProductTypeIcon(product.productTypeKey ?? "");
 
                     return (
@@ -170,11 +178,23 @@ export default function DeliveryProductsPicker({
                               {product.orderItemName}
                             </span>
                             {isBeingRemoved ? (
-                              <span className="flex items-center gap-1 text-[12px] [color:var(--warning)]">
-                                <CornerDownLeft size={11} aria-hidden className="shrink-0" />
-                                {t.rich("edit.products.removalNotice", {
-                                  strong: (chunks) => <strong className="[font-weight:var(--font-weight-title)]">{chunks}</strong>,
-                                })}
+                              <span className="flex items-start gap-1 text-[12px] [color:var(--warning)]">
+                                <CornerDownLeft size={11} aria-hidden className="mt-1 shrink-0" />
+                                <span>
+                                  {t.rich(
+                                    paymentLabel
+                                      ? "correct.products.removalNoticeWithPayment"
+                                      : isArrival
+                                        ? "correct.products.removalNotice"
+                                        : "edit.products.removalNotice",
+                                    {
+                                      amount: paymentLabel ?? "",
+                                      strong: (chunks) => (
+                                        <strong className="[font-weight:var(--font-weight-title)]">{chunks}</strong>
+                                      ),
+                                    },
+                                  )}
+                                </span>
                               </span>
                             ) : isEditMode && isCurrent ? (
                               <StatusChip
@@ -207,7 +227,7 @@ export default function DeliveryProductsPicker({
 
       <p className="flex items-start gap-1.5 text-[12px] [color:var(--text-muted)]">
         <Info size={12} aria-hidden className="mt-0.5 shrink-0" />
-        {isEditMode ? t("edit.products.note") : t("create.products.note")}
+        {t(isArrival ? "correct.products.note" : isEditMode ? "edit.products.note" : "create.products.note")}
       </p>
 
       <div className="flex items-center justify-between gap-3">

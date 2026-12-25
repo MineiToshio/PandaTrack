@@ -118,7 +118,8 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
   ]);
   const filterCount = countDeliveryListFilters(activeFilters);
   const onlyDefaultStatus = filterCount === 1 && hasDefaultDeliveryStatus(activeFilters);
-  const hasAnyFilter = Boolean(parsed.nameQuery) || (filterCount > 0 && (storeOptions.length > 0 || !onlyDefaultStatus));
+  const hasAnyFilter =
+    Boolean(parsed.nameQuery) || (filterCount > 0 && (storeOptions.length > 0 || !onlyDefaultStatus));
   const storesById: Record<string, string> = {};
   storeOptions.forEach((store) => {
     storesById[store.storeId] = store.storeName;
@@ -175,7 +176,6 @@ export default async function DeliveriesPage({ params, searchParams }: Deliverie
                   delivery: t("list.table.headerDelivery"),
                   products: t("list.table.headerProducts"),
                   status: t("list.table.headerStatus"),
-                  cost: t("list.table.headerCost"),
                   arrival: t("list.table.headerArrival"),
                 }}
               />

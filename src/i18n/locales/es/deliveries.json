@@ -25,7 +25,7 @@
       "currencyLabel": "Moneda",
       "currencyPlaceholder": "Seleccionar moneda",
       "currencyHelper": "Tu moneda base es {base}.",
-      "currencySameAsBaseHelper": "Misma moneda que tu base: no necesitas tipo de cambio.",
+      "currencySameAsBaseHelper": "Tu moneda base.",
       "fxLabel": "Tipo de cambio",
       "fxPlaceholder": "0.00",
       "fxHelper": "1 {from} = ? {to}. Solo te lo pedimos porque la moneda difiere de tu base.",
@@ -78,6 +78,22 @@
       "stay": "Quedarse"
     }
   },
+  "correct": {
+    "title": "Corregir llegada",
+    "dataSection": "Datos de la llegada",
+    "dateLabel": "Fecha de llegada",
+    "dateRequired": "Selecciona la fecha de llegada.",
+    "errorInvalidStatus": "No se pudo corregir: la llegada o su pago ya no están como los ves. Vuelve a la entrega y revísala.",
+    "products": {
+      "removalNotice": "Al guardar vuelve a <strong>Pedidos</strong> como pendiente",
+      "removalNoticeWithPayment": "Al guardar vuelve a <strong>Pedidos</strong> como pendiente y se quita su pago de <strong>{amount}</strong>",
+      "note": "Los productos que quites vuelven a Pedidos como pendientes."
+    },
+    "changesSummary": {
+      "removalNote": "{count, plural, one {# producto vuelve} other {# productos vuelven}} a <strong>Pedidos</strong> al guardar.",
+      "paymentNote": "Se quita el pago de <strong>{amount}</strong> anotado con esta llegada."
+    }
+  },
   "error": {
     "server_error": "Ocurrió un error inesperado. Intenta de nuevo.",
     "unauthorized": "Necesitas iniciar sesión para continuar.",
@@ -85,7 +101,13 @@
     "NO_PRODUCTS_SELECTED": "Selecciona al menos un producto.",
     "PRODUCTS_FROM_DIFFERENT_STORE": "Todos los productos de una entrega deben venir de la tienda seleccionada.",
     "PRODUCT_NOT_ELIGIBLE": "Uno o más productos ya no son elegibles. Actualiza e intenta de nuevo.",
-    "ORDER_CANCELLED": "Uno de los productos pertenece a un producto cancelado. Quítalo de la selección y vuelve a intentarlo."
+    "ORDER_CANCELLED": "Uno de los productos pertenece a un producto cancelado. Quítalo de la selección y vuelve a intentarlo.",
+    "DELIVERY_NOT_FOUND": "Esta entrega ya no existe.",
+    "ARRIVAL_CHANGED": "Esta llegada cambió mientras la corregías y no se guardó nada. Vuelve a la entrega, mira cómo quedó y corrígela de nuevo.",
+    "RECEIVED_DATE_IN_FUTURE": "La fecha de llegada no puede ser futura.",
+    "RECEIVED_BEFORE_PURCHASE": "La fecha de llegada no puede ser anterior a la compra de uno de los productos.",
+    "RECEIVED_BEFORE_SHIPPED": "La fecha de llegada no puede ser anterior a la de envío.",
+    "EXCHANGE_RATE_REQUIRED": "Ingresa un tipo de cambio válido."
   },
   "detail": {
     "metaTitle": "Detalle de entrega",
@@ -109,7 +131,10 @@
       "costFxPending": "costo de envío {cost} · conversión pendiente",
       "chipFxPending": "Tipo de cambio pendiente",
       "progressAria": "En tránsito, {pct}% de la ventana",
-      "progressValueText": "En tránsito, {pct} por ciento de la ventana de llegada transcurrido"
+      "progressValueText": "En tránsito, {pct} por ciento de la ventana de llegada transcurrido",
+      "deliveredOn": "el {received}",
+      "undoneTitle": "Llegada deshecha",
+      "undoneNote": "{count, plural, one {El producto volvió} other {Los # productos volvieron}} a <strong>Pedidos</strong> como {count, plural, one {pendiente} other {pendientes}}."
     },
     "products": {
       "title": "Productos",
@@ -134,8 +159,11 @@
       "cancel": "Cancelar entrega",
       "delete": "Eliminar entrega",
       "reopen": "Reabrir entrega",
-      "deliveredHelper": "Reabre la entrega para editarla o eliminarla.",
-      "cancelledHelper": "Al reabrir, los productos vuelven a <strong>En camino</strong>."
+      "deliveredHelper": "Si no llegó, deshazla: los productos vuelven a Pedidos y se quita el pago anotado con ella.",
+      "cancelledHelper": "Al reabrir, los productos vuelven a <strong>En camino</strong>.",
+      "correctArrival": "Corregir llegada",
+      "undoArrival": "Deshacer llegada",
+      "undoneHelper": "Si al final llegó, anota la llegada desde <strong>Pedidos</strong>."
     },
     "markDeliveredModal": {
       "title": "¿Marcar como llegada?",
@@ -146,7 +174,7 @@
       "dateHelper": "Solo fechas pasadas o de hoy.",
       "dateRequired": "Selecciona la fecha de llegada.",
       "dateInFuture": "La fecha no puede ser futura.",
-      "infoBox": "{count, plural, one {El <strong>producto</strong> pasará a recibido} other {Los <strong># productos</strong> pasarán a recibidos}}. Puedes reabrir la entrega para corregirla.",
+      "infoBox": "{count, plural, one {El <strong>producto</strong> pasará a recibido} other {Los <strong># productos</strong> pasarán a recibidos}}. Podrás corregir o deshacer la llegada.",
       "allProducts": "Se registrará la llegada de todos los productos de la entrega.",
       "settleAll": "Ya pagué el resto de los productos de esta entrega"
     },
@@ -164,7 +192,7 @@
       "typeToConfirmWord": "eliminar",
       "typeToConfirmLabel": "Escribe <strong>{word}</strong> para confirmar",
       "description": "Esta acción no se puede deshacer. Se eliminará <strong>{id}</strong> de forma permanente; los productos vuelven a <strong>Listo en tienda</strong>. Los productos origen no se tocan.",
-      "errorInvalidStatus": "Una entrega recibida no se puede eliminar. Reábrela primero.",
+      "errorInvalidStatus": "Una entrega recibida no se puede eliminar. Deshaz la llegada primero.",
       "errorGeneral": "No se pudo eliminar la entrega. Intenta de nuevo."
     },
     "actionsSheet": {
@@ -180,7 +208,8 @@
       "markDelivered": "Marcar llegada",
       "reopen": "Reabrir entrega",
       "reopening": "Reabriendo entrega...",
-      "moreActions": "Más acciones"
+      "moreActions": "Más acciones",
+      "undoArrival": "Deshacer"
     },
     "note": {
       "title": "Tu nota privada",
@@ -192,9 +221,6 @@
     },
     "toast": {
       "reopened": "Entrega reabierta: los productos vuelven a En camino.",
-      "reopenedWithSettlement": "Entrega reabierta y {amount} devueltos al saldo pendiente.",
-      "reopenedWithSettlementAndConsumption": "Entrega reabierta. {settlementAmount} de la liquidación volvieron al saldo pendiente. {consumedAmount} pagados antes siguen aplicados a este producto.",
-      "reopenedWithSurvivingConsumption": "{amount} pagados antes siguen aplicados a este producto.",
       "undo": "Deshacer",
       "undoError": "No se pudo deshacer. Intenta de nuevo.",
       "reopenError": "No se pudo reabrir la entrega. Intenta de nuevo.",
@@ -202,9 +228,14 @@
       "markDeliveredError": "No se pudo registrar la llegada. Intenta de nuevo.",
       "cancelError": "No se pudo cancelar la entrega. Intenta de nuevo.",
       "retrySettlementError": "No se pudo registrar el pago pendiente. Intenta de nuevo.",
-      "retryNoLongerPending": "Ya no hay nada pendiente por registrar: la entrega se reabrió mientras tanto.",
+      "retryNoLongerPending": "Ya no hay nada pendiente por registrar: la llegada se deshizo mientras tanto.",
       "retrySettled": "{amount} registrados como pago.",
-      "retrySettledPlain": "Pago pendiente resuelto."
+      "retrySettledPlain": "Pago pendiente resuelto.",
+      "arrivalUndone": "Llegada deshecha. Los productos vuelven a Pedidos.",
+      "arrivalUndoneWithPayment": "Llegada deshecha. {amount} vuelven a tu deuda y los productos, a Pedidos.",
+      "earlierPaymentsStay": "{amount} pagados antes siguen aplicados.",
+      "undoArrivalConflict": "No se deshizo nada: esta llegada cambió mientras tanto. Revisa cómo quedó.",
+      "restoreArrivalConflict": "No se puede recuperar la llegada: algún producto ya tiene otra entrega u otro pago."
     },
     "settlement": {
       "pendingNotice": "Falta registrar un pago de esta entrega.",
@@ -216,7 +247,7 @@
     "title": "Entregas",
     "description": "Sigue cada entrega de tus productos, incluso cuando llegan por partes.",
     "heading": {
-      "meta": "{inTransit} en camino · {delivered, plural, one {# recibida} other {# recibidas}}",
+      "meta": "{inTransit, plural, =0 {} other {# en camino · }}{delivered, plural, one {# recibida} other {# recibidas}}",
       "zeroResults": "0 resultados"
     },
     "search": {
@@ -283,7 +314,7 @@
       "headerProducts": "Productos",
       "headerStatus": "Estado",
       "headerCost": "Costo",
-      "headerArrival": "Llegada est.",
+      "headerArrival": "Llegó",
       "shipped": "enviada {date}",
       "received": "Recibida {date}",
       "arrives": "llega {window}",

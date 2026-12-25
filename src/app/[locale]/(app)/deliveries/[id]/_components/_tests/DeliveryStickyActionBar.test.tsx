@@ -1,48 +1,67 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import DeliveryStickyActionBar from "../DeliveryStickyActionBar";
 
-// Predictable next-intl mock — labels resolve to `deliveries.<key>` so assertions are stable.
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) => `deliveries.${key}`,
-}));
+// Predictable next-intl mock: labels resolve to their key so assertions are stable.
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 
-function renderBar(status: "DELIVERED" | "CANCELLED", isReopening: boolean) {
-  return render(
+type Props = Parameters<typeof DeliveryStickyActionBar>[0];
+
+function renderBar(overrides: Partial<Props>) {
+  const handlers = {
+    onMarkDelivered: vi.fn(),
+    onReopen: vi.fn(),
+    onUndoArrival: vi.fn(),
+    onDelete: vi.fn(),
+    onOpenActionsSheet: vi.fn(),
+  };
+  render(
     <DeliveryStickyActionBar
       deliveryId="d1"
-      status={status}
+      status="DELIVERED"
+      isUndoneArrival={false}
       editHref="/en/deliveries/d1/edit"
-      isReopening={isReopening}
-      onMarkDelivered={vi.fn()}
-      onReopen={vi.fn()}
-      onOpenActionsSheet={vi.fn()}
+      isReopening={false}
+      {...handlers}
+      {...overrides}
     />,
   );
+  return handlers;
 }
 
-describe("DeliveryStickyActionBar — reopen loading state (DELIVERED, full-width button)", () => {
-  it("shows the idle label with no aria-busy when not reopening", () => {
-    renderBar("DELIVERED", false);
-    const reopenButton = screen.getByRole("button", { name: "deliveries.detail.stickyBar.reopen" });
-    expect(reopenButton).not.toHaveAttribute("aria-busy", "true");
+describe("DeliveryStickyActionBar", () => {
+  it("undoes or corrects a received delivery", async () => {
+    const { onUndoArrival, onReopen } = renderBar({});
+    expect(screen.getByRole("link", { name: "detail.actions.correctArrival" })).toHaveAttribute(
+      "href",
+      "/en/deliveries/d1/edit",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "detail.stickyBar.undoArrival" }));
+    expect(onUndoArrival).toHaveBeenCalledTimes(1);
+    expect(onReopen).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
-  it("announces aria-busy and a translated loading label instead of a literal ellipsis", () => {
-    renderBar("DELIVERED", true);
-    const reopenButton = screen.getByRole("button", { name: "deliveries.detail.stickyBar.reopening" });
-    expect(reopenButton).toHaveAttribute("aria-busy", "true");
-    expect(reopenButton).toBeDisabled();
+  it("announces the undo in progress and blocks a second tap", () => {
+    renderBar({ isReopening: true });
+    const undo = screen.getByRole("button", { name: "detail.stickyBar.undoArrival" });
+    expect(undo).toHaveAttribute("aria-busy", "true");
+    expect(undo).toBeDisabled();
+  });
+
+  it("announces the reopen of a cancelled delivery with a translated label", () => {
+    renderBar({ status: "CANCELLED", isReopening: true });
+    const reopen = screen.getByRole("button", { name: "detail.stickyBar.reopening" });
+    expect(reopen).toHaveAttribute("aria-busy", "true");
+    expect(reopen).toBeDisabled();
     expect(screen.queryByText("…")).toBeNull();
   });
-});
 
-describe("DeliveryStickyActionBar — reopen loading state (CANCELLED, overflow + reopen)", () => {
-  it("announces aria-busy and a translated loading label instead of a literal ellipsis", () => {
-    renderBar("CANCELLED", true);
-    const reopenButton = screen.getByRole("button", { name: "deliveries.detail.stickyBar.reopening" });
-    expect(reopenButton).toHaveAttribute("aria-busy", "true");
-    expect(reopenButton).toBeDisabled();
-    expect(screen.queryByText("…")).toBeNull();
+  it("only offers to delete an undone arrival", async () => {
+    const { onDelete } = renderBar({ status: "CANCELLED", isUndoneArrival: true });
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "detail.actions.delete" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });

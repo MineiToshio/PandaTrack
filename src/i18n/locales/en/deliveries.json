@@ -25,7 +25,7 @@
       "currencyLabel": "Currency",
       "currencyPlaceholder": "Select currency",
       "currencyHelper": "Your base currency is {base}.",
-      "currencySameAsBaseHelper": "Same currency as your base: no exchange rate needed.",
+      "currencySameAsBaseHelper": "Your base currency.",
       "fxLabel": "Exchange rate",
       "fxPlaceholder": "0.00",
       "fxHelper": "1 {from} = ? {to}. We only ask because the currency differs from your base.",
@@ -78,6 +78,22 @@
       "stay": "Stay"
     }
   },
+  "correct": {
+    "title": "Correct arrival",
+    "dataSection": "Arrival details",
+    "dateLabel": "Arrival date",
+    "dateRequired": "Select the arrival date.",
+    "errorInvalidStatus": "It could not be corrected: the arrival or its payment is no longer as you see it. Go back to the delivery and review it.",
+    "products": {
+      "removalNotice": "On save it goes back to <strong>Orders</strong> as pending",
+      "removalNoticeWithPayment": "On save it goes back to <strong>Orders</strong> as pending and its payment of <strong>{amount}</strong> is removed",
+      "note": "Products you remove go back to Orders as pending."
+    },
+    "changesSummary": {
+      "removalNote": "{count, plural, one {# product goes back} other {# products go back}} to <strong>Orders</strong> on save.",
+      "paymentNote": "The payment of <strong>{amount}</strong> logged with this arrival is removed."
+    }
+  },
   "error": {
     "server_error": "An unexpected error occurred. Please try again.",
     "unauthorized": "You need to be signed in to continue.",
@@ -85,7 +101,13 @@
     "NO_PRODUCTS_SELECTED": "Select at least one product.",
     "PRODUCTS_FROM_DIFFERENT_STORE": "All products in a delivery must come from the selected store.",
     "PRODUCT_NOT_ELIGIBLE": "One or more products are no longer eligible. Refresh and try again.",
-    "ORDER_CANCELLED": "One of the products belongs to a cancelled product. Remove it from the selection and try again."
+    "ORDER_CANCELLED": "One of the products belongs to a cancelled product. Remove it from the selection and try again.",
+    "DELIVERY_NOT_FOUND": "This delivery no longer exists.",
+    "ARRIVAL_CHANGED": "This arrival changed while you were correcting it, so nothing was saved. Go back to the delivery, see how it looks now and correct it again.",
+    "RECEIVED_DATE_IN_FUTURE": "The arrival date cannot be in the future.",
+    "RECEIVED_BEFORE_PURCHASE": "The arrival date cannot be earlier than the purchase of one of the products.",
+    "RECEIVED_BEFORE_SHIPPED": "The arrival date cannot be earlier than the shipping date.",
+    "EXCHANGE_RATE_REQUIRED": "Enter a valid exchange rate."
   },
   "detail": {
     "metaTitle": "Delivery detail",
@@ -109,7 +131,10 @@
       "costFxPending": "shipping cost {cost} · conversion pending",
       "chipFxPending": "FX update pending",
       "progressAria": "In transit, {pct}% of the window",
-      "progressValueText": "In transit, {pct} percent of the arrival window elapsed"
+      "progressValueText": "In transit, {pct} percent of the arrival window elapsed",
+      "deliveredOn": "on {received}",
+      "undoneTitle": "Arrival undone",
+      "undoneNote": "{count, plural, one {The product went back} other {The # products went back}} to <strong>Orders</strong> as pending."
     },
     "products": {
       "title": "Products",
@@ -134,8 +159,11 @@
       "cancel": "Cancel delivery",
       "delete": "Delete delivery",
       "reopen": "Reopen delivery",
-      "deliveredHelper": "Reopen the delivery to edit or delete it.",
-      "cancelledHelper": "On reopen, products go back to <strong>In transit</strong>."
+      "deliveredHelper": "If it did not arrive, undo it: the products go back to Orders and the payment logged with it is removed.",
+      "cancelledHelper": "On reopen, products go back to <strong>In transit</strong>.",
+      "correctArrival": "Correct arrival",
+      "undoArrival": "Undo arrival",
+      "undoneHelper": "If it did arrive after all, log the arrival from <strong>Orders</strong>."
     },
     "markDeliveredModal": {
       "title": "Mark as delivered?",
@@ -146,7 +174,7 @@
       "dateHelper": "Past dates or today only.",
       "dateRequired": "Select the arrival date.",
       "dateInFuture": "The date cannot be in the future.",
-      "infoBox": "{count, plural, one {The <strong>product</strong> will be marked received} other {All <strong># products</strong> will be marked received}}. You can reopen the delivery to correct it.",
+      "infoBox": "{count, plural, one {The <strong>product</strong> will be marked received} other {All <strong># products</strong> will be marked received}}. You will be able to correct or undo the arrival.",
       "allProducts": "This records arrival for every product in the delivery.",
       "settleAll": "I paid the remaining balance for this delivery’s products"
     },
@@ -164,7 +192,7 @@
       "typeToConfirmWord": "delete",
       "typeToConfirmLabel": "Type <strong>{word}</strong> to confirm",
       "description": "This action cannot be undone. <strong>{id}</strong> will be permanently deleted; products go back to <strong>Ready at store</strong>. Source products are not touched.",
-      "errorInvalidStatus": "A received delivery cannot be deleted. Reopen it first.",
+      "errorInvalidStatus": "A received delivery cannot be deleted. Undo the arrival first.",
       "errorGeneral": "The delivery could not be deleted. Please try again."
     },
     "actionsSheet": {
@@ -180,7 +208,8 @@
       "markDelivered": "Mark delivered",
       "reopen": "Reopen delivery",
       "reopening": "Reopening delivery...",
-      "moreActions": "More actions"
+      "moreActions": "More actions",
+      "undoArrival": "Undo"
     },
     "note": {
       "title": "Your private note",
@@ -192,9 +221,6 @@
     },
     "toast": {
       "reopened": "Delivery reopened: products go back to In transit.",
-      "reopenedWithSettlement": "Delivery reopened, and {amount} went back to the outstanding balance.",
-      "reopenedWithSettlementAndConsumption": "Delivery reopened. {settlementAmount} from the settlement went back to the outstanding balance. {consumedAmount} paid earlier stays applied to this product.",
-      "reopenedWithSurvivingConsumption": "{amount} paid earlier stays applied to this product.",
       "undo": "Undo",
       "undoError": "Could not undo. Please try again.",
       "reopenError": "The delivery could not be reopened. Please try again.",
@@ -202,9 +228,14 @@
       "markDeliveredError": "The arrival could not be saved. Please try again.",
       "cancelError": "The delivery could not be cancelled. Please try again.",
       "retrySettlementError": "The pending payment could not be recorded. Please try again.",
-      "retryNoLongerPending": "Nothing left to record: the delivery was reopened in the meantime.",
+      "retryNoLongerPending": "Nothing left to record: the arrival was undone in the meantime.",
       "retrySettled": "{amount} logged as a payment.",
-      "retrySettledPlain": "Pending payment resolved."
+      "retrySettledPlain": "Pending payment resolved.",
+      "arrivalUndone": "Arrival undone. The products go back to Orders.",
+      "arrivalUndoneWithPayment": "Arrival undone. {amount} goes back to your debt, and the products to Orders.",
+      "earlierPaymentsStay": "{amount} paid earlier stays applied.",
+      "undoArrivalConflict": "Nothing was undone: this arrival changed in the meantime. Review how it looks now.",
+      "restoreArrivalConflict": "The arrival cannot be brought back: one of its products already has another delivery or payment."
     },
     "settlement": {
       "pendingNotice": "A payment from this delivery still needs to be recorded.",
@@ -216,7 +247,7 @@
     "title": "Deliveries",
     "description": "Follow every delivery from your products, even when they arrive in parts.",
     "heading": {
-      "meta": "{inTransit} in transit · {delivered, plural, one {# received} other {# received}}",
+      "meta": "{inTransit, plural, =0 {} other {# in transit · }}{delivered, plural, one {# received} other {# received}}",
       "zeroResults": "0 results"
     },
     "search": {
@@ -283,7 +314,7 @@
       "headerProducts": "Products",
       "headerStatus": "Status",
       "headerCost": "Cost",
-      "headerArrival": "Est. arrival",
+      "headerArrival": "Arrived",
       "shipped": "shipped {date}",
       "received": "Received {date}",
       "arrives": "arrives {window}",

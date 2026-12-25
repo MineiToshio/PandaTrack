@@ -10,6 +10,7 @@ import {
   deleteDelivery,
   markDeliveryDelivered,
   reopenDelivery,
+  undoArrival,
   type RevertedStorePaymentSnapshot,
   type SurvivingConsumedAllocationSnapshot,
 } from "@/lib/data/deliveries/deliveryMutations";
@@ -107,6 +108,18 @@ export type ReopenDeliveryActionResult =
   | { ok: false; error: string };
 
 export async function reopenDeliveryAction(deliveryId: string): Promise<ReopenDeliveryActionResult> {
+  return revertDeliveryAction(deliveryId, reopenDelivery);
+}
+
+/** The products go back to pending and the payment this arrival recorded is removed. */
+export async function undoArrivalAction(deliveryId: string): Promise<ReopenDeliveryActionResult> {
+  return revertDeliveryAction(deliveryId, undoArrival);
+}
+
+async function revertDeliveryAction(
+  deliveryId: string,
+  revert: typeof reopenDelivery | typeof undoArrival,
+): Promise<ReopenDeliveryActionResult> {
   const session = await getSession();
   if (!session?.user?.id) return { ok: false, error: "unauthorized" };
   const userId = session.user.id;
@@ -115,7 +128,7 @@ export async function reopenDeliveryAction(deliveryId: string): Promise<ReopenDe
   if (!parsed.success) return { ok: false, error: "validation" };
 
   try {
-    const result = await reopenDelivery(parsed.data.deliveryId, userId);
+    const result = await revert(parsed.data.deliveryId, userId);
     if (!result.ok) return { ok: false, error: result.error };
 
     // Any cached copy of a list or the dashboard is now wrong; see the helper for why
@@ -210,7 +223,7 @@ export async function deleteDeliveryAction(deliveryId: string, locale: string): 
     });
     await posthog.shutdown();
 
-    redirect(`/${locale}${ROUTES.deliveriesInTransit}`);
+    redirect(`/${locale}${ROUTES.deliveriesAll}`);
   } catch (err) {
     if (err instanceof Error && err.message === "NEXT_REDIRECT") throw err;
     Sentry.captureException(err);

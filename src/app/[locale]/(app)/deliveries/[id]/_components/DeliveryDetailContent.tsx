@@ -23,7 +23,7 @@ export default async function DeliveryDetailContent({
   today,
 }: DeliveryDetailContentProps) {
   const t = await getTranslations({ locale, namespace: "deliveries" });
-  const backTarget = backHref ?? `/${locale}${ROUTES.deliveriesInTransit}`;
+  const backTarget = backHref ?? `/${locale}${ROUTES.deliveriesAll}`;
 
   return (
     <>

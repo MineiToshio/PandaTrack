@@ -138,6 +138,7 @@ export type DeliveriesListPageItem = {
 export type DeliveriesListPageFilters = {
   /** Matches `DLV-*` code or product name (case-insensitive contains). */
   nameQuery?: string;
+  /** Omitted: everything except cancelled deliveries and undone arrivals, which have to be asked for. */
   statuses?: DeliveryStatus[];
   storeId?: string;
   /** Drawer "Producto" filter — product name only. */
@@ -222,7 +223,7 @@ export async function getDeliveriesList(
   const baseWhere: Record<string, unknown> = {
     userId,
     ...(storeId ? { storeId } : {}),
-    ...(statuses && statuses.length > 0 ? { status: { in: statuses } } : {}),
+    status: statuses?.length ? { in: statuses } : { not: "CANCELLED" satisfies DeliveryStatus },
     ...(shippedFrom || shippedTo
       ? {
           deliveryDate: {
@@ -234,7 +235,11 @@ export async function getDeliveriesList(
   };
 
   if (overdueOnly) {
-    baseWhere.expectedArrivalTo = { lt: now };
+    // A single expected day is stored as the first one: without a last day, that is the promise.
+    // Inside `AND` because the name search below owns the top-level `OR`.
+    baseWhere.AND = [
+      { OR: [{ expectedArrivalTo: { lt: now } }, { expectedArrivalTo: null, expectedArrivalFrom: { lt: now } }] },
+    ];
     baseWhere.status = "IN_TRANSIT" satisfies DeliveryStatus;
   } else if (arrivalFrom || arrivalTo) {
     // Window overlap: delivery window touches [from, to]; null endpoints are open-ended.
@@ -376,7 +381,7 @@ export type DeliveryDetail = {
   cost: number;
   currencyCode: string;
   exchangeRate: number | null;
-  /** True when a base-currency change left this delivery's stored rate stale (FX reconciliation). */
+  /** True when a base-currency change left the rate of a real shipping cost stale (FX reconciliation). */
   needsExchangeRateUpdate: boolean;
   note: string | null;
   updatedAt: Date;
@@ -471,18 +476,40 @@ export async function getDeliveryDetail(deliveryId: string, userId: string): Pro
     cost: delivery.cost,
     currencyCode: delivery.currencyCode,
     exchangeRate: delivery.exchangeRate ? Number(delivery.exchangeRate) : null,
-    needsExchangeRateUpdate: needsFxReconciliation(
-      {
-        currencyCode: delivery.currencyCode,
-        exchangeRate: delivery.exchangeRate ? Number(delivery.exchangeRate) : null,
-        exchangeRateBaseCode: delivery.exchangeRateBaseCode,
-      },
-      preferences?.baseCurrencyCode ?? null,
-    ),
+    needsExchangeRateUpdate:
+      delivery.cost > 0 &&
+      needsFxReconciliation(
+        {
+          currencyCode: delivery.currencyCode,
+          exchangeRate: delivery.exchangeRate ? Number(delivery.exchangeRate) : null,
+          exchangeRateBaseCode: delivery.exchangeRateBaseCode,
+        },
+        preferences?.baseCurrencyCode ?? null,
+      ),
     note: delivery.note,
     updatedAt: delivery.updatedAt,
     store: delivery.store,
     productCount,
     sourceOrders,
   };
+}
+
+export type ArrivalPaymentLine = { currencyCode: string; amountMinor: number };
+
+/**
+ * What an arrival recorded as paid, per product: exactly the money that taking the product out of
+ * the arrival removes. Earlier payments are not here because they are never touched.
+ */
+export async function getArrivalPaymentsByProduct(
+  deliveryId: string,
+  userId: string,
+): Promise<Record<string, ArrivalPaymentLine[]>> {
+  const lines = await prisma.paymentAllocation.findMany({
+    where: { userId, payment: { userId, settledByDeliveryId: deliveryId } },
+    select: { purchasedProductId: true, amountMinor: true, payment: { select: { currencyCode: true } } },
+  });
+  const byProduct: Record<string, ArrivalPaymentLine[]> = {};
+  for (const { purchasedProductId, amountMinor, payment } of lines)
+    (byProduct[purchasedProductId] ??= []).push({ currencyCode: payment.currencyCode, amountMinor });
+  return byProduct;
 }

@@ -10,7 +10,12 @@ import { formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/styles";
-import { formatArrivalWindow, formatShortDate, getDeliveryOverdueDays } from "../_utils/deliveryDates";
+import {
+  formatArrivalWindow,
+  formatShortDate,
+  getDeliveryOverdueDays,
+  hasKnownDispatchDate,
+} from "../_utils/deliveryDates";
 import type { DeliveriesListPageItem } from "@/lib/data/deliveries/deliveryQueries";
 
 type DeliveryCardProps = {
@@ -26,7 +31,7 @@ type DeliveryCardProps = {
 export default function DeliveryCard({ delivery, locale, today, returnTo, isExpanded, onToggle }: DeliveryCardProps) {
   const t = useTranslations("deliveries");
 
-  const overdueDays = delivery.status === "IN_TRANSIT" ? getDeliveryOverdueDays(delivery.expectedArrivalTo, today) : 0;
+  const overdueDays = delivery.status === "IN_TRANSIT" ? getDeliveryOverdueDays(delivery, today) : 0;
   const detailHref = `/${locale}${ROUTES.deliveries}/${delivery.id}?returnTo=${encodeURIComponent(returnTo)}`;
   const arrivalWindow = formatArrivalWindow(delivery.expectedArrivalFrom, delivery.expectedArrivalTo, locale);
 
@@ -56,7 +61,6 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
         "p-4 [border:1px_solid_var(--border)]",
         "transition-[box-shadow,border-color] [transition-duration:var(--motion-fast)]",
         "hover:[border-color:color-mix(in_oklch,var(--accent)_28%,var(--border))]",
-        delivery.status === "DELIVERED" && "opacity-[0.78]",
         delivery.status === "CANCELLED" && "opacity-[0.6]",
       )}
       style={{ viewTransitionName: `dlv-${delivery.id}` }}
@@ -82,8 +86,9 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
             {delivery.store.name}
           </p>
           <p className="truncate [font-size:var(--text-caption)] [color:var(--text-secondary)] tabular-nums">
-            {delivery.humanReadableId} ·{" "}
-            {t("list.table.shipped", { date: formatDomainDate(delivery.deliveryDate, locale) })}
+            {delivery.humanReadableId}
+            {hasKnownDispatchDate(delivery) &&
+              ` · ${t("list.table.shipped", { date: formatDomainDate(delivery.deliveryDate, locale) })}`}
           </p>
         </div>
       </div>
@@ -105,9 +110,11 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
             <span>{arrivalLabel}</span>
           </>
         )}
-        <span className="ml-auto [font-weight:var(--font-weight-title)] [color:var(--text-primary)]">
-          {formatAmountWithSymbol(delivery.cost, delivery.currencyCode, locale)}
-        </span>
+        {delivery.cost > 0 && (
+          <span className="ml-auto [font-weight:var(--font-weight-title)] [color:var(--text-primary)]">
+            {formatAmountWithSymbol(delivery.cost, delivery.currencyCode, locale)}
+          </span>
+        )}
       </p>
 
       {isExpanded && (

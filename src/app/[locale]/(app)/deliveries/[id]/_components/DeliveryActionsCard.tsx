@@ -9,27 +9,33 @@ import type { DeliveryStatus } from "../../../../../../../generated/prisma/clien
 type DeliveryActionsCardProps = {
   /** Live (optimistic) lifecycle state — the action matrix follows it. */
   status: DeliveryStatus;
+  /** A cancelled delivery that is really an arrival the collector undid. */
+  isUndoneArrival: boolean;
   editHref: string;
   isReopening: boolean;
   onMarkDelivered: () => void;
   onReopen: () => void;
+  onUndoArrival: () => void;
   onCancel: () => void;
   onDelete: () => void;
 };
 
 /**
- * Aside actions card — action matrix per delivery status:
- *   IN_TRANSIT → Marcar como llegada (primary) · Editar · Cancelar · Eliminar
- *   DELIVERED  → Reabrir (primary) · Editar/Eliminar disabled + helper
- *   CANCELLED  → Reabrir (primary) · Eliminar + helper
- * Reabrir runs without a modal (S9-D3) — the coordinator shows the neutral-undo toast.
+ * Aside actions card, one action matrix per delivery status:
+ *   IN_TRANSIT     → Marcar como llegada (primary) · Editar · Cancelar · Eliminar
+ *   DELIVERED      → Corregir llegada (primary) · Deshacer llegada + helper
+ *   CANCELLED      → Reabrir (primary) · Eliminar + helper
+ *   undone arrival → Eliminar + helper: it never was on its way, so there is nothing to reopen
+ * Undo and reopen run without a modal: the coordinator answers with a toast that takes them back.
  */
 export default function DeliveryActionsCard({
   status,
+  isUndoneArrival,
   editHref,
   isReopening,
   onMarkDelivered,
   onReopen,
+  onUndoArrival,
   onCancel,
   onDelete,
 }: DeliveryActionsCardProps) {
@@ -96,32 +102,48 @@ export default function DeliveryActionsCard({
               {t("detail.actions.delete")}
             </Button>
           </>
-        ) : (
+        ) : isDelivered ? (
           <>
             <Button
-              type="button"
+              as="a"
+              href={editHref}
               variant="primary"
               size="md"
               fullWidth
-              onClick={onReopen}
+              leadingIcon={<Pencil size={16} aria-hidden />}
+              className="justify-start"
+            >
+              {t("detail.actions.correctArrival")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive-ghost"
+              size="md"
+              fullWidth
+              onClick={onUndoArrival}
               disabled={isReopening}
               loading={isReopening}
               leadingIcon={<RotateCcw size={16} aria-hidden />}
               className="justify-start"
             >
-              {t("detail.actions.reopen")}
+              {t("detail.actions.undoArrival")}
             </Button>
-            {isDelivered && (
+          </>
+        ) : (
+          <>
+            {!isUndoneArrival && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="primary"
                 size="md"
                 fullWidth
-                disabled
-                leadingIcon={<Pencil size={16} aria-hidden />}
+                onClick={onReopen}
+                disabled={isReopening}
+                loading={isReopening}
+                leadingIcon={<RotateCcw size={16} aria-hidden />}
                 className="justify-start"
               >
-                {t("detail.actions.edit")}
+                {t("detail.actions.reopen")}
               </Button>
             )}
             <Button
@@ -129,8 +151,7 @@ export default function DeliveryActionsCard({
               variant="destructive-ghost"
               size="md"
               fullWidth
-              disabled={isDelivered}
-              onClick={isCancelled ? onDelete : undefined}
+              onClick={onDelete}
               leadingIcon={<Trash2 size={16} aria-hidden />}
               className="justify-start"
             >
@@ -140,7 +161,6 @@ export default function DeliveryActionsCard({
         )}
       </div>
 
-      {/* Disabled actions keep a textual helper explaining why (a11y — no opacity-only). */}
       {isDelivered && (
         <p className="text-text-muted mt-2.5 flex items-start gap-1.5 text-[12px] leading-snug">
           <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
@@ -150,8 +170,10 @@ export default function DeliveryActionsCard({
       {isCancelled && (
         <p className="text-text-muted mt-2.5 flex items-start gap-1.5 text-[12px] leading-snug">
           <Info className="mt-0.5 size-3 shrink-0" aria-hidden />
-          {t.rich("detail.actions.cancelledHelper", {
-            strong: (chunks) => <strong className="text-text-secondary [font-weight:var(--font-weight-title)]">{chunks}</strong>,
+          {t.rich(isUndoneArrival ? "detail.actions.undoneHelper" : "detail.actions.cancelledHelper", {
+            strong: (chunks) => (
+              <strong className="text-text-secondary [font-weight:var(--font-weight-title)]">{chunks}</strong>
+            ),
           })}
         </p>
       )}

@@ -6,6 +6,7 @@ const {
   getSessionMock,
   markDeliveryDeliveredMock,
   reopenDeliveryMock,
+  undoArrivalMock,
   cancelDeliveryMock,
   deleteDeliveryMock,
   posthogCaptureMock,
@@ -14,6 +15,7 @@ const {
   getSessionMock: vi.fn(),
   markDeliveryDeliveredMock: vi.fn(),
   reopenDeliveryMock: vi.fn(),
+  undoArrivalMock: vi.fn(),
   cancelDeliveryMock: vi.fn(),
   deleteDeliveryMock: vi.fn(),
   posthogCaptureMock: vi.fn(),
@@ -31,6 +33,7 @@ vi.mock("@/lib/auth/auth-server", () => ({ getSession: getSessionMock }));
 vi.mock("@/lib/data/deliveries/deliveryMutations", () => ({
   markDeliveryDelivered: markDeliveryDeliveredMock,
   reopenDelivery: reopenDeliveryMock,
+  undoArrival: undoArrivalMock,
   cancelDelivery: cancelDeliveryMock,
   deleteDelivery: deleteDeliveryMock,
 }));
@@ -56,6 +59,7 @@ import {
   deleteDeliveryAction,
   markDeliveredAction,
   reopenDeliveryAction,
+  undoArrivalAction,
 } from "../deliveryLifecycleActions";
 
 const VALID_DELIVERY_ID = "clh1234567890abcdefghijk";
@@ -288,6 +292,31 @@ describe("reopenDeliveryAction", () => {
   });
 });
 
+describe("undoArrivalAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getSessionMock.mockResolvedValue(AUTHENTICATED_SESSION);
+  });
+
+  it("undoes the arrival, never reopens it, and returns what has to be restored", async () => {
+    const revertedSettlements = { totalAmountMinor: 5000, payments: [{ id: "payment-1" }] };
+    undoArrivalMock.mockResolvedValue({ ok: true, productCount: 2, revertedSettlements });
+
+    expect(await undoArrivalAction(VALID_DELIVERY_ID)).toEqual({ ok: true, revertedSettlements });
+    expect(undoArrivalMock).toHaveBeenCalledWith(VALID_DELIVERY_ID, "user-1");
+    expect(reopenDeliveryMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses without a session or with a malformed id, and passes the refusal of a second undo on", async () => {
+    undoArrivalMock.mockResolvedValue({ ok: false, error: "INVALID_STATUS" });
+    expect(await undoArrivalAction("not-a-cuid")).toEqual({ ok: false, error: "validation" });
+    expect(await undoArrivalAction(VALID_DELIVERY_ID)).toEqual({ ok: false, error: "INVALID_STATUS" });
+    getSessionMock.mockResolvedValue(null);
+    expect(await undoArrivalAction(VALID_DELIVERY_ID)).toEqual({ ok: false, error: "unauthorized" });
+    expect(undoArrivalMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("cancelDeliveryAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -388,7 +417,7 @@ describe("deleteDeliveryAction", () => {
       event: POSTHOG_EVENTS.DELIVERY.DELETED,
       properties: { deliveryId: VALID_DELIVERY_ID, productCount: 4 },
     });
-    expect(redirectMock).toHaveBeenCalledWith("/en/deliveries?status=IN_TRANSIT");
+    expect(redirectMock).toHaveBeenCalledWith("/en/deliveries?status=all");
   });
 
   it("maps a data-layer failure to its error code without redirecting", async () => {

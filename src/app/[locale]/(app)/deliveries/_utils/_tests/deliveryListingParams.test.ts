@@ -105,7 +105,11 @@ describe("parseDeliveryListingParams", () => {
 
 describe("buildDeliveryListFilterUrl", () => {
   it("uses the explicit all-status URL when the last status filter is cleared", () => {
-    const url = buildDeliveryListFilterUrl("/es/deliveries", { ...BASE_FILTERS, statuses: ["IN_TRANSIT"] }, { statuses: [] });
+    const url = buildDeliveryListFilterUrl(
+      "/es/deliveries",
+      { ...BASE_FILTERS, statuses: ["IN_TRANSIT"] },
+      { statuses: [] },
+    );
     expect(url).toBe("/es/deliveries?status=all");
   });
 
@@ -174,15 +178,18 @@ describe("canonical delivery URLs", () => {
 
   it("preserves legacy repeated statuses and unrelated parameters", () => {
     expect(canonicalHref({ status: ["IN_TRANSIT", "DELIVERED"] })).toBeNull();
-    expect(canonicalHref({ status: ["", "DELIVERED", "DELIVERED", "CANCELLED"], page: "3", tag: ["a", "b"] }))
-      .toBe(`${path}?page=3&tag=a&tag=b&status=DELIVERED&status=CANCELLED`);
+    expect(canonicalHref({ status: ["", "DELIVERED", "DELIVERED", "CANCELLED"], page: "3", tag: ["a", "b"] })).toBe(
+      `${path}?page=3&tag=a&tag=b&status=DELIVERED&status=CANCELLED`,
+    );
     expect(canonicalHref({ status: "" })).toBe(`${path}?status=all`);
-    expect(canonicalHref({ status: ["IN_TRANSIT", "DELIVERED", "CANCELLED"] })).toBe(`${path}?status=all`);
+    // "All" leaves the cancelled ones out, so asking for the three is kept as it is.
+    expect(canonicalHref({ status: ["IN_TRANSIT", "DELIVERED", "CANCELLED"] })).toBeNull();
   });
 
   it("clears conflicting overdue parameters while preserving unrelated ones", () => {
-    expect(canonicalHref({ status: ["DELIVERED", "CANCELLED"], overdue: "true", arrivalFrom: "", page: "2" }))
-      .toBe(`${path}?overdue=true&page=2&status=IN_TRANSIT`);
+    expect(canonicalHref({ status: ["DELIVERED", "CANCELLED"], overdue: "true", arrivalFrom: "", page: "2" })).toBe(
+      `${path}?overdue=true&page=2&status=IN_TRANSIT`,
+    );
   });
 
   it("searches all statuses unless the URL has an explicit status or overdue restriction", () => {
@@ -194,8 +201,9 @@ describe("canonical delivery URLs", () => {
 
   it("widens a first search from the default and retains an explicit status on later searches", () => {
     const filters: DeliveryListActiveFilters = { ...BASE_FILTERS, statuses: ["IN_TRANSIT"] };
-    expect(buildDeliveryListFilterUrl(path, filters, deliverySearchOverrides(filters, " berserk ")))
-      .toBe(`${path}?q=berserk&status=all`);
+    expect(buildDeliveryListFilterUrl(path, filters, deliverySearchOverrides(filters, " berserk "))).toBe(
+      `${path}?q=berserk&status=all`,
+    );
     expect(deliverySearchOverrides({ ...filters, nameQuery: "old" }, "new")).toEqual({ nameQuery: "new" });
     expect(deliverySearchOverrides({ ...filters, overdueOnly: true }, "new")).toEqual({ nameQuery: "new" });
   });
@@ -208,16 +216,18 @@ describe("delivery filter chip counts", () => {
   });
 
   it("counts each status, one arrival range and each shipping bound independently of search", () => {
-    expect(countDeliveryListFilters({
-      ...BASE_FILTERS,
-      nameQuery: "berserk",
-      statuses: ["IN_TRANSIT", "DELIVERED"],
-      arrivalFromIso: "2026-01-01",
-      arrivalToIso: "2026-02-01",
-      shippedFromIso: "2026-01-01",
-      shippedToIso: "2026-02-01",
-      sort: "eta-asc",
-    })).toBe(5);
+    expect(
+      countDeliveryListFilters({
+        ...BASE_FILTERS,
+        nameQuery: "berserk",
+        statuses: ["IN_TRANSIT", "DELIVERED"],
+        arrivalFromIso: "2026-01-01",
+        arrivalToIso: "2026-02-01",
+        shippedFromIso: "2026-01-01",
+        shippedToIso: "2026-02-01",
+        sort: "eta-asc",
+      }),
+    ).toBe(5);
   });
 });
 

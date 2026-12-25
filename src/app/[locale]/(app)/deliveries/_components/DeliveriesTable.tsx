@@ -10,7 +10,12 @@ import { formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/styles";
-import { formatArrivalWindow, formatShortDate, getDeliveryOverdueDays } from "../_utils/deliveryDates";
+import {
+  formatArrivalWindow,
+  formatShortDate,
+  getDeliveryOverdueDays,
+  hasKnownDispatchDate,
+} from "../_utils/deliveryDates";
 import type { DeliveriesListPageItem } from "@/lib/data/deliveries/deliveryQueries";
 
 type DeliveriesTableProps = {
@@ -26,6 +31,9 @@ type DeliveriesTableProps = {
 const GRID_COLS =
   "[grid-template-columns:40px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_24px]";
 
+const GRID_COLS_WITHOUT_COST =
+  "[grid-template-columns:40px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_24px]";
+
 const HEADER_CELL_CLASS =
   "[font-family:var(--font-mono)] [font-size:11px] [letter-spacing:0.06em] uppercase [color:var(--text-muted)]";
 
@@ -38,6 +46,8 @@ export default function DeliveriesTable({
   onToggle,
 }: DeliveriesTableProps) {
   const t = useTranslations("deliveries");
+  const showCost = deliveries.some((delivery) => delivery.cost > 0);
+  const gridCols = showCost ? GRID_COLS : GRID_COLS_WITHOUT_COST;
 
   return (
     <div
@@ -49,22 +59,21 @@ export default function DeliveriesTable({
         role="row"
         className={cn(
           "grid items-center gap-3 px-4 py-2.5 [background:color-mix(in_oklab,var(--text-primary)_3%,var(--surface-elevated))] [border-bottom:1px_solid_var(--border)]",
-          GRID_COLS,
+          gridCols,
         )}
       >
         <span aria-hidden />
         <span className={HEADER_CELL_CLASS}>{t("list.table.headerDelivery")}</span>
         <span className={cn(HEADER_CELL_CLASS, "text-center")}>{t("list.table.headerProducts")}</span>
         <span className={cn(HEADER_CELL_CLASS, "text-center")}>{t("list.table.headerStatus")}</span>
-        <span className={cn(HEADER_CELL_CLASS, "text-center")}>{t("list.table.headerCost")}</span>
+        {showCost && <span className={cn(HEADER_CELL_CLASS, "text-center")}>{t("list.table.headerCost")}</span>}
         <span className={cn(HEADER_CELL_CLASS, "text-center")}>{t("list.table.headerArrival")}</span>
         <span aria-hidden />
       </div>
 
       <ul role="rowgroup" className="flex flex-col">
         {deliveries.map((delivery) => {
-          const overdueDays =
-            delivery.status === "IN_TRANSIT" ? getDeliveryOverdueDays(delivery.expectedArrivalTo, today) : 0;
+          const overdueDays = delivery.status === "IN_TRANSIT" ? getDeliveryOverdueDays(delivery, today) : 0;
           const isExpanded = expandedIds.has(delivery.id);
           const detailHref = `/${locale}${ROUTES.deliveries}/${delivery.id}?returnTo=${encodeURIComponent(returnTo)}`;
           const arrivalWindow = formatArrivalWindow(delivery.expectedArrivalFrom, delivery.expectedArrivalTo, locale);
@@ -82,18 +91,16 @@ export default function DeliveriesTable({
                 : t("list.table.arrives", { window: arrivalWindow });
           }
 
-
           return (
             <li
               key={delivery.id}
               role="row"
               className={cn(
                 "relative grid items-center gap-3 px-4 py-3",
-                GRID_COLS,
+                gridCols,
                 "[border-top:1px_solid_var(--border)]",
                 "transition-[background-color] [transition-duration:var(--motion-fast)]",
                 "hover:[background:color-mix(in_oklch,var(--text-primary)_3%,transparent)]",
-                delivery.status === "DELIVERED" && "opacity-[0.75]",
                 delivery.status === "CANCELLED" && "opacity-[0.6]",
               )}
               style={{ viewTransitionName: `dlv-${delivery.id}` }}
@@ -120,8 +127,9 @@ export default function DeliveriesTable({
                   {delivery.store.name}
                 </p>
                 <p className="truncate [font-family:var(--font-mono)] [font-size:12px] [color:var(--text-muted)] tabular-nums">
-                  {delivery.humanReadableId} ·{" "}
-                  {t("list.table.shipped", { date: formatDomainDate(delivery.deliveryDate, locale) })}
+                  {delivery.humanReadableId}
+                  {hasKnownDispatchDate(delivery) &&
+                    ` · ${t("list.table.shipped", { date: formatDomainDate(delivery.deliveryDate, locale) })}`}
                 </p>
               </div>
 
@@ -141,9 +149,11 @@ export default function DeliveriesTable({
                 />
               </div>
 
-              <p className="pointer-events-none relative text-right [font-size:var(--text-body)] [font-weight:var(--font-weight-medium-body)] [color:var(--text-primary)] tabular-nums">
-                {formatAmountWithSymbol(delivery.cost, delivery.currencyCode, locale)}
-              </p>
+              {showCost && (
+                <p className="pointer-events-none relative text-right [font-size:var(--text-body)] [font-weight:var(--font-weight-medium-body)] [color:var(--text-primary)] tabular-nums">
+                  {delivery.cost > 0 ? formatAmountWithSymbol(delivery.cost, delivery.currencyCode, locale) : "—"}
+                </p>
+              )}
 
               <p className="pointer-events-none relative [font-size:12px] [color:var(--text-muted)] tabular-nums">
                 {arrivalLabel}
@@ -178,7 +188,7 @@ export default function DeliveriesTable({
                     // Recessed "drawer" so the expanded detail reads as this delivery's interior,
                     // not another row: bleeds to the row edges, tinted surface + accent-cool rail,
                     // ending before the next delivery's clean row divider.
-                    "relative col-span-7 -mx-4 mt-3 -mb-3 flex flex-col gap-1.5 py-3 pr-4 pl-[calc(1rem-2px)]",
+                    "relative col-span-full -mx-4 mt-3 -mb-3 flex flex-col gap-1.5 py-3 pr-4 pl-[calc(1rem-2px)]",
                     "[border-left:2px_solid_color-mix(in_oklch,var(--accent-cool)_55%,transparent)]",
                     "[background:color-mix(in_oklch,var(--text-primary)_3.5%,transparent)]",
                   )}

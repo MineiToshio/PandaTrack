@@ -55,7 +55,7 @@ test("normalizes the default and keeps it cleared across reloads", async ({ page
     .toHaveAttribute("href", "/en/deliveries?status=all&perPage=50");
 });
 
-test("records an individual arrival, then a batch, and reopens the whole batch delivery", async ({ page }) => {
+test("records an individual arrival, then a batch, undoes it, brings it back and corrects it", async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   skipUnlessAuthenticatedEnv();
@@ -71,7 +71,7 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   await page.getByRole("button", { name: /log the arrival of the selected products/i }).click();
   let dialog = page.getByRole("dialog", { name: "It arrived" });
   await expect(dialog.getByText(/calculating the payment/i)).toHaveCount(0);
-  const settlement = dialog.getByRole("checkbox", { name: /paid the rest/i });
+  const settlement = dialog.getByRole("checkbox", { name: /paid the remaining balance/i });
   await expect(settlement).toBeVisible();
   await setCheckbox(settlement, false);
   await dialog.getByRole("button", { name: /^log (the )?arrival( of \d+ products?)?$/i }).click();
@@ -85,7 +85,7 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   }
   await page.getByRole("button", { name: /log the arrival of the selected products/i }).click();
   dialog = page.getByRole("dialog", { name: "It arrived" });
-  await setCheckbox(dialog.getByRole("checkbox", { name: /paid the rest/i }), true);
+  await setCheckbox(dialog.getByRole("checkbox", { name: /paid the remaining balance/i }), true);
   await dialog.getByRole("button", { name: /^log (the )?arrival( of \d+ products?)?$/i }).click();
   await expect(productRow(page, names[2])).toHaveCount(0);
   await expect(page.getByText(/^Arrival recorded, and .* logged as a payment\.$/)).toBeVisible({ timeout: 60_000 });
@@ -97,66 +97,62 @@ test("records an individual arrival, then a batch, and reopens the whole batch d
   }).toPass();
   await openProductDetail(page, names[1]);
   await page.getByRole("link", { name: "View delivery" }).click();
-  const reopen = page.getByRole("button", { name: "Reopen delivery" });
-  await waitForReactHydration(reopen);
+  const undoArrival = page.getByRole("button", { name: "Undo arrival" });
+  await waitForReactHydration(undoArrival);
   const deliveryPath = new URL(page.url()).pathname;
   const deliveryLink = page.locator(`a[href^="${deliveryPath}?returnTo="]`).filter({ visible: true });
   const deliveryRow = page.getByRole("row").filter({ has: deliveryLink });
-  await reopen.click();
-  await expect(page.getByText(/^Delivery reopened/)).toBeVisible({ timeout: 60_000 });
 
-  await page.goto("/en/deliveries");
-  await expect(page).toHaveURL(/status=IN_TRANSIT$/);
-  await expect(deliveryRow.getByText("In transit", { exact: true })).toBeVisible();
+  // Undone: back to the list without it, and the toast there brings it back with its payment.
+  await undoArrival.click();
+  const undone = page.getByText(/^Arrival undone\. .* goes back to your debt/);
+  await expect(undone).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(undone).toHaveCount(0);
 
-  // Searched, not paged: "Newest first" orders by received date with nulls last, so a reopened
-  // (in-transit) delivery sits after every received one and leaves page 1 on a busy account.
+  // Searched, not paged: the arrival may not be on page 1 of a busy account.
   const allDeliveriesUrl = `/en/deliveries?${new URLSearchParams({ q: names[1], status: "all", perPage: "50" })}`;
-  await page.goto(allDeliveriesUrl);
+  await expect(async () => {
+    await page.goto(allDeliveriesUrl);
+    await expect(deliveryRow.getByText("Delivered", { exact: true })).toBeVisible();
+  }).toPass();
+
   await waitForReactHydration(deliveryLink);
   await deliveryLink.click();
-  await page.getByRole("link", { name: "Edit delivery", exact: true }).filter({ visible: true }).click();
+  const correctArrival = page.getByRole("link", { name: "Correct arrival", exact: true }).filter({ visible: true });
+  await correctArrival.click();
   await expect(page).toHaveURL(/\/edit\?returnTo=/);
   const discard = page.getByRole("button", { name: "Discard changes", exact: true });
   await waitForReactHydration(discard);
   await discard.click();
   const backToList = page.getByRole("main").getByRole("link", { name: "Deliveries", exact: true });
   await expect(backToList).toHaveAttribute("href", allDeliveriesUrl);
+
+  // Corrected: one product did not arrive, so it goes back to pending and loses only its payment.
+  await correctArrival.click();
+  const removed = page.getByRole("checkbox", { name: new RegExp(names[1]) });
+  await waitForReactHydration(removed);
+  await removed.click();
+  await expect(removed).toContainText(/its payment of .* is removed/);
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(correctArrival).toBeVisible({ timeout: 60_000 });
   await backToList.click();
   await expect(page).toHaveURL(/status=all&perPage=50$/);
+  await expect(deliveryRow).toHaveCount(0);
 
   await page.goto(productsPath(store));
   await expandProductStore(page, store);
-  await expect(productRow(page, names[1])).toContainText("In transit");
-  await openProductDetail(page, names[1]);
-  await page.getByRole("link", { name: "View delivery" }).click();
-  const markAsDelivered = page.getByRole("button", { name: "Mark as delivered" });
-  await waitForReactHydration(markAsDelivered);
-  await markAsDelivered.click();
-  const reopenReceipt = page.getByRole("dialog", { name: "Mark as delivered?" });
-  await expect(reopenReceipt.getByText(/all 2 products/i)).toBeVisible();
-  // The delivery page confirms optimistically and raises no toast of its own, so the Server Action's
-  // response is the commit signal. Leaving the page before it would abort the action.
-  const markDelivered = page.waitForResponse(
-    (response) => response.request().method() === "POST" && response.request().headers()["next-action"] !== undefined,
-  );
-  await reopenReceipt.getByRole("button", { name: "Mark as delivered" }).click();
-  expect((await markDelivered).ok()).toBe(true);
-  await expect(page.getByRole("button", { name: "Reopen delivery" })).toBeVisible();
+  await expect(productRow(page, names[1])).toBeVisible();
+  await expect(productRow(page, names[2])).toHaveCount(0);
 
-  await page.goto("/en/deliveries");
-  await expect(page).toHaveURL(/status=IN_TRANSIT$/);
+  // Undone for good: out of the list, and its own link says what happened to it.
+  await page.goto(deliveryPath);
+  await waitForReactHydration(undoArrival);
+  await undoArrival.click();
+  await expect(page.getByText(/^Arrival undone\./)).toBeVisible({ timeout: 60_000 });
+  await page.goto(`/en/deliveries?${new URLSearchParams({ q: names[2], status: "all" })}`);
   await expect(deliveryRow).toHaveCount(0);
-  const statusChip = page.getByRole("button", { name: "Remove filter In transit" });
-  await waitForReactHydration(statusChip);
-  await statusChip.click();
-  await expect(page).toHaveURL(/status=all$/);
-  await expect(deliveryRow.getByText("Delivered", { exact: true })).toBeVisible();
-
-  await expect(async () => {
-    await page.goto(productsPath(store, "received"));
-    await expandProductStore(page, store);
-    await expect(productRow(page, names[1])).toBeVisible();
-    await expect(productRow(page, names[2])).toBeVisible();
-  }).toPass();
+  await page.goto(deliveryPath);
+  await expect(page.getByText("Arrival undone", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen delivery" })).toHaveCount(0);
 });

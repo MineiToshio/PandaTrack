@@ -55,7 +55,7 @@ const SETTLEMENT_CONTEXT_DEBOUNCE_MS = 300;
 /** Shows at the bottom edge while there are more products below, and leaves at the end of the list. */
 const LIST_SCROLL_SHADOW = {
   backgroundImage:
-    "linear-gradient(var(--surface-elevated), var(--surface-elevated)), linear-gradient(transparent, color-mix(in oklch, var(--text-primary) 16%, transparent))",
+    "linear-gradient(var(--surface-elevated), var(--surface-elevated)), linear-gradient(transparent, color-mix(in oklab, var(--text-primary) 16%, transparent))",
   backgroundRepeat: "no-repeat",
   backgroundPosition: "bottom",
   backgroundSize: "100% 18px, 100% 10px",
@@ -279,7 +279,7 @@ export default function QuickArrivalModal({
             htmlFor="quick-arrival-received"
             className={cn(
               "text-[13px] [font-weight:var(--font-weight-medium-body)]",
-              isReceivedDateMissing ? "[color:var(--destructive)]" : "[color:var(--text-secondary)]",
+              isReceivedDateMissing ? "[color:var(--destructive-chip-text)]" : "[color:var(--text-secondary)]",
             )}
           >
             {t("receivedLabel")} <span className="[color:var(--destructive)]">*</span>
