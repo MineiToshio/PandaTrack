@@ -16,7 +16,6 @@ import {
   type StoreViewSort,
 } from "@/lib/orders/storeViewSort";
 import AddPurchaseButton from "../../_components/AddPurchaseButton";
-import type { PhotoCounterSnapshot } from "./share/photoCounterContract";
 import StoreViewSortCompact from "./StoreViewSortCompact";
 import {
   countProductListingFilters,
@@ -49,7 +48,6 @@ type FilterOption = { value: string; label: string };
 
 type Props = {
   locale: string;
-  photoCounter: PhotoCounterSnapshot;
   storeSort: StoreViewSort;
   storeQuery: string;
   filters: ProductListingFilters;
@@ -62,7 +60,6 @@ const TRIGGER_CLASS =
 
 export default function StoreViewToolbar({
   locale,
-  photoCounter,
   storeSort,
   storeQuery,
   filters,
@@ -259,7 +256,7 @@ export default function StoreViewToolbar({
             options={[{ heading: t("sort.label"), options }]}
             className="w-max"
           />
-          <AddPurchaseButton locale={locale} source="toolbar" photoCounter={photoCounter} />
+          <AddPurchaseButton locale={locale} source="toolbar" />
         </div>
       </div>
       <div className="sticky top-14 z-30 -mx-4 flex items-center gap-2 px-4 py-2 [background:color-mix(in_oklab,var(--background)_92%,transparent)] supports-[backdrop-filter:blur(8px)]:backdrop-blur lg:hidden">

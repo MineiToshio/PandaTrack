@@ -121,7 +121,6 @@ const expectedRawStatusHits: Record<string, number> = {
   "src/components/core/Button/buttonVariants.ts": 1,
   "src/components/core/Eyebrow.tsx": 6,
   "src/components/core/FieldErrorMsg.tsx": 1,
-  "src/components/core/ProvenanceValue.tsx": 1,
   "src/components/core/Radio.tsx": 1,
   "src/components/core/Stepper.tsx": 1,
   "src/components/modules/AsideSummary/AsideSummary.tsx": 1,

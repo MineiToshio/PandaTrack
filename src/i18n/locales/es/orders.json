@@ -365,7 +365,7 @@
       "unpricedShare": "{count, plural, one {El producto sin precio recibirá {amount}, marcado con ≈.} other {Repartiremos {amount} entre los # productos sin precio, marcados con ≈.}}",
       "storeLockedHelper": "La tienda no se cambia al editar.",
       "currencyLockedHelper": "La moneda no se cambia al editar.",
-      "rateHelper": "Opcional. Sirve para convertir a {base} en tu panel.",
+      "rateHelper": "Opcional. Sirve para convertir a {base} en tu Resumen.",
       "reviewPayments": "Revisa los pagos de la foto ({amounts}). Corrige los importes e ingresa el total pagado en la moneda elegida.",
       "combinedPayments": "Sumamos los {count} pagos de la foto. Se guardarán como un solo pago. Revisa el monto y la fecha.",
       "photoTotalHelper": "Este total se conserva aunque cambies los productos. Corrígelo si hace falta.",
@@ -412,6 +412,6 @@
       "storeCountry": "País de la tienda",
       "storeCountryQuestion": "¿En qué país está {name}?"
     },
-    "addTitle": "Agregar pedido"
+    "addTitle": "Agregar compra"
   }
 }

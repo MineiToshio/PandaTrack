@@ -39,7 +39,6 @@ export type BuildPageMetadataOptions = {
     | "settings"
     | "orders"
     | "orderListing"
-    | "imageIntake"
     | "deliveries";
   pathSegment: PageCanonicalSegment;
   titleKey: string;

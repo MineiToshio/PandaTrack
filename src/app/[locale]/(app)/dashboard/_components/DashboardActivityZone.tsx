@@ -66,7 +66,6 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
         humanReadableId={order.humanReadableId}
         storeName={order.storeName}
         items={order.quickArrivalItems}
-        baseCurrencyCode={data.baseCurrencyCode}
         locale={locale}
         listKey={listKey}
       />

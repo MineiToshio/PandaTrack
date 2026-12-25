@@ -202,7 +202,6 @@ export const POSTHOG_EVENTS = {
   ORDER: {
     PRODUCT_LINE_ADDED: "purchase_product_line_added",
     PRODUCT_INLINE_STORE_CREATED: "product_inline_store_created",
-    PRODUCT_INLINE_STORE_OPENED: "product_inline_store_opened",
     PRODUCT_CANCEL_OPENED: "product_cancel_opened",
     PRODUCT_PAYMENT_OPENED: "product_payment_opened",
     PRODUCT_OPENED: "purchased_product_opened",
@@ -216,9 +215,7 @@ export const POSTHOG_EVENTS = {
     REACTIVATED: "order_reactivated",
     ITEM_MARKED_ARRIVED: "order_item_marked_arrived",
     ITEM_REVERTED_PENDING: "order_item_reverted_pending",
-    SPLIT_MERGE_MODAL_OPENED: "order_split_merge_modal_opened",
     CREATE_METHOD_SELECTOR_OPENED: "order_create_method_selector_opened",
-    CREATE_METHOD_SELECTED: "order_create_method_selected",
     LIST_FILTER_CHIP_REMOVED: "orders_list_filter_chip_removed",
     LIST_FILTERED: "orders_list_filtered",
     LIST_FILTERS_RESET: "orders_list_filters_reset",
@@ -227,8 +224,6 @@ export const POSTHOG_EVENTS = {
     LIST_EXPANDED_ALL: "orders_list_expanded_all",
     LIST_COLLAPSED_ALL: "orders_list_collapsed_all",
     CREATED_WITH_ADVANCE: "order_created_with_advance",
-    INITIAL_PAYMENT_SPLIT_TOGGLED: "order_initial_payment_split_toggled",
-    PRICES_APPROXIMATE_TOGGLED: "order_prices_approximate_toggled",
     /** Carries `target` and `active`. */
     CASH_STRIP_CLICKED: "orders_cash_strip_clicked",
     /** Carries `preset`. */
@@ -251,15 +246,7 @@ export const POSTHOG_EVENTS = {
     STORE_CREATED_INLINE: "image_intake_store_created_inline",
     SHARE_TARGET_RECEIVED: "image_intake_share_target_received",
     SHARE_RESUMED_AFTER_AUTH: "image_intake_share_resumed_after_auth",
-    GROUP_SPLIT: "image_intake_group_split",
-    PRODUCT_ADD_OPENED: "image_intake_product_add_opened",
-    GROUP_EVIDENCE_TOGGLED: "image_intake_group_evidence_toggled",
-    GROUP_ROWS_TOGGLED: "image_intake_group_rows_toggled",
-    GROUP_MERGED: "image_intake_group_merged",
-    CATEGORY_SET: "image_intake_category_set",
     REFERENCE_LINK_OPENED: "image_intake_reference_link_opened",
-    PRODUCT_SHEET_HINT_SHOWN: "image_intake_product_sheet_hint_shown",
-    PRODUCT_SHEET_REQUESTED: "image_intake_product_sheet_requested",
     QUOTA_BLOCKED: "image_intake_quota_blocked",
     QUOTA_OVERFLOW_SHOWN: "image_intake_quota_overflow_shown",
     QUOTA_EXHAUSTED_SHOWN: "image_intake_quota_exhausted_shown",
@@ -368,7 +355,6 @@ export const POSTHOG_EVENTS = {
     TOP_STORE_CTA_CLICKED: "dashboard_top_store_cta_clicked",
     PRODUCT_TYPE_SEGMENT_CLICKED: "dashboard_product_type_segment_clicked",
     /** "Pagos que no registraste" diagnostic line click (`FR-06-27`, `FR-06-28`, WO-07). */
-    UNRECORDED_PAYMENTS_LINK_CLICKED: "dashboard_unrecorded_payments_link_clicked",
     /** Any figure that opens its list. Carries `figure`. */
     FIGURE_LINK_CLICKED: "dashboard_figure_link_clicked",
   },

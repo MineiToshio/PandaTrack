@@ -22,8 +22,6 @@ export type QuickArrivalItem = {
   name: string;
   /** Units bought of this product. */
   quantity: number;
-  /** @deprecated A product is its own order, so `id` already says it. */
-  orderId?: string;
 };
 
 export type QuickArrivalModalProps = {
@@ -34,12 +32,8 @@ export type QuickArrivalModalProps = {
   /** The products the collector already chose, all of them still eligible. Never empty when open. */
   items: QuickArrivalItem[];
   locale: string;
-  /** @deprecated The server decides the currency of an arrival. */
-  baseCurrencyCode?: string | null;
   /** Set when the dialog was opened from one product, not from a store's selection. */
   orderId?: string;
-  /** @deprecated The dialog no longer names the store. */
-  storeName?: string;
   /** Dismiss while submitting and reopen if the amount needs another review. */
   onSubmit: (input: QuickArrivalSubmitInput) => void | Promise<"STALE_PREVIEW" | void>;
 };

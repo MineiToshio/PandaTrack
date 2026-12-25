@@ -33,7 +33,6 @@ export default getRequestConfig(async ({ requestLocale }) => {
       cashStrip: (await import(`./locales/${locale}/cashStrip.json`)).default,
       payProducts: (await import(`./locales/${locale}/payProducts.json`)).default,
       imageIntake: (await import(`./locales/${locale}/imageIntake.json`)).default,
-      productBreakdown: (await import(`./locales/${locale}/productBreakdown.json`)).default,
       deliveries: (await import(`./locales/${locale}/deliveries.json`)).default,
       quickArrival: (await import(`./locales/${locale}/quickArrival.json`)).default,
       components: (await import(`./locales/${locale}/components.json`)).default,

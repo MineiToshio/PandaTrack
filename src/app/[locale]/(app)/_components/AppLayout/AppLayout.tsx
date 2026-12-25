@@ -20,7 +20,6 @@ import { HeaderTitleProvider } from "./HeaderTitleContext";
 import ServiceWorkerRegistration from "./ServiceWorkerRegistration";
 import SessionKeepAlive from "./SessionKeepAlive";
 import TimezoneCapture from "./TimezoneCapture";
-import type { PhotoCounterSnapshot } from "@/app/[locale]/(app)/orders/_components/share/photoCounterContract";
 import type { AppShellUserIdentity } from "./types";
 
 type AppLayoutProps = {
@@ -33,8 +32,6 @@ type AppLayoutProps = {
   storedTimezone: string | null;
   /** Whether the current user is an administrator; gates the Administración nav section (BR-02-05). */
   isAdmin: boolean;
-  /** Still passed by the private layout; the shell no longer shows a photo balance. */
-  photoCounter?: PhotoCounterSnapshot | null;
   /** `false` while "Ocultar mi progresión" is on; the `Progreso` entry disappears (`FR-12-38`). */
   showProgression: boolean;
   /** A migrated history still owed its single aggregated welcome celebration (`FR-12-43`). */

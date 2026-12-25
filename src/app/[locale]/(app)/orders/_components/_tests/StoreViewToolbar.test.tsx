@@ -31,7 +31,6 @@ function renderWith(raw: Record<string, string | string[]>) {
     <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ orderListing, common, components }}>
       <StoreViewToolbar
         locale="en"
-        photoCounter={null as never}
         storeSort="arrival-asc"
         storeQuery={filters.query}
         filters={filters}

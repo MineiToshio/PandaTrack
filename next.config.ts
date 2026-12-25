@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   // see. Without this, the deployed function 500s with "ERR_DLOPEN_FAILED: libvips-cpp.so.*: cannot
   // open shared object file" at module load, before any application code or try/catch runs, so no
   // app-level error handling can catch it either. Found in production 2026-08-29 on
-  // /orders/new/image; the darwin-arm64 package this repo uses locally is unaffected since it isn't
+  // the photo order screen; the darwin-arm64 package this repo uses locally is unaffected since it isn't
   // Vercel's linux-x64 builder, but keeping only the linux-x64 glob here is deliberate: nft
   // tolerates a glob that matches nothing on this machine, so there is no cost to including a
   // platform package that is absent locally, and no benefit to widening it past what the builder

@@ -124,7 +124,6 @@ function renderView(
     <StoreGroupedView
       locale="es"
       returnTo="/es/orders?view=store"
-      baseCurrencyCode="PEN"
       storeSort="arrival-asc"
       today={utcMidnightToday()}
       {...componentProps}
@@ -783,7 +782,6 @@ describe("StoreGroupedView", () => {
             groups={[after]}
             locale="es"
             returnTo="/es/orders?view=store"
-            baseCurrencyCode="PEN"
             storeSort="arrival-asc"
             today={utcMidnightToday()}
           />
@@ -811,7 +809,6 @@ describe("StoreGroupedView", () => {
             groups={[after]}
             locale="es"
             returnTo="/es/orders?view=store"
-            baseCurrencyCode="PEN"
             storeSort="arrival-asc"
             today={utcMidnightToday()}
           />
@@ -888,7 +885,6 @@ describe("StoreGroupedView", () => {
             groups={[makeGroup({ pendingProducts: [beta] })]}
             locale="es"
             returnTo="/es/orders?view=store"
-            baseCurrencyCode="PEN"
             storeSort="arrival-asc"
             today={utcMidnightToday()}
           />

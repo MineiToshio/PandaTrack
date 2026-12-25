@@ -326,7 +326,7 @@
     "subtitle": "Tu progreso es privado. Solo tú lo ves.",
     "hideRow": {
       "label": "Ocultar mi progresión",
-      "helper": "Quita el acceso, el resumen del panel y los avisos. Tus puntos siguen sumando."
+      "helper": "Quita el acceso, el bloque de Resumen y los avisos. Tus puntos siguen sumando."
     },
     "purgeRow": {
       "label": "Borrar mi historial de puntos",

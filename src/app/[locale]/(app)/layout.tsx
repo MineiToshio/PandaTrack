@@ -11,7 +11,6 @@ import { getIsAdmin, getSession } from "@/lib/auth/auth-server";
 import { getVerificationSnapshot, maybeSendDaySixVerificationReminder } from "@/lib/auth/authVerification";
 import { ROUTES, VERIFICATION_BANNER_HEIGHT_PX } from "@/lib/constants";
 import { listCountryCodesCached } from "@/lib/data/catalog/countryQueries";
-import { getImageIntakeQuotaSnapshotCached } from "@/lib/data/imageIntake/imageIntakeQuotaQueries";
 import {
   listActiveStoreProductTypeKeysCached,
   listAuthoredStoreProductTypeNamesCached,
@@ -56,9 +55,6 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
     catalogCountryCodes,
     catalogProductTypeKeys,
     authoredProductTypeNames,
-    // The shell owns this read because the create-method selector opens from the shell's own
-    // floating button; `cache()` keeps a page that also renders the selector from reading twice.
-    photoCounter,
     progressionShell,
   ] = await Promise.all([
     getTranslations({ locale, namespace: "auth" }),
@@ -67,7 +63,6 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
     listCountryCodesCached(),
     listActiveStoreProductTypeKeysCached(),
     listAuthoredStoreProductTypeNamesCached(),
-    getImageIntakeQuotaSnapshotCached(session.user.id, isAdmin),
     // Read server-side so a hidden layer never flashes into the nav before the client catches up.
     getProgressionShellState(session.user.id),
   ]);
@@ -113,7 +108,6 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
           storesHref={storesHref}
           storedTimezone={storedTimezone}
           isAdmin={isAdmin}
-          photoCounter={photoCounter}
           showProgression={!progressionShell.hideProgression}
           welcomeCelebrationPending={progressionShell.welcomeCelebrationPending}
         >
@@ -155,7 +149,6 @@ export default async function PrivateAppLayout({ children, params }: PrivateAppL
         storesHref={storesHref}
         storedTimezone={storedTimezone}
         isAdmin={isAdmin}
-        photoCounter={photoCounter}
         showProgression={!progressionShell.hideProgression}
       >
         <StoreProductTypeNamesProvider authoredNames={authoredProductTypeNameMap}>

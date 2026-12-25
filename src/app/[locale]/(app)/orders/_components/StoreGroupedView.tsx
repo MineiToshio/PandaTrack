@@ -54,7 +54,6 @@ type StoreGroupedViewProps = {
    * The collector's base currency, forwarded from the page: the store-scoped arrival modal defaults
    * the optional shipping cost with it and decides from it whether a rate has to be asked for.
    */
-  baseCurrencyCode: string | null;
   /**
    * The active `?sort=` of this view. Needed on the client, not only on the server, because the
    * optimistic patch removes products and every store ranking is an aggregate OVER those products:
@@ -109,7 +108,6 @@ export default function StoreGroupedView({
   groups,
   locale,
   returnTo,
-  baseCurrencyCode,
   storeSort,
   today,
   initialExpandedStoreId = null,
@@ -821,9 +819,7 @@ export default function StoreGroupedView({
           // that isolation is what keeps an id from leaking back into the batch.
           subtitle={selectionGroup.store.name}
           items={arrivalItems}
-          baseCurrencyCode={baseCurrencyCode}
           locale={locale}
-          storeName={selectionGroup.store.name}
           onSubmit={handleSubmitArrival}
         />
       )}

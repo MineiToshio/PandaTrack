@@ -164,54 +164,6 @@ export function formatAmountSymbolOnly(minorUnits: number, currencyCode: string,
 }
 
 /**
- * At/above this MAJOR amount a headline value is abbreviated (`234.3K`, `1.2M`) instead of shown
- * in full. Below it, the exact 2-decimal value is kept. The threshold guarantees the abbreviated
- * form never exceeds a bounded width (mantissa < 1000 + a single suffix letter), so it always fits
- * a constrained container such as a donut center. The full value is surfaced on hover.
- */
-const COMPACT_ABBREVIATION_THRESHOLD = 1000;
-
-/**
- * Compact variant of `formatAmountSymbolOnly` for space-constrained headlines (e.g. a donut
- * center): `S/ 234.3K`, `$ 1.2M`. Values below `COMPACT_ABBREVIATION_THRESHOLD` keep their exact
- * exponent-correct decimals (`S/ 888.50`); at/above it they abbreviate with a K/M/B/T suffix and at
- * most one decimal. The suffix letters are locale-independent (English compact) so the layout stays
- * canonical; the currency symbol is resolved per locale. Pair with the full `formatAmountSymbolOnly`
- * value as a hover `title`.
- */
-export function formatAmountSymbolOnlyCompact(minorUnits: number, currencyCode: string, locale = "en"): string {
-  const value = minorUnits / MINOR_UNITS_PER_MAJOR;
-  try {
-    const symbol = getCurrencyNarrowSymbol(currencyCode, locale);
-    const needsSpace = symbol.length > 1;
-    return `${symbol}${needsSpace ? " " : ""}${formatCompactMajor(value, getCurrencyDecimals(currencyCode))}`;
-  } catch {
-    return value.toFixed(getCurrencyDecimals(currencyCode));
-  }
-}
-
-/**
- * Formats a major-unit number for a constrained headline: full grouped decimals below the
- * abbreviation threshold, K/M/B/T compact notation at/above it. Locale-independent (English) so the
- * digit grouping and suffix letters stay canonical across the app.
- */
-export function formatCompactMajor(value: number, decimals: number): string {
-  if (Math.abs(value) < COMPACT_ABBREVIATION_THRESHOLD) {
-    return new Intl.NumberFormat("en", {
-      style: "decimal",
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-      useGrouping: true,
-    }).format(value);
-  }
-  return new Intl.NumberFormat("en", {
-    notation: "compact",
-    compactDisplay: "short",
-    maximumFractionDigits: 1,
-  }).format(value);
-}
-
-/**
  * Returns `{symbol}{value} {CODE}` — the canonical "full" layout used in places where the
  * currency context isn't visible nearby (orders list price column, hero sub line, totals
  * etc.). The ISO code is ALWAYS appended regardless of how universally recognized the

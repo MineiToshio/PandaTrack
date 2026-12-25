@@ -9,13 +9,10 @@ import { buttonVariants } from "@/components/core/Button/buttonVariants";
 import { getPosthogDataAttributes } from "@/lib/analytics/posthogDataAttributes";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/styles";
-import type { PhotoCounterSnapshot } from "../orders/_components/share/photoCounterContract";
 
 type AddPurchaseButtonProps = {
   locale: string;
   source: "dashboard_header" | "dashboard_empty_state" | "toolbar";
-  /** Still passed by some callers; the link itself shows no photo balance. */
-  photoCounter?: PhotoCounterSnapshot | null;
   /** Overrides the default "New order" label (e.g. the empty state's "Create your first order"). */
   label?: string;
   /** Extra PostHog props merged alongside `source`, for callers that tracked more context before. */

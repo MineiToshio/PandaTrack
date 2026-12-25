@@ -12,7 +12,6 @@ export type DashboardActivityQuickArrivalProps = {
   humanReadableId: string;
   storeName: string;
   items: ArrivalQuickItem[];
-  baseCurrencyCode: string | null;
   locale: string;
   /** `upcoming` or `overdue`, so the funnel can tell which list converts. */
   listKey: string;
@@ -34,7 +33,6 @@ export default function DashboardActivityQuickArrival({
   humanReadableId,
   storeName,
   items,
-  baseCurrencyCode,
   locale,
   listKey,
 }: DashboardActivityQuickArrivalProps) {
@@ -61,10 +59,8 @@ export default function DashboardActivityQuickArrival({
         onClose={quickArrival.close}
         subtitle={`${humanReadableId} · ${storeName}`}
         items={items}
-        baseCurrencyCode={baseCurrencyCode}
         locale={locale}
         orderId={orderId}
-        storeName={storeName}
         onSubmit={quickArrival.submit}
       />
     </>

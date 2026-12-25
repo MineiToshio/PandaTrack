@@ -114,7 +114,6 @@ function renderView(
       <StoreGroupedView
         locale="es"
         returnTo="/es/orders?sq=chainsaw"
-        baseCurrencyCode="PEN"
         storeSort="arrival-asc"
         today={utcMidnightToday()}
         {...props}

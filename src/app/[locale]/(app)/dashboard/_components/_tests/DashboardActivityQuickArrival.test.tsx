@@ -48,7 +48,6 @@ const BASE_PROPS = {
   humanReadableId: "ORD-20260716-03",
   storeName: "AmiAmi",
   items: [{ id: "item-1", name: "Nendoroid Miku", quantity: 1 }],
-  baseCurrencyCode: "PEN",
   locale: "es",
   listKey: "overdue",
 };

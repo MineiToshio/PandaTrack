@@ -326,7 +326,7 @@
     "subtitle": "Your progress is private. Only you see it.",
     "hideRow": {
       "label": "Hide my progression",
-      "helper": "Removes the entry, the dashboard glance and the alerts. Your points keep adding up."
+      "helper": "Removes the entry, the Summary block and the alerts. Your points keep adding up."
     },
     "purgeRow": {
       "label": "Delete my points history",

@@ -4,13 +4,12 @@ import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PackagePlus, SearchX, Store as StoreIcon } from "lucide-react";
+import { getSession } from "@/lib/auth/auth-server";
 import Button from "@/components/core/Button/Button";
 import EmptyState from "@/components/modules/EmptyState";
-import { getIsAdmin, getSession } from "@/lib/auth/auth-server";
 import { getPendingProductsByStore, getProductListingFacets } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { getOrdersHeadingCounts, listOrdersPendingFxReconciliation } from "@/lib/data/orders/orderQueries";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
-import { getImageIntakeQuotaSnapshotCached } from "@/lib/data/imageIntake/imageIntakeQuotaQueries";
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
 import { ROUTES } from "@/lib/constants";
 import { buildPageMetadata } from "@/lib/seo";
@@ -60,8 +59,7 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const canonicalHref = canonicalProductListingHref(locale, rawParams, filters);
   if (canonicalHref) redirect(canonicalHref);
 
-  const [photoCounter, facets, tTypes] = await Promise.all([
-    getImageIntakeQuotaSnapshotCached(userId, getIsAdmin(session)),
+  const [facets, tTypes] = await Promise.all([
     getProductListingFacets(userId),
     getTranslations({ locale, namespace: "storeProductTypes" }),
   ]);
@@ -102,7 +100,6 @@ export default async function OrdersPage({ params, searchParams }: Props) {
         )}
         <StoreViewToolbar
           locale={locale}
-          photoCounter={photoCounter}
           storeSort={storeSort}
           storeQuery={filters.query}
           filters={filters}
@@ -207,7 +204,6 @@ async function StoreViewDataSection({
           groups={matched}
           locale={locale}
           returnTo={returnTo}
-          baseCurrencyCode={baseCurrencyCode}
           today={today}
           storeSort={storeSort}
           initialExpandedStoreId={resolveAutoExpandedStoreId(matched, filters.query)}

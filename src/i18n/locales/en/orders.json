@@ -365,7 +365,7 @@
       "unpricedShare": "{count, plural, one {The product without a price will get {amount}, marked with ≈.} other {We'll split {amount} across the # products without a price, marked with ≈.}}",
       "storeLockedHelper": "The store can't be changed when editing.",
       "currencyLockedHelper": "The currency can't be changed when editing.",
-      "rateHelper": "Optional. Used to convert to {base} on your dashboard.",
+      "rateHelper": "Optional. Used to convert to {base} in your Summary.",
       "reviewPayments": "Check the payments from the photo ({amounts}). Correct the amounts and enter the total paid in the selected currency.",
       "combinedPayments": "We added up the {count} payments from the photo. They’ll be saved as one payment. Check the amount and date.",
       "photoTotalHelper": "This total stays the same when products change. Adjust it if needed.",
