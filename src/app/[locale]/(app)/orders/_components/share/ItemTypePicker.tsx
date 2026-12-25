@@ -1,11 +1,9 @@
 "use client";
 
-import { ChevronDown, ChevronsUpDown, Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Portal from "@/components/core/Portal";
-import { MobilePicker } from "@/components/modules/MobilePicker";
-import { useIsMobile } from "@/hooks/useIsMobile";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
 import { foldSearchText } from "@/lib/strings/foldSearchText";
 import { cn } from "@/lib/styles";
@@ -15,9 +13,6 @@ const POPOVER_MIN_WIDTH = 220;
 
 /** Gap between the trigger's bottom edge and the popover, in pixels. */
 const POPOVER_OFFSET = 4;
-
-export type ItemTypePickerAppearance = "cell" | "chip";
-export type ItemTypePickerPresentation = "popover" | "adaptive";
 
 export type ItemTypePickerProps = {
   /** Stable identity for this instance, used to build the listbox id. */
@@ -37,20 +32,6 @@ export type ItemTypePickerProps = {
   onOpenChange: (open: boolean) => void;
   onChange: (value: string) => void;
   onKeyDown?: (e: React.KeyboardEvent) => void;
-  /**
-   * Trigger geometry. `cell` is the borderless spreadsheet cell of the manual item grid; `chip` is
-   * the bordered, tap-sized control the image-intake review screen puts beside a product.
-   */
-  appearance?: ItemTypePickerAppearance;
-  /**
-   * `popover` always renders the portalled listbox. `adaptive` swaps it for the canonical bottom
-   * sheet under 768px, the same way `<Modal>` delegates to `<ModalSheet>`: a popover anchored to a
-   * 12px trigger is not a touch target, and the sheet is what every other picker in the app uses on
-   * a phone.
-   */
-  presentation?: ItemTypePickerPresentation;
-  /** Keep the disclosure next to its value in compact reading lists. */
-  inlineChevron?: boolean;
 };
 
 /**
@@ -67,16 +48,10 @@ export type ItemTypePickerProps = {
  *    Ctrl+Shift cell-navigation and @dnd-kit reorder handler; embedding a primitive
  *    that owns its own key handling would break that integration.
  *
- * It lives here rather than inside the grid because the image-intake review screen has to offer
- * "the same picker the manual product form uses" (`FR-11-93`): one selector, one option list, one
- * search behaviour, so a category chosen from a chat screenshot is chosen exactly as one typed by
- * hand.
- *
  * The ARIA contract follows the canonical combobox/listbox pattern (as in
  * `<SearchableSelect>`), NOT a dialog: the trigger owns `aria-haspopup="listbox"`,
  * `aria-expanded`, and `aria-controls` pointing at the `role="listbox"` options
- * list. The popover container is a presentational positioning wrapper only. In the sheet
- * presentation the trigger says `aria-haspopup="dialog"` instead, because that is what it opens.
+ * list. The popover container is a presentational positioning wrapper only.
  *
  * Portal + fixed positioning so the listbox escapes the table's `overflow-x`.
  * Outer-document scroll repositions; inner listbox scroll is preserved.
@@ -93,27 +68,18 @@ export default function ItemTypePicker({
   onOpenChange,
   onChange,
   onKeyDown,
-  appearance = "cell",
-  presentation = "popover",
-  inlineChevron = false,
 }: ItemTypePickerProps) {
   const tPicker = useTranslations("orders.picker");
-  const isMobile = useIsMobile();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [coords, setCoords] = useState<{ top: number; left: number; minWidth: number } | null>(null);
   const [query, setQuery] = useState("");
 
-  const usesSheet = presentation === "adaptive" && isMobile;
-
   /**
    * Closes the popover and puts focus back where it came from.
    *
-   * Without the second half a keyboard user is dropped on `<body>` after every selection, which was
-   * survivable when this picker only ever appeared once per grid cell inside a form and is not now:
-   * the review screen mounts one per product row, and choosing a category is the main thing done
-   * there. The sheet manages its own focus, so this is the popover's job only.
+   * Without the second half a keyboard user is dropped on `<body>` after every selection.
    */
   const closeAndRestoreFocus = useCallback(() => {
     onOpenChange(false);
@@ -122,18 +88,18 @@ export default function ItemTypePicker({
 
   // Reset query each time the picker opens; focus the search input.
   useEffect(() => {
-    if (!open || usesSheet) return;
+    if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQuery("");
     requestAnimationFrame(() => searchRef.current?.focus());
-  }, [open, usesSheet]);
+  }, [open]);
 
   // Position via Portal + fixed coords. Recompute on outer-document scroll
   // (so the popover follows the trigger when the page scrolls) but ignore
   // scroll events originating inside the listbox itself (so the user can
   // wheel-scroll or grab the scrollbar to navigate long option lists).
   useLayoutEffect(() => {
-    if (!open || usesSheet) {
+    if (!open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setCoords(null);
       return;
@@ -156,10 +122,10 @@ export default function ItemTypePicker({
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", compute);
     };
-  }, [open, usesSheet]);
+  }, [open]);
 
   useEffect(() => {
-    if (!open || usesSheet) return;
+    if (!open) return;
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (triggerRef.current?.contains(target)) return;
@@ -168,7 +134,7 @@ export default function ItemTypePicker({
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open, onOpenChange, usesSheet]);
+  }, [open, onOpenChange]);
 
   const filteredKeys = useMemo(() => {
     const folded = foldSearchText(query);
@@ -176,23 +142,8 @@ export default function ItemTypePicker({
     return productTypeKeys.filter((key) => foldSearchText(tProductTypes(key)).includes(folded));
   }, [productTypeKeys, query, tProductTypes]);
 
-  // Built only where a sheet can render. In `popover` presentation (every row of the manual item
-  // grid) it would be a whole-catalog map per mounted row that nothing ever reads.
-  const sheetOptions = useMemo(
-    () =>
-      !usesSheet
-        ? []
-        : productTypeKeys.map((key) => {
-            const Icon = getStoreProductTypeIcon(key);
-            const label = tProductTypes(key);
-            return { value: key, label, icon: <Icon />, searchText: label };
-          }),
-    [productTypeKeys, tProductTypes, usesSheet],
-  );
-
   const listboxId = `item-type-listbox-${instanceId}`;
   const selectedLabel = value ? tProductTypes(value) : null;
-  const isChip = appearance === "chip";
   const iconNode = value
     ? createElement(getStoreProductTypeIcon(value), { size: 12, "aria-hidden": true, className: "shrink-0" })
     : null;
@@ -203,64 +154,24 @@ export default function ItemTypePicker({
         ref={triggerRef}
         id={triggerId}
         type="button"
-        aria-haspopup={usesSheet ? "dialog" : "listbox"}
+        aria-haspopup="listbox"
         aria-expanded={open}
-        aria-controls={open && !usesSheet ? listboxId : undefined}
+        aria-controls={open ? listboxId : undefined}
         aria-label={ariaLabelFor(selectedLabel ?? placeholder)}
         onClick={() => onOpenChange(!open)}
         onKeyDown={onKeyDown}
-        className={
-          isChip
-            ? cn(
-                // Same 44px tap target every other control on the review screen uses on a phone,
-                // relaxing to the denser desktop geometry once a pointer is doing the aiming.
-                "flex min-h-[44px] max-w-full items-center gap-[var(--space-1)] md:min-h-[32px]",
-                "rounded-[var(--radius-md)] px-[var(--space-2)] py-[var(--space-1)] [font-size:var(--text-caption)]",
-                "[background:var(--surface)]",
-                // Longhand, not the `border` shorthand: the shorthand resets `border-color` and
-                // wins over the `hover:` variant below, which would leave the hover state dead.
-                "[border-width:1px] [border-style:solid] [border-color:var(--border)]",
-                "[transition:border-color_var(--motion-fast)_var(--ease-emphasis)]",
-                "hover:[border-color:var(--border-strong)]",
-                value ? "[color:var(--text-primary)]" : "[color:var(--text-muted)]",
-                "focus-visible:[box-shadow:0_0_0_2px_var(--focus-ring)] focus-visible:outline-none",
-              )
-            : cn(
-                "flex w-full items-center gap-1 rounded-[5px] px-1 py-1.5 text-left text-[12px] whitespace-nowrap",
-                "focus:outline-none focus:[background:color-mix(in_oklch,var(--accent)_8%,transparent)]",
-                selectedLabel ? "[color:var(--text-secondary)]" : "[color:var(--text-muted)]",
-              )
-        }
+        className={cn(
+          "flex w-full items-center gap-1 rounded-[5px] px-1 py-1.5 text-left text-[12px] whitespace-nowrap",
+          "focus:outline-none focus:[background:color-mix(in_oklch,var(--accent)_8%,transparent)]",
+          selectedLabel ? "[color:var(--text-secondary)]" : "[color:var(--text-muted)]",
+        )}
       >
         {iconNode}
-        <span className={isChip ? "truncate" : inlineChevron ? "min-w-0 truncate" : "min-w-0 flex-1 truncate"}>
-          {selectedLabel ?? placeholder}
-        </span>
-        {isChip ? (
-          <ChevronsUpDown size={12} className="shrink-0 [color:var(--text-muted)]" aria-hidden />
-        ) : (
-          <ChevronDown
-            size={inlineChevron ? 14 : 10}
-            className={cn("shrink-0", inlineChevron ? "text-text-muted" : "opacity-50")}
-            aria-hidden
-          />
-        )}
+        <span className="min-w-0 flex-1 truncate">{selectedLabel ?? placeholder}</span>
+        <ChevronDown size={10} className="shrink-0 opacity-50" aria-hidden />
       </button>
 
-      {usesSheet && (
-        <MobilePicker
-          open={open}
-          onOpenChange={onOpenChange}
-          title={tPicker("productTypeTitle")}
-          searchPlaceholder={tPicker("productTypeSearch")}
-          emptyLabel={tPicker("productTypeEmpty")}
-          options={sheetOptions}
-          selectedValue={value}
-          onSelect={onChange}
-        />
-      )}
-
-      {!usesSheet && open && coords && (
+      {open && coords && (
         <Portal>
           <div
             ref={popoverRef}

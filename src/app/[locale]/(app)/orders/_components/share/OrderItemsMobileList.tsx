@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/core/Button/Button";
 import FieldErrorMsg from "@/components/core/FieldErrorMsg";
@@ -9,8 +9,8 @@ import { cn } from "@/lib/styles";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { formatAmount } from "@/lib/currency";
-import { type ItemRow, createEmptyRow } from "./OrderItemsGrid";
-import OrderAddProductSheet, { type ProductFormValue } from "./OrderAddProductSheet";
+import { type ItemRow, type ItemRowErrors, type PaidCells, createEmptyRow } from "./OrderItemsGrid";
+import OrderAddProductSheet, { type PaidSheetConfig, type ProductFormValue } from "./OrderAddProductSheet";
 
 type Props = {
   rows: ItemRow[];
@@ -19,22 +19,14 @@ type Props = {
   productTypeKeys: string[];
   tProductTypes: (key: string) => string;
   nextRowId: () => string;
-  /** Forwarded to the edit sheet; see `OrderAddProductSheet`. */
-  showQuantity?: boolean;
   /** Forwarded to the sheet; see `OrderAddProductSheet`. */
   priceRequired?: boolean;
-  /** Same shape as `OrderItemsGrid`. The compact row names its price error, the one a list can point at. */
-  itemErrors?: Record<string, { name?: string; quantity?: string; unitPrice?: string }>;
-  /** Compact intake composition; manual forms keep their card rows and add button. */
-  compact?: boolean;
-  showAddButton?: boolean;
-  /** Intake removes empty groups instead of retaining a hidden placeholder after deletion. */
+  /** Same shape as `OrderItemsGrid`. The compact row names its money errors, the ones a list can point at. */
+  itemErrors?: Record<string, ItemRowErrors>;
+  /** Shows what was paid on each row and lets the sheet change it. */
+  paid?: PaidCells & Pick<PaidSheetConfig, "helper" | "follow">;
+  /** Off once photos filled the list: every row is then a product, never the blank starting one. */
   keepEmptyRow?: boolean;
-  onCategoryPicked?: (rowId: string) => void;
-  renderRowAction?: (row: ItemRow) => ReactNode;
-  /** Opt-in review rows own the full outline, including their trailing actions. */
-  containRowActions?: boolean;
-  formatPrice?: (minorUnits: number) => string;
 };
 
 export default function OrderItemsMobileList({
@@ -44,16 +36,10 @@ export default function OrderItemsMobileList({
   productTypeKeys,
   tProductTypes,
   nextRowId,
-  showQuantity = true,
   priceRequired = false,
   itemErrors = {},
-  compact = false,
-  showAddButton = true,
+  paid,
   keepEmptyRow = true,
-  onCategoryPicked,
-  renderRowAction,
-  containRowActions = false,
-  formatPrice,
 }: Props) {
   const t = useTranslations("orders.create");
   const tAdd = useTranslations("orders.create.addProduct");
@@ -77,6 +63,7 @@ export default function OrderItemsMobileList({
         ? rows.map((row) => (row === placeholder ? { ...newRow, rowId: row.rowId } : row))
         : [...rows, newRow],
     );
+    if (val.paid !== undefined) paid?.onChange(placeholder?.rowId ?? newRow.rowId, val.paid);
   };
 
   const handleEdit = (rowId: string, val: ProductFormValue) => {
@@ -93,6 +80,7 @@ export default function OrderItemsMobileList({
           : r,
       ),
     );
+    if (val.paid !== undefined) paid?.onChange(rowId, val.paid);
   };
 
   const handleDelete = (rowId: string) => {
@@ -122,9 +110,10 @@ export default function OrderItemsMobileList({
             const Icon = row.productTypeKey ? getStoreProductTypeIcon(row.productTypeKey) : null;
             const qty = parseInt(row.quantity, 10) || 1;
             const priceCents = parseDecimalToMinorUnits(row.unitPrice, currencyCode);
-            const priceLabel =
-              priceCents != null ? (formatPrice?.(priceCents) ?? formatAmount(priceCents, currencyCode)) : null;
-            const priceError = itemErrors[row.rowId]?.unitPrice;
+            const priceLabel = priceCents != null ? formatAmount(priceCents, currencyCode) : null;
+            const priceError = itemErrors[row.rowId]?.unitPrice ?? itemErrors[row.rowId]?.paid;
+            const paidCents = paid ? parseDecimalToMinorUnits(paid.values[row.rowId] ?? "", currencyCode) : null;
+            const paidShare = paid?.shares[row.rowId];
             const priceErrorId = `item-price-error-${row.rowId}`;
             const rowBody = (
               <>
@@ -139,25 +128,20 @@ export default function OrderItemsMobileList({
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-primary)]">
-                    {row.name.trim() || (compact ? tAdd("namePlaceholder") : tAdd("unnamed"))}
+                    {row.name.trim() || tAdd("unnamed")}
                   </span>
                   <span className="text-[11px] [color:var(--text-muted)]">
-                    {/* "×1" on every row is noise where quantity is fixed at one by construction. */}
-                    {showQuantity ? `×${qty}${priceLabel ? ` · ${priceLabel}` : ""}` : (priceLabel ?? "")}
+                    {`×${qty}${priceLabel ? ` · ${priceLabel}` : ""}`}
+                    {paidCents
+                      ? ` · ${tAdd("paidMeta", { amount: formatAmount(paidCents, currencyCode) })}${paidShare ? ` (${paidShare})` : ""}`
+                      : ""}
                   </span>
                 </span>
               </>
             );
 
             return (
-              <li
-                key={row.rowId}
-                className={cn(
-                  "flex flex-wrap items-stretch gap-1.5",
-                  containRowActions && "items-center rounded-[var(--radius-lg)] border pr-1",
-                  containRowActions && (priceError ? "border-destructive" : "border-border"),
-                )}
-              >
+              <li key={row.rowId} className="flex flex-wrap items-stretch gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSheet({ open: true, rowId: row.rowId })}
@@ -165,14 +149,8 @@ export default function OrderItemsMobileList({
                   data-invalid={priceError ? "true" : undefined}
                   className={cn(
                     "flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left",
-                    containRowActions
-                      ? "min-h-11"
-                      : compact
-                        ? "[border-bottom:1px_solid_var(--border)]"
-                        : cn(
-                            "[background:var(--surface)]",
-                            priceError ? "[border:1px_solid_var(--destructive)]" : "[border:1px_solid_var(--border)]",
-                          ),
+                    "[background:var(--surface)]",
+                    priceError ? "[border:1px_solid_var(--destructive)]" : "[border:1px_solid_var(--border)]",
                     "hover:[background:color-mix(in_oklch,var(--text-primary)_3%,transparent)]",
                     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
                   )}
@@ -180,9 +158,8 @@ export default function OrderItemsMobileList({
                   {rowBody}
                   <Pencil size={14} className="shrink-0 [color:var(--text-muted)]" aria-label={tAdd("editAria")} />
                 </button>
-                {renderRowAction?.(row)}
                 {priceError && (
-                  <FieldErrorMsg id={priceErrorId} className={cn("basis-full px-2.5", containRowActions && "pb-2")}>
+                  <FieldErrorMsg id={priceErrorId} className="basis-full px-2.5">
                     {priceError}
                   </FieldErrorMsg>
                 )}
@@ -192,21 +169,18 @@ export default function OrderItemsMobileList({
         </ul>
       )}
 
-      {showAddButton && (
-        <Button
-          type="button"
-          variant="tonal"
-          size="sm"
-          fullWidth
-          leadingIcon={<Plus size={14} aria-hidden />}
-          onClick={() => setSheet({ open: true, rowId: null })}
-        >
-          {t("addProductButton")}
-        </Button>
-      )}
+      <Button
+        type="button"
+        variant="tonal"
+        size="sm"
+        fullWidth
+        leadingIcon={<Plus size={14} aria-hidden />}
+        onClick={() => setSheet({ open: true, rowId: null })}
+      >
+        {t("addProductButton")}
+      </Button>
 
       <OrderAddProductSheet
-        showQuantity={showQuantity}
         priceRequired={priceRequired}
         open={sheet.open}
         onOpenChange={(o) => setSheet({ open: o, rowId: o ? sheet.rowId : null })}
@@ -215,7 +189,15 @@ export default function OrderItemsMobileList({
         productTypeKeys={productTypeKeys}
         tProductTypes={tProductTypes}
         currencyCode={currencyCode}
-        onCategoryConfirmed={editingRow ? () => onCategoryPicked?.(editingRow.rowId) : undefined}
+        paid={
+          paid && !paid.readOnly
+            ? {
+                value: editingRow ? (paid.values[editingRow.rowId] ?? "") : "",
+                helper: paid.helper,
+                follow: paid.follow,
+              }
+            : undefined
+        }
         onSubmit={(val) => {
           if (editingRow) handleEdit(editingRow.rowId, val);
           else handleAdd(val);

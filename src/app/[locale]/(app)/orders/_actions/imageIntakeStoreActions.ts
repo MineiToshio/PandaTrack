@@ -11,11 +11,12 @@ import {
   recordConfirmedStoreMatch,
   type RecordConfirmedStoreMatchOutcome,
 } from "@/lib/data/stores/storeMatchingMutations";
+import { COUNTRY_CODES } from "@/lib/catalog/collectorCountries";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import type { StoreStatus } from "../../../../../../generated/prisma/client";
 
 /**
- * Store actions for the image-intake review screen: inline creation on an `unknown` match, and
+ * Store actions for the order form: inline creation of a store that is not on the list, and
  * confirming a match (a "Cambiar" correction, or picking a candidate out of an `ambiguous` list)
  * so the phone association is remembered for next time.
  *
@@ -33,6 +34,8 @@ const createStoreFromIntakeInputSchema = z.object({
   wasAmbiguous: z.boolean().optional(),
   /** True to proceed despite a `possible-duplicate` response already shown to the user once. */
   confirmDuplicate: z.boolean().optional(),
+  /** Answers a `country-required` response: the collector has no country in their settings. */
+  countryCode: z.enum(COUNTRY_CODES).optional(),
   expectedUserId: z.string().optional(),
   source: z.enum(["manual", "image"]).default("image"),
 });
@@ -50,8 +53,8 @@ export type CreateStoreFromIntakeResult =
     };
 
 /**
- * Creates a `PENDING` (or, for an admin, `APPROVED`) store from the review screen's inline creation
- * card, without leaving the screen. Guarded by the same near-duplicate check the manual store form
+ * Creates a `PENDING` (or, for an admin, `APPROVED`) store from the order form's store field,
+ * without leaving the screen. Guarded by the same near-duplicate check the manual store form
  * shows before submit (`findDuplicateCandidatesInCountry`), so this path cannot bypass the store
  * layer's duplicate protection: a caller who sees `possible-duplicate` must either pick one of the
  * returned candidates instead, or resubmit with `confirmDuplicate: true` to proceed anyway.
@@ -71,10 +74,10 @@ export async function createStoreFromIntakeAction(rawInput: unknown): Promise<Cr
   if (expectedUserId && expectedUserId !== userId) return { ok: false, code: "unauthorized" };
 
   const preferences = await getCollectorPreferencesSnapshot(userId);
-  const countryCode = preferences?.preferredCountryCode ?? null;
+  const countryCode = preferences?.preferredCountryCode ?? parsed.data.countryCode ?? null;
   if (!countryCode) {
-    // Intake never asks for a country: it is inferred from the collector's own settings. Without
-    // one there is nothing honest to persist on the new store's required countryCode.
+    // Inferred from the collector's own settings. Without one the form asks for it and tries again:
+    // there is nothing honest to persist on the new store's required countryCode.
     return { ok: false, code: "country-required" };
   }
 

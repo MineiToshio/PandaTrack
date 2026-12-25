@@ -58,18 +58,6 @@ describe("signOutClient", () => {
     expect(callOrder.indexOf("clearAllPendingSettlements")).toBeLessThan(callOrder.indexOf("signOut"));
   });
 
-  it("clears the manual intake draft before the sign-out request", async () => {
-    const key = "pandatrack:imageIntake:manualPrefill";
-    window.sessionStorage.setItem(key, JSON.stringify({ userId: "A", draft: "private screenshot data" }));
-    signOutMock.mockImplementationOnce(async (options: SignOutOptions) => {
-      expect(window.sessionStorage.getItem(key)).toBeNull();
-      options.fetchOptions?.onSuccess?.();
-    });
-
-    await signOutClient();
-    expect(window.sessionStorage.getItem(key)).toBeNull();
-  });
-
   it("keeps a payment still without an answer for its owner, and for nobody else", async () => {
     const attempt = { key: "0b6d6d0e-6a5e-4f0e-9a43-0a4f0f0a1b2c", storeId: "s1" };
     writePendingAttempt("A", attempt);

@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from "lucide-react";
+import { es } from "react-day-picker/locale/es";
 import { DayPicker, type ChevronProps, type DateRange } from "react-day-picker";
 import Portal from "@/components/core/Portal";
 import { cn } from "@/lib/styles";
@@ -70,6 +71,8 @@ function formatRange(from: Date | null, to: Date | null, locale: string): string
  * 150 + 1 + 24 + 252 + 24 + 252 + 17 (slack) = 720.
  */
 const POPUP_WIDTH_PX = 720;
+/** Without the shortcuts rail the calendar keeps its own width instead of floating in an empty column. */
+const POPUP_WIDTH_WITHOUT_PRESETS_PX = POPUP_WIDTH_PX - 150;
 /**
  * Mobile popup width = calendar wrapper padding (24) + single month (252) + ~20
  * slack for the floating prev/next chevrons that sit outside the month-caption
@@ -119,7 +122,8 @@ export default function DateRangePickerInput({
     const viewportHeight = window.innerHeight;
     const isMobile = viewportWidth < MOBILE_BREAKPOINT_PX;
     // Mobile: hug the single-month width (no empty gutters). Desktop: full 660px (two months side-by-side).
-    const width = isMobile ? Math.min(viewportWidth - VIEWPORT_PADDING_PX * 2, POPUP_WIDTH_MOBILE_PX) : POPUP_WIDTH_PX;
+    const desktopWidth = presets?.length ? POPUP_WIDTH_PX : POPUP_WIDTH_WITHOUT_PRESETS_PX;
+    const width = isMobile ? Math.min(viewportWidth - VIEWPORT_PADDING_PX * 2, POPUP_WIDTH_MOBILE_PX) : desktopWidth;
     const popupHeight = popupRef.current?.getBoundingClientRect().height ?? 420;
     // Prefer right edge of trigger as anchor → popup hangs to the left.
     let left = rect.right - width;
@@ -344,6 +348,7 @@ export default function DateRangePickerInput({
             )}
             <div className="flex flex-1 justify-center p-3">
               <DayPicker
+                locale={locale.startsWith("es") ? es : undefined}
                 mode="range"
                 numberOfMonths={popupPos?.isMobile ? 1 : numberOfMonths}
                 selected={selectedRange}
@@ -364,7 +369,8 @@ export default function DateRangePickerInput({
                     "pointer-events-auto inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-md)] [border:1px_solid_var(--border)] [background:var(--surface-elevated)] [color:var(--text-primary)] hover:[background:color-mix(in_oklch,var(--accent)_12%,transparent)] hover:[color:var(--accent)] hover:[border-color:color-mix(in_oklch,var(--accent)_28%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 disabled:pointer-events-none transition-colors",
                   weeks: "space-y-1",
                   weekdays: "flex",
-                  weekday: "w-9 text-center text-xs [font-weight:var(--font-weight-medium-body)] [color:var(--text-muted)]",
+                  weekday:
+                    "w-9 text-center text-xs [font-weight:var(--font-weight-medium-body)] [color:var(--text-muted)]",
                   week: "flex",
                   day: "w-9 h-9 p-0 flex items-center justify-center",
                   day_button:

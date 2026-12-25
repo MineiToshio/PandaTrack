@@ -1,14 +1,12 @@
 import type { ImageIntakeDraft } from "@/lib/imageIntake/draftSchema";
 import type { UploadValidationErrorCode } from "@/lib/imageIntake/validateUpload";
-import type { ProgressionDelta } from "@/lib/data/progression/accrual";
 
 /**
- * Wire contract shared by the image-intake Server Actions and the review UI.
+ * Wire contract shared by the photo reading Server Action and the purchase form.
  *
- * It lives in its own module rather than inside either action because a `"use server"` file may
- * only export async functions: constants and types would break the build there. Keeping both
- * actions' shapes side by side also makes the one structural rule of this feature visible in a
- * single place, that extraction and persistence never meet in the same module.
+ * It lives in its own module rather than inside the action because a `"use server"` file may only
+ * export async functions: constants and types would break the build there. Nothing here saves
+ * anything: a reading only fills the form, and the form saves through the action every purchase uses.
  */
 
 /** Form field every compressed image segment is attached under. */
@@ -94,48 +92,3 @@ export type ImageIntakeExtractResult =
       imageWidth?: number;
       imageHeight?: number;
     };
-
-/** Every reason confirming a reviewed draft can fail. */
-export type ImageIntakeSaveErrorCode =
-  | "unauthorized"
-  | "account-changed"
-  | "invalid-draft"
-  | "store-required"
-  | "total-required"
-  // A product without a price that the total leaves nothing for. Saving it would store a zero.
-  | "price-required"
-  // A total of zero beside a product that does have a price. Saving it would store that price as a gift.
-  | "total-zero"
-  | "store-not-found"
-  | "invalid-product-type"
-  | "server-error";
-
-export type ImageIntakeSaveResult =
-  | {
-      ok: true;
-      orderId: string;
-      batchId?: string;
-      productIds?: string[];
-      paymentIds?: string[];
-      paymentsRecorded: number;
-      paymentsSkipped: number;
-      /**
-       * Payment rows that carried a breakdown and were not written, as indexes into `draft.payments`.
-       *
-       * It exists because a dropped row costs more than it used to: a payment the server refuses is
-       * two fields the collector can retype, but a payment with a breakdown is up to N hand-typed
-       * lines, and dropping those in silence is the failure this field makes impossible.
-       */
-      skippedBreakdownIndexes: number[];
-      /** Rows written WITHOUT their breakdown because a position no longer resolved. Money went in. */
-      breakdownDropped: number;
-      /**
-       * What the order this save created credited, so the client can raise the unlock surfaces over
-       * the intake screen the same way every other creating flow does (`FR-12-13`, `FR-12-36`).
-       *
-       * Absent on the idempotent replay branch: that branch creates no order, so it credits nothing.
-       * `null` means the credit itself failed and the delta is unknown, never that it was zero.
-       */
-      progression?: ProgressionDelta | null;
-    }
-  | { ok: false; code: ImageIntakeSaveErrorCode };

@@ -1,29 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import posthog from "posthog-js";
-import type { LucideProps } from "lucide-react";
-import { Check, CircleDollarSign, Info, NotebookPen, Plus, ShoppingCart, Store } from "lucide-react";
+import { AlertTriangle, Check, Info, NotebookPen, Plus, ShoppingCart } from "lucide-react";
 import BackNavLink from "@/components/core/BackNavLink";
 import Button from "@/components/core/Button/Button";
-import Card from "@/components/core/Card";
-import Checkbox from "@/components/core/Checkbox";
 import DatePickerInput from "@/components/core/DatePickerInput";
 import FieldErrorMsg from "@/components/core/FieldErrorMsg";
 import Input from "@/components/core/Input";
 import Select from "@/components/core/Select";
 import Textarea from "@/components/core/Textarea";
-import ToggleChoiceGroup from "@/components/core/ToggleChoiceGroup";
 import AlertBanner from "@/components/modules/AlertBanner";
 import { AsideSummary, AsideSummaryRow } from "@/components/modules/AsideSummary";
-import Modal from "@/components/modules/Modal/Modal";
-import SectionTitleWithAccent from "@/components/modules/SectionTitleWithAccent";
-import { StoreCombobox } from "@/components/modules/StoreCombobox";
 import { useProgressionFeedback } from "@/contexts/ProgressionFeedbackContext";
+import { useToast } from "@/contexts/ToastContext";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { ALLOWED_COLLECTOR_BASE_CURRENCY_CODES } from "@/lib/catalog/collectorCountries";
+import {
+  ALLOWED_COLLECTOR_BASE_CURRENCY_CODES,
+  isAllowedCollectorBaseCurrency,
+} from "@/lib/catalog/collectorCountries";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { formatAmountSymbolOnly, formatCentsForInput } from "@/lib/currency";
 import { parseRateInput, sanitizeDecimalInput, sanitizeRateInput } from "@/lib/decimalInput";
@@ -34,28 +31,29 @@ import {
   toLocalIsoDateString,
   utcDomainDateToLocal,
 } from "@/lib/domainDate";
-import {
-  deriveManualFormPrefill,
-  formatPhotoAmount,
-  reformatPhotoInput,
-  readAndClearManualPrefillStash,
-  type ManualFormPrefill,
-} from "@/lib/imageIntake/manualPrefillStash";
+import { fetchTodayRate } from "@/lib/fx/exchangeRates";
+import { deriveIntakeFill, formatPhotoAmount, reformatPhotoInput } from "@/lib/imageIntake/intakeFormFill";
+import type { ImageIntakeQuotaSnapshot } from "@/lib/imageIntake/quota";
 import { parseDecimalToMinorUnits } from "@/lib/money/parseDecimalToMinorUnits";
 import { exchangeRateSchema } from "@/lib/orders/orderValidation";
 import { defaultEditedTotal } from "@/lib/orders/productAllocation";
 import { describeUnpricedShare, findUncoveredLines, isZeroTotalWithPrices } from "@/lib/orders/productPricing";
 import { cn } from "@/lib/styles";
-import { createStoreFromIntakeAction } from "../../_actions/imageIntakeStoreActions";
 import type { OrderActionResult } from "../../_actions/orderActions";
-import { checkManualSplit, planInitialPaymentSplit, toInitialPaymentLines } from "../../_utils/initialPaymentSplit";
 import DiscrepancyModal from "./DiscrepancyModal";
 import { focusFirstInvalidField } from "./focusFirstInvalidField";
-import InitialPaymentSplit from "./InitialPaymentSplit";
+import FxRateAttribution from "./FxRateAttribution";
 import OrderDeliveryRangeField from "./OrderDeliveryRangeField";
-import OrderItemsGrid, { createEmptyRow, type ItemRow } from "./OrderItemsGrid";
+import OrderDraftAccountBoundary from "./OrderDraftAccountBoundary";
+import OrderItemsGrid, { createEmptyRow, type ItemRow, type ItemRowErrors, type PaidCells } from "./OrderItemsGrid";
 import OrderItemsMobileList from "./OrderItemsMobileList";
-import { useToast } from "@/contexts/ToastContext";
+import OrderStoreField from "./OrderStoreField";
+import PaidAmountField from "./PaidAmountField";
+import PhotoIntakePanel from "./photoIntake/PhotoIntakePanel";
+import type { PhotoReading } from "./photoIntake/usePhotoReading";
+import { Field, FIELD_HELPER_CLASS, fieldErrorId, FormSection, TotalField } from "./ProductFormParts";
+import { useIntakeDraft, type IntakeField } from "./useIntakeDraft";
+import { NOTHING_PAID, usePaidColumn, type PaidEntry } from "./usePaidColumn";
 
 type ProductEdit = {
   id: string;
@@ -86,12 +84,12 @@ type Props = {
   baseCurrencyCode: string | null;
   today: Date;
   product?: ProductEdit;
+  /** Photos left to read. Only a new purchase offers photos, and only with a base currency. */
+  photoQuota?: ImageIntakeQuotaSnapshot | null;
   action: (previous: OrderActionResult | null, form: FormData) => Promise<OrderActionResult>;
 };
 
-type PaymentMode = "none" | "advance" | "full";
-
-type RowErrors = Record<string, { name?: string; quantity?: string; unitPrice?: string }>;
+type RowErrors = Record<string, ItemRowErrors>;
 
 type FieldErrors = {
   store?: string;
@@ -101,23 +99,29 @@ type FieldErrors = {
   range?: string;
   items?: string;
   total?: string;
-  advance?: string;
+  paid?: string;
   paymentDate?: string;
-  split?: string;
 };
 
-/** Label recipe every form in the Orders module uses. */
-const FIELD_LABEL_CLASS = "text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]";
-const FIELD_HELPER_CLASS = "text-[11.5px] [color:var(--text-muted)]";
-const APPROXIMATE_HELPER_ID = "prices-approximate-helper";
+const isoToLocalDate = (iso: string) => utcDomainDateToLocal(new Date(`${iso}T00:00:00.000Z`));
+/** The stored precision is six decimals, but "3.5" is what belongs in a field a person reads. */
+const formatRateForInput = (rate: number) => String(Number(rate.toFixed(6)));
 
 /**
- * The one-screen manual purchase form (create) and the single-product edit form, built from the
- * same pieces as every other form in Orders: outlined section cards with an accent title, the
- * shared store, date, range and product-row fields, a summary aside on desktop and a sticky action
- * bar on mobile.
+ * The form of a new purchase, by hand and with photos, and the one that edits a single product. Both
+ * share the same pieces as every other form in Orders: outlined section cards with an accent title, a
+ * summary aside on desktop and a sticky action bar on mobile.
  */
-export default function ProductForm({
+export default function ProductForm(props: Props) {
+  if (props.product) return <ProductFormContent {...props} />;
+  return (
+    <OrderDraftAccountBoundary userId={props.userId}>
+      {(discardDraft) => <ProductFormContent {...props} onAccountChanged={discardDraft} />}
+    </OrderDraftAccountBoundary>
+  );
+}
+
+function ProductFormContent({
   userId,
   returnTo,
   stores,
@@ -126,8 +130,10 @@ export default function ProductForm({
   baseCurrencyCode,
   today,
   product,
+  photoQuota = null,
   action,
-}: Props) {
+  onAccountChanged,
+}: Props & { onAccountChanged?: () => void }) {
   const t = useTranslations("orders.products");
   const tValidation = useTranslations("orders.validation");
   const tErrors = useTranslations("orders.error");
@@ -167,25 +173,21 @@ export default function ProductForm({
         ]
       : [createEmptyRow("row-1")],
   );
-  const [intakeUsageId, setIntakeUsageId] = useState<string>();
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>("none");
-  const [advance, setAdvance] = useState("");
-  const [splitManual, setSplitManual] = useState(false);
-  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
   const [enteredTotal, setEnteredTotal] = useState<string | null>(null);
   const [pendingEdit, setPendingEdit] = useState<FormData | null>(null);
-  const [photo, setPhoto] = useState<ManualFormPrefill & { fixedTotal: boolean }>();
-  const photoPaymentCount = photo?.payment?.count ?? 0;
+  const intake = useIntakeDraft(initialStoreId ? ["store"] : []);
+  const { reading } = intake;
+  const [isReadingPhotos, setIsReadingPhotos] = useState(false);
+  const [isRateTyped, setIsRateTyped] = useState(false);
+  const [rateLookup, setRateLookup] = useState<{ pair: string; date: string | null } | null>(null);
   const [paymentDate, setPaymentDate] = useState<Date | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [rowErrors, setRowErrors] = useState<RowErrors>({});
   /** A save was refused over a total that does not fit the prices. What to mark is derived live below. */
   const [showUncovered, setShowUncovered] = useState(false);
-  const [pricesApproximate, setPricesApproximate] = useState(false);
   /** Counts refused saves, so the focus moves once the errors they raised are on screen. */
   const [refusedSaves, setRefusedSaves] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [creatingStore, setCreatingStore] = useState(false);
   const [busy, startTransition] = useTransition();
 
   function nextRowId() {
@@ -193,75 +195,15 @@ export default function ProductForm({
     return `row-${rowCounter.current}`;
   }
 
-  // The browser-only photo handoff is consumed once for this account.
-  /* eslint-disable react-hooks/set-state-in-effect -- hydrate a one-shot sessionStorage payload */
-  useEffect(() => {
-    if (product) return;
-    const handoff = readAndClearManualPrefillStash(userId);
-    if (!handoff) return;
-    const prefill = deriveManualFormPrefill(
-      handoff.draft,
-      stores.map(({ id }) => id),
-    );
-    const prefillCurrency = prefill.currencyCode ?? baseCurrencyCode ?? "";
-    if (handoff.review?.exchangeRate) setExchangeRate(String(handoff.review.exchangeRate));
-    if (prefill.storeId) setStoreId(prefill.storeId);
-    if (prefill.currencyCode) setCurrency(prefill.currencyCode);
-    if (prefill.orderDateIso) setPurchaseDate(utcDomainDateToLocal(new Date(`${prefill.orderDateIso}T00:00:00.000Z`)));
-    else if (handoff.draft.orderDate.value) setPurchaseDate(null);
-    const pricesKnown = prefill.items.every(({ unitPriceMinorUnits }) => unitPriceMinorUnits !== null);
-    const originalSum = prefill.items.reduce((sum, item) => sum + (item.unitPriceMinorUnits ?? 0), 0);
-    setPhoto({
-      ...prefill,
-      totalCostMinorUnits: handoff.review?.originalTotalMinor ?? prefill.totalCostMinorUnits,
-      fixedTotal: handoff.review?.fixedTotal ?? (!pricesKnown || originalSum !== prefill.totalCostMinorUnits),
-      pricesChanged: handoff.review?.pricesChanged,
-    });
-    if (prefill.payment) {
-      setPaymentMode("advance");
-      if (prefill.payment.amountMinor !== null)
-        setAdvance(formatPhotoAmount(prefill.payment.amountMinor, prefillCurrency));
-      const amounts = new Map<number, number>();
-      for (const entry of handoff.review?.breakdown ?? []) {
-        if (entry.isAutomatic) continue;
-        for (const { position, amountMinor } of entry.lines)
-          amounts.set(position, (amounts.get(position) ?? 0) + amountMinor);
-      }
-      if (amounts.size) {
-        setSplitManual(true);
-        setSplitValues(
-          Object.fromEntries(
-            prefill.items.map((_, index) => [
-              `row-${index + 1}`,
-              formatPhotoAmount(amounts.get(index + 1) ?? 0, prefillCurrency),
-            ]),
-          ),
-        );
-      }
-      if (prefill.payment.dateIso) setPaymentDate(utcDomainDateToLocal(new Date(prefill.payment.dateIso)));
-    }
-    if (prefill.items.length) {
-      rowCounter.current = prefill.items.length;
-      setRows(
-        prefill.items.map((item, index) => ({
-          ...createEmptyRow(`row-${index + 1}`),
-          name: item.name,
-          productTypeKey: item.productTypeKey ?? "",
-          unitPrice:
-            item.unitPriceMinorUnits == null ? "" : formatPhotoAmount(item.unitPriceMinorUnits, prefillCurrency),
-        })),
-      );
-    }
-    setIntakeUsageId(handoff.usageId ?? "");
-  }, [baseCurrencyCode, product, stores, userId]);
-  /* eslint-enable react-hooks/set-state-in-effect */
-
   useEffect(() => {
     if (refusedSaves) focusFirstInvalidField(formRef.current);
   }, [refusedSaves]);
 
   const editRow = rows[0];
-  const products = rows.map((row) => ({
+  // A row the photos brought always counts, even without a name: it is a product still to be named.
+  const isBlankRow = (row: ItemRow) => !row.name.trim() && !row.unitPrice.trim() && !intake.readRowIds.has(row.rowId);
+  const filledRows = rows.filter((row) => !isBlankRow(row));
+  const products = (isEdit ? rows : filledRows).map((row) => ({
     key: row.rowId,
     name: row.name.trim(),
     unitPrice: parseDecimalToMinorUnits(row.unitPrice, currency),
@@ -272,71 +214,94 @@ export default function ProductForm({
   const editQuantity = products[0]?.quantity;
   const isCounted = (item: (typeof products)[number]) => Number.isSafeInteger(item.quantity) && item.quantity >= 1;
   const isPriced = (item: (typeof products)[number]) => item.unitPrice !== null && isCounted(item);
-  const allPricesValid = products.length > 0 && products.every(isPriced);
   const calculatedTotal = products.reduce((sum, item) => sum + (item.quantity || 0) * (item.unitPrice ?? 0), 0);
-  const explicitTotal = isEdit || photo?.totalCostMinorUnits != null;
+  const readTotal = reading?.fill.totalMinor ?? null;
+  // What the photos say stands on its own when the prices do not add up to it.
+  const usesReadTotal =
+    reading !== null &&
+    (enteredTotal !== null ||
+      reading.fill.isTotalFixed ||
+      products.some((item) => item.isBlank && intake.readRowIds.has(item.key)));
+  const explicitTotal = isEdit || usesReadTotal;
+  const keptRowsCost = products.reduce(
+    (sum, item) => (reading?.keptRowIds.has(item.key) ? sum + (item.quantity || 0) * (item.unitPrice ?? 0) : sum),
+    0,
+  );
   const defaultTotal = product
     ? defaultEditedTotal(product, editPrice, editQuantity)
-    : photo?.totalCostMinorUnits != null && (photo.fixedTotal || !allPricesValid)
-      ? photo.totalCostMinorUnits
+    : usesReadTotal
+      ? readTotal === null
+        ? null
+        : readTotal + keptRowsCost
       : calculatedTotal;
-  const lineCost = enteredTotal ?? formatPhotoAmount(defaultTotal, currency);
-  const total = enteredTotal === null ? defaultTotal : (parseDecimalToMinorUnits(enteredTotal, currency) ?? 0);
-  const advanceMinor = parseDecimalToMinorUnits(advance, currency);
-  const paidAtPurchase = paymentMode === "full" ? total : paymentMode === "advance" ? (advanceMinor ?? 0) : 0;
+  const lineCost = enteredTotal ?? (defaultTotal === null ? "" : formatPhotoAmount(defaultTotal, currency));
+  const total =
+    enteredTotal === null ? (defaultTotal ?? calculatedTotal) : (parseDecimalToMinorUnits(enteredTotal, currency) ?? 0);
+  const paid = usePaidColumn({
+    products: products.map(({ key, unitPrice, quantity }) => ({ key, unitPrice, quantity })),
+    totalMinor: total,
+    currency,
+  });
   const currencyOptions = [
     ...new Set([...(product ? [product.currencyCode] : []), ...ALLOWED_COLLECTOR_BASE_CURRENCY_CODES]),
   ];
   const showsRate = Boolean(currency && baseCurrencyCode && currency !== baseCurrencyCode);
+  const lookupPair = reading && showsRate && !isRateTyped ? `${currency}-${baseCurrencyCode}` : null;
+  const foundRate = lookupPair && rateLookup?.pair === lookupPair ? rateLookup : null;
   const storeName = storeOptions.find((store) => store.id === storeId)?.name ?? null;
   const money = (minor: number) => (currency ? formatAmountSymbolOnly(minor, currency, locale) : "—");
   const productTypeKeys = productTypes.map(({ value }) => value);
   const productTypeName = (key: string) => productTypes.find(({ value }) => value === key)?.label ?? key;
   const namedRows = rows.filter((row) => row.name.trim());
 
-  // If a manual split loses its destination, require a decision before falling back to automatic.
-  const splitProducts = products.filter((item) => item.name);
   // Only a photo brings a total of its own, so only there can a product be left without a price.
-  const allowsUnpriced = !isEdit && photo?.totalCostMinorUnits != null && Boolean(intakeUsageId);
+  const allowsUnpriced = !isEdit && usesReadTotal;
   const hasReadableTotal = parseDecimalToMinorUnits(lineCost, currency) !== null;
-  const hasZeroTotal = !isEdit && hasReadableTotal && isZeroTotalWithPrices(total, splitProducts);
+  const hasZeroTotal = !isEdit && hasReadableTotal && isZeroTotalWithPrices(total, products);
   const canShareTotal =
     allowsUnpriced &&
     hasReadableTotal &&
     !hasZeroTotal &&
-    splitProducts.every((item) => isPriced(item) || (item.isBlank && isCounted(item)));
+    products.every((item) => isPriced(item) || (item.isBlank && isCounted(item)));
   const uncoveredKeys = canShareTotal
-    ? findUncoveredLines(total, currency, splitProducts).map((index) => splitProducts[index].key)
+    ? findUncoveredLines(total, currency, products).map((index) => products[index].key)
     : [];
-  const unpricedShare = canShareTotal ? describeUnpricedShare(total, currency, splitProducts) : null;
-  const splitPricesComplete = splitProducts.every(isPriced) || unpricedShare !== null;
-  const aboveZeroCount = splitProducts.filter((item) => item.unitPrice !== null && item.unitPrice > 0).length;
-  const offersApproximate = !isEdit && aboveZeroCount > 0;
-  const offersSplit = !isEdit && paymentMode === "advance" && Boolean(currency) && splitProducts.length > 1;
-  const splitPlan =
-    offersSplit &&
-    splitPricesComplete &&
-    advanceMinor !== null &&
-    advanceMinor > 0 &&
-    (advanceMinor < total || (splitManual && advanceMinor === total))
-      ? planInitialPaymentSplit({
-          products: splitProducts.map(({ key, unitPrice, quantity }) => ({ key, unitPrice, quantity })),
-          advanceMinor,
-          totalMinor: total,
-          currencyCode: currency,
-        })
-      : null;
-  const manualSplitActive = Boolean(splitPlan) && splitManual;
-  const needsSplitReview = paymentMode === "advance" && splitManual && !splitPlan;
-  const needsPhotoRecovery = intakeUsageId === "" && (paymentMode !== "none" || total !== calculatedTotal);
-  const manualAmounts = splitProducts.map(({ key }) => {
-    const raw = splitValues[key]?.trim() ?? "";
-    return raw === "" ? 0 : parseDecimalToMinorUnits(raw, currency);
-  });
-  const manualCheck =
-    splitPlan && advanceMinor !== null
-      ? checkManualSplit({ amounts: manualAmounts, capacities: splitPlan.capacities, advanceMinor })
-      : null;
+  const unpricedShare = canShareTotal ? describeUnpricedShare(total, currency, products) : null;
+  const isEveryPriceKnown = products.length > 0 && products.every(isPriced);
+  // A stated shipping cost counts toward the total: a photo that shows one usually totals with it in.
+  const isTotalMismatched =
+    !isEdit &&
+    usesReadTotal &&
+    hasReadableTotal &&
+    !hasZeroTotal &&
+    isEveryPriceKnown &&
+    calculatedTotal !== total &&
+    calculatedTotal + (reading?.fill.shippingMinor ?? 0) !== total;
+
+  const readPaid = intake.reading?.filled.has("paid") ? reading?.fill.paid : null;
+  const unreadablePaid = readPaid?.kind === "single" && !intake.isTyped("paid") ? readPaid.unreadable : undefined;
+  const combinedPayments =
+    readPaid?.kind === "dated" ? (paid.entry.kind === "dated" ? 0 : readPaid.payments.length) : (readPaid?.count ?? 0);
+  const asksPaymentDate = Boolean(readPaid) && paid.entry.kind !== "dated" && paid.paidMinor > 0;
+  const isPaymentDateMissing = readPaid?.kind === "single" && readPaid.isDateInvalid && !paymentDate;
+  // Reading never converts: amounts read in one currency stay as numbers in whichever the form has.
+  const readCurrencyCode = reading && !reading.fill.currency.isAssumed ? reading.fill.currency.code : null;
+  const isReadCurrencyIgnored = readCurrencyCode !== null && readCurrencyCode !== currency;
+  const guessMark = (isGuess: boolean | undefined) =>
+    isGuess ? { label: t("form.guessed"), hint: t("form.guessedHint") } : undefined;
+
+  useEffect(() => {
+    if (!lookupPair || !baseCurrencyCode) return;
+    let isCurrent = true;
+    void fetchTodayRate(currency, baseCurrencyCode).then((result) => {
+      if (!isCurrent) return;
+      setRateLookup({ pair: lookupPair, date: result.ok ? result.date : null });
+      if (result.ok) setExchangeRate(formatRateForInput(result.rate));
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [lookupPair, currency, baseCurrencyCode]);
 
   function clearFieldError(field: keyof FieldErrors) {
     setFieldErrors((previous) => (previous[field] ? { ...previous, [field]: undefined } : previous));
@@ -356,8 +321,7 @@ export default function ProductForm({
     for (const row of rows) {
       const errors: RowErrors[string] = {};
       const quantity = Number(row.quantity);
-      if (!row.name.trim() && (photo || rows.length === 1 || row.unitPrice.trim()))
-        errors.name = tValidation("itemNameRequired");
+      if (!row.name.trim() && (rows.length === 1 || !isBlankRow(row))) errors.name = tValidation("itemNameRequired");
       if (row.name.trim() && (!Number.isSafeInteger(quantity) || quantity < 1))
         errors.quantity = tValidation("itemQuantityTooLow");
       // A stored price cannot be erased, but a product that never had one keeps its other fields editable.
@@ -368,7 +332,8 @@ export default function ProductForm({
         errors.unitPrice = tValidation("unitPriceInvalid");
       if (Object.keys(errors).length) nextRowErrors[row.rowId] = errors;
     }
-    if (!namedRows.length && !nextRowErrors[rows[0]?.rowId ?? ""]) nextErrors.items = tValidation("itemsRequired");
+    if (!isEdit && !namedRows.length && !nextRowErrors[rows[0]?.rowId ?? ""])
+      nextErrors.items = tValidation("itemsRequired");
 
     if (explicitTotal) {
       const parsed = parseDecimalToMinorUnits(lineCost, currency);
@@ -377,50 +342,45 @@ export default function ProductForm({
       else if (product && parsed < product.paid)
         nextErrors.total = tValidation("totalBelowPaid", { paid: money(product.paid) });
     }
-    if (paymentMode !== "none" && photo?.payment?.invalidDate && !paymentDate)
+    const isOutsidePurchase = (date: Date) =>
+      toDomainDate(date) > today || (purchaseDate !== null && toDomainDate(date) < toDomainDate(purchaseDate));
+    if (unreadablePaid) nextErrors.paid = tValidation("paidInvalid");
+    if (asksPaymentDate && (isPaymentDateMissing || (paymentDate && isOutsidePurchase(paymentDate))))
       nextErrors.paymentDate = t("detail.paymentDateInvalid");
-    if (paymentMode === "advance") {
-      if (advanceMinor === null || advanceMinor <= 0) nextErrors.advance = tValidation("initialPaymentInvalid");
-      else if (advanceMinor > total || (advanceMinor === total && !photoPaymentCount))
-        nextErrors.advance = tValidation("initialPaymentExceedsTotal");
-      else if (manualSplitActive && manualCheck && !manualCheck.isValid)
-        nextErrors.split =
-          !manualCheck.allParsed || manualCheck.overIndexes.length
-            ? tValidation("initialPaymentSplitLineOver")
-            : tValidation("initialPaymentSplitMismatch", { amount: money(advanceMinor) });
-    }
-
     if (
-      paymentMode !== "none" &&
-      paymentDate &&
-      purchaseDate &&
-      (paymentDate < purchaseDate || toDomainDate(paymentDate) > today)
+      paid.entry.kind === "dated" &&
+      paid.entry.payments.some(({ dateIso }) => dateIso && isOutsidePurchase(isoToLocalDate(dateIso)))
     )
-      nextErrors.paymentDate = t("detail.paymentDateInvalid");
+      nextErrors.paid = t("detail.paymentDateInvalid");
+    const hasPaidErrors = Boolean(paid.error) || Object.keys(paid.rowErrors).length > 0;
 
     setFieldErrors(nextErrors);
     setRowErrors(nextRowErrors);
     const isTotalUnfit = hasZeroTotal || uncoveredKeys.length > 0;
     setShowUncovered(isTotalUnfit);
     return (
-      Object.values(nextErrors).every((value) => !value) && Object.keys(nextRowErrors).length === 0 && !isTotalUnfit
+      Object.values(nextErrors).every((value) => !value) &&
+      Object.keys(nextRowErrors).length === 0 &&
+      !isTotalUnfit &&
+      !hasPaidErrors
     );
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || pendingEdit) return;
+    if (busy || pendingEdit || isReadingPhotos) return;
     if (!validate()) {
       setRefusedSaves((count) => count + 1);
       return;
     }
-    if (!storeId || !purchaseDate || needsPhotoRecovery || needsSplitReview) return;
-    const lines = isEdit ? rows : namedRows;
+    if (!storeId || !purchaseDate) return;
+    const lines = isEdit ? rows : filledRows;
     const data = new FormData(event.currentTarget);
     data.set("expectedUserId", userId);
-    if (intakeUsageId !== undefined) data.set("imageIntakeUsageId", intakeUsageId);
+    if (reading) data.set("imageIntakeUsageId", reading.usageId);
     data.set("storeId", storeId);
-    data.set("orderDate", domainDateToIsoString(toDomainDate(purchaseDate)) ?? "");
+    const orderDateIso = domainDateToIsoString(toDomainDate(purchaseDate)) ?? "";
+    data.set("orderDate", orderDateIso);
     data.set("expectedDeliveryFrom", from ? (domainDateToIsoString(toDomainDate(from)) ?? "") : "");
     data.set("expectedDeliveryTo", to ? (domainDateToIsoString(toDomainDate(to)) ?? "") : "");
     data.set("currencyCode", currency);
@@ -440,34 +400,43 @@ export default function ProductForm({
         })),
       ),
     );
-    if (offersApproximate && pricesApproximate) data.set("pricesApproximate", "true");
-    if (paidAtPurchase > 0) {
-      data.set("initialPaymentAmount", formatCentsForInput(paidAtPurchase, currency));
-      if (paymentDate) data.set("initialPaymentDate", toLocalIsoDateString(paymentDate));
-    }
-    if (paymentMode === "advance" && manualSplitActive)
-      data.set("initialPaymentLines", JSON.stringify(toInitialPaymentLines(manualAmounts)));
+    if (!isEdit) appendPayments(data, orderDateIso);
     setServerError(null);
     const pricingChanged = product
       ? editPrice !== null &&
         (editPrice !== product.unitPrice || editQuantity !== product.quantity || total !== product.lineTotal)
-      : photo &&
-        // With a price missing the difference is the share it receives, already stated under the total.
-        splitProducts.every((item) => item.unitPrice !== null) &&
-        // Prices that are all zero say nothing about a real total, so it is confirmed even untouched.
-        (calculatedTotal === 0 ||
-          photo.pricesChanged ||
-          photo.totalCostMinorUnits !== total ||
-          photo.items.length !== splitProducts.length ||
-          splitProducts.some(
-            (item, index) => item.quantity !== 1 || item.unitPrice !== photo.items[index].unitPriceMinorUnits,
-          ));
+      : isTotalMismatched;
     if (pricingChanged && total !== calculatedTotal) {
       posthog.capture(POSTHOG_EVENTS.ORDER.DISCREPANCY_MODAL_OPENED);
       setPendingEdit(data);
       return;
     }
     savePurchase(data);
+  }
+
+  /** The split travels only when the column states it. Otherwise the server makes it and marks it. */
+  function appendPayments(data: FormData, orderDateIso: string) {
+    const positions = new Map(products.map(({ key }, index) => [key, index + 1]));
+    const toLines = (lines: { id: string; amountMinor: number }[]) =>
+      lines.map(({ id, amountMinor }) => ({ position: positions.get(id) ?? 0, amountMinor }));
+    if (paid.entry.kind === "dated") {
+      const { payments } = paid.entry;
+      data.set(
+        "payments",
+        JSON.stringify(
+          payments.map(({ amountMinor, dateIso }, index) => ({
+            amount: amountMinor,
+            paymentDate: dateIso ?? orderDateIso,
+            lines: paid.isExact && paid.datedLines ? toLines(paid.datedLines[index]) : undefined,
+          })),
+        ),
+      );
+      return;
+    }
+    if (paid.paidMinor <= 0) return;
+    data.set("initialPaymentAmount", formatCentsForInput(paid.paidMinor, currency));
+    if (asksPaymentDate && paymentDate) data.set("initialPaymentDate", toLocalIsoDateString(paymentDate));
+    if (paid.isExact) data.set("initialPaymentLines", JSON.stringify(toLines(paid.lines)));
   }
 
   function handleDiscrepancy(confirmed: boolean) {
@@ -483,6 +452,10 @@ export default function ProductForm({
       try {
         const result = await action(null, data);
         if (!result.success) {
+          if (result.error === "account_changed" && onAccountChanged) {
+            onAccountChanged();
+            return;
+          }
           const fieldError = Object.values(result.fieldErrors ?? {}).flat()[0];
           setServerError(
             fieldError && tValidation.has(fieldError)
@@ -500,7 +473,7 @@ export default function ProductForm({
         }
         // A new purchase lands on the whole list, never one narrowed to its store: the collector
         // came to add something, not to change what the list shows. The toast says where it went.
-        addToast(t("created", { count: namedRows.length }), { variant: "success" });
+        addToast(t("created", { count: filledRows.length }), { variant: "success" });
         router.replace(`/${locale}${ROUTES.ordersPending}`);
       } catch {
         setServerError(t("error"));
@@ -523,10 +496,11 @@ export default function ProductForm({
     const reformat = (raw: string) => reformatPhotoInput(raw, next);
     setRows(rows.map((row) => ({ ...row, unitPrice: reformat(row.unitPrice) })));
     if (enteredTotal !== null) setEnteredTotal(reformat(enteredTotal));
-    setAdvance(reformat(advance));
-    setSplitValues(Object.fromEntries(Object.entries(splitValues).map(([key, raw]) => [key, reformat(raw)])));
+    paid.changeCurrency(next);
     setCurrency(next);
     setExchangeRate("");
+    setIsRateTyped(false);
+    intake.noteTyped("currency");
     setFieldErrors({});
     setRowErrors({});
     setShowUncovered(false);
@@ -534,17 +508,20 @@ export default function ProductForm({
 
   function handleRateChange(value: string) {
     setExchangeRate(sanitizeRateInput(value));
+    setIsRateTyped(true);
     clearFieldError("rate");
   }
 
   function handlePurchaseDateChange(next: Date | null) {
     setPurchaseDate(next);
+    intake.noteTyped("date");
     clearFieldError("date");
     clearFieldError("paymentDate");
   }
 
   function handleTotalChange(next: string) {
     setEnteredTotal(next);
+    intake.noteTyped("total");
     clearFieldError("total");
   }
 
@@ -560,48 +537,210 @@ export default function ProductForm({
     setRowErrors({});
   }
 
-  function handleApproximateChange(checked: boolean) {
-    setPricesApproximate(checked);
-    posthog.capture(POSTHOG_EVENTS.ORDER.PRICES_APPROXIMATE_TOGGLED, { checked });
-  }
-
-  function handleSplitManualChange(next: boolean) {
-    // Manual mode starts from the automatic split, so the collector adjusts a proposal that already
-    // adds up instead of typing every line from nothing.
-    if (next && splitPlan) {
-      setSplitValues(
-        Object.fromEntries(
-          splitProducts.map(({ key }, index) => [key, formatCentsForInput(splitPlan.automatic[index], currency)]),
-        ),
-      );
-    }
-    setSplitManual(next);
-    clearFieldError("split");
-    posthog.capture(POSTHOG_EVENTS.ORDER.INITIAL_PAYMENT_SPLIT_TOGGLED, {
-      manual: next,
-      product_count: splitProducts.length,
-    });
-  }
-
-  function handleSplitValueChange(key: string, raw: string) {
-    setSplitValues((previous) => ({ ...previous, [key]: sanitizeDecimalInput(raw, currency) }));
-    clearFieldError("split");
+  function handleStoreChange(next: string | null) {
+    setStoreId(next);
+    intake.noteTyped("store");
+    clearFieldError("store");
   }
 
   function handleStoreCreated(store: StoreOption) {
     setStoreOptions((previous) =>
       previous.some((option) => option.id === store.id) ? previous : [...previous, store],
     );
-    setStoreId(store.id);
-    clearFieldError("store");
-    setCreatingStore(false);
   }
+
+  function handleWindowChange(nextFrom: Date | null, nextTo: Date | null) {
+    setFrom(nextFrom);
+    setTo(nextTo);
+    intake.noteTyped("window");
+    clearFieldError("range");
+  }
+
+  function handlePaidChange(next: PaidEntry) {
+    paid.setEntry(next);
+    intake.noteTyped("paid");
+    clearFieldError("paid");
+  }
+
+  function handlePaidCellChange(rowId: string, value: string) {
+    paid.changeCell(rowId, value);
+    intake.noteTyped("paid");
+    clearFieldError("paid");
+  }
+
+  function handleMergeDated() {
+    if (paid.entry.kind !== "dated") return;
+    const { payments } = paid.entry;
+    const lastDay = payments
+      .flatMap(({ dateIso }) => dateIso ?? [])
+      .sort()
+      .at(-1);
+    handlePaidChange({
+      kind: "free",
+      unit: "amount",
+      text: formatPhotoAmount(
+        payments.reduce((sum, { amountMinor }) => sum + amountMinor, 0),
+        currency,
+      ),
+    });
+    setPaymentDate(lastDay ? isoToLocalDate(lastDay) : null);
+  }
+
+  function handleUseProductsTotal() {
+    handleTotalChange(formatCentsForInput(calculatedTotal, currency));
+    posthog.capture(POSTHOG_EVENTS.IMAGE_INTAKE.CALCULATED_TOTAL_USED);
+  }
+
+  /** Fills what is empty or came from an earlier reading. What was typed from nothing stays. */
+  function handlePhotosRead({ draft, usageId, photoCount }: PhotoReading) {
+    const fill = deriveIntakeFill(draft, { photoCount, todayIso: domainDateToIsoString(today) ?? "" });
+    const filled = new Set<IntakeField>();
+    let hasKeptTyped = false;
+    function apply(field: IntakeField, hasValue: boolean, fillField: () => void, resetField: () => void) {
+      if (!intake.canFill(field)) hasKeptTyped ||= hasValue;
+      else if (hasValue) {
+        fillField();
+        filled.add(field);
+      } else if (intake.isUntouched(field)) resetField();
+    }
+
+    const matchedId = storeOptions.find(({ id }) => id === fill.store.matchedStoreId)?.id ?? null;
+    apply(
+      "store",
+      matchedId !== null,
+      () => setStoreId(matchedId),
+      () => setStoreId(null),
+    );
+    if (!matchedId && !intake.canFill("store") && fill.store.name) hasKeptTyped = true;
+
+    // A code the app does not handle leaves the field empty: another currency would change the amounts.
+    const readCode = fill.currency.code;
+    const readCurrency = readCode && isAllowedCollectorBaseCurrency(readCode) ? readCode : "";
+    let nextCurrency = currency;
+    const changeCurrencyTo = (next: string) => {
+      nextCurrency = next;
+      if (next === currency) return;
+      setCurrency(next);
+      setExchangeRate("");
+      setIsRateTyped(false);
+      paid.changeCurrency(next);
+    };
+    apply(
+      "currency",
+      readCode !== null,
+      () => changeCurrencyTo(readCurrency),
+      () => changeCurrencyTo(baseCurrencyCode ?? ""),
+    );
+    const { iso } = fill.orderDate;
+    apply(
+      "date",
+      iso !== null,
+      () => setPurchaseDate(isoToLocalDate(iso ?? "")),
+      () => setPurchaseDate(utcDomainDateToLocal(today)),
+    );
+    const { fromIso, toIso } = fill.window;
+    apply(
+      "window",
+      fromIso !== null || toIso !== null,
+      () => {
+        setFrom(fromIso ? isoToLocalDate(fromIso) : null);
+        setTo(toIso ? isoToLocalDate(toIso) : null);
+      },
+      () => {
+        setFrom(null);
+        setTo(null);
+      },
+    );
+    setEnteredTotal(null);
+    if (fill.totalMinor !== null) filled.add("total");
+
+    const readPayment = fill.paid;
+    apply(
+      "paid",
+      readPayment !== null,
+      () => {
+        if (readPayment?.kind === "dated") paid.setEntry(readPayment);
+        else
+          paid.setEntry(
+            readPayment?.amountMinor == null
+              ? NOTHING_PAID
+              : { kind: "free", unit: "amount", text: formatPhotoAmount(readPayment.amountMinor, nextCurrency) },
+          );
+        const day = readPayment?.kind === "single" ? readPayment.dateIso : null;
+        setPaymentDate(day ? isoToLocalDate(day) : null);
+      },
+      () => {
+        paid.setEntry(NOTHING_PAID);
+        setPaymentDate(null);
+      },
+    );
+
+    const kept = filledRows
+      .filter(({ rowId }) => !intake.readRowIds.has(rowId))
+      .map((row) =>
+        nextCurrency === currency ? row : { ...row, unitPrice: reformatPhotoInput(row.unitPrice, nextCurrency) },
+      );
+    const readRows = fill.items.map((item) => ({
+      ...createEmptyRow(nextRowId()),
+      name: item.name,
+      productTypeKey: item.productTypeKey ?? "",
+      unitPrice: item.unitPriceMinor === null ? "" : formatPhotoAmount(item.unitPriceMinor, nextCurrency),
+    }));
+    setRows(kept.length + readRows.length ? [...kept, ...readRows] : [createEmptyRow(nextRowId())]);
+    intake.record({
+      fill,
+      usageId,
+      photoCount,
+      filled,
+      rows: readRows,
+      keptRowIds: new Set(kept.map(({ rowId }) => rowId)),
+      hasKeptTyped: hasKeptTyped || kept.length > 0,
+    });
+    setFieldErrors({});
+    setRowErrors({});
+    setShowUncovered(false);
+  }
+
+  /** Takes back what the photos filled. A value the collector corrected is theirs, and stays. */
+  function handlePhotosCleared() {
+    if (intake.isUntouched("store")) setStoreId(null);
+    if (intake.isUntouched("currency")) {
+      setCurrency(baseCurrencyCode ?? "");
+      setExchangeRate("");
+      setIsRateTyped(false);
+    }
+    if (intake.isUntouched("date")) setPurchaseDate(utcDomainDateToLocal(today));
+    if (intake.isUntouched("window")) {
+      setFrom(null);
+      setTo(null);
+    }
+    if (intake.isUntouched("paid")) paid.setEntry(NOTHING_PAID);
+    setPaymentDate(null);
+    setEnteredTotal(null);
+    const left = rows.filter((row) => !intake.isRowUntouched(row) && !isBlankRow(row));
+    setRows(left.length ? left : [createEmptyRow(nextRowId())]);
+    intake.forget();
+    setFieldErrors({});
+    setRowErrors({});
+    setShowUncovered(false);
+  }
+
+  const handleReadingChange = useCallback((isReading: boolean) => setIsReadingPhotos(isReading), []);
 
   const editRowErrors = editRow ? rowErrors[editRow.rowId] : undefined;
   const shownUncoveredKeys = showUncovered ? uncoveredKeys : [];
   const shownRowErrors: RowErrors = { ...rowErrors };
   for (const key of shownUncoveredKeys)
     shownRowErrors[key] = { ...shownRowErrors[key], unitPrice: tValidation("unitPriceRequired") };
+  for (const [rowId, message] of Object.entries(paid.rowErrors))
+    shownRowErrors[rowId] = { ...shownRowErrors[rowId], paid: message };
+  const paidCells: PaidCells = {
+    values: paid.cells,
+    shares: paid.shares,
+    readOnly: paid.entry.kind === "dated",
+    onChange: handlePaidCellChange,
+  };
+  const remainingMinor = Math.max(0, total - paid.paidMinor);
   const totalError =
     fieldErrors.total ??
     (showUncovered && hasZeroTotal
@@ -616,7 +755,7 @@ export default function ProductForm({
     <div className="space-y-4 pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-0">
       <BackNavLink href={returnTo}>{t("backToOrders")}</BackNavLink>
       <h1 className="hidden text-[28px] leading-tight [font-weight:var(--font-weight-title)] [color:var(--text-primary)] md:block">
-        {isEdit ? t("editTitle") : t("manualTitle")}
+        {isEdit ? t("editTitle") : t("addTitle")}
       </h1>
 
       {serverError && (
@@ -631,6 +770,19 @@ export default function ProductForm({
       <form ref={formRef} onSubmit={handleSubmit} noValidate data-product-form={isEdit ? "edit" : "create"}>
         <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
           <div className="flex min-w-0 flex-col gap-4">
+            {!isEdit && (
+              <PhotoIntakePanel
+                userId={userId}
+                quota={photoQuota}
+                fill={reading?.fill ?? null}
+                photoCount={reading?.photoCount ?? 0}
+                hasKeptTyped={reading?.hasKeptTyped ?? false}
+                hasEditedRead={intake.hasEdits(rows)}
+                onRead={handlePhotosRead}
+                onReadingChange={handleReadingChange}
+                onClear={handlePhotosCleared}
+              />
+            )}
             <FormSection id="product-form-purchase" title={t("form.purchaseSection")} icon={Info}>
               <div className="grid items-start gap-4 md:grid-cols-2">
                 <Field
@@ -643,33 +795,16 @@ export default function ProductForm({
                   {isEdit ? (
                     <Input id="purchase-store" value={storeName ?? ""} readOnly disabled />
                   ) : (
-                    <StoreCombobox
+                    <OrderStoreField
                       id="purchase-store"
+                      userId={userId}
                       options={storeOptions}
                       value={storeId}
-                      onChange={(next) => {
-                        setStoreId(next);
-                        clearFieldError("store");
-                      }}
-                      placeholder={t("chooseStore")}
-                      emptyLabel={t("noStores")}
-                      mobileTitle={t("store")}
-                      mobileSearchPlaceholder={t("chooseStore")}
+                      onChange={handleStoreChange}
+                      onCreated={handleStoreCreated}
+                      read={reading?.fill.store ?? null}
                       error={Boolean(fieldErrors.store)}
                     />
-                  )}
-                  {!isEdit && (
-                    <p className="flex flex-wrap items-center gap-x-1.5 text-[11.5px] [color:var(--text-muted)]">
-                      {t("form.createStoreHint")}
-                      <button
-                        type="button"
-                        onClick={() => setCreatingStore(true)}
-                        data-ph-event={POSTHOG_EVENTS.ORDER.PRODUCT_INLINE_STORE_OPENED}
-                        className="rounded-sm [font-weight:var(--font-weight-medium-body)] [color:var(--accent)] underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
-                      >
-                        {t("createStore")}
-                      </button>
-                    </p>
                   )}
                 </Field>
                 <Field
@@ -678,6 +813,7 @@ export default function ProductForm({
                   required={!isEdit}
                   error={fieldErrors.currency}
                   helper={isEdit ? t("form.currencyLockedHelper") : undefined}
+                  mark={guessMark(intake.isUntouched("currency") && reading?.fill.currency.isAssumed)}
                 >
                   {isEdit ? (
                     <Input id="purchase-currency" value={currency} readOnly disabled />
@@ -692,8 +828,19 @@ export default function ProductForm({
                   )}
                 </Field>
               </div>
+              {isReadCurrencyIgnored && (
+                <AlertBanner tone="warning" role="status" icon={<AlertTriangle size={16} />}>
+                  {t("form.readCurrencyDiffers", { currency: readCurrencyCode })}
+                </AlertBanner>
+              )}
               <div className="grid items-start gap-4 md:grid-cols-2">
-                <Field htmlFor="purchase-date" label={t("purchaseDate")} required error={fieldErrors.date}>
+                <Field
+                  htmlFor="purchase-date"
+                  label={t("purchaseDate")}
+                  required
+                  error={fieldErrors.date}
+                  mark={guessMark(reading?.fill.orderDate.isAssumed && !intake.isTyped("date"))}
+                >
                   <DatePickerInput
                     id="purchase-date"
                     value={purchaseDate}
@@ -710,11 +857,7 @@ export default function ProductForm({
                     from={from}
                     to={to}
                     error={Boolean(fieldErrors.range)}
-                    onChange={(nextFrom, nextTo) => {
-                      setFrom(nextFrom);
-                      setTo(nextTo);
-                      clearFieldError("range");
-                    }}
+                    onChange={handleWindowChange}
                   />
                 </Field>
               </div>
@@ -724,7 +867,15 @@ export default function ProductForm({
                     htmlFor="purchase-rate"
                     label={t("rate", { currency, base: baseCurrencyCode ?? "" })}
                     error={fieldErrors.rate}
-                    helper={t("form.rateHelper", { base: baseCurrencyCode ?? "" })}
+                    helper={
+                      foundRate?.date
+                        ? t("form.rateFound", { date: formatDomainDate(new Date(foundRate.date), locale) })
+                        : foundRate
+                          ? t("form.rateNotFound")
+                          : lookupPair
+                            ? t("form.rateLoading")
+                            : t("form.rateHelper", { base: baseCurrencyCode ?? "" })
+                    }
                   >
                     <Input
                       id="purchase-rate"
@@ -733,6 +884,7 @@ export default function ProductForm({
                       error={Boolean(fieldErrors.rate)}
                       onChange={(event) => handleRateChange(event.target.value)}
                     />
+                    {foundRate?.date && <FxRateAttribution />}
                   </Field>
                 </div>
               )}
@@ -817,7 +969,7 @@ export default function ProductForm({
                   {isMobile ? (
                     <OrderItemsMobileList
                       rows={rows}
-                      keepEmptyRow={!photo?.items.length}
+                      keepEmptyRow={!reading?.rows.length}
                       onChange={handleRowsChange}
                       currencyCode={currency}
                       productTypeKeys={productTypeKeys}
@@ -825,6 +977,7 @@ export default function ProductForm({
                       nextRowId={nextRowId}
                       priceRequired={!allowsUnpriced}
                       itemErrors={shownRowErrors}
+                      paid={{ ...paidCells, helper: paid.sheetHelper, follow: paid.followPrice }}
                     />
                   ) : (
                     <>
@@ -836,6 +989,7 @@ export default function ProductForm({
                         itemErrors={shownRowErrors}
                         createNewRow={() => createEmptyRow(nextRowId())}
                         currencyCode={currency || undefined}
+                        paid={paidCells}
                       />
                       <div>
                         <Button
@@ -859,20 +1013,39 @@ export default function ProductForm({
                   {rows.some((row) => Number(row.quantity) > 1) && (
                     <p className={FIELD_HELPER_CLASS}>{t("quantityHint")}</p>
                   )}
-                  {offersApproximate && (
-                    <div>
-                      <Checkbox
-                        id="prices-approximate"
-                        checked={pricesApproximate}
-                        disabled={busy}
-                        onChange={handleApproximateChange}
-                        label={t("form.approximate", { count: aboveZeroCount })}
-                        ariaDescribedById={APPROXIMATE_HELPER_ID}
-                        className="min-h-11 rounded-sm has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:[outline-color:var(--focus-ring)] lg:min-h-0"
-                      />
-                      <p id={APPROXIMATE_HELPER_ID} className={cn(FIELD_HELPER_CLASS, "mt-1.5 pl-7")}>
-                        {t("form.approximateHelper")}
-                      </p>
+                  {reading?.rows.some((row) => row.productTypeKey) && (
+                    <p className={FIELD_HELPER_CLASS}>{t("form.suggestedCategories")}</p>
+                  )}
+                  <PaidAmountField
+                    entry={paid.entry}
+                    currency={currency}
+                    error={paid.error ?? fieldErrors.paid}
+                    onChange={handlePaidChange}
+                    onMergeDated={handleMergeDated}
+                  />
+                  {unreadablePaid && (
+                    <AlertBanner tone="warning" role="status" icon={<AlertTriangle size={16} />}>
+                      {t("form.reviewPayments", { amounts: unreadablePaid })}
+                    </AlertBanner>
+                  )}
+                  {!unreadablePaid && combinedPayments > 1 && asksPaymentDate && (
+                    <AlertBanner tone="info" role="status" icon={<Info size={16} />}>
+                      {t("form.combinedPayments", { count: combinedPayments })}
+                    </AlertBanner>
+                  )}
+                  {asksPaymentDate && (
+                    <div className="grid items-start gap-4 md:grid-cols-2">
+                      <Field htmlFor="initial-payment-date" label={t("paymentDate")} error={fieldErrors.paymentDate}>
+                        <DatePickerInput
+                          id="initial-payment-date"
+                          value={paymentDate ?? (isPaymentDateMissing ? null : purchaseDate)}
+                          error={Boolean(fieldErrors.paymentDate)}
+                          onChange={handlePaymentDateChange}
+                          placeholder={t("unspecified")}
+                          locale={locale}
+                          disableFuture
+                        />
+                      </Field>
                     </div>
                   )}
                   <div className="space-y-2 pt-3.5 [border-top:1px_solid_var(--border)]">
@@ -883,23 +1056,15 @@ export default function ProductForm({
                           value={lineCost}
                           error={totalError}
                           helper={
-                            enteredTotal === null && !photo?.fixedTotal
-                              ? t("form.liveTotalHelper")
+                            readTotal === null && enteredTotal === null
+                              ? t("form.missingTotalHelper")
                               : t("form.photoTotalHelper")
                           }
                           onChange={handleTotalChange}
                         />
                       </div>
                     ) : (
-                      <p
-                        aria-live="polite"
-                        className="flex items-baseline justify-between gap-3 text-[13px] [color:var(--text-secondary)]"
-                      >
-                        <span>{t("total")}</span>
-                        <span className="numeric text-[17px] [font-weight:var(--font-weight-display)] [color:var(--text-primary)]">
-                          {money(total)}
-                        </span>
-                      </p>
+                      <TotalLine label={t("total")} value={money(total)} isStrong />
                     )}
                     {unpricedShare && (
                       <p role="status" className="text-[12px] [color:var(--text-secondary)]">
@@ -909,12 +1074,31 @@ export default function ProductForm({
                         })}
                       </p>
                     )}
+                    {isTotalMismatched && (
+                      <AlertBanner
+                        tone="warning"
+                        role="status"
+                        icon={<AlertTriangle size={16} />}
+                        title={t("form.totalMismatchTitle")}
+                        action={
+                          <Button type="button" variant="secondary" size="sm" onClick={handleUseProductsTotal}>
+                            {t("form.useProductsTotal")}
+                          </Button>
+                        }
+                      >
+                        {t("form.totalMismatch", { products: money(calculatedTotal), total: money(total) })}
+                      </AlertBanner>
+                    )}
+                    <div aria-live="polite" className="space-y-2">
+                      <TotalLine label={t("paid")} value={money(paid.paidMinor)} />
+                      <TotalLine label={t("form.remaining")} value={money(remainingMinor)} isStrong />
+                    </div>
                   </div>
                 </>
               )}
             </FormSection>
 
-            {isEdit ? (
+            {isEdit && (
               <FormSection id="product-form-note" title={t("form.noteSection")} icon={NotebookPen}>
                 <Field htmlFor="product-note" label={t("note")}>
                   <Textarea
@@ -926,112 +1110,6 @@ export default function ProductForm({
                   />
                 </Field>
               </FormSection>
-            ) : (
-              <FormSection id="product-form-payment" title={t("form.paymentSection")} icon={CircleDollarSign}>
-                <p className="text-[12px] [color:var(--text-muted)]">{t("form.paymentHelper")}</p>
-                <div role="group" aria-label={t("initialPayment")}>
-                  <ToggleChoiceGroup
-                    mode="single"
-                    appearance="chip"
-                    value={paymentMode}
-                    onChange={(next) => {
-                      setPaymentMode(next as PaymentMode);
-                      clearFieldError("advance");
-                    }}
-                    options={[
-                      { value: "none", label: t("noPayment") },
-                      { value: "advance", label: t("advance") },
-                      { value: "full", label: t("fullPayment") },
-                    ]}
-                  />
-                </div>
-                {photoPaymentCount > 1 && paymentMode !== "none" && (
-                  <AlertBanner tone="info" role="status" icon={<Info size={16} />}>
-                    <span id="combined-payments">
-                      {photo?.payment?.uncombined
-                        ? t("form.reviewPayments", { amounts: photo.payment.uncombined })
-                        : t("form.combinedPayments", { count: photoPaymentCount })}
-                    </span>
-                  </AlertBanner>
-                )}
-                {paymentMode === "advance" && (
-                  <div className="grid items-start gap-4 md:grid-cols-2">
-                    <Field
-                      htmlFor="initial-payment"
-                      label={`${t("amount")}${currency ? ` (${currency})` : ""}`}
-                      required
-                      error={fieldErrors.advance}
-                      helper={
-                        advanceMinor !== null && advanceMinor > 0 && advanceMinor < total
-                          ? t("form.advanceRemaining", { amount: money(total - advanceMinor) })
-                          : undefined
-                      }
-                    >
-                      <Input
-                        id="initial-payment"
-                        aria-describedby={photoPaymentCount > 1 ? "combined-payments" : undefined}
-                        inputMode="decimal"
-                        value={advance}
-                        error={Boolean(fieldErrors.advance)}
-                        onChange={(event) => {
-                          setAdvance(sanitizeDecimalInput(event.target.value, currency));
-                          clearFieldError("advance");
-                        }}
-                      />
-                    </Field>
-                  </div>
-                )}
-                {photoPaymentCount > 0 && paymentMode !== "none" && (
-                  <div className="grid items-start gap-4 md:grid-cols-2">
-                    <Field htmlFor="initial-payment-date" label={t("paymentDate")} error={fieldErrors.paymentDate}>
-                      <DatePickerInput
-                        id="initial-payment-date"
-                        value={paymentDate ?? (photo?.payment?.invalidDate ? null : purchaseDate)}
-                        error={Boolean(fieldErrors.paymentDate)}
-                        onChange={handlePaymentDateChange}
-                        placeholder={t("unspecified")}
-                        locale={locale}
-                        disableFuture
-                      />
-                    </Field>
-                  </div>
-                )}
-                {splitPlan && advanceMinor !== null && (
-                  <InitialPaymentSplit
-                    lines={splitProducts.map((item, index) => ({
-                      key: item.key,
-                      name: item.name,
-                      capacityMinor: splitPlan.capacities[index],
-                      automaticMinor: splitPlan.automatic[index],
-                      value: splitValues[item.key] ?? "",
-                      isOver: manualCheck?.overIndexes.includes(index) ?? false,
-                    }))}
-                    currencyCode={currency}
-                    advanceMinor={advanceMinor}
-                    remainingMinor={manualCheck?.remainingMinor ?? 0}
-                    manual={splitManual}
-                    onManualChange={handleSplitManualChange}
-                    onValueChange={handleSplitValueChange}
-                    error={fieldErrors.split}
-                    disabled={busy}
-                  />
-                )}
-                {needsPhotoRecovery && <FieldErrorMsg>{t("form.recoverPhoto")}</FieldErrorMsg>}
-                {needsSplitReview && (
-                  <div className="space-y-2">
-                    <FieldErrorMsg>{t("form.reviewSplit")}</FieldErrorMsg>
-                    <Button type="button" variant="tonal" size="sm" onClick={() => handleSplitManualChange(false)}>
-                      {t("form.useAutomaticSplit")}
-                    </Button>
-                  </div>
-                )}
-                {offersSplit && !splitPricesComplete && (
-                  <p className={FIELD_HELPER_CLASS}>{t("form.splitNeedsPrices")}</p>
-                )}
-                {paymentMode === "full" && total > 0 && (
-                  <p className={FIELD_HELPER_CLASS}>{t("form.fullPaymentHint", { amount: money(total) })}</p>
-                )}
-              </FormSection>
             )}
 
             {/* Desktop footer (inline). Mobile uses the sticky bar below. */}
@@ -1039,7 +1117,12 @@ export default function ProductForm({
               <Button as="a" href={returnTo} variant="ghost">
                 {t("back")}
               </Button>
-              <Button type="submit" disabled={busy} loading={busy} leadingIcon={<Check size={14} aria-hidden />}>
+              <Button
+                type="submit"
+                disabled={busy || isReadingPhotos}
+                loading={busy}
+                leadingIcon={<Check size={14} aria-hidden />}
+              >
                 {submitLabel}
               </Button>
             </div>
@@ -1058,12 +1141,14 @@ export default function ProductForm({
                 muted={!namedRows.length}
               />
               <AsideSummaryRow label={t("form.summaryTotal")} value={money(total)} strong />
-              {(isEdit ? (product?.paid ?? 0) > 0 : paidAtPurchase > 0) && (
-                <AsideSummaryRow
-                  label={isEdit ? t("paid") : t("form.summaryPaid")}
-                  value={money(isEdit ? (product?.paid ?? 0) : paidAtPurchase)}
-                />
-              )}
+              {isEdit
+                ? (product?.paid ?? 0) > 0 && <AsideSummaryRow label={t("paid")} value={money(product?.paid ?? 0)} />
+                : paid.paidMinor > 0 && (
+                    <>
+                      <AsideSummaryRow label={t("form.summaryPaid")} value={money(paid.paidMinor)} />
+                      <AsideSummaryRow label={t("form.remaining")} value={money(remainingMinor)} />
+                    </>
+                  )}
             </AsideSummary>
           )}
         </div>
@@ -1072,7 +1157,7 @@ export default function ProductForm({
       {/* Sticky mobile action bar: one primary. */}
       <div
         role="toolbar"
-        aria-label={isEdit ? t("editTitle") : t("manualTitle")}
+        aria-label={isEdit ? t("editTitle") : t("addTitle")}
         className="fixed inset-x-0 bottom-0 z-30 flex items-stretch gap-2 px-4 pt-3 [box-shadow:0_-4px_18px_color-mix(in_oklch,var(--text-primary)_8%,transparent)] [background:var(--surface-elevated)] [border-top:1px_solid_var(--border)] md:hidden"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + var(--space-3))" }}
       >
@@ -1086,7 +1171,7 @@ export default function ProductForm({
         </Button>
         <Button
           type="button"
-          disabled={busy}
+          disabled={busy || isReadingPhotos}
           loading={busy}
           leadingIcon={<Check size={14} aria-hidden />}
           onClick={() => formRef.current?.requestSubmit()}
@@ -1106,184 +1191,22 @@ export default function ProductForm({
           onSaveAnyway={() => handleDiscrepancy(true)}
         />
       )}
-      {creatingStore && (
-        <InlineStoreDialog userId={userId} onClose={() => setCreatingStore(false)} onCreated={handleStoreCreated} />
-      )}
     </div>
   );
 }
 
-function FormSection({
-  id,
-  title,
-  icon,
-  children,
-}: {
-  id: string;
-  title: string;
-  icon: React.ComponentType<LucideProps>;
-  children: ReactNode;
-}) {
+function TotalLine({ label, value, isStrong }: { label: string; value: string; isStrong?: boolean }) {
   return (
-    <Card as="section" variant="outlined" padding="none" aria-labelledby={id}>
-      <header className="border-border border-b px-4 py-4 md:px-5">
-        <SectionTitleWithAccent as="h2" id={id} icon={icon} iconClassName="text-accent">
-          {title}
-        </SectionTitleWithAccent>
-      </header>
-      <div className="flex min-w-0 flex-col gap-4 p-4 md:p-5">{children}</div>
-    </Card>
-  );
-}
-
-const fieldErrorId = (fieldId: string) => `${fieldId}-error`;
-
-function Field({
-  htmlFor,
-  label,
-  required,
-  error,
-  helper,
-  children,
-}: {
-  htmlFor: string;
-  label: string;
-  required?: boolean;
-  error?: string;
-  helper?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="min-w-0 space-y-1.5">
-      <label htmlFor={htmlFor} className={cn(FIELD_LABEL_CLASS, error && "[color:var(--destructive-chip-text)]")}>
-        {label}
-        {required && <span className="[color:var(--destructive-chip-text)]"> *</span>}
-      </label>
-      {children}
-      {error ? (
-        <FieldErrorMsg id={fieldErrorId(htmlFor)}>{error}</FieldErrorMsg>
-      ) : helper ? (
-        <p className={FIELD_HELPER_CLASS}>{helper}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function TotalField({
-  currency,
-  value,
-  error,
-  helper,
-  onChange,
-}: {
-  currency: string;
-  value: string;
-  error?: string;
-  helper: string;
-  onChange: (next: string) => void;
-}) {
-  const t = useTranslations("orders.products");
-  return (
-    <Field
-      htmlFor="product-total"
-      label={`${t("total")}${currency ? ` (${currency})` : ""}`}
-      required
-      error={error}
-      helper={helper}
-    >
-      <Input
-        id="product-total"
-        aria-describedby={error ? fieldErrorId("product-total") : undefined}
-        inputMode="decimal"
-        value={value}
-        error={Boolean(error)}
-        onChange={(event) => onChange(sanitizeDecimalInput(event.target.value, currency))}
-      />
-    </Field>
-  );
-}
-
-function InlineStoreDialog({
-  userId,
-  onClose,
-  onCreated,
-}: {
-  userId: string;
-  onClose: () => void;
-  onCreated: (store: StoreOption) => void;
-}) {
-  const t = useTranslations("orders.products");
-  const [name, setName] = useState("");
-  const [candidates, setCandidates] = useState<{ storeId: string; name: string }[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, startTransition] = useTransition();
-
-  function handleCreate() {
-    setError(null);
-    startTransition(async () => {
-      try {
-        const result = await createStoreFromIntakeAction({
-          name,
-          expectedUserId: userId,
-          confirmDuplicate: candidates.length > 0,
-          source: "manual",
-        });
-        if (result.ok) onCreated({ id: result.storeId, name: result.name });
-        else if (result.candidates?.length) setCandidates(result.candidates);
-        else setError(result.code === "country-required" ? t("countryRequired") : t("error"));
-      } catch {
-        setError(t("error"));
-      }
-    });
-  }
-
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={t("createStore")}
-      icon={<Store aria-hidden />}
-      primaryAction={{
-        label: candidates.length ? t("createAnyway") : t("createStore"),
-        onClick: handleCreate,
-        disabled: !name.trim() || busy,
-        loading: busy,
-      }}
-      secondaryAction={{ label: t("back"), onClick: onClose }}
-    >
-      <div className="space-y-4">
-        <Field htmlFor="inline-store-name" label={t("name")} required error={error ?? undefined}>
-          <Input
-            id="inline-store-name"
-            value={name}
-            maxLength={200}
-            disabled={busy}
-            error={Boolean(error)}
-            onChange={(event) => {
-              setName(event.target.value);
-              setCandidates([]);
-            }}
-          />
-        </Field>
-        {candidates.length > 0 && (
-          <div className="space-y-2.5 rounded-xl p-3 [background:var(--surface-elevated)] [border:1px_solid_var(--border)]">
-            <p className="text-[13px] leading-snug [color:var(--text-secondary)]">{t("duplicateStore")}</p>
-            <div className="flex flex-wrap gap-2">
-              {candidates.map((store) => (
-                <Button
-                  key={store.storeId}
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => onCreated({ id: store.storeId, name: store.name })}
-                >
-                  {store.name}
-                </Button>
-              ))}
-            </div>
-          </div>
+    <p className="flex items-baseline justify-between gap-3 text-[13px] [color:var(--text-secondary)]">
+      <span>{label}</span>
+      <span
+        className={cn(
+          "numeric [color:var(--text-primary)]",
+          isStrong ? "text-[17px] [font-weight:var(--font-weight-display)]" : "text-[14px]",
         )}
-      </div>
-    </Modal>
+      >
+        {value}
+      </span>
+    </p>
   );
 }

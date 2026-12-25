@@ -32,7 +32,7 @@ import { EXTRACTION_TOTAL_BUDGET_MS } from "@/lib/imageIntake/constants";
 const REPO_ROOT = process.cwd();
 const NEXT_CONFIG_PATH = join(REPO_ROOT, "next.config.ts");
 const ENV_EXAMPLE_PATH = join(REPO_ROOT, ".env.example");
-const INTAKE_PAGE_PATH = join(REPO_ROOT, "src/app/[locale]/(app)/orders/new/image/page.tsx");
+const INTAKE_PAGE_PATH = join(REPO_ROOT, "src/app/[locale]/(app)/orders/new/page.tsx");
 
 /**
  * Hosting ceiling for a single function invocation on the current plan. The route may declare any

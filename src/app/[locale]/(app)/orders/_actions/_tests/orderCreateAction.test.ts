@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { POSTHOG_EVENTS } from "@/lib/constants";
 import { createOrderAction, editOrderAction } from "../orderActions";
 
 const { createOrder, editOrder, capture } = vi.hoisted(() => ({
@@ -31,12 +32,12 @@ function submittedOrder(usageId: string) {
 beforeEach(() => {
   vi.resetAllMocks();
   editOrder.mockResolvedValue({ ok: true });
-  createOrder.mockResolvedValue({ ok: true, orderId: "order-1" });
+  createOrder.mockResolvedValue({ ok: true, orderId: "order-1", paymentIds: [] });
 });
 
 it("passes the prefilled attempt through to transactional order creation", async () => {
   await expect(createOrderAction(null, submittedOrder(USAGE_ID))).resolves.toMatchObject({ success: true });
-  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
+  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID, undefined);
 });
 
 it("refuses a stale attempt without creating an unlinked duplicate", async () => {
@@ -47,7 +48,7 @@ it("refuses a stale attempt without creating an unlinked duplicate", async () =>
 
 it("drops a malformed attempt ID while saving the manual fields", async () => {
   await expect(createOrderAction(null, submittedOrder("bad-id"))).resolves.toMatchObject({ success: true });
-  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), undefined);
+  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), undefined, undefined);
 });
 
 it("returns the existing linked order without a second write or conversion event", async () => {
@@ -60,7 +61,7 @@ it("returns the existing linked order without a second write or conversion event
     success: true,
     orderId: "existing-order",
   });
-  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
+  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID, undefined);
   expect(capture).not.toHaveBeenCalled();
 });
 
@@ -71,7 +72,7 @@ it("refuses a foreign attempt without falling back to an unlinked order", async 
     success: false,
     error: "account_changed",
   });
-  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID);
+  expect(createOrder).toHaveBeenCalledExactlyOnceWith("user-1", expect.anything(), USAGE_ID, undefined);
   expect(capture).not.toHaveBeenCalled();
 });
 
@@ -103,6 +104,7 @@ it("forwards the collector's per-product split of the advance as explicit lines"
   expect(createOrder).toHaveBeenCalledExactlyOnceWith(
     "user-1",
     expect.objectContaining({ initialPayment: expect.objectContaining({ amount: 6000, lines }) }),
+    undefined,
     undefined,
   );
   expect(capture).toHaveBeenCalledWith(
@@ -287,4 +289,64 @@ it("passes the approximate mark only when the collector ticked it", async () => 
   data.set("pricesApproximate", "true");
   await createOrderAction(null, data);
   expect(createOrder.mock.calls[1][1].pricesApproximate).toBe(true);
+});
+
+function withPayments(payments: unknown, usageId = USAGE_ID) {
+  const data = withPrices(submittedOrder(usageId), ["10", "20"]);
+  data.set("orderDate", "2026-07-20");
+  data.set("totalCost", "30");
+  data.set("payments", typeof payments === "string" ? payments : JSON.stringify(payments));
+  return data;
+}
+
+it("records each photo payment on its own day and reports where the purchase came from", async () => {
+  createOrder.mockResolvedValue({ ok: true, orderId: "order-1", paymentIds: ["p1", "p2"] });
+  const data = withPayments([
+    { amount: 1000, paymentDate: "2026-07-20", lines: [{ position: 1, amountMinor: 1000 }] },
+    { amount: 2000, paymentDate: "2026-07-25" },
+  ]);
+  expect(await createOrderAction(null, data)).toMatchObject({ success: true });
+  expect(createOrder.mock.calls[0][2]).toBe(USAGE_ID);
+  expect(createOrder.mock.calls[0][3]).toMatchObject([
+    { amount: 1000, paymentDate: new Date("2026-07-20"), lines: [{ position: 1, amountMinor: 1000 }] },
+    { amount: 2000, paymentDate: new Date("2026-07-25") },
+  ]);
+  expect(capture).toHaveBeenCalledWith(
+    expect.objectContaining({
+      event: POSTHOG_EVENTS.IMAGE_INTAKE.ORDER_SAVED_FROM_IMAGE,
+      properties: { product_count: 2, payments_recorded: 2, breakdown_payments: 1, breakdown_lines: 1 },
+    }),
+  );
+});
+
+it("does not call a hand-entered purchase one saved from a photo", async () => {
+  await createOrderAction(null, submittedOrder(""));
+  expect(capture).not.toHaveBeenCalledWith(
+    expect.objectContaining({ event: POSTHOG_EVENTS.IMAGE_INTAKE.ORDER_SAVED_FROM_IMAGE }),
+  );
+});
+
+it.each([
+  ["more than the total", [{ amount: 3001, paymentDate: "2026-07-20" }], undefined],
+  ["a day before the purchase", [{ amount: 1000, paymentDate: "2026-07-19" }], undefined],
+  ["something that is not a list", "{", undefined],
+  [
+    "lines that do not add up",
+    [{ amount: 1000, paymentDate: "2026-07-20", lines: [{ position: 1, amountMinor: 1 }] }],
+    undefined,
+  ],
+  ["no attempt to protect a retry", [{ amount: 1000, paymentDate: "2026-07-20" }], ""],
+])("refuses several payments with %s", async (_label, payments, usageId) => {
+  expect(await createOrderAction(null, withPayments(payments, usageId))).toMatchObject({
+    success: false,
+    error: "validation",
+  });
+  expect(createOrder).not.toHaveBeenCalled();
+});
+
+it("refuses payments declared two ways at once", async () => {
+  const data = withPayments([{ amount: 1000, paymentDate: "2026-07-20" }]);
+  data.set("initialPaymentAmount", "5");
+  expect(await createOrderAction(null, data)).toMatchObject({ success: false, error: "validation" });
+  expect(createOrder).not.toHaveBeenCalled();
 });

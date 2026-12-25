@@ -1,49 +1,79 @@
 {
-  "title": "Create from image",
-  "backToList": "Purchases",
+  "form": {
+    "optional": "Optional",
+    "title": "Fill in with photos",
+    "hidePhotos": "Hide photos",
+    "showPhotos": "{count, plural, one {View photo} other {View # photos}}",
+    "whatToUpload": "<strong>What you can upload:</strong> screenshots of the chat, the email or the store page, or a photo of the receipt. One purchase at a time.",
+    "whatWeFill": "<strong>What we fill in:</strong> the store, the products, the prices, what you paid upfront and the dates, if the photo shows them.",
+    "reviewBeforeSaving": "You can check and change everything before saving.",
+    "noPhotos": "No photo? Fill in the form below.",
+    "limits": "PNG, JPEG or WebP, up to {cap} a day.",
+    "remaining": "{count, plural, one {You have # left this month.} other {You have # left this month.}}",
+    "read": "{count, plural, one {Read photo} other {Read # photos}}",
+    "readAgain": "{count, plural, one {Read the photo again} other {Read the # photos again}}",
+    "rereadReplaces": "You changed details that came from the photos. Reading again replaces them.",
+    "dailyOverflow": "{count, plural, one {You can read # more photo today.} other {You can read # more photos today.}} Remove {excess}.",
+    "dailySpent": "You have read {cap} photos today. Come back tomorrow or fill in the form by hand.",
+    "clear": "Remove the photos and what they filled in",
+    "filled": "{count, plural, one {We filled in the form with your photo} other {We filled in the form with your # photos}}",
+    "foundList": "We found {list}.",
+    "missingList": "We did not see {list}.",
+    "reviewAndSave": "Check it and change what you need before saving.",
+    "keptTyped": "We left what you had already typed as it was.",
+    "found": {
+      "store": "the store",
+      "products": "{count, plural, one {# product} other {# products}}",
+      "pricedProducts": "{count, plural, one {# product with its price} other {# products with their prices}}",
+      "paid": "a payment of {amount}",
+      "window": "the arrival date"
+    },
+    "missing": {
+      "store": "the store",
+      "products": "the products",
+      "prices": "{count, plural, one {the price of one product} other {the price of # products}}",
+      "paid": "any payments",
+      "window": "the arrival date"
+    },
+    "notice": {
+      "doubtful": "We are not sure how to separate “{phrase}”. Check its products.",
+      "notNameable": "We could not tell what “{phrase}” includes. We added it as a single product.",
+      "openRange": "“{phrase}” is a range: we added one product per number.",
+      "evenSplit": "We split the {amount} of “{phrase}” evenly. Adjust the prices if one is worth more.",
+      "shipping": "We saw a shipping cost of {amount}. It is not saved with the purchase: add it when you record the delivery.",
+      "referenceUnnamed": "One product only has its link. Type its name, or add a screenshot of its page and read again:",
+      "referenceDoubtful": "We read “{name}” from its link, but we are not sure. Check the name:",
+      "referenceLink": "Open the product link on {host}, in a new tab"
+    }
+  },
   "currencyGate": {
     "title": "Pick your base currency first",
     "description": "We need to know which currency you record your purchases in before we read the photos. Without it, the total we find could end up in the wrong currency.",
-    "cta": "Go to settings",
-    "secondary": "Add it by hand"
+    "cta": "Go to settings"
   },
   "upload": {
-    "title": "Upload the screenshot",
-    "description": "We read your photos and fill in the purchase.",
     "dropzoneTitle": "Add photos",
-    "dropzoneHint": "Chat, email, store page or receipt screenshot",
     "chooseMore": "Add more photos",
-    "helper": "Upload as many photos as you need. PNG, JPEG and WebP are accepted.",
     "attachedTitle": "Attached photos ({count})",
     "removeOne": "Remove {name}",
-    "submit": "Extract data",
     "listLabel": "Attached photos",
     "dragPasteHint": "Drag them here or paste from your clipboard",
     "dropActive": "Drop the photos here",
-    "linkHintToggle": "Only got the product link?",
-    "linkHint": "Attach a screenshot of its store page: that is where the name comes from. Adding it later means reading every photo again.",
-    "guidanceOneOrder": "Upload <strong>one purchase at a time</strong>.",
-    "guidanceOrder": "Put the <strong>purchase screenshot first</strong>, then product pages.",
-    "guidanceLabel": "Before you upload",
     "position": "Photo {position}",
     "zoomOpen": "View photo {position} larger",
     "moveEarlier": "Move photo {position} earlier",
     "moveLater": "Move photo {position} later",
     "reorderAnnouncement": "Photo moved to position {position} of {total}.",
-    "reorderHint": "Drag the photos to change the order, or use the arrows on each photo."
+    "reorderHint": "We read the photos in order. Drag them to change it, or use the arrows on each photo."
   },
   "quota": {
-    "counter": "{count, plural, one {# photo} other {# photos}} left this month",
-    "explainer": "Every photo you upload spends one from your monthly bag.",
-    "helper": "Upload as many photos as you need. Each photo spends one from your monthly quota.",
     "overflow": "You are about to upload {attached, plural, one {# photo} other {# photos}} and you have {remaining} left. Remove {excess} or save the rest for next month.",
     "exhaustedTitle": "You have used your {limit} AI photos for this month.",
-    "exhausted": "They renew on {renewalDate}. You can keep adding purchases by hand, with no limit and every feature.",
-    "exhaustedCta": "Add it by hand"
+    "exhausted": "They renew on {renewalDate}. You can keep adding purchases by hand, with no limit and every feature."
   },
   "processing": {
     "title": "Reading your photos",
-    "subtitle": "This usually takes three to eight seconds. Do not close this screen.",
+    "subtitle": "This usually takes 20 to 40 seconds. Do not close this screen.",
     "stepsLabel": "Reading progress",
     "optimizing": "Optimising images...",
     "uploading": "Uploading...",
@@ -88,158 +118,11 @@
     "productCeilingExceeded": "That is too many products for one purchase. The photos ask for {productCount} and a purchase takes {maxProducts}. Merge them into a single product or spread them across two purchases.",
     "missingBaseCurrency": "Pick your base currency in settings first.",
     "unauthorized": "Your session expired. Sign in again.",
-    "serverError": "Something went wrong. Try again.",
-    "saveInvalidDraft": "Some data is missing to create the purchase. Check the store, the date, the currency and the total.",
-    "saveStoreRequired": "Pick the store before saving.",
-    "saveOrderDateRequired": "Enter the purchase date before saving.",
-    "saveTotalRequired": "Enter the purchase total before saving.",
-    "savePriceRequired": "The total doesn't cover the products without a price. Add their prices or correct the total.",
-    "saveTotalZero": "The total can't be 0 when products have a price. Correct the total, or set the prices to 0 if they're gifts."
+    "serverError": "Something went wrong. Try again."
   },
-  "review": {
-    "title": "Review and confirm",
-    "headerWithDoubts": "We found {productCount, plural, one {# product} other {# products}} for {total}. {doubtCount, plural, one {Check # detail and save.} other {Check # details and save.}}",
-    "headerClean": "Everything came out clean from the photos. Review it and save.",
-    "edit": {
-      "blankName": "Product {position} was left without a name. Give it one so the purchase can be saved."
-    },
-    "fieldsTitle": "Purchase details",
-    "store": {
-      "label": "Store",
-      "placeholder": "Search for the store",
-      "empty": "No stores match that name.",
-      "mobileTitle": "Choose the store",
-      "mobileSearch": "Search store",
-      "listLabel": "Available stores",
-      "readFromChat": "From the photos: \"{phrase}\"",
-      "help": "Pick it from your list so the purchase can be saved.",
-      "createLabel": "Create a new store",
-      "notFoundQuestion": "Not in your list?"
-    },
-    "fields": {
-      "orderDate": "Purchase date",
-      "currency": "Currency",
-      "total": "Total",
-      "deliveryRange": "Estimated delivery"
-    },
-    "provenance": {
-      "assumed": "assumed",
-      "derived": "calculated",
-      "missing": "missing",
-      "assumedHint": "The photos do not say it. We filled it in, so it is worth a look.",
-      "missingHint": "We did not find it in the photos. Fill it in if you know it.",
-      "totalHint": "The photos state no total. Use the sum of the products or type it in.",
-      "totalDerivedHint": "The photos state no total. We calculated it by adding up {count, plural, one {the price of the # product} other {the prices of the # products}}."
-    },
-    "fx": {
-      "label": "Exchange rate {from} to {to}",
-      "placeholder": "e.g. 3.75",
-      "loading": "Looking up the rate...",
-      "rateDate": "Rate from {date}. You can change it.",
-      "help": "How many {to} equal 1 {from}.",
-      "unavailable": "We could not look up today's rate. Type it in or leave it empty: the purchase is saved either way and you can reconcile it later from the list.",
-      "invalid": "Enter a valid number with up to 6 decimals, or leave the field empty."
-    },
-    "groupsTitle": "Products",
-    "group": {
-      "splitWhy": "They were sold together, but they can reach you on different days.",
-      "splitDoubtWhy": "If it ships sealed from the publisher, merge it back into one.",
-      "sealed": "We kept it as a single product.",
-      "sealedWhy": "It ships sealed from the publisher, so it arrives complete or not at all.",
-      "notNameable": "We could not tell what is inside.",
-      "notNameableWhy": "We saved it as one product.",
-      "openRangeWhy": "The photos ask for a range, so we created one product per number.",
-      "sourceQuote": "From the photos: \"{phrase}\"",
-      "mergeAction": "Merge into one",
-      "splitAction": "Split",
-      "comingSoon": "Available soon",
-      "summaryMeta": "{count, plural, one {# product} other {# products}} · {unitPrice} each · {total}",
-      "summaryMetaNoPrice": "{count, plural, one {# product} other {# products}}",
-      "expand": "See all {count}",
-      "collapse": "Hide all {count}",
-      "rangeSeparator": "{first} to {last}",
-      "priceSplitUneven": "We split {total} evenly. Adjust it if one piece is worth more than the other",
-      "doubtful": "We are not sure",
-      "warning": "Price split",
-      "noPrice": "No price",
-      "rowsLabel": "Products in this group",
-      "categoryNone": "No category",
-      "categorySuggested": "suggested",
-      "categoryMixed": "Different categories",
-      "categoryProductAria": "Category for {product}: {category}. Change it",
-      "categoryGroupAria": "Category for all {count} products: {category}. Change it",
-      "categoryGroupHint": "Applies to all {count} products",
-      "referenceLinkAria": "Open the product link on {host}, in a new tab",
-      "nameFieldLabel": "Name of product {position}",
-      "priceFieldLabel": "Price of product {position}",
-      "priceNotANumber": "Write the price as a number, with no thousands separators and no symbols. For example: 115.00",
-      "categorySuggestedHint": "The categories are our suggestions. Change any that do not fit.",
-      "referenceLinkLead": "Link from the photos:",
-      "bundleLabel": "Sold together in the photo: “{phrase}”",
-      "splitProduct": "Split {name}"
-    },
-    "productSheet": {
-      "title": "{count, plural, one {We can name this product better} other {We can name these # products better}}",
-      "reasonHostOnly": "All we got from the link is the domain: \"{name}\". The photos never say which product it is.",
-      "reasonDoubtful": "We read \"{name}\" from the {host} link, but we are not sure what it is.",
-      "body": "Attach a screenshot of the product page and we will name it from there. The price and the total still come from the purchase, never from the product page.",
-      "cost": "Reading again spends the {count, plural, one {# photo} other {# photos}} you already uploaded one more time, plus the new one: the reading is a single pass over every photo.",
-      "costWithBalance": "Reading again spends the {count, plural, one {# photo} other {# photos}} you already uploaded one more time, plus the new one: the reading is a single pass over every photo. You have {remaining} left this month.",
-      "costUnaffordable": "Reading again would cost {needed, plural, one {# photo} other {# photos}} (the ones you already uploaded plus the new one) and you have {remaining} left this month.",
-      "cta": "Add the product page screenshot",
-      "optional": "It is optional: you can save it as is and rename it later."
-    },
-    "payments": {
-      "title": "Payments",
-      "row": "Payment on {date}",
-      "empty": "We found no payments in the photos.",
-      "amountLabel": "Payment {position}",
-      "dateLabel": "Payment date",
-      "add": "Add payment",
-      "removeLabel": "Remove payment {position}",
-      "breakdownCleared": "You changed the products, so we cleared the payment breakdown. Tick them again.",
-      "invalidAmount": "Check this payment amount. Enter a valid amount in {currency}.",
-      "reviewSplit": "Check this payment’s breakdown. The amounts must add up to the payment without exceeding each product’s price.",
-      "breakdownNeedsAmount": "Enter the payment amount or remove this payment to continue.",
-      "breakdownNeedsDate": "Enter the payment date to continue.",
-      "breakdownDateTooEarly": "The payment date cannot be earlier than the purchase date.",
-      "breakdownDateInFuture": "The payment date cannot be in the future.",
-      "breakdownExceedsBalance": "With the earlier payments, this one goes over the purchase total. Adjust the amounts."
-    },
-    "totals": {
-      "paidFull": "Paid in full",
-      "paidTotal": "Total paid",
-      "matches": "Matches the total",
-      "paid": "Paid up front",
-      "total": "Purchase total",
-      "mismatchTitle": "The products do not add up to the total",
-      "mismatchBody": "The products add up to {products} and the purchase total says {total}. We save the total as it is: check which of the two is right.",
-      "mismatchBodyZero": "The products add up to {products} and the purchase total says {total}. Check which of the two is right.",
-      "calculated": "The products add up to {total}",
-      "calculatedPartial": "The priced products add up to {total} · {count, plural, one {# without a price} other {# without a price}}",
-      "calculatedNone": "No product has a price yet",
-      "useCalculated": "Use this total"
-    },
-    "delivery": {
-      "cost": "Shipping cost",
-      "costNotSaved": "We read it from the photos, but it is only saved once you register the delivery."
-    },
-    "save": "Create purchase",
-    "manual": "Fill it in by hand",
-    "saving": "Creating the purchase...",
-    "sections": {
-      "orderEyebrow": "Step 1",
-      "productsEyebrow": "Step 2",
-      "paymentsEyebrow": "Step 3"
-    }
-  },
-  "save": {},
   "share": {
     "attach": "We could not find the photos you shared. Attach them here and we will take it from there.",
     "ios": "On iPhone the shortcut opens this screen, but it cannot bring the photos with it. Attach the photos you shared.",
     "failed": "We could not receive what you shared. Attach the photos here and try again."
-  },
-  "entry": {
-    "wizardHint": "Got a screenshot? Create it from an image"
   }
 }

@@ -7,14 +7,14 @@ import { maskComments } from "./i18nGuardParsing";
  * Image-intake draft-schema guard: the model never gets to propose a split.
  *
  * `imageIntakeDraftSchema` is the contract the extraction's answer is parsed against, and the same
- * contract the review screen's draft is re-parsed against on the way back in. ADR 0028 draws the
+ * contract the purchase form is filled from. ADR 0028 draws the
  * line this guard patrols: a breakdown is a DECLARATION BY THE COLLECTOR, not a reading. The moment
  * the draft contract can carry allocations, a model response can carry them too, and the whole
  * distinction between "what the chat said" and "what the collector decided" collapses into one
  * payload nobody can tell apart afterwards.
  *
- * The breakdown declared on the review screen therefore travels as a SEPARATE argument of the save
- * action, in `src/lib/imageIntake/intakeBreakdownContract.ts`, and this file's job is to keep it
+ * The breakdown declared in the form therefore travels in the form's own payment fields, checked by
+ * `src/lib/orders/orderValidation.ts`, and this file's job is to keep it
  * out of the draft.
  *
  * Two notes on how it is written, both learned the hard way:
@@ -49,8 +49,8 @@ describe("image intake draft schema guard", () => {
       offenders,
       "imageIntakeDraftSchema is the model's own contract: it must never carry an allocation, an " +
         "orderItemId, or an amountMinor. A breakdown is the collector's declaration (ADR 0028), so " +
-        "it rides beside the draft as its own argument of the save action " +
-        "(src/lib/imageIntake/intakeBreakdownContract.ts), never inside the shape a model answers.\n" +
+        "it travels in the payment fields of the purchase form " +
+        "(src/lib/orders/orderValidation.ts), never inside the shape a model answers.\n" +
         offenders.join("\n"),
     ).toEqual([]);
   });

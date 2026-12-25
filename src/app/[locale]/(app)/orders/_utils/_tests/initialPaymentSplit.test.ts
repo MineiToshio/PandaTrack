@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allocateProducts } from "@/lib/orders/productAllocation";
-import { checkManualSplit, planInitialPaymentSplit, toInitialPaymentLines } from "../initialPaymentSplit";
+import { planInitialPaymentSplit } from "../initialPaymentSplit";
 
 describe("planInitialPaymentSplit", () => {
   it("splits the advance in proportion to each product's price", () => {
@@ -55,48 +55,5 @@ describe("planInitialPaymentSplit", () => {
       }),
     ).toBeNull();
     expect(planInitialPaymentSplit({ products: [], advanceMinor: 100, currencyCode: "PEN" })).toBeNull();
-  });
-});
-
-describe("checkManualSplit", () => {
-  const capacities = [10000, 5000];
-
-  it("accepts a split that adds up to the advance with no line above its price", () => {
-    expect(checkManualSplit({ amounts: [1000, 5000], capacities, advanceMinor: 6000 })).toMatchObject({
-      remainingMinor: 0,
-      overIndexes: [],
-      isValid: true,
-    });
-  });
-
-  it("reports what is still to place, and what is over", () => {
-    expect(checkManualSplit({ amounts: [1000, 2000], capacities, advanceMinor: 6000 })).toMatchObject({
-      remainingMinor: 3000,
-      isValid: false,
-    });
-    expect(checkManualSplit({ amounts: [5000, 2000], capacities, advanceMinor: 6000 })).toMatchObject({
-      remainingMinor: -1000,
-      isValid: false,
-    });
-  });
-
-  it("names the line typed above its product's price", () => {
-    expect(checkManualSplit({ amounts: [500, 5500], capacities, advanceMinor: 6000 })).toMatchObject({
-      overIndexes: [1],
-      isValid: false,
-    });
-  });
-
-  it("refuses unreadable amounts", () => {
-    expect(checkManualSplit({ amounts: [null, 6000], capacities, advanceMinor: 6000 }).isValid).toBe(false);
-  });
-});
-
-describe("toInitialPaymentLines", () => {
-  it("keys each amount by its 1-based product position and drops empty lines", () => {
-    expect(toInitialPaymentLines([0, 2500, null, 3500])).toEqual([
-      { position: 2, amountMinor: 2500 },
-      { position: 4, amountMinor: 3500 },
-    ]);
   });
 });
