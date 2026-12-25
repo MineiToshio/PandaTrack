@@ -166,7 +166,7 @@ The temporal bar is the shared `ProgressBar`
 | `IN_TRANSIT` (`#s9-delivery-detail`)               | ETA window + progress + `"quedan N días…"`                                                                     |
 | `DELIVERED` (`#s9-delivery-detail-delivered`)      | `"Entrega recibida"` in `--success`; `"el {receivedDate}"`, adding `"· enviada el {fecha}"` when that is known |
 | Cancelled parcel (`#s9-delivery-detail-cancelled`) | `"Entrega cancelada"`, muted, neutral top border; products are back in **Listo en tienda**                     |
-| Undone arrival (no anchor)                         | `"Llegada deshecha"`, same treatment; products are back in **Pedidos** as pending                              |
+| Undone arrival (`#s9-delivery-detail-undone`)      | `"Llegada deshecha"`, same treatment; products are back in **Pedidos** as pending                              |
 
 **Productos subcard** (`subcard.is-open.s8-card-cool`, expanded by default): one flat list. Each
 row has an item-type icon, the product name (a link to the product), an item-state chip, `"Compra
@@ -377,10 +377,6 @@ All mutations are **optimistic** — see
 - Hover/press, reduced-motion, and the transform/opacity rule are all system-level and
   inherited unchanged.
 
-> Note: the prototype approximates View Transitions with a CSS fade+slide and runs the
-> mascot walk continuously; the canonical View Transitions API and the mascot cooldown are
-> implementation concerns, not design changes.
-
 ---
 
 ## 6. Copy & voice
@@ -461,8 +457,7 @@ entrega"`).
 ## 9. Sources & provenance
 
 - **Prototype**: [`./prototype/delivery-management.html`](./prototype/delivery-management.html)
-  (self-contained; opens standalone in light + dark; default palette Velvet). Its list filters,
-  grouped products and arrival dialogs predate the current screens, so this document wins there.
+  (self-contained; opens standalone in light + dark; default palette Velvet).
 - **System rules**: [`docs/design/`](../../../design/README.md) — visual-foundations,
   tokens-css, interface-patterns, components, motion, states, ux-copy, and ADRs
   0001/0002/0003/0006/0007/0008/0011/0013/0045/0048.
