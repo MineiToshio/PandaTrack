@@ -18,7 +18,7 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await signInAndLandOnDashboard(page);
     await page.goto("/en/orders");
-    const add = page.getByRole("link", { name: "Add purchase", exact: true }).filter({ visible: true });
+    const add = page.getByRole("link", { name: "Add", exact: true }).filter({ visible: true });
     await expect(add).toHaveCount(1);
     await add.click();
     await expect(page).toHaveURL(/\/en\/orders\/new$/);

@@ -14,7 +14,12 @@ import {
 import { createFixtureStore } from "./_helpers/storeFixtures";
 
 const fixtureStore = `E2E Product Search ${Date.now()}`;
-test.afterAll(() => deleteStoresByNamePrefix(fixtureStore));
+// Unlike the first name on purpose: a similar one opens the duplicate check of the store form.
+const priceStore = `Corrected Amount Shop ${Date.now()}`;
+test.afterAll(async () => {
+  await deleteStoresByNamePrefix(fixtureStore);
+  await deleteStoresByNamePrefix(priceStore);
+});
 
 test("searches by store or product and edits one product", async ({ page }) => {
   test.setTimeout(240_000);
@@ -76,7 +81,7 @@ test("corrects a product's price from Orders and shows the new amount", async ({
   test.setTimeout(240_000);
   skipUnlessAuthenticatedEnv();
   await signInAndLandOnDashboard(page);
-  const store = `${fixtureStore} Price`;
+  const store = priceStore;
   const name = "E2E Price Fix";
   await createFixtureStore(page, store);
   await fillProductForm(page, store, [name]);
@@ -121,7 +126,7 @@ for (const viewport of [
     await expect(page.getByRole("searchbox")).toBeVisible();
     const sort = page.getByRole(viewport.width >= 1024 ? "combobox" : "button", { name: /^sort by/i });
     await expect(sort).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Add", exact: true }).filter({ visible: true })).toHaveCount(1);
     await expect(page.getByRole("navigation", { name: "Product status" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /group by/i })).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: /pagination/i })).toHaveCount(0);

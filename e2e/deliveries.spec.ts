@@ -21,22 +21,22 @@ test("redirects an unauthenticated visitor away from deliveries", async ({ page 
   await expect(page).toHaveURL(/\/en\/sign-in/);
 });
 
-test("normalizes the default and keeps it cleared across reloads", async ({ page }) => {
+test("opens on every delivery and keeps a chosen or cleared status across reloads", async ({ page }) => {
   skipUnlessAuthenticatedEnv();
   await signInAndLandOnDashboard(page);
   await page.goto("/en/deliveries");
 
   const inTransitChip = page.getByRole("button", { name: "Remove filter In transit" });
-  await expect(page).toHaveURL(/\/en\/deliveries\?status=IN_TRANSIT$/);
-  await expect(inTransitChip).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/deliveries\?status=all$/);
+  await expect(inTransitChip).toHaveCount(0);
 
   const filter = page.getByRole("button", { name: /^(filter|open filters)$/i }).filter({ visible: true });
   await waitForReactHydration(filter);
   await filter.click();
   const drawer = page.getByRole("dialog");
-  await expect(drawer.getByRole("checkbox", { name: "In transit", checked: true })).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Apply (1)", exact: true })).toBeVisible();
+  await drawer.getByRole("checkbox", { name: "In transit" }).click();
   await drawer.getByRole("button", { name: "Apply (1)", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/deliveries\?status=IN_TRANSIT$/);
 
   await inTransitChip.click();
   await expect(page).toHaveURL(/\/en\/deliveries\?status=all$/);
@@ -142,8 +142,8 @@ test("records an individual arrival, then a batch, undoes it, brings it back and
 
   await page.goto(productsPath(store));
   await expandProductStore(page, store);
-  await expect(productRow(page, names[1])).toBeVisible();
-  await expect(productRow(page, names[2])).toHaveCount(0);
+  await expect(productRow(page, names[1])).toContainText("Pending at store");
+  await expect(productRow(page, names[2])).toContainText("Delivered");
 
   // Undone for good: out of the list, and its own link says what happened to it.
   await page.goto(deliveryPath);

@@ -48,6 +48,7 @@ test.describe("Order image intake", () => {
     await context.clearCookies();
     await page.goto(`${OLD_INTAKE_URL}?source=share`);
     await expect(page).toHaveURL(/sign-in/, { timeout: 15_000 });
-    expect(decodeURIComponent(page.url())).toContain("/en/orders/new?source=share");
+    // Signing in returns to the old address, which hands the markers over to the form (test above).
+    expect(new URL(page.url()).searchParams.get("returnTo")).toBe(`${OLD_INTAKE_URL}?source=share`);
   });
 });

@@ -15,7 +15,7 @@ test("cancels paid products as a loss or store credit and reopens a product", as
   await createFixtureStore(page, store);
   const names = ["E2E Keep the Loss", "E2E Release the Credit"];
   await fillProductForm(page, store, names);
-  await page.getByRole("button", { name: "100% paid", exact: true }).click();
+  await page.getByRole("group", { name: "How much did you pay?" }).getByRole("button", { name: "All", exact: true }).click();
   await saveProducts(page, names, store);
 
   for (const [index, name] of names.entries()) {
