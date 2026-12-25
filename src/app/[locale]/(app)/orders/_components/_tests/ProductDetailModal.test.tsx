@@ -155,6 +155,16 @@ describe("ProductDetailModal", () => {
     expect(screen.getAllByText("Paid")).toHaveLength(1);
   });
 
+  it("calls what is missing on a received product not recorded, not remaining", () => {
+    renderModal({ product: buildProduct({ deliveryState: "DELIVERED" }) });
+    const dialog = screen.getByRole("dialog", { name: "Kingdom 23" });
+    expect(within(dialog).getByText("Not recorded")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Remaining")).toBeNull();
+    expect(within(dialog).getByRole("progressbar").getAttribute("aria-valuetext")).toContain(
+      "with no payment recorded",
+    );
+  });
+
   it("asks what to do with the money before cancelling a paid product, then hands the choice up", () => {
     const props = renderModal();
     fireEvent.click(screen.getByRole("button", { name: "Cancel product" }));
