@@ -64,3 +64,11 @@ The former store payment sheet started from a transfer total and then asked the 
 ## Update 2026-12-24
 
 Since 2026-12-24, Pagar productos is also reached from the "Registrar pago" action of the received-without-payment notice, with those products preselected.
+
+## Update 2026-12-25
+
+From Orders, the screen opens with the products the list already holds and reads the store underneath (`FR-05-97`). `buildPaySeed` derives them with the rules of `getPayableProducts`, and a test runs both over the same accounts. What the list cannot compute exactly is left out or held back until the read.
+
+- Saving does not wait for the read. Each line carries the balance it was ticked with and the server refuses the whole payment when one is out of date, so an old seed cannot record a wrong amount. Payment validation and idempotency are unchanged.
+- An amount equal to the whole balance is not updated when that balance changes. The product is unticked and named, as after any other read: the collector confirms every amount.
+- Alternative considered: prefetch the store when the list loads. It adds a read per store and can still be late or stale when the window opens.

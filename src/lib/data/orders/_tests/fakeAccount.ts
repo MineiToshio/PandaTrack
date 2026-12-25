@@ -23,7 +23,12 @@ export type ProductSpec = {
   parcel?: { from?: string; to?: string };
   paid?: { amount: number; on: string }[];
   quantity?: number;
+  /** The price was derived. With a total of zero, it was never known. */
+  isEstimated?: boolean;
 };
+
+/** Money a store holds without a product. */
+export type CashSpec = { storeId?: string; currency?: string; amount: number };
 
 type Row = Record<string, unknown>;
 
@@ -49,9 +54,9 @@ function toRow(spec: ProductSpec, position: number): Row {
     name: `Product ${id}`,
     quantity,
     productTypeKey: null,
-    unitPrice: spec.total / quantity,
+    unitPrice: spec.isEstimated ? null : spec.total / quantity,
     lineTotal: spec.total,
-    isEstimated: false,
+    isEstimated: spec.isEstimated ?? false,
     currencyCode: currency,
     exchangeRate: spec.rate ?? null,
     exchangeRateBaseCode: spec.rate ? "PEN" : null,
@@ -131,12 +136,20 @@ function matches(row: Row, where: Row): boolean {
   });
 }
 
-export function fakeAccount(products: ProductSpec[]) {
+export function fakeAccount(products: ProductSpec[], cash: CashSpec[] = []) {
   const rows = products.map(toRow);
   const allocations = rows.flatMap((row) =>
     (row.paymentAllocations as Row[]).map((line) => ({ ...line, purchasedProduct: row })),
   );
-  const payments = allocations.map((line) => (line as unknown as { payment: Row }).payment);
+  const payments = [
+    ...allocations.map((line) => (line as unknown as { payment: Row }).payment),
+    ...cash.map(({ storeId = "s1", currency = "PEN", amount }) => ({
+      userId: USER,
+      storeId,
+      currencyCode: currency,
+      amount,
+    })),
+  ];
   const find = (source: Row[]) => async (args: { where: Row }) => source.filter((row) => matches(row, args.where));
   return {
     purchasedProduct: {

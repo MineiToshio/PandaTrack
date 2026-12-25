@@ -464,6 +464,14 @@ API surface: `tone`, `size` (`md | lg`), `primaryAction` (`variant: primary | de
 
 [Pagar productos](decisions/0045-pay-products.md) uses the financial-settlement exception to Optimistic Confirmation. Disable editing while saving, keep the modal open and show success only after the server confirms the transfer. Keep conflict, checking and exit confirmation in the same adaptive modal. Use its custom footer for the payment controls and keep the guarded close action; like every window with data, it cannot be dragged away on phones. An uncertain response resolves the existing attempt. Never offer a new attempt until the server reports the outcome.
 
+**Open with what the surface behind already knows.** When a window needs data that is mostly on screen already, open it with that data, usable at once, and read the server underneath, as Pagar productos does from Orders. Derive it with a pure function that follows the server's rules and leaves out whatever it cannot compute exactly. Then:
+
+- Never show a figure that may change: keep its space reserved and empty until it is certain.
+- When the read lands, no row moves. Keep the order shown, add new rows at the end and leave the ones that are gone in place, inert. Pin the top edge of a centered dialog, so growth goes downward.
+- Keep what was written and the focus. Report what changed, never rewrite it silently.
+- Mention the read only when it is slow, and offer another try when it fails.
+- Without enough data, use the skeleton.
+
 ### Modal vs right sidebar / drawer
 
 Use a **modal** when the task needs focused attention, the rest of the page should recede, the interaction is short and self-contained, or the action is confirmatory/sensitive/interruptive (confirmations, short create/edit, reporting, compact focused summaries).

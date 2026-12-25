@@ -7,10 +7,13 @@ import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
 import orderListing from "@/i18n/locales/en/orderListing.json";
 import payProducts from "@/i18n/locales/en/payProducts.json";
+import type { PayableProductsResult } from "@/lib/orders/payProducts.types";
+import type { ShownStore } from "@/lib/orders/payProductsShownStore";
 import { writePendingAttempt } from "@/lib/orders/paymentAttempt";
 import { pressOutside } from "@/test/pressOutside";
 import { PayProductsProvider, usePayProducts } from "..";
-import { buildReceipt, buildStore, PRODUCTS } from "./payProductsFixtures";
+import { SLOW_READ_MS } from "../payProductsController";
+import { buildReceipt, buildSeed, buildStore, PRODUCTS } from "./payProductsFixtures";
 
 const { actions, router, capture } = vi.hoisted(() => ({
   actions: { read: vi.fn(), pay: vi.fn(), resolve: vi.fn(), undo: vi.fn() },
@@ -32,7 +35,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("posthog-js", () => ({ default: { capture } }));
 vi.mock("@/hooks/useIsMobile", () => ({ useIsMobile: vi.fn(() => false) }));
 
-function Opener({ ids }: { ids: string[] }) {
+function Opener({ ids, seed }: { ids: string[]; seed?: ShownStore }) {
   const { openPayment, isPaymentOpen } = usePayProducts();
   return (
     <button
@@ -43,6 +46,7 @@ function Opener({ ids }: { ids: string[] }) {
           storeName: "Pop Dealer",
           source: "orders",
           products: ids.map((id) => ({ id, name: id })),
+          seed,
         })
       }
     >
@@ -51,7 +55,7 @@ function Opener({ ids }: { ids: string[] }) {
   );
 }
 
-function renderOpener(ids: string[]) {
+function renderOpener(ids: string[], seed?: ShownStore) {
   render(
     <NextIntlClientProvider
       locale="en"
@@ -60,7 +64,7 @@ function renderOpener(ids: string[]) {
     >
       <ToastProvider>
         <PayProductsProvider userId="u1">
-          <Opener ids={ids} />
+          <Opener ids={ids} seed={seed} />
         </PayProductsProvider>
       </ToastProvider>
     </NextIntlClientProvider>,
@@ -324,6 +328,120 @@ describe("the list", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Review" }));
     await waitFor(() => expect(checkbox("Chopper")).toBeTruthy());
     expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
+describe.each([
+  ["computer", false],
+  ["phone", true],
+])("opening from the list on a %s", (_name, isMobile) => {
+  let answer = (_result: PayableProductsResult) => {};
+  const arrive = (products = PRODUCTS) => act(async () => answer({ ok: true, store: buildStore(products) }));
+  const without = (...ids: string[]) => PRODUCTS.filter(({ id }) => !ids.includes(id));
+  const rowNames = () =>
+    [...document.querySelectorAll<HTMLElement>("[data-product-id]")].map((row) => row.dataset.productId);
+
+  beforeEach(() => {
+    vi.mocked(useIsMobile).mockReturnValue(isMobile);
+    actions.read.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+  });
+
+  it("shows the products on the tap itself, ready to use, with nothing loading", async () => {
+    renderOpener(["b"], buildSeed());
+    expect(amount("Going Merry").value).toBe("100.00");
+    expect(screen.queryByText(payProducts.loading)).toBeNull();
+    fireEvent.click(checkbox("Chopper"));
+    expect(total()).toBe("S/ 250.00 PEN");
+    await act(async () => {});
+    expect(checkbox("Chopper")).toBeChecked();
+  });
+
+  it("gives the focus to a product, not to the close button", async () => {
+    renderOpener([], buildSeed());
+    await act(async () => {});
+    if (!isMobile) expect(checkbox("Chopper")).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Close" })).not.toHaveFocus();
+  });
+
+  it("keeps the field being written, its text and its place when the read lands", async () => {
+    renderOpener(["b"], buildSeed(without("a", "r")));
+    const field = amount("Going Merry");
+    field.focus();
+    fireEvent.change(field, { target: { value: "35" } });
+    await arrive();
+    expect(amount("Going Merry")).toBe(field);
+    expect(field).toHaveFocus();
+    expect(field.value).toBe("35");
+    expect(rowNames()).toEqual(["b", "n", "u", "a", "r"]);
+  });
+
+  it("keeps the focus in the row when the product can no longer be paid", async () => {
+    renderOpener(["b"], buildSeed());
+    amount("Going Merry").focus();
+    await arrive(without("b"));
+    expect(screen.queryByRole("textbox", { name: "This payment: Going Merry" })).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.closest('[role="dialog"]')).not.toBeNull();
+    expect(screen.getByText(payProducts.settled)).toBeInTheDocument();
+    expect(rowNames()).toEqual(["a", "b", "n", "u", "r"]);
+  });
+
+  it("does not show a figure that would change, but keeps its room", async () => {
+    renderOpener([], buildSeed(without("a"), { areFiguresKnown: false }));
+    // The phone's sheet also names itself with the subtitle, in a copy only screen readers get.
+    const figure = () => screen.getAllByText(/left to pay/).at(-1);
+    expect(figure()).toHaveClass("invisible");
+    expect(screen.getByText(/unassigned/).closest("p")).toHaveClass("invisible");
+    await arrive();
+    expect(figure()).not.toHaveClass("invisible");
+    expect(screen.getByText(/unassigned/).closest("p")).not.toHaveClass("invisible");
+  });
+
+  it("puts a notice nobody expected below the rows, so none of them moves", async () => {
+    const seed = buildSeed();
+    const settled = seed.figures.map((figure) => ({ ...figure, unassignedMinor: 0 }));
+    renderOpener([], { ...seed, figures: settled, reservedFigures: settled });
+    expect(screen.queryByText(/unassigned/)).toBeNull();
+    await arrive();
+    const rows = [...document.querySelectorAll("[data-product-id]")];
+    const position = rows.at(-1)!.compareDocumentPosition(screen.getByText(/unassigned/));
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("announces the read only when it is slow", async () => {
+    vi.useFakeTimers();
+    try {
+      renderOpener([], buildSeed());
+      await act(async () => vi.advanceTimersByTime(SLOW_READ_MS - 1));
+      expect(screen.queryByText(payProducts.loading)).toBeNull();
+      await act(async () => vi.advanceTimersByTime(1));
+      expect(screen.getByText(payProducts.loading)).toHaveAttribute("role", "status");
+      await arrive();
+      expect(screen.queryByText(payProducts.loading)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says when the list could not be completed and offers another try, over what was written", async () => {
+    renderOpener(["b"], buildSeed(without("a")));
+    fireEvent.change(amount("Going Merry"), { target: { value: "35" } });
+    await act(async () => answer({ ok: false, error: "server_error" }));
+    expect(screen.getAllByText(payProducts.refreshFailed)).toHaveLength(2);
+    expect(amount("Going Merry").value).toBe("35");
+    fireEvent.click(screen.getByRole("button", { name: payProducts.retry }));
+    expect(screen.queryByText(payProducts.refreshFailed)).toBeNull();
+    await arrive();
+    expect(checkbox("Chopper")).toBeInTheDocument();
+    expect(amount("Going Merry").value).toBe("35");
+  });
+
+  it("does not claim that nothing matches while products may still arrive", async () => {
+    renderOpener([], buildSeed(without("a"), { hasSearch: true }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "chopper" } });
+    expect(screen.queryByText(payProducts.noMatches)).toBeNull();
+    await arrive();
+    expect(checkbox("Chopper")).toBeInTheDocument();
   });
 });
 

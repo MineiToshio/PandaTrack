@@ -19,6 +19,7 @@
   "rowFacts": "Price {price}. {remaining} left.",
   "amountLabel": "This payment: {name}",
   "receivedHeading": "Already received, no payment recorded",
+  "pendingHeading": "Still to receive",
   "search": "Search products",
   "noMatches": "No products match.",
   "willBePaid": "Will be fully paid",
@@ -35,6 +36,7 @@
   "noPriceLocked": "Can't be paid without a price",
   "withoutPrice": "No price",
   "otherCurrency": "Different currency: needs its own payment",
+  "settled": "Nothing left to pay",
   "unassigned": {
     "netOwed": "You have {amount} unassigned, so you owe {net} net. This payment doesn't use it.",
     "covered": "You have {amount} unassigned, which covers what you owe. This payment doesn't use it.",
@@ -89,6 +91,7 @@
   "stay": "Stay",
   "leave": "Leave",
   "loadError": "We couldn't load the products. Try again in a moment.",
+  "refreshFailed": "We couldn't update the list. Something may be missing.",
   "nothingToPay": "You have nothing left to pay at this store.",
   "toast": "You paid {store} {amount} for {count, plural, one {# product} other {# products}}.",
   "toastEarlier": "Your earlier payment of {amount} was saved: {count, plural, one {# product} other {# products}}.",

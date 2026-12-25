@@ -2,7 +2,7 @@ import type { Prisma } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { mapToItemDeliveryState } from "@/lib/deliveries/deliveryState";
 import type { PayableProduct, PayableStore } from "@/lib/orders/payProducts.types";
-import { compareByArrivalAsc } from "@/lib/orders/storeViewSort";
+import { comparePayableProducts } from "@/lib/orders/payProductsSeed";
 import { getTodayStart } from "../dashboard/dashboardPeriods";
 import { readProducts } from "./productQueries";
 import { getStoreDebtByCurrency } from "./storePaymentQueries";
@@ -53,7 +53,7 @@ export async function getPayableProducts(userId: string, storeId: string): Promi
             unassignedMinor,
           }))
           .filter(({ owedMinor, unassignedMinor }) => owedMinor > 0 || unassignedMinor > 0),
-        products: products.sort((a, b) => Number(a.isReceived) - Number(b.isReceived) || compareByArrivalAsc(a, b)),
+        products: products.sort(comparePayableProducts),
       };
     },
     { isolationLevel: "RepeatableRead" },

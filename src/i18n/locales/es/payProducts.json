@@ -19,6 +19,7 @@
   "rowFacts": "Precio {price}. Falta {remaining}.",
   "amountLabel": "Este pago: {name}",
   "receivedHeading": "Ya recibidos, sin pago registrado",
+  "pendingHeading": "Por recibir",
   "search": "Buscar producto",
   "noMatches": "Ningún producto coincide.",
   "willBePaid": "Quedará pagado",
@@ -35,6 +36,7 @@
   "noPriceLocked": "Sin precio no se puede pagar",
   "withoutPrice": "Sin precio",
   "otherCurrency": "Otra moneda: va en otro pago",
+  "settled": "Sin saldo por pagar",
   "unassigned": {
     "netOwed": "Tienes {amount} sin asignar: en neto debes {net}. Este pago no lo usa.",
     "covered": "Tienes {amount} sin asignar, que cubren lo que debes. Este pago no lo usa.",
@@ -89,6 +91,7 @@
   "stay": "Quedarse",
   "leave": "Salir",
   "loadError": "No pudimos cargar los productos. Reintenta en un momento.",
+  "refreshFailed": "No pudimos actualizar la lista. Puede faltar algo.",
   "nothingToPay": "No tienes nada por pagar en esta tienda.",
   "toast": "Pagaste {amount} a {store}: {count, plural, one {# producto} other {# productos}}.",
   "toastEarlier": "Tu pago anterior de {amount} sí se guardó: {count, plural, one {# producto} other {# productos}}.",

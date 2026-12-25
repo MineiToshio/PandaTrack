@@ -1,4 +1,5 @@
 import type { PayableProduct, PayableStore, PaymentReceipt, PayProductsInput } from "@/lib/orders/payProducts.types";
+import { showReadStore, type ShownStore } from "@/lib/orders/payProductsShownStore";
 
 function buildProduct(id: string, name: string, balanceMinor: number, overrides: Partial<PayableProduct> = {}) {
   return {
@@ -35,9 +36,15 @@ export function buildStore(products: PayableProduct[] = PRODUCTS): PayableStore 
     currencies: [
       { currencyCode: "PEN", owedMinor: 30400, unassignedMinor: 3000 },
       { currencyCode: "USD", owedMinor: 2400, unassignedMinor: 0 },
-    ],
+      // The server only states a debt in a currency some product is owed in.
+    ].filter((entry) => products.some((product) => product.currencyCode === entry.currencyCode)),
     products,
   };
+}
+
+/** The store as the Orders list knows it, before the server is read. */
+export function buildSeed(products: PayableProduct[] = PRODUCTS, overrides: Partial<ShownStore> = {}): ShownStore {
+  return { ...showReadStore(buildStore(products)), isUnread: true, isFromList: true, ...overrides };
 }
 
 export function buildReceipt(input: PayProductsInput): PaymentReceipt {

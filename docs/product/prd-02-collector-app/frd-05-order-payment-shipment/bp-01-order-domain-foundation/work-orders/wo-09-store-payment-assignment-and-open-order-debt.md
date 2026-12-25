@@ -14,6 +14,8 @@ implementation_status: IMPLEMENTED
 # WO-09 Store Payment Assignment and Open-Order Debt
 
 > **Update 2026-12-24.** Received products with a balance are reachable from the received-without-payment notice, which preselects them in Pagar productos. Current behavior: [FRD-05 · Adding a purchase and reading the list](../../frd-05-order-payment-shipment.md#adding-a-purchase-and-reading-the-list-2026-12-24).
+>
+> **Update 2026-12-25.** From Orders, Pagar productos opens with the products the list already holds and reads the store underneath. Current behavior: `FR-05-97` in [FRD-05](../../frd-05-order-payment-shipment.md#pay-products).
 
 > ADR 0044 takes precedence over conflicting requirements below. An assignment always funds one product with positive minor units. An intake can distribute money over several products. Unassigned cash stays at the store, and received balances stay separate from pending obligations. Manual paid marks, header remainders and account write-offs are retired.
 

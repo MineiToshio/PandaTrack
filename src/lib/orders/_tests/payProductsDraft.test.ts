@@ -10,6 +10,7 @@ import {
   evaluateDraft,
   filterProducts,
   getUnassignedNotices,
+  groupSections,
   hasUnsavedWork,
   MAX_PAYMENT_LINES,
   needsSearch,
@@ -18,7 +19,6 @@ import {
   reconcileDraft,
   setDraftAmount,
   setDraftDate,
-  splitReceived,
   toggleDraftProduct,
 } from "../payProductsDraft";
 
@@ -307,8 +307,9 @@ describe("the list", () => {
   });
 
   it("separates what already arrived", () => {
-    const { pending, received } = splitReceived([product("a", { isReceived: true }), product("b")]);
-    expect([pending[0].id, received[0].id]).toEqual(["b", "a"]);
+    const received = { isReceived: true };
+    const list = [product("a"), product("b", received), product("c", received), product("d")];
+    expect(groupSections(list).map(({ products }) => products.map(({ id }) => id))).toEqual([["a"], ["b", "c"], ["d"]]);
   });
 
   it("explains money held without a product, one currency at a time", () => {

@@ -46,6 +46,8 @@ export type PayRowStatus =
   | { kind: "idle" }
   | { kind: "changed" }
   | { kind: "noPrice" }
+  /** Paid, cancelled or gone since the screen opened. It keeps its place and cannot be ticked. */
+  | { kind: "settled" }
   | { kind: "otherCurrency" }
   | { kind: "full" }
   | { kind: "partial"; leftMinor: number }
@@ -245,6 +247,8 @@ export function evaluateDraft(draft: PayProductsDraft, store: PayableStore): Pay
       rows.set(product.id, resolveLineStatus(line, product, draft.paymentDate));
     } else if (product.lineTotalMinor === null) {
       rows.set(product.id, { kind: "noPrice" });
+    } else if (product.balanceMinor <= 0) {
+      rows.set(product.id, { kind: "settled" });
     } else if (currency !== null && currency !== product.currencyCode) {
       rows.set(product.id, { kind: "otherCurrency" });
     } else {
@@ -341,15 +345,20 @@ export function nameConflicts(
   }));
 }
 
-/** Received products go under their own heading, last. */
-export function splitReceived(products: readonly PayableProduct[]): {
-  pending: PayableProduct[];
-  received: PayableProduct[];
-} {
-  return {
-    pending: products.filter((product) => !product.isReceived),
-    received: products.filter((product) => product.isReceived),
-  };
+export type ProductSection = { isReceived: boolean; products: PayableProduct[] };
+
+/**
+ * The headings the list needs, without moving a product: received ones go under their own. Usually
+ * they come last, but products read later can follow them.
+ */
+export function groupSections(products: readonly PayableProduct[]): ProductSection[] {
+  const sections: ProductSection[] = [];
+  for (const product of products) {
+    const last = sections.at(-1);
+    if (last?.isReceived === product.isReceived) last.products.push(product);
+    else sections.push({ isReceived: product.isReceived, products: [product] });
+  }
+  return sections;
 }
 
 export function needsSearch(products: readonly PayableProduct[]): boolean {
