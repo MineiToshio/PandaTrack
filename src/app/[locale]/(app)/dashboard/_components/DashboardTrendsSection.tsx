@@ -1,15 +1,19 @@
 import { getTranslations } from "next-intl/server";
-import { Activity, LineChart, TrendingDown, Wallet } from "lucide-react";
-import { POSTHOG_EVENTS } from "@/lib/constants";
+import { Activity, LineChart, TrendingDown } from "lucide-react";
+import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
+import { getCalendarMonthRange } from "@/lib/data/dashboard/dashboardPeriods";
 import { DASHBOARD_RANGE_PRESETS } from "@/lib/data/dashboard/dashboardTypes";
 import type { DashboardData, DashboardRangeSelection, MonthKey } from "@/lib/data/dashboard/dashboardTypes";
+import { dashboardListHref, monthRange, paidRangeHref } from "../_utils/dashboardLinks";
 import { formatDashboardMoney } from "../_utils/dashboardMoney";
 import DashboardChartCard from "./DashboardChartCard";
+import DashboardFigureLink from "./DashboardFigureLink";
 import DashboardLineChart, { type DashboardChartPoint, type DashboardChartSeries } from "./DashboardLineChart";
 import DashboardRangeControl from "./DashboardRangeControl";
 import DashboardTrendsChartsSurface from "./DashboardTrendsChartsSurface";
 import { DashboardTrendsRangeProvider } from "./DashboardTrendsRangeProvider";
 import DashboardZoneCard from "./DashboardZoneCard";
+import DashboardZoneLink from "./DashboardZoneLink";
 import DashboardZoneView from "./DashboardZoneView";
 import { TRENDS_GRID_CLASS } from "./dashboardTrendsGrid";
 
@@ -54,13 +58,11 @@ function formatMonthAndYear(month: MonthKey, locale: string): string {
  * Scoped "Gráficos / Tendencias" section. Its header owns the single shared range
  * control, so the range's scope (these charts only) is visually unambiguous.
  *
- * The grid stops at two columns on purpose. A month-bucketed line needs horizontal room, and the
- * page's content column is capped at `max-w-6xl`, so a third column would pin every plot near
- * 300px at any viewport size. See the trends section of `docs/design/interface-patterns.md`.
+ * The three charts share a row where the content column allows it and wrap below that.
  */
 export default async function DashboardTrendsSection({ data, locale, selection }: DashboardTrendsSectionProps) {
   const t = await getTranslations({ locale, namespace: "dashboard" });
-  const { spend, committedTrend, outstandingTrend, activity, baseCurrencyCode, collection } = data;
+  const { spend, outstandingTrend, activity, cashObligations, baseCurrencyCode, collection } = data;
   const money = (minor: number): string => formatDashboardMoney(minor, baseCurrencyCode, locale);
 
   // Dynamic key over a closed union; every preset has a matching key in both locale files.
@@ -81,19 +83,22 @@ export default async function DashboardTrendsSection({ data, locale, selection }
     },
   ];
   const spendIsEmpty = spend.monthlySeries.every((month) => month.totalMinor === 0);
-
-  const committedPoints = committedTrend.series.map((month) => toChartPoint(month, locale));
-  const committedSeries: DashboardChartSeries[] = [
-    {
-      key: "committed",
-      name: t("trends.committed.seriesName"),
-      color: "var(--accent-cool)",
-      values: committedTrend.series.map((month) => month.totalMinor),
-      formatted: committedTrend.series.map((month) => money(month.totalMinor)),
-    },
-  ];
-  const committedIsEmpty = committedTrend.series.every((month) => month.totalMinor === 0);
-  const committedTotalMinor = committedTrend.series.reduce((sum, month) => sum + month.totalMinor, 0);
+  const spendPointLinks = spend.monthlySeries.map((month) =>
+    month.totalMinor > 0
+      ? {
+          href: paidRangeHref(locale, monthRange(month)),
+          label: t("links.paidInMonth", {
+            month: formatMonthAndYear(month, locale),
+            amount: money(month.totalMinor),
+          }),
+        }
+      : null,
+  );
+  // The same month the figure was added up over, in the collector's time zone.
+  const thisMonthHref = paidRangeHref(locale, getCalendarMonthRange(data.generatedAt, data.timezone));
+  const paidThisMonth = money(spend.currentMonthMinor);
+  // Shipping is in the figure but no product list holds it, so a month of shipping alone has none.
+  const hasPaidProducts = spend.currentMonthMinor > spend.currentMonthDeliveriesMinor;
 
   const debtPoints = outstandingTrend.series.map((month) => toChartPoint(month, locale));
   const debtSeries: DashboardChartSeries[] = [
@@ -186,14 +191,34 @@ export default async function DashboardTrendsSection({ data, locale, selection }
               emptyIcon={<LineChart size={28} aria-hidden="true" />}
               emptyTitle={t("trends.emptyTitle")}
               partialNote={spend.monthlySeriesIsPartial ? t("trends.partialNote") : undefined}
+              footer={
+                hasPaidProducts ? (
+                  <DashboardZoneLink href={thisMonthHref} label={t("trends.spend.seePaid")} />
+                ) : undefined
+              }
               figure={
                 <div className="mt-3">
                   <p className="[font-size:12px] [letter-spacing:0.06em] [color:var(--text-muted)] uppercase">
                     {t("trends.spend.currentMonthLabel")}
                   </p>
                   <p className="mt-1 [font-size:22px] [font-weight:var(--font-weight-display)] [letter-spacing:-0.02em] [color:var(--text-primary)] tabular-nums">
-                    {money(spend.currentMonthMinor)}
+                    {hasPaidProducts ? (
+                      <DashboardFigureLink
+                        href={thisMonthHref}
+                        figure="paid_this_month"
+                        label={t("links.paidThisMonth", { amount: paidThisMonth })}
+                      >
+                        {paidThisMonth}
+                      </DashboardFigureLink>
+                    ) : (
+                      paidThisMonth
+                    )}
                   </p>
+                  {spend.currentMonthDeliveriesMinor > 0 && (
+                    <p className="mt-0.5 [font-size:12px] [color:var(--text-muted)]">
+                      {t("trends.spend.includesDeliveries", { amount: money(spend.currentMonthDeliveriesMinor) })}
+                    </p>
+                  )}
                 </div>
               }
             >
@@ -203,33 +228,7 @@ export default async function DashboardTrendsSection({ data, locale, selection }
                 ariaLabel={t("trends.spend.chartAria", { count: spendPoints.length })}
                 showArea
                 showLastValueLabel
-              />
-            </DashboardChartCard>
-
-            <DashboardChartCard
-              title={t("trends.committed.title")}
-              subtitle={t("trends.committed.subtitle")}
-              isEmpty={committedIsEmpty}
-              emptyIcon={<Wallet size={28} aria-hidden="true" />}
-              emptyTitle={t("trends.emptyTitle")}
-              partialNote={committedTrend.isPartial ? t("trends.partialNote") : undefined}
-              figure={
-                <div className="mt-3">
-                  <p className="[font-size:12px] [letter-spacing:0.06em] [color:var(--text-muted)] uppercase">
-                    {t("trends.committed.totalLabel")}
-                  </p>
-                  <p className="mt-1 [font-size:22px] [font-weight:var(--font-weight-display)] [letter-spacing:-0.02em] [color:var(--text-primary)] tabular-nums">
-                    {money(committedTotalMinor)}
-                  </p>
-                </div>
-              }
-            >
-              <DashboardLineChart
-                series={committedSeries}
-                points={committedPoints}
-                ariaLabel={t("trends.committed.chartAria", { count: committedPoints.length })}
-                showArea
-                showLastValueLabel
+                pointLinks={spendPointLinks}
               />
             </DashboardChartCard>
 
@@ -240,6 +239,14 @@ export default async function DashboardTrendsSection({ data, locale, selection }
               emptyIcon={<TrendingDown size={28} aria-hidden="true" />}
               emptyTitle={t("trends.emptyTitle")}
               partialNote={outstandingTrend.isPartial ? t("trends.partialNote") : undefined}
+              footer={
+                cashObligations.totalOutstanding.totalMinor > 0 ? (
+                  <DashboardZoneLink
+                    href={dashboardListHref(locale, { balance: true })}
+                    label={t("trends.debt.seeOwed")}
+                  />
+                ) : undefined
+              }
             >
               <DashboardLineChart
                 series={debtSeries}
@@ -257,6 +264,9 @@ export default async function DashboardTrendsSection({ data, locale, selection }
               emptyIcon={<Activity size={28} aria-hidden="true" />}
               emptyTitle={t("trends.emptyTitle")}
               figure={activityLegend}
+              footer={
+                <DashboardZoneLink href={`/${locale}${ROUTES.ordersAll}`} label={t("trends.activity.seeProducts")} />
+              }
             >
               <DashboardLineChart
                 series={activitySeries}

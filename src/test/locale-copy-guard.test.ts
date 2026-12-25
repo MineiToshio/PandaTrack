@@ -78,7 +78,6 @@ const ENGLISH_SEQUENCE_PATHS = new Set([
 const ORDERS_WORKSPACE_PATHS = [
   "app-layout.json.nav.purchases",
   "app-layout.json.notFound.ordersCta",
-  "dashboard.json.cash.unrecordedLink",
   "dashboard.json.cash.seeOrders",
   "dashboard.json.upcomingPayments.seeOrders",
   "deliveries.json.list.empty.noDeliveries",

@@ -40,7 +40,7 @@ export default function DashboardTrendsChartsSurface({ loadingLabel, children }:
 
   return (
     <div className={TRENDS_GRID_CLASS} aria-busy="true" aria-live="polite" aria-label={loadingLabel}>
-      {Array.from({ length: 4 }, (_, index) => (
+      {Array.from({ length: 3 }, (_, index) => (
         <ChartCardSkeleton key={index} />
       ))}
     </div>

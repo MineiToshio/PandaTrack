@@ -4,7 +4,7 @@ import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers
 // The precise obligation math (overdue fold-in, no-date exclusion, FX-partial exclusion) is asserted
 // directly against the aggregation layer in `src/lib/data/dashboard/_tests/*`. This E2E proves the
 // end-to-end path unit tests cannot: the dashboard Server Component resolves the session, runs
-// `getDashboardData`, and renders the cash & obligations and upcoming-payments zones.
+// `getDashboardData`, and renders the totals and zones with their links into the Orders list.
 // Zone locators are pinned to `:visible`. The dashboard has a `loading.tsx`, so React streams its
 // content into a hidden element and swaps it in; sampling during that window would otherwise see two
 // copies of every zone and trip Playwright's strict mode.
@@ -14,7 +14,7 @@ test.describe("dashboard cash & obligations zone", () => {
   test("renders the cash and upcoming-payments zones for an authenticated collector", async ({ page }) => {
     await signInAndLandOnDashboard(page);
 
-    // Page-level greeting header. The app shell header shows the page title as plain text (not
+    // Page-level header. The app shell header shows the page title as plain text (not
     // a heading), so the page's own h1 is the only heading in the document; scoped to main anyway
     // for clarity about which h1 is under test.
     await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
@@ -24,9 +24,12 @@ test.describe("dashboard cash & obligations zone", () => {
     await expect(cashZone).toBeVisible();
     await expect(page.locator("#dashboard-cash-title:visible")).toBeVisible();
 
-    // The protagonist "due this month" figure and the paid-vs-pending split are present.
+    // The protagonist "due this month" figure and the way into the open balances are present.
     await expect(cashZone.getByText(/due this month/i)).toBeVisible();
-    await expect(cashZone.getByText(/paid vs pending/i)).toBeVisible();
+    await expect(cashZone.getByRole("link", { name: /view what you owe/i })).toHaveAttribute(
+      "href",
+      /view=pending&balance=true/,
+    );
 
     // Budget zone renders (either the consumption meter or the configure-budget affordance).
     const budgetZone = page.locator('section[aria-labelledby="dashboard-budget-title"]:visible');
@@ -55,7 +58,7 @@ test.describe("dashboard cash & obligations zone", () => {
       .getByText(/disbursed this month/i)
       .locator("..")
       .locator("p")
-      .last();
+      .nth(1);
     const disbursedBefore = (await disbursedFigure.textContent())!.trim();
 
     await rangeTrigger.click();
@@ -65,7 +68,13 @@ test.describe("dashboard cash & obligations zone", () => {
     await expect(rangeTrigger).toContainText(/last 12 months/i);
 
     // The trend charts re-bucket to the new window...
-    await expect(trendsSection.getByRole("img", { name: /12 months/i }).first()).toBeVisible();
+    // A chart with linked months is a group rather than an image.
+    await expect(
+      trendsSection
+        .getByRole("group", { name: /12 months/i })
+        .or(trendsSection.getByRole("img", { name: /12 months/i }))
+        .first(),
+    ).toBeVisible();
     // ...while the fixed current-month figure is untouched.
     await expect(disbursedFigure).toHaveText(disbursedBefore);
   });
@@ -102,36 +111,29 @@ test.describe("dashboard cash & obligations zone", () => {
     await expect(punctualityZone).toBeVisible();
   });
 
-  test("collection zone renders its breakdowns and links stores through the preference-driven helper", async ({
-    page,
-  }) => {
+  test("by-store zone links each row into the Orders list", async ({ page }) => {
     await signInAndLandOnDashboard(page);
 
-    const collectionZone = page.locator('section[aria-labelledby="dashboard-collection-title"]:visible');
-    await expect(collectionZone).toBeVisible();
+    const byStoreZone = page.locator('section[aria-labelledby="dashboard-by-store-title"]:visible');
+    await expect(byStoreZone).toBeVisible();
 
-    // The status bar sums the collector's non-cancelled orders (BR-06-07).
-    await expect(collectionZone.getByRole("img", { name: /products by status/i })).toBeVisible();
-
-    // The zone's store CTA points at the public listing, carrying the collector's preferences (FR-06-16).
-    const seeStores = collectionZone.getByRole("link", { name: /view stores/i });
-    await expect(seeStores).toBeVisible();
-    await expect(seeStores).toHaveAttribute("href", /\/stores(\?|$)/);
-
-    // Top-store rows link into each store's detail page.
-    const topStoreLinks = collectionZone.locator('a[href*="/stores/"]');
-    if ((await topStoreLinks.count()) > 0) {
-      await expect(topStoreLinks.first()).toHaveAttribute("href", /\/stores\/[^/?]+$/);
+    const links = byStoreZone.getByRole("link");
+    if ((await links.count()) > 0) {
+      await expect(links.first()).toHaveAttribute("href", /\/orders\?view=pending/);
     }
   });
 
-  test("KPI strip surfaces the collection totals", async ({ page }) => {
+  test("totals open the lists behind them", async ({ page }) => {
     await signInAndLandOnDashboard(page);
-    // KPI items render the amount and label in one text node (for example "$1,014.00 Committed"),
-    // so the labels are matched as substrings rather than exact standalone nodes.
-    for (const label of [/purchases/i, /products/i, /product value/i, /stores/i]) {
-      await expect(page.getByText(label).first()).toBeVisible();
-    }
+
+    const main = page.getByRole("main");
+    const owed = main.getByRole("link", { name: /^you owe:/i }).first();
+    await expect(main.getByRole("link", { name: /^paid:/i }).first()).toBeVisible();
+    await expect(main.getByRole("link", { name: /^product value:/i }).first()).toBeVisible();
+    await expect(main.getByRole("link", { name: /^products:/i }).first()).toBeVisible();
+
+    await owed.click();
+    await expect(page).toHaveURL(/\/orders\?view=pending&balance=true/);
   });
 
   test("budget zone shows either a consumption meter or the configure-budget affordance", async ({ page }) => {

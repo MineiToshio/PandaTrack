@@ -16,9 +16,6 @@ export const DASHBOARD_ACTIVITY_LIST_LIMIT = 5;
 /** Arrival lookahead window, in days, for "próximas llegadas". */
 export const DASHBOARD_UPCOMING_ARRIVAL_DAYS = 30;
 
-/** How many stores the collection zone ranks in "top tiendas". */
-export const DASHBOARD_TOP_STORES_LIMIT = 5;
-
 /**
  * Budget consumption enters the amber "warning" band at this share of the configured budget.
  * Above 100% the status is `over`, expressed directly as `consumed > budget`.

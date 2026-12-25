@@ -1,43 +1,75 @@
 {
   "meta": {
-    "title": "Dashboard",
-    "description": "Your PandaTrack dashboard."
+    "title": "Summary",
+    "description": "Your PandaTrack summary."
   },
-  "title": "Dashboard",
-  "welcome": "Your collection, at a glance.",
+  "title": "Summary",
   "page": {
-    "greeting": "Hi, {name}",
-    "greetingGuest": "Hi",
     "headingMeta": "{date} · all in {currency}"
+  },
+  "totals": {
+    "owed": "You owe",
+    "paid": "Paid",
+    "value": "Product value",
+    "products": "Products",
+    "productsWithArrivals": "Products, <toArrive>{count} still to arrive</toArrive>",
+    "linkLabel": "{label}: {value}",
+    "noBaseCurrency": "Amounts show up once you choose your base currency.",
+    "chooseCurrency": "Choose base currency",
+    "partialWarning": "{count, plural, one {# product saved its exchange rate against a different base currency} other {# products saved their exchange rate against a different base currency}}. Their amounts stay out of these totals until you reconcile them, so the figures are partial.",
+    "reconcileLink": "Reconcile exchange rate"
+  },
+  "empty": {
+    "title": "You haven't logged any products yet",
+    "body": "Add your first purchase and you'll see here what you owe, what is coming and what you have paid."
   },
   "cash": {
     "eyebrow": "Cash & obligations",
     "title": "What you need to have ready",
-    "seeOrders": "View orders",
+    "seeOrders": "View what you owe",
     "currentMonthLabel": "Due this month",
-    "overdueNote": "Includes {amount} already overdue from products whose estimated arrival has passed.",
+    "overdueNote": "Includes <link>{amount}</link> already overdue from products whose estimated arrival has passed.",
     "upcomingMonthsLabel": "Coming months",
     "upcomingMonthsHelper": "Upcoming obligations by estimated payment date.",
     "upcomingMonthsChartLabel": "Obligations for the coming months: {summary}",
     "upcomingMonthsEmpty": "No upcoming obligations with an estimated date.",
-    "paidVsPendingLabel": "Paid vs pending",
-    "committedLine": "Committed {amount} across your whole collection.",
-    "paidVsPendingChartLabel": "Of the committed total {committed}, paid {paid} and pending {pending}",
-    "paidLegend": "Paid {amount}",
-    "pendingLegend": "Pending {amount}",
-    "noDateNote": "Plus {amount} in products with no estimated arrival date, informational and outside the monthly totals.",
+    "noDateNote": "Plus <link>{amount}</link> in products with no estimated arrival date, informational and outside the monthly totals.",
     "cancelledNote": "Plus {amount} you paid on cancelled products and never got back, outside the figures above.",
     "cancelledNotePartial": "Plus at least {amount} you paid on cancelled products and never got back, outside the figures above. {count, plural, one {Excludes # product with a pending exchange rate} other {Excludes # products with a pending exchange rate}}.",
     "cancelledLink": "View cancelled",
-    "unrecordedNote": "Payments you never recorded: {amount} on already delivered products with a lingering balance.",
-    "unrecordedNotePartial": "Payments you never recorded: at least {amount} on already delivered products with a lingering balance. {count, plural, one {Excludes # product with a pending exchange rate} other {Excludes # products with a pending exchange rate}}.",
-    "unrecordedLink": "View orders",
-    "partialWarning": "{count, plural, one {# product saved its exchange rate against a different base currency} other {# products saved their exchange rate against a different base currency}}. Their balances stay out of these totals until you reconcile them, so the figures are partial.",
-    "reconcileLink": "Reconcile exchange rate",
     "empty": {
       "title": "You owe nothing right now",
       "body": "Once you log products with pending payments, you'll see here what you need to have ready each month: totals, overdue amounts, and upcoming due dates."
     }
+  },
+  "byStore": {
+    "eyebrow": "Your purchases",
+    "title": "By store and category",
+    "storesLabel": "By store",
+    "categoriesLabel": "By category",
+    "owes": "You owe {amount}",
+    "owesAtLeast": "You owe at least {amount}",
+    "owesUnconverted": "You owe, not converted",
+    "noDebt": "Nothing owed",
+    "otherStores": "{count, plural, one {# more store} other {# more stores}}",
+    "otherCategories": "Other",
+    "uncategorized": "Uncategorized",
+    "units": "{count, plural, one {# unit} other {# units}}",
+    "partialNote": "Only products with a reconciled exchange rate count, so these figures are partial.",
+    "empty": "No products to group yet.",
+    "atLeast": "At least {amount}",
+    "unconverted": "Not converted",
+    "storeLink": "{store}, {total} in purchases",
+    "debtLink": "{debt}: see what is pending at {store}"
+  },
+  "links": {
+    "dueThisMonth": "{amount}: see what is due this month",
+    "overdue": "{amount}: see what is overdue",
+    "noDate": "{amount}: see what has no estimated date",
+    "dueMonth": "{month}, {amount}: see what is due that month",
+    "paidThisMonth": "{amount}: see products with payments this month",
+    "paidInMonth": "{month}, {amount}: see products with payments that month",
+    "budget": "{amount}: see products with payments this cycle"
   },
   "trends": {
     "eyebrow": "Charts",
@@ -61,27 +93,24 @@
       "subtitle": "What you disbursed each month: product payments plus delivery shipping cost.",
       "currentMonthLabel": "Disbursed this month",
       "seriesName": "Spend",
-      "chartAria": "Spend by month, {count} months"
-    },
-    "committed": {
-      "title": "Committed by month",
-      "subtitle": "The value of the products you bought each month, whenever you end up paying them.",
-      "totalLabel": "Committed in range",
-      "seriesName": "Committed",
-      "chartAria": "Committed by month, {count} months"
+      "chartAria": "Spend by month, {count} months",
+      "includesDeliveries": "Includes {amount} of shipping.",
+      "seePaid": "Products with payments this month"
     },
     "debt": {
       "title": "Live debt",
       "subtitle": "Your outstanding balance at the close of each month.",
       "seriesName": "Live debt",
-      "chartAria": "Live debt at the close of each month, {count} months"
+      "chartAria": "Live debt at the close of each month, {count} months",
+      "seeOwed": "View what you owe"
     },
     "activity": {
       "title": "Products purchased vs received",
       "subtitle": "Your buying pace against arrivals.",
       "placedName": "Placed",
       "arrivedName": "Arrived",
-      "chartAria": "Products purchased vs received, {count} months"
+      "chartAria": "Products purchased vs received, {count} months",
+      "seeProducts": "View all products"
     }
   },
   "activity": {
@@ -98,7 +127,6 @@
     "overdueDays": "{days} d overdue",
     "rowLabel": "{code}, {store}",
     "seeAllOrders": "View all products",
-    "goToDeliveries": "Go to deliveries",
     "reviewOverdue": "Review overdue",
     "emptyRecent": "No recent products yet.",
     "emptyUpcoming": "No arrivals in the next 30 days.",
@@ -111,42 +139,8 @@
     "quickArrival": {
       "action": "Arrived",
       "ariaLabel": "Log the arrival of {code} from {store}"
-    }
-  },
-  "kpi": {
-    "orders": "Purchases",
-    "products": "Products",
-    "committed": "Product value",
-    "stores": "Stores you bought from",
-    "committedPartial": "{count, plural, one {Excludes # product with a pending exchange rate} other {Excludes # products with a pending exchange rate}}.",
-    "committedPartialHint": "Partial figure",
-    "committedMeaning": "The total value of all your active products: what you've already paid plus what you still owe.",
-    "committedInfoHint": "What it means"
-  },
-  "collection": {
-    "eyebrow": "Your collection",
-    "title": "The full picture",
-    "seeStores": "View stores",
-    "statusLabel": "By product status",
-    "statusAria": "Products by status: {summary}",
-    "spendLabel": "Spend by category · money",
-    "spendAria": "Spend by category: {summary}",
-    "spendEmpty": "No spend by category yet.",
-    "donutTotalLabel": "Total",
-    "stateLabel": "Products by delivery state",
-    "stateAria": "Products by delivery state: {summary}",
-    "stateEmpty": "No products to show yet.",
-    "stateCenterLabel": "Products",
-    "countLabel": "Products by category · count",
-    "topStoresLabel": "Top stores",
-    "otherCategory": "Other",
-    "uncategorized": "Uncategorized",
-    "storeRowLabel": "{store}, {amount} across {count, plural, one {# product} other {# products}}",
-    "empty": {
-      "title": "Your collection will show up here",
-      "body": "As you log products, you'll see the split by status, category, and store.",
-      "cta": "Explore stores"
-    }
+    },
+    "seeNotArrived": "View what is still to arrive"
   },
   "punctuality": {
     "eyebrow": "Punctuality",
@@ -158,14 +152,15 @@
     "methodNote": "We measure arrival by the date the store dispatched the delivery, the only date on record. A product that reached the store on time but shipped late counts as outside the window.",
     "methodNoteLabel": "How we measure this",
     "unknownNote": "{count, plural, one {# arrival with no dispatch date is left out of this split} other {# arrivals with no dispatch date are left out of this split}}.",
-    "empty": "No deliveries yet to measure punctuality."
+    "empty": "No deliveries yet to measure punctuality.",
+    "seeDeliveries": "View deliveries"
   },
   "budget": {
     "eyebrow": "Budget",
     "title": "This cycle",
     "ofGoal": "of {amount}",
     "titleUnset": "Not set yet",
-    "cycleHelper": "Spent in the current cycle.",
+    "cycleHelper": "Spent in the current cycle, shipping included.",
     "meterAriaOk": "{percent}% of budget used",
     "meterAriaOver": "{percent}% of budget used, over budget",
     "chipUnder": "{percent}% · on track",

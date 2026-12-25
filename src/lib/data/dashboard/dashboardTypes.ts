@@ -147,12 +147,19 @@ export type CashObligationsBlock = {
   upcomingPayments: UpcomingPayment[];
 };
 
-/** What is owed to one store. The rows of every store add up to `CashSummary.totalOutstanding`. */
+/**
+ * What was bought from one store and what is still owed to it. The totals of every row add up to
+ * the committed value, and the debts to `CashSummary.totalOutstanding`.
+ */
 export type StoreCashRow = {
   storeId: string;
   storeName: string;
   storeSlug: string;
   storeLogoUrl: string | null;
+  /** Value of everything bought there that was not cancelled, received products included. */
+  totalMinor: number;
+  /** Some of those products have no usable exchange rate and are missing from `totalMinor`. */
+  totalIsPartial: boolean;
   outstandingMinor: number;
   /** Some of the debt has no usable exchange rate and is missing from `outstandingMinor`. */
   isPartial: boolean;
@@ -235,17 +242,6 @@ export type OutstandingTrendBlock = {
   isPartial: boolean;
 };
 
-/** Total value of the orders placed in one month, in base currency. */
-export type MonthlyCommitted = MonthKey & {
-  totalMinor: number;
-};
-
-/** Committed-value trend: what the collector took on each month, the counterpart of `SpendBlock`. */
-export type CommittedTrendBlock = {
-  series: MonthlyCommitted[];
-  isPartial: boolean;
-};
-
 /** Order summary used by the activity lists (recent / upcoming / overdue). */
 export type OrderSummary = {
   orderId: string;
@@ -323,41 +319,18 @@ export type TypeCount = {
   quantity: number;
 };
 
-/** Product quantity grouped by item delivery state (its progress from store to collector). */
-export type DeliveryStateCount = {
-  state: OrderItemDeliveryState;
-  quantity: number;
-};
-
-export type TopStore = {
-  storeId: string;
-  storeName: string;
-  storeSlug: string;
-  storeLogoUrl: string | null;
-  committedMinor: number;
-  orderCount: number;
-};
-
 export type CollectionBlock = {
   totalOrders: number;
-  totalProducts: number;
-  /** Distinct stores the collector has bought from, across non-cancelled orders. */
-  totalStores: number;
   statusDistribution: StatusCount[];
   spendByType: TypeSpend[];
   spendByTypeIsPartial: boolean;
   productCountByType: TypeCount[];
-  /** Product quantity split by delivery state (how much of the collection has arrived). */
-  itemDeliveryStates: DeliveryStateCount[];
-  topStores: TopStore[];
-  topStoresIsPartial: boolean;
 };
 
-/** Paid vs outstanding: committed value split into paid and outstanding. */
+/** Committed value and how much of it has been paid. */
 export type PaidVsOutstandingBlock = {
   committedMinor: number;
   paidMinor: number;
-  outstandingMinor: number;
   isPartial: boolean;
   excludedOrderCount: number;
 };
@@ -375,11 +348,10 @@ export type DashboardData = {
   range: DashboardRange;
   cashObligations: CashObligationsBlock;
   cashSummary: CashSummary;
-  /** Every store with a product that was not cancelled, largest debt first. */
+  /** Every store with a product that was not cancelled, most bought first. */
   stores: StoreCashRow[];
   budget: BudgetBlock;
   spend: SpendBlock;
-  committedTrend: CommittedTrendBlock;
   outstandingTrend: OutstandingTrendBlock;
   activity: ActivityBlock;
   collection: CollectionBlock;
@@ -391,13 +363,4 @@ export type DashboardData = {
    * order retains payments; the surface renders only when it is greater than 0.
    */
   lostOnCancelled: BaseCurrencyTotal;
-  /**
-   * "Pagos que no registraste" / "Payments you never recorded" (`FR-06-28`, `BR-06-13`): Σ
-   * `openBalanceMinor` over `COMPLETED` orders that still carry a balance — not debt, a thermometer
-   * of registration hygiene, since a store in this market never hands the product over unpaid
-   * (`ADR 0032`'s axiom). Base currency, FX-excluded like every other total (`FR-06-13`). `totalMinor` is 0 when no `COMPLETED`
-   * order carries a balance; the surface renders only when it is greater than 0, following the same
-   * placement pattern as `lostOnCancelled` (`BR-06-12`).
-   */
-  unrecordedPayments: BaseCurrencyTotal;
 };

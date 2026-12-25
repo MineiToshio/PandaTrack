@@ -17,9 +17,9 @@ function ZoneCardSkeleton({ contentHeight }: { contentHeight: number }) {
 }
 
 /**
- * Route-level loading boundary for the dashboard (ADR 0013). Mirrors the real grid — KPI strip,
- * the 8/4 top row, the budget row, the trends section, and the bottom pair — so the shimmer does not jump when
- * the server payload arrives.
+ * Route-level loading boundary for the dashboard (ADR 0013). Mirrors the real grid: the four
+ * totals, two rows of paired cards, the trends section, and the last row, so the shimmer does not
+ * jump when the server payload arrives.
  */
 export default function DashboardLoadingSkeleton({ label }: DashboardLoadingSkeletonProps) {
   return (
@@ -28,41 +28,30 @@ export default function DashboardLoadingSkeleton({ label }: DashboardLoadingSkel
 
       <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-12 lg:items-start lg:gap-5">
         <div className="lg:col-span-12">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} variant="rect" height={62} />
+              <Skeleton key={index} variant="rect" height={70} />
             ))}
           </div>
         </div>
 
-        <div className="lg:col-span-8">
-          <ZoneCardSkeleton contentHeight={280} />
-        </div>
-        <div className="lg:col-span-4">
-          <ZoneCardSkeleton contentHeight={280} />
-        </div>
-        {/* One placeholder for the budget row, not a budget/rank pair. Whether "Tu rango" renders
-            depends on a progression preference this boundary cannot read without a database
-            round-trip (which would also stop it from being prefetched), and a reserved slot that
-            collapses when the preference is off shifts everything below it. Budget always renders,
-            so this placeholder is never taken away. */}
-        <div className="lg:col-span-12">
-          <ZoneCardSkeleton contentHeight={120} />
-        </div>
+        {[280, 280, 260, 260].map((height, index) => (
+          <div key={index} className="lg:col-span-6">
+            <ZoneCardSkeleton contentHeight={height} />
+          </div>
+        ))}
 
         <div className="lg:col-span-12">
           <ZoneCardSkeleton contentHeight={240} />
         </div>
 
+        {/* Punctuality and budget only: the progress card depends on a preference this boundary
+            cannot read without a database round-trip, which would also stop its prefetch. */}
         <div className="lg:col-span-6">
           <ZoneCardSkeleton contentHeight={200} />
         </div>
         <div className="lg:col-span-6">
           <ZoneCardSkeleton contentHeight={200} />
-        </div>
-
-        <div className="lg:col-span-12">
-          <ZoneCardSkeleton contentHeight={220} />
         </div>
       </div>
     </div>

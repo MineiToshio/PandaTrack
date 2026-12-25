@@ -10,10 +10,8 @@ export type DashboardDonutSlice = {
 
 export type DashboardDonutProps = {
   slices: DashboardDonutSlice[];
-  /** Headline rendered in the middle of the ring. May be abbreviated (e.g. `S/ 234.3K`). */
+  /** Headline rendered in the middle of the ring. */
   centerValue: string;
-  /** Full, unabbreviated headline surfaced on hover when `centerValue` is compacted. */
-  centerTitle?: string;
   centerLabel: string;
   /** Sentence describing the whole split, for screen readers. */
   ariaLabel: string;
@@ -28,11 +26,10 @@ const RADIUS = 15.915;
 const CENTER = 21;
 const STROKE_WIDTH = 5;
 
-/** Thin multi-slice donut shared by the punctuality and spend-by-category surfaces. */
+/** Thin multi-slice donut used by the punctuality card. */
 export default function DashboardDonut({
   slices,
   centerValue,
-  centerTitle,
   centerLabel,
   ariaLabel,
   className,
@@ -73,10 +70,7 @@ export default function DashboardDonut({
         })}
       </svg>
       <div className="absolute flex flex-col items-center">
-        <span
-          title={centerTitle}
-          className="[font-size:19px] [font-weight:var(--font-weight-display)] [letter-spacing:-0.02em] [color:var(--text-primary)] tabular-nums"
-        >
+        <span className="[font-size:19px] [font-weight:var(--font-weight-display)] [letter-spacing:-0.02em] [color:var(--text-primary)] tabular-nums">
           {centerValue}
         </span>
         <span className="[font-size:10.5px] [letter-spacing:0.05em] [color:var(--text-muted)] uppercase">

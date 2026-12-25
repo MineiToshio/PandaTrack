@@ -131,7 +131,6 @@ describe("buildDashboardData - cash obligations", () => {
     expect(data.cashObligations.upcomingPayments.map((payment) => payment.orderId)).toEqual(["stillComing"]);
     expect(data.cashObligations.totalOutstanding.totalMinor).toBe(2000);
     expect(data.cashObligations.overdue.totalMinor).toBe(0);
-    expect(data.unrecordedPayments.totalMinor).toBe(8000);
   });
 
   it("derives each row's due state from its own date, not from its position in the list", () => {
@@ -229,10 +228,31 @@ describe("buildDashboardData - debt by store", () => {
       makeOrder({ id: "c", store: at("cancelled"), status: "CANCELLED", totalCost: 200 }),
     ]);
     expect(stores.map((s) => [s.storeId, s.outstandingMinor, s.isPartial, s.productCount])).toEqual([
-      ["dollars", 500, false, 2],
       ["clear", 0, false, 1],
+      ["dollars", 500, false, 2],
       ["euros", 0, true, 1],
     ]);
+  });
+
+  it("adds the store totals up to the committed value, converted, received and unconverted alike", () => {
+    const at = (id: string) => ({ id, name: id, slug: id, logoUrl: null });
+    const paidInFull = [{ amount: 900, paymentDate: utc(2026, 6, 1) }];
+    const euro = { currencyCode: "EUR", exchangeRate: 1.117, exchangeRateBaseCode: "USD" };
+    const { stores, paidVsOutstanding } = build([
+      makeOrder({ id: "home", store: at("a"), status: "COMPLETED", totalCost: 900, payments: paidInFull }),
+      makeOrder({ id: "x", batchId: "pair", store: at("b"), ...euro, totalCost: 101 }),
+      makeOrder({ id: "y", batchId: "pair", store: at("b"), ...euro, totalCost: 101 }),
+      makeOrder({ id: "open", store: at("a"), totalCost: 300 }),
+      makeOrder({ id: "gone", store: at("c"), status: "CANCELLED", totalCost: 700 }),
+      makeOrder({ id: "nofx", store: at("d"), currencyCode: "EUR", exchangeRateBaseCode: null, totalCost: 500 }),
+    ]);
+
+    expect(stores.map((s) => [s.storeId, s.totalMinor, s.totalIsPartial])).toEqual([
+      ["a", 1200, false],
+      ["b", 226, false],
+      ["d", 0, true],
+    ]);
+    expect(stores.reduce((sum, store) => sum + store.totalMinor, 0)).toBe(paidVsOutstanding.committedMinor);
   });
 });
 
@@ -531,64 +551,6 @@ describe("buildDashboardData - spend and budget", () => {
     expect(data.budget.isConfigured).toBe(false);
     expect(data.budget.percentage).toBeNull();
     expect(data.budget.status).toBeNull();
-  });
-});
-
-describe("buildDashboardData - committed trend", () => {
-  const range = { start: utc(2026, 0, 1), end: utc(2026, 3, 1) }; // Jan, Feb, Mar 2026
-
-  it("books an order's full value in the month it was placed, not when it is paid", () => {
-    const data = build(
-      [
-        makeOrder({
-          id: "jan",
-          orderDate: utc(2026, 0, 10),
-          totalCost: 10000,
-          // Paid across February and March; none of that moves the committed series.
-          payments: [
-            { amount: 4000, paymentDate: utc(2026, 1, 5) },
-            { amount: 6000, paymentDate: utc(2026, 2, 5) },
-          ],
-        }),
-      ],
-      { range },
-    );
-    expect(data.committedTrend.series).toEqual([
-      { year: 2026, month: 1, totalMinor: 10000 },
-      { year: 2026, month: 2, totalMinor: 0 },
-      { year: 2026, month: 3, totalMinor: 0 },
-    ]);
-  });
-
-  it("sums every order placed in the same month", () => {
-    const data = build(
-      [
-        makeOrder({ id: "a", orderDate: utc(2026, 1, 3), totalCost: 2500 }),
-        makeOrder({ id: "b", orderDate: utc(2026, 1, 27), totalCost: 1500 }),
-      ],
-      { range },
-    );
-    expect(data.committedTrend.series.map((month) => month.totalMinor)).toEqual([0, 4000, 0]);
-  });
-
-  it("excludes cancelled orders and flags FX-pending exclusions as partial", () => {
-    const data = build(
-      [
-        makeOrder({ id: "cancelled", orderDate: utc(2026, 0, 2), status: "CANCELLED", totalCost: 9999 }),
-        makeOrder({
-          id: "fx",
-          orderDate: utc(2026, 0, 2),
-          currencyCode: "EUR",
-          exchangeRate: 1.1,
-          exchangeRateBaseCode: null,
-          totalCost: 5000,
-        }),
-        makeOrder({ id: "usd", orderDate: utc(2026, 0, 2), totalCost: 3000 }),
-      ],
-      { range },
-    );
-    expect(data.committedTrend.series[0]).toEqual({ year: 2026, month: 1, totalMinor: 3000 });
-    expect(data.committedTrend.isPartial).toBe(true);
   });
 });
 
@@ -1066,57 +1028,14 @@ describe("buildDashboardData - activity and collection", () => {
       }),
     ]);
     expect(data.collection.totalOrders).toBe(1);
-    expect(data.collection.totalProducts).toBe(3);
     expect(data.collection.productCountByType).toContainEqual({ productTypeKey: "figure", quantity: 2 });
     expect(data.collection.spendByType).toContainEqual({ productTypeKey: "figure", committedMinor: 2000 });
-    expect(data.collection.topStores[0]).toMatchObject({
+    expect(data.stores[0]).toMatchObject({
       storeId: "store-a",
       storeSlug: "store-a",
-      committedMinor: 3000,
-      orderCount: 1,
+      totalMinor: 3000,
+      productCount: 1,
     });
-  });
-
-  it("splits product quantity by item delivery state, ranked by quantity", () => {
-    const data = build([
-      makeOrder({
-        id: "states",
-        totalCost: 3000,
-        items: [
-          {
-            id: "item-11",
-            name: "Producto 11",
-            quantity: 3,
-            productTypeKey: "figure",
-            unitPrice: 1000,
-            deliveryState: "DELIVERED",
-            deliveryDates: [],
-          },
-          {
-            id: "item-12",
-            name: "Producto 12",
-            quantity: 2,
-            productTypeKey: "manga",
-            unitPrice: 1000,
-            deliveryState: "IN_TRANSIT",
-            deliveryDates: [],
-          },
-          {
-            id: "item-13",
-            name: "Producto 13",
-            quantity: 1,
-            productTypeKey: "book",
-            unitPrice: 1000,
-            deliveryState: "DELIVERED",
-            deliveryDates: [],
-          },
-        ],
-      }),
-    ]);
-    expect(data.collection.itemDeliveryStates).toEqual([
-      { state: "DELIVERED", quantity: 4 },
-      { state: "IN_TRANSIT", quantity: 2 },
-    ]);
   });
 
   it("distributes an order's committed value across its items by line value", () => {
@@ -1276,12 +1195,10 @@ describe("buildDashboardData - activity and collection", () => {
     ]);
     // The cancelled order contributes neither its store, nor its products, nor its count.
     expect(data.collection.totalOrders).toBe(3);
-    expect(data.collection.totalProducts).toBe(6);
-    expect(data.collection.totalStores).toBe(2);
-    expect(data.collection.topStores.map((store) => store.storeId)).toEqual(["store-a", "store-b"]);
+    expect(data.stores.map((store) => store.storeId)).toEqual(["store-a", "store-b"]);
   });
 
-  it("ranks top stores by committed value, then by order count", () => {
+  it("ranks stores by what was bought from them", () => {
     const data = build([
       makeOrder({
         id: "small",
@@ -1294,17 +1211,16 @@ describe("buildDashboardData - activity and collection", () => {
         totalCost: 9000,
       }),
     ]);
-    expect(data.collection.topStores.map((store) => store.storeId)).toEqual(["store-b", "store-a"]);
+    expect(data.stores.map((store) => store.storeId)).toEqual(["store-b", "store-a"]);
   });
 
-  it("splits committed value into paid and outstanding", () => {
+  it("reports the committed value and how much of it is paid", () => {
     const data = build([
       makeOrder({ id: "o", totalCost: 10000, payments: [{ amount: 4000, paymentDate: utc(2026, 6, 5) }] }),
     ]);
     expect(data.paidVsOutstanding).toMatchObject({
       committedMinor: 10000,
       paidMinor: 4000,
-      outstandingMinor: 6000,
       isPartial: false,
     });
   });
@@ -1373,7 +1289,7 @@ describe("buildDashboardData - open order debt and unrecorded payments (WO-07, A
     expect(data.cashObligations.noDateOutstanding.totalMinor).toBe(0);
   });
 
-  it("contributes a COMPLETED order's balance to pagos que no registraste, and to nothing else (AC-06-10)", () => {
+  it("counts a COMPLETED order's balance in no debt figure (AC-06-10)", () => {
     const data = build([
       makeOrder({
         id: "delivered",
@@ -1383,55 +1299,10 @@ describe("buildDashboardData - open order debt and unrecorded payments (WO-07, A
       }),
     ]);
 
-    expect(data.unrecordedPayments.totalMinor).toBe(9000);
     expect(data.cashObligations.currentMonth.totalMinor).toBe(0);
     expect(data.cashObligations.totalOutstanding.totalMinor).toBe(0);
     expect(data.cashObligations.noDateOutstanding.totalMinor).toBe(0);
     expect(data.cashObligations.upcomingPayments).toEqual([]);
-  });
-
-  it("sums pagos que no registraste to 0 when no COMPLETED order carries a balance", () => {
-    const data = build([
-      makeOrder({
-        id: "deliveredPaid",
-        status: "COMPLETED",
-        totalCost: 5000,
-        payments: [{ amount: 5000, paymentDate: utc(2026, 5, 1) }],
-      }),
-      makeOrder({ id: "open", totalCost: 3000 }),
-    ]);
-    expect(data.unrecordedPayments.totalMinor).toBe(0);
-  });
-
-  it("keeps pagado vs pendiente reading the gross balance of a COMPLETED order (regression guard, FR-06-19)", () => {
-    const data = build([
-      makeOrder({
-        id: "delivered",
-        status: "COMPLETED",
-        totalCost: 9000,
-        payments: [{ amount: 1000, paymentDate: utc(2026, 5, 1) }],
-      }),
-    ]);
-    // Committed 9000, paid 1000: the identity paid + pendiente = committed must still hold, and the
-    // pendiente leg must still be the gross 8000 — never scoped away, never netted of adjustments.
-    expect(data.paidVsOutstanding).toMatchObject({ committedMinor: 9000, paidMinor: 1000, outstandingMinor: 8000 });
-  });
-
-  it("respects the FX-reconciliation exclusion on pagos que no registraste (FR-06-13)", () => {
-    const data = build([
-      makeOrder({
-        id: "fxPendingDelivered",
-        status: "COMPLETED",
-        currencyCode: "EUR",
-        exchangeRate: 1.1,
-        exchangeRateBaseCode: null,
-        totalCost: 10000,
-      }),
-      makeOrder({ id: "usdDelivered", status: "COMPLETED", totalCost: 3000 }),
-    ]);
-    expect(data.unrecordedPayments.totalMinor).toBe(3000);
-    expect(data.unrecordedPayments.isPartial).toBe(true);
-    expect(data.unrecordedPayments.excludedOrderCount).toBe(1);
   });
 
   it("reduces outstanding only in the month each product allocation was paid", () => {
@@ -1467,8 +1338,8 @@ it("keeps the category and store breakdowns equal to the rounded source cost", (
       ],
     }),
   );
-  const { collection } = build(products);
-  expect(collection.topStores[0].committedMinor).toBe(1);
+  const { collection, stores } = build(products);
+  expect(stores[0].totalMinor).toBe(1);
   expect(collection.spendByType).toMatchObject([{ productTypeKey: "a", committedMinor: 1 }]);
 });
 it("distributes PEN 7.07 across two USD 1.01 rows at 3.5", () => {
