@@ -317,6 +317,8 @@ Enforcement is layered: the glossary fixes the _terms_; this document's matrix (
 
 ---
 
+Words fixed on 2026-12-24 (see the [glossary](../product/glossary.md)): **Agregar compra**, **Resumen**, **vencido** (money) against **atrasado** (arrival), **listo en tienda**, **sin pago registrado** (never "deuda"), **Corregir llegada** and **Deshacer llegada** (never "reabrir" for a received delivery).
+
 ## Rules & anti-patterns
 
 **Rules**
