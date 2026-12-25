@@ -1,13 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import { getUserRole } from "./dbQuery";
-import { waitForReactHydration } from "./hydration";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./hydration";
 
 // No `returnTo`, so every sign-in also proves where a collector lands by default.
 const SIGN_IN_PATH = "/en/sign-in";
 const APP_HOME_URL_REGEX = /\/en\/orders\?view=pending$/;
 const DASHBOARD_PATH = "/en/dashboard";
-// A large collection behind `next dev` can take well over ten seconds to render the list.
-const SIGN_IN_TIMEOUT_MS = 60_000;
 
 // Better Auth's default local origin (see `trustedOrigins` in src/lib/auth/auth.ts). Playwright
 // runs on this port when `PLAYWRIGHT_PORT` is unset, so it is always trusted without extra config.
@@ -150,7 +148,7 @@ async function signInWithCredentials(page: Page, email: string, password: string
   await expect
     .poll(async () => APP_HOME_URL_REGEX.test(page.url()) || (await alert.isVisible()), {
       message: "sign-in reached neither the app nor an error",
-      timeout: SIGN_IN_TIMEOUT_MS,
+      timeout: DEV_NAVIGATION_TIMEOUT_MS,
     })
     .toBe(true);
   if (await alert.isVisible()) {

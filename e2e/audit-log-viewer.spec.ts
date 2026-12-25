@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAsAdmin, skipUnlessAdminEnv } from "./_helpers/auth";
 import { deleteStoresBySlug } from "./_helpers/dbCleanup";
-import { waitForReactHydration } from "./_helpers/hydration";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./_helpers/hydration";
 
 // Column headers come from the `admin` namespace, asserted per locale so the test proves the viewer
 // is localized rather than hard-wired to one language.
@@ -58,8 +58,7 @@ async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promi
 
   await page.getByRole("button", { name: /create store|crear tienda/i }).click();
 
-  // The redirect pays the first `next dev` compile of the detail route, so it gets the navigation budget.
-  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 60_000 });
+  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   const url = page.url();
   createdStoreSlugs.push(url.split("/").pop()!);
   return url;

@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { waitForReactHydration } from "./hydration";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./hydration";
 
 /** Creates the spec's own store through the create wizard. Returns its slug from the detail URL. */
 export async function createFixtureStore(page: Page, name: string): Promise<string> {
@@ -27,8 +27,7 @@ export async function createFixtureStore(page: Page, name: string): Promise<stri
   // Step 5 — Review and confirm.
   await page.getByRole("button", { name: /^create store$/i }).click();
 
-  // The redirect pays the first `next dev` compile of the detail route, so it gets the navigation budget.
-  await expect(page).toHaveURL(/\/en\/stores\/(?!new$)[a-z0-9-]+$/i, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/en\/stores\/(?!new$)[a-z0-9-]+$/i, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   const slug = page.url().split("/").pop()!;
   expect(slug).not.toBe("new");
   return slug;

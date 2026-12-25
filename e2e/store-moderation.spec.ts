@@ -7,7 +7,7 @@ import {
   skipUnlessConfiguredUserIsNonAdmin,
 } from "./_helpers/auth";
 import { deleteStoresBySlug } from "./_helpers/dbCleanup";
-import { waitForReactHydration } from "./_helpers/hydration";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./_helpers/hydration";
 
 const CONTINUE = /^(continue|continuar)$/i;
 // `(?!new)` excludes the wizard's own `/en/stores/new` URL, which otherwise also satisfies
@@ -72,8 +72,7 @@ async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promi
     await confirmAnyway.click();
   }
 
-  // The redirect pays the first `next dev` compile of the detail route, so it gets the navigation budget.
-  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 60_000 });
+  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   const url = page.url();
   createdStoreSlugs.push(url.split("/").pop()!);
   return url;
@@ -109,7 +108,7 @@ async function fileNameChangeRequest(page: Page, detailUrl: string, newName: str
   await nameField.fill(newName);
   await page.getByRole("button", { name: /submit change request|enviar solicitud/i }).click();
   // A successful submission leaves the edit route and returns to the store detail.
-  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 15_000 });
+  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
 }
 
 test.describe("Store moderation", () => {
@@ -194,7 +193,7 @@ test.describe("Store moderation", () => {
     await dialog.getByRole("button", { name: /remove store/i }).click();
 
     // The removed store leaves every public surface, so the admin is routed back to the listing.
-    await expect(page).toHaveURL(/\/en\/stores(\/)?(\?.*)?$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/en\/stores(\/)?(\?.*)?$/, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   });
 
   test("an admin resolves an open report from the governance panel (AC-04-24)", async ({ page }) => {
