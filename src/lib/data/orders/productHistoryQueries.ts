@@ -1,4 +1,4 @@
-import type { Prisma, SellerType, StoreStatus } from "../../../../generated/prisma/client";
+import type { Prisma, SellerType, StoreRemovalReason, StoreStatus } from "../../../../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export type HistoryProductKind = "received" | "cancelled";
@@ -32,6 +32,7 @@ export type HistoryStoreSummary = {
   logoUrl: string | null;
   sellerType: SellerType;
   status: StoreStatus;
+  removalReason: StoreRemovalReason | null;
 };
 
 export type ProductHistoryScope = {
@@ -63,7 +64,9 @@ const historySelect = {
   cancelledAt: true,
   expectedDeliveryFrom: true,
   expectedDeliveryTo: true,
-  store: { select: { id: true, slug: true, name: true, logoUrl: true, sellerType: true, status: true } },
+  store: {
+    select: { id: true, slug: true, name: true, logoUrl: true, sellerType: true, status: true, removalReason: true },
+  },
 } as const satisfies Prisma.PurchasedProductSelect;
 
 function kindWhere(kind: HistoryProductKind): Prisma.PurchasedProductWhereInput {

@@ -36,7 +36,15 @@ function product(itemId: string, deliveryState: PendingProductRow["deliveryState
 
 function group(pendingProducts: PendingProductRow[], storeId = "store-1"): PendingProductsByStoreGroup {
   return {
-    store: { id: storeId, slug: "s", name: "S", logoUrl: null, sellerType: "RETAILER", status: "APPROVED" },
+    store: {
+      id: storeId,
+      slug: "s",
+      name: "S",
+      logoUrl: null,
+      sellerType: "RETAILER",
+      status: "APPROVED",
+      removalReason: null,
+    },
     openOrdersCount: 1,
     pendingProducts,
     debts: [],

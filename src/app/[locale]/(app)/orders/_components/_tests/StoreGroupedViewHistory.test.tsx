@@ -88,7 +88,15 @@ function group(
   historyProducts: HistoryProductRow[],
 ): PendingProductsByStoreGroup {
   return {
-    store: { id, slug: id, name: `Store ${id}`, logoUrl: null, sellerType: "RETAILER", status: "APPROVED" },
+    store: {
+      id,
+      slug: id,
+      name: `Store ${id}`,
+      logoUrl: null,
+      sellerType: "RETAILER",
+      status: "APPROVED",
+      removalReason: null,
+    },
     openOrdersCount: pendingProducts.length,
     pendingProducts,
     historyProducts,

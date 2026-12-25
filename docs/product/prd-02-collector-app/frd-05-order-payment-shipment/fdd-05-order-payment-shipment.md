@@ -2,7 +2,7 @@
 title: "FDD-05 Orders by Store"
 status: active
 date: 2026-12-15
-last_updated: 2026-12-24
+last_updated: 2026-12-25
 ---
 
 # FDD-05 Orders by Store
@@ -36,6 +36,17 @@ There is one add form, "Agregar compra", with the anatomy of the other Orders fo
 On edit, **Total** and the summary update together as the collector changes unit price or quantity. An existing adjustment, an unknown original price or typing in **Total** keeps that amount independent. A total below recorded payments shows the inline error first. If pricing changed and the amounts provably disagree, **Guardar** opens the shared adaptive `DiscrepancyModal`. Going back restores the form with all edits intact. X, Esc when topmost, an outside press or a downward drag on mobile also go back. Saving anyway closes the dialog and submits the displayed total. A rename or date change alone leaves the estimate and any adjustment intact. An unpriced estimate stays estimated through quantity changes.
 
 Retrying an unchanged save does not store the purchase twice. A changed manual submission receives a new key. A photo-based retry uses its existing extraction receipt (`FR-05-96`). A currency change clears the rate and reformats whole amounts without rounding fractions away. Paid amounts above the total or above a price are marked on the field, as are a percentage out of range and paid money with no price. That includes a cell typed on a still-blank row, which stays visible and asks for the price. A missing price shows **Ponle un precio. Si es un regalo, escribe 0.** on its row. If a photo total falls short, **El total no alcanza para los productos sin precio. Ponles precio o corrige el total.** appears under the total. A refused save scrolls to the first invalid field and focuses it (`FR-05-86`, `FR-05-90`).
+
+## Removed store
+
+When moderation removed the store of a purchase (`FR-04-42`), Pedidos says so without hiding anything. `StoreTombstoneNotice` is one line of caption text with a 14px icon that accompanies the store name and never replaces it.
+
+| Tone     | When                          | Icon          | Color                 | es                                                         | en                                                 |
+| -------- | ----------------------------- | ------------- | --------------------- | ---------------------------------------------------------- | -------------------------------------------------- |
+| Neutral  | any reason but abuse, or none | `Ban`         | `--text-secondary`    | Esta tienda ya no está disponible.                         | This store is no longer available.                 |
+| Sanction | the abuse reason              | `ShieldAlert` | `--warning-chip-text` | Esta tienda fue retirada por incumplir nuestras políticas. | This store was removed for violating our policies. |
+
+In the store group header it takes its own full-width line under the row, aligned with the store name, whether the group is open or closed. It wraps and never truncates, whatever the length of the store name. The line belongs to the header's press target and is the accessible description of its button. In the product detail window it is the first line of the body, right under the store name in the header. It is visible text rather than a tooltip, since phones have no hover. The group of a removed store offers **Pagar productos** without **Ver tienda**, whose page answers not found. The header of an available store is unchanged. The payment screen does not repeat the message, and the prototype does not draw this state.
 
 ## Store actions
 

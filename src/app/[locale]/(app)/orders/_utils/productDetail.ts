@@ -19,6 +19,8 @@ export function toProductDetail(product: Product, credits: StorePaymentRemainder
       slug: product.store.slug,
       name: product.store.name,
       logoUrl: product.store.logoUrl,
+      status: product.store.status,
+      removalReason: product.store.removalReason,
     },
     currencyCode: product.currencyCode,
     lineTotal: product.lineTotal,

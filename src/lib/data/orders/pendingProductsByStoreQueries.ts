@@ -1,4 +1,4 @@
-import type { SellerType, StoreStatus } from "../../../../generated/prisma/client";
+import type { SellerType, StoreRemovalReason, StoreStatus } from "../../../../generated/prisma/client";
 import { resolveArrivalState } from "@/lib/arrivalWindow";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
 import { matchesPaymentDue } from "@/lib/orders/paymentDue";
@@ -62,6 +62,7 @@ export type PendingProductsByStoreGroup = {
     logoUrl: string | null;
     sellerType: SellerType;
     status: StoreStatus;
+    removalReason: StoreRemovalReason | null;
   };
 
   openOrdersCount: number;
@@ -152,6 +153,7 @@ export async function getPendingProductsByStore(
         logoUrl: store.logoUrl,
         sellerType: store.sellerType,
         status: store.status,
+        removalReason: store.removalReason,
       },
       openOrdersCount: 0,
       pendingProducts: [],

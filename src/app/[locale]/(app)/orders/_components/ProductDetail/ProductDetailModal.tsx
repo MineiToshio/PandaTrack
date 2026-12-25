@@ -23,10 +23,12 @@ import posthog from "posthog-js";
 import { calculatePaymentSummary } from "@/lib/orders/paymentSummary";
 import { MAX_CANCELLATION_REASON_LENGTH } from "@/lib/orders/orderValidation";
 import type { ItemDeliveryState } from "@/lib/orders/orderState";
+import { resolveStoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ProductDetail, ProductDetailPreview } from "../../_types/productDetail";
 import { ArrivalMeta } from "../share/ArrivalMeta";
+import StoreTombstoneNotice from "../share/StoreTombstoneNotice";
 import ProductNoteField, { type ProductNoteFieldState } from "./ProductNoteField";
 
 export type ProductCancelChoice = "lost" | "credit";
@@ -357,6 +359,7 @@ function ProductDetailBody({ product, locale, today, note, unassignedMinor, onUs
   // Received with a balance means the payment was never recorded: it is not money still owed.
   const isUnrecorded = !isCancelled && product.deliveryState === "DELIVERED" && product.balance > 0;
   const isPriceUnknown = product.unitPrice === null && product.isEstimated && product.lineTotal === 0;
+  const tombstone = resolveStoreTombstone(product.store);
   const isSettled = !isCancelled && !isPriceUnknown && product.balance <= 0;
   const summary = product.lineTotal > 0 ? calculatePaymentSummary(product.lineTotal, [{ amount: product.paid }]) : null;
   const progressAmounts = {
@@ -367,6 +370,8 @@ function ProductDetailBody({ product, locale, today, note, unassignedMinor, onUs
 
   return (
     <div className="flex flex-col gap-5 pb-2">
+      {/* First in the body, right under the store name the header carries as its subtitle. */}
+      {tombstone.isRemoved && <StoreTombstoneNotice tone={tombstone.tone} />}
       <div className="flex flex-wrap items-center gap-2">
         {isCancelled ? (
           <StatusChip kind="orderStatus" value="CANCELLED" size="sm" />

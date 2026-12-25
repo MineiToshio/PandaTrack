@@ -7,6 +7,7 @@ import common from "@/i18n/locales/en/common.json";
 import components from "@/i18n/locales/en/components.json";
 import orderListing from "@/i18n/locales/en/orderListing.json";
 import orders from "@/i18n/locales/en/orders.json";
+import stores from "@/i18n/locales/en/stores.json";
 import { FabVisibilityProvider } from "@/components/modules/CreateOrderFab/FabVisibilityContext";
 import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
 import { applyProductCreditSchema } from "@/lib/orders/payProductsValidation";
@@ -59,7 +60,14 @@ function buildProduct(overrides: Partial<ProductDetail> = {}): ProductDetail {
     name: "Kingdom 23",
     quantity: 1,
     productTypeKey: "manga",
-    store: { id: "store-1", slug: "kenshin", name: "Kenshin Store", logoUrl: null },
+    store: {
+      id: "store-1",
+      slug: "kenshin",
+      name: "Kenshin Store",
+      logoUrl: null,
+      status: "APPROVED",
+      removalReason: null,
+    },
     currencyCode: "PEN",
     lineTotal: 4050,
     unitPrice: 4050,
@@ -95,7 +103,7 @@ function Intl({ children }: { children: ReactNode }) {
     <NextIntlClientProvider
       locale="en"
       timeZone="UTC"
-      messages={{ orders, common, components, orderListing, cashStrip }}
+      messages={{ orders, common, components, orderListing, cashStrip, stores }}
     >
       {children}
     </NextIntlClientProvider>
@@ -139,6 +147,25 @@ describe("ProductDetailModal", () => {
     expect(within(dialog).getByText("Part of a S/ 16.00 payment")).toBeInTheDocument();
     // A missing message renders as its dotted path; none may reach the collector.
     expect(dialog.textContent).not.toMatch(/orders\.products\.|components\.statusChip\./);
+  });
+
+  it("says nothing about the store while it is available", () => {
+    renderModal();
+    expect(screen.queryByText(stores.orderTombstone.neutral)).toBeNull();
+    expect(screen.queryByText(stores.orderTombstone.sanction)).toBeNull();
+  });
+
+  it.each([
+    ["CLOSED_OR_INACTIVE" as const, stores.orderTombstone.neutral, stores.orderTombstone.sanction],
+    ["ABUSE" as const, stores.orderTombstone.sanction, stores.orderTombstone.neutral],
+  ])("says the store was removed, keeping its name, for the reason %s", (removalReason, message, other) => {
+    renderModal({
+      product: buildProduct({ store: { ...buildProduct().store, status: "REJECTED", removalReason } }),
+    });
+    const dialog = screen.getByRole("dialog", { name: "Kingdom 23" });
+    expect(within(dialog).getByText("Kenshin Store")).toBeInTheDocument();
+    expect(within(dialog).getByText(message)).toBeInTheDocument();
+    expect(within(dialog).queryByText(other)).toBeNull();
   });
 
   const gift = { lineTotal: 0, unitPrice: 0, paid: 0, balance: 0, payments: [] };

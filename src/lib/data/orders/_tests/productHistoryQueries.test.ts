@@ -55,6 +55,12 @@ describe("readProductHistory", () => {
     expect(JSON.stringify(args.select)).not.toMatch(/payment|allocation|deliveryItems/i);
   });
 
+  it("reads whether moderation removed the store, and why", async () => {
+    await readProductHistory("u", { kinds: ["received"] });
+    const { select } = db.purchasedProduct.findMany.mock.calls[0][0];
+    expect(select.store.select).toMatchObject({ status: true, removalReason: true });
+  });
+
   it("applies store, type and purchase range in the database, for both states", async () => {
     const from = new Date("2026-01-01T00:00:00Z");
     await readProductHistory("u", {

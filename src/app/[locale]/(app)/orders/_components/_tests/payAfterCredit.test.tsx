@@ -56,7 +56,14 @@ vi.mock("posthog-js", () => ({ default: { capture: vi.fn() } }));
 const now = new Date();
 const TODAY = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 const BOUGHT = new Date("2026-08-12T00:00:00.000Z");
-const STORE = { id: "store-1", slug: "kenshin", name: "Kenshin Store", logoUrl: null };
+const STORE = {
+  id: "store-1",
+  slug: "kenshin",
+  name: "Kenshin Store",
+  logoUrl: null,
+  status: "APPROVED",
+  removalReason: null,
+} as const;
 
 const DETAIL: ProductDetail = {
   id: "clproduct000000000000001",

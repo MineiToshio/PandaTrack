@@ -59,7 +59,15 @@ function group(
   }: { owed?: number; unrecorded?: number; historyProducts?: HistoryProductRow[] },
 ): PendingProductsByStoreGroup {
   return {
-    store: { id: "s1", slug: "s1", name: "Pop Dealer", logoUrl: null, sellerType: "RETAILER", status: "APPROVED" },
+    store: {
+      id: "s1",
+      slug: "s1",
+      name: "Pop Dealer",
+      logoUrl: null,
+      sellerType: "RETAILER",
+      status: "APPROVED",
+      removalReason: null,
+    },
     openOrdersCount: 1,
     pendingProducts,
     historyProducts,

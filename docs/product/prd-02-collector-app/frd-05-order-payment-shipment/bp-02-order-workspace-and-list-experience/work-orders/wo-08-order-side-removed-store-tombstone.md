@@ -8,31 +8,33 @@ parent: BP-02
 source_features: []
 source_issue: 136
 implementation_status: IN_PROGRESS
-last_updated: 2026-07-24
+last_updated: 2026-12-25
 ---
 
 # WO-08 Order-Side Removed-Store Tombstone
 
 ## Summary
 
-**Current behavior.** Store-group and product-detail displays keep the store name. The current components have no removed-store badge or reason line. The original tombstone acceptance tests below describe the former order list and detail.
+**Current behavior.** Pedidos keeps listing the purchases of a removed (`REJECTED`) store. The store name stays plain text and the message is always visible text with an icon, in two places: a line of its own in the store group header, closed or open, and the first line of the product detail window. The message is neutral by default ("Esta tienda ya no está disponible.") and uses sanction wording only when the store's `removalReason` is the abuse category. **Ver tienda** is not offered for a removed store, because its public page answers not found. Nothing is hidden and paying, receiving and cancelling keep working.
 
-Render collector orders that reference a removed (`REJECTED`) store without breaking. Where an order surfaces its store (order list rows, order detail header), the store name stays visible as plain text and a neutral tombstone marker is added: a compact "store no longer available" marker in the dense list surfaces and a fuller line under the store name in the detail hero. The message is neutral by default ("Esta tienda ya no está disponible") and uses sanction wording only when the store's `removalReason` is the abuse category. The order row is never hidden and never errors.
+The message was lost when the per-order list and detail were replaced by the store view and the product window, and was restored on 2026-12-25. The per-order surfaces this work order first shipped on (`OrderCard`, `OrdersTable`, `OrderDetailHero`) no longer exist.
 
 This slice is the order-domain half of a cross-FRD requirement. The store-side moderation lifecycle, the `REJECTED` state, and the `Store.removalReason` enum are owned by [FRD-04 · BP-01 · WO-09](../../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md), which is already implemented. This slice only consumes them to render the tombstone; it introduces no new store-side state and never re-classifies removal reasons.
 
 ## In Scope
 
-- Extend the order read models in `src/lib/data/orders/orderQueries.ts` so the order list and order detail payloads carry the referenced store's moderation `status` and `removalReason` alongside the existing `store { id, name, slug }` shape. Only the two selects that feed the affected surfaces change: `getOrdersList` and `getOrderDetail`.
-- Keep the store name visible as plain text (it is already plain text today) and add a tombstone marker where an order surfaces its store when `store.status === "REJECTED"`. The marker is compact in the list surfaces (icon + tooltip + screen-reader text) and a fuller inline line in the detail hero.
+- Carry the referenced store's moderation `status` and `removalReason` in the read models that feed the two surfaces: `getPendingProductsByStore` (pending and history rows) and the product detail.
+- Keep the store name visible as plain text and add the message where Pedidos surfaces a store with `store.status === "REJECTED"`: the store group header and the product detail window.
+- Do not offer **Ver tienda** for a removed store.
 - Use the sanction wording only when `isSanctionRemovalReason(store.removalReason)` is true (the abuse category); all other reasons use the neutral message.
 - Add the tombstone strings to `src/i18n/locales/{es,en}/stores.json` under a dedicated `orderTombstone` group (see UX Notes for why `stores.json` and not `orders.json`).
-- Keep every non-removed store unchanged (live name and, once a store link exists, its link to store detail).
+- Keep every non-removed store unchanged: same name, same **Ver tienda** link, same layout.
 
 ## Out of Scope
 
 - The store-side moderation actions, the `REJECTED` transition, the `Store.removalReason` column and `StoreRemovalReason` enum, and `isSanctionRemovalReason`: all owned by [FRD-04 · BP-01 · WO-09](../../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md).
 - The public store surfaces (listing, search, store detail): a `REJECTED` store already 404s there by design; this slice touches only order surfaces.
+- The Pay Products window. It is only an action on a store the collector already chose; the group header and the product detail that lead to it carry the message, and `FR-04-42` asks for it where an order surfaces its store.
 - Delivery and dashboard surfaces that also render a store name (`DeliveryCard`, `DeliveriesTable`, `DeliveryDetailHero`, `DeliverySummaryCard`, `DashboardActivityRow` / `DashboardActivityZone`, `DashboardCollectionZone`). `FR-04-42` is scoped to collector orders; those other surfaces would show a stale store name for a removed store and are a documented sibling follow-up that will reuse the same `resolveStoreTombstone` helper and the same `stores.json` copy. See Dependencies and the Cross-domain notes in [FRD-04](../../../frd-04-store-domain/frd-04-store-domain.md) and [FRD-05](../../frd-05-order-payment-shipment.md).
 - Any change to order lifecycle, payments, deliveries, or filters.
 
@@ -51,40 +53,39 @@ Relevant acceptance criteria:
 ## Assumptions
 
 - The store-side dependency is already satisfied. `Store.removalReason` (enum `StoreRemovalReason`: `DUPLICATE`, `CLOSED_OR_INACTIVE`, `FALSE_INFO`, `ABUSE`), the `REJECTED` status, and `isSanctionRemovalReason` (in `src/lib/store/removalReason.ts`, where only `ABUSE` is a sanction) all exist and are consumed as-is.
-- There is no live "View store" link to suppress today. `BP-02` describes a "View store" affordance in an overflow menu, but it is not implemented: the `orders.detail.actions.viewStore` string ("Ver tienda") is an orphan key with no usage in code, and `OrderActionsCard` renders only `createDelivery` and `edit`. The store name is already plain text (not a link) in every order surface. If a "View store" affordance is added in a later slice, it must hide or disable itself when `store.status === "REJECTED"` (the target 404s).
+- The store group offers **Ver tienda** (`StoreGroupActions`). Its target 404s for a `REJECTED` store, so the link is not rendered there. The product detail window has no store link.
 - The store row is retained by the tombstone (never hard-deleted), so `store.name` is still returned by the query. This slice preserves that historical name on the order surface rather than erasing it.
 
 ## UX Notes
 
 Per-surface presentation (accompany the name, do not replace it):
 
-- `OrderCard` (list, mobile) and `OrdersTable` (row, desktop): a compact inline marker next to the store name. A lucide icon plus the core `Tooltip` (`@/components/core/Tooltip`) carrying the full message, plus screen-reader-only text so the state is announced. The name stays as plain text; the row is never hidden.
-- `OrderDetailHero`: a fuller treatment. Under the store `<h1>`, a short line rendering the full message (muted for the neutral variant, `--warning` tone for the sanction variant).
-- `OrderDetailContent`: pass-through only. It threads the new `store.status` and `store.removalReason` fields down to the hero. There is no store link to hide here today (see Assumptions).
+- `StoreGroupHeader`: a full-width line under the row, aligned with the store name. It is not placed beside the name, where a phone leaves about 130px and the sentence would truncate, and it is not a tooltip: the whole header is one button, which cannot hold another control, and a phone has no hover.
+- `ProductDetailModal`: the first line of the detail body, right under the header that carries the store name. The cancel, reopen and unassigned-money modes do not repeat it.
 
 Neutral vs sanction:
 
-- The two variants use distinct lucide icons, each with its own `aria-label`, so the difference is never conveyed by color alone.
+- The two variants use distinct lucide icons (`Ban`, `ShieldAlert`) and distinct sentences, so the difference is never conveyed by color alone. Neutral uses `--text-secondary` and sanction uses `--warning-chip-text`.
 
 Copy placement (`stores.json`, not `orders.json`):
 
-- The copy is semantically about a store, and the neutral wording already exists in `src/i18n/locales/{es,en}/stores.json`. The list surfaces read the `orderListing` namespace and the detail reads the `orders` namespace, so putting the strings in either order namespace would force a duplicated key that can diverge. A single `orderTombstone` group in `stores.json` is read by all order surfaces via `useTranslations("stores")` and by the future delivery and dashboard follow-ups.
+- The copy is semantically about a store. A single `orderTombstone` group in `stores.json` is read by every order surface via `useTranslations("stores")` and by the future delivery and dashboard follow-ups.
 - Keys: `orderTombstone.neutral` and `orderTombstone.sanction`.
   - `neutral` (es): `"Esta tienda ya no está disponible."` / (en): `"This store is no longer available."` (reuses the existing store-side wording).
   - `sanction` (es): `"Esta tienda fue retirada por incumplir nuestras políticas."` / (en): `"This store was removed for violating our policies."` The exact sanction wording is subject to copywriting review; the two-variant structure is fixed. The sanction copy never exposes the reporter identity or any report free text.
 
 ## Technical Notes
 
-- Query selects: add `status: true, removalReason: true` inside the existing `store: { select: { ... } }` in `getOrdersList` (the list `select`) and `getOrderDetail`. Do not touch `getOrderById` (feeds only the edit page, where the store is locked), `getOrderHeader`, or `listOrders`: none of them feed the affected surfaces.
-- Types: extend `OrdersListPageItem["store"]` and `OrderDetailFull["store"]` from `{ id; name; slug }` to `{ id; name; slug; status: StoreStatus; removalReason: StoreRemovalReason | null }`.
-- Variant helper: add a pure function `resolveStoreTombstone(store)` in `src/lib/store/` (next to `removalReason.ts`) that returns whether the store is removed and which variant (`neutral` | `sanction`) applies, reusing `isSanctionRemovalReason`. It must never re-derive the abuse classification; it only reads the `removalReason` value that WO-09 persisted. This keeps the neutral-vs-sanction decision in one tested place shared by all surfaces.
-- Shared presentation component: a route-level `StoreTombstoneNotice` in `src/app/[locale]/(app)/orders/_components/share/` with a `variant: "compact" | "full"` prop, using `useTranslations("stores")` internally. It is a route-level component (the smallest valid scope per the reuse rule), so it is not registered in `docs/design/components.md`, which catalogs only `src/components/core` and `src/components/modules`. If the delivery and dashboard follow-ups adopt it, it is promoted to `src/components/modules` at that point and cataloged then.
-- Data boundary: the new fields are added in the data layer (`orderQueries.ts`), never queried from the components, per `.agents/rules/prisma-data-layer.mdc`.
+- Read models: `productInclude` (`productQueries.ts`) and `historySelect` (`productHistoryQueries.ts`) select `status` and `removalReason`; `getPendingProductsByStore` and `toProductDetail` pass both on.
+- Types: `PendingProductsByStoreGroup["store"]`, `HistoryStoreSummary` and `ProductDetail["store"]` require both fields, so a client path that rebuilds the store without them does not compile.
+- Variant helper: a pure function `resolveStoreTombstone(store)` in `src/lib/store/` (next to `removalReason.ts`) that returns whether the store is removed and which variant (`neutral` | `sanction`) applies, reusing `isSanctionRemovalReason`. It must never re-derive the abuse classification; it only reads the `removalReason` value that WO-09 persisted. This keeps the neutral-vs-sanction decision in one tested place shared by all surfaces.
+- Shared presentation component: the route-level `StoreTombstoneNotice` in `src/app/[locale]/(app)/orders/_components/share/`, which takes the resolved `tone`. It is listed in `docs/design/components.md` under the route-scoped composites. If the delivery and dashboard follow-ups adopt it, it is promoted to `src/components/modules` at that point.
+- Data boundary: the fields are read in the data layer, never queried from the components, per `.agents/rules/prisma-data-layer.mdc`.
 
 ## Accessibility Notes
 
-- The tombstone is not signaled by color alone: the marker carries a lucide icon with an `aria-label` and screen-reader-only text, and the detail hero renders the message as real, announceable text (`.agents/rules/role-accessibility.mdc`, ADR 0006).
-- In the compact list surfaces the full message is available through the core `Tooltip` (hover and focus) in addition to the screen-reader text.
+- The tombstone is not signaled by color alone: the message is real, visible text and its icon is decorative (`.agents/rules/role-accessibility.mdc`, ADR 0006).
+- In the store group header the message is also the accessible description of the button that opens the group, so a collector tabbing from store to store hears it.
 
 ## Observability Notes
 
@@ -97,14 +98,16 @@ Copy placement (`stores.json`, not `orders.json`):
 
 ## Affected Surfaces
 
-- order list rows: `OrderCard` and `OrdersTable` (compact marker)
-- order detail header: `OrderDetailHero` (full line); `OrderDetailContent` passes the new fields through
-- the order read models in `src/lib/data/orders/orderQueries.ts` that feed those surfaces (`getOrdersList`, `getOrderDetail`)
+- store group header: `StoreGroupHeader`
+- store group actions: `StoreGroupActions` (no **Ver tienda**)
+- product detail window: `ProductDetailModal`
+- the read models in `src/lib/data/orders/` that feed them
 
 ## Testing
 
 - Unit (required): `resolveStoreTombstone` variant selection across a non-removed store, each neutral reason (`DUPLICATE`, `CLOSED_OR_INACTIVE`, `FALSE_INFO`), and the sanction reason (`ABUSE`).
-- Component (required): a focused render test on `OrderDetailHero` and one list surface asserting that the marker plus screen-reader text appears for a `REJECTED` store and does not appear for an `APPROVED` store, for both the neutral and sanction variants.
+- Component (required): `StoreGroupHeader` and `ProductDetailModal` show the matching message for a `REJECTED` store, neutral and sanction, and nothing for an available one; a removed store has no **Ver tienda** and keeps its payment action.
+- Read models (required): both product reads select the two fields, and the list and the detail projection pass them on.
 - E2E (deferred, documented): a full cross-domain scenario (create an order, remove its store as an admin, then view the order as the collector) is disproportionate for a passive render that does not depend on routing, redirects, or form submission. `e2e/store-moderation.spec.ts` and `signInAsAdmin` exist but the moderation spec does not create orders, so the scenario would need a new seeded order-plus-store fixture. Coverage is provided at the unit and component level for this slice; the end-to-end path is a documented follow-up to add alongside the delivery and dashboard tombstone work.
 
 ## Notes

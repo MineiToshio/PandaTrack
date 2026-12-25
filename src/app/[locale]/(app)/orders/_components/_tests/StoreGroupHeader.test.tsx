@@ -24,6 +24,7 @@ function store(overrides: Partial<PendingProductsByStoreGroup["store"]> = {}) {
     logoUrl: null,
     sellerType: "RETAILER" as const,
     status: "APPROVED" as const,
+    removalReason: null,
     ...overrides,
   };
 }
@@ -86,6 +87,38 @@ describe("StoreGroupHeader", () => {
       renderHeader({ store: store({ sellerType }) });
 
       expect(screen.getByText(label)).toBeInTheDocument();
+    });
+  });
+
+  describe("a store removed by moderation", () => {
+    it.each(["APPROVED", "PENDING"] as const)("says nothing and keeps its layout for a store that is %s", (status) => {
+      renderHeader({ store: store({ status }) });
+
+      expect(screen.queryByText(/orderTombstone/)).not.toBeInTheDocument();
+      const trigger = screen.getByRole("button");
+      expect(trigger).not.toHaveAttribute("aria-describedby");
+      expect((trigger.closest("div") as HTMLElement).className).not.toContain("flex-wrap");
+    });
+
+    it.each([
+      ["DUPLICATE" as const, "orderTombstone.neutral"],
+      ["ABUSE" as const, "orderTombstone.sanction"],
+    ])("keeps the name plain and says so beside it, for the reason %s", (removalReason, message) => {
+      renderHeader({ store: store({ status: "REJECTED", removalReason }) });
+
+      expect(screen.getByText("Akiba Books")).toBeInTheDocument();
+      expect(screen.getByText(message)).toBeVisible();
+      // The row is one button, so the message is attached to it for whoever tabs through the stores.
+      expect(screen.getByRole("button")).toHaveAccessibleDescription(message);
+    });
+
+    it("tells the two messages apart by shape, not by color alone", () => {
+      renderHeader({ store: store({ id: "a", status: "REJECTED", removalReason: "DUPLICATE" }) });
+      renderHeader({ store: store({ id: "b", status: "REJECTED", removalReason: "ABUSE" }) });
+
+      const iconOf = (message: string) => screen.getByText(message).closest("p")?.querySelector("svg")?.innerHTML;
+      expect(iconOf("orderTombstone.neutral")).toBeTruthy();
+      expect(iconOf("orderTombstone.neutral")).not.toBe(iconOf("orderTombstone.sanction"));
     });
   });
 

@@ -4,7 +4,7 @@ import type { PendingProductRow, PendingProductsByStoreGroup } from "@/lib/data/
 import type { HistoryProductRow } from "@/lib/data/orders/productHistoryQueries";
 
 function makeStore(id: string, name: string): PendingProductsByStoreGroup["store"] {
-  return { id, slug: id, name, logoUrl: null, sellerType: "RETAILER", status: "APPROVED" };
+  return { id, slug: id, name, logoUrl: null, sellerType: "RETAILER", status: "APPROVED", removalReason: null };
 }
 
 function makeProduct(overrides: Partial<PendingProductRow> = {}): PendingProductRow {

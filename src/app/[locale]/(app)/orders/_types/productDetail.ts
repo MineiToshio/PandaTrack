@@ -1,3 +1,5 @@
+import type { StoreRemovalReason, StoreStatus } from "../../../../../../generated/prisma/client";
+
 /**
  * The product detail the Orders modal renders. A plain, serializable projection of the ledger's
  * `Product` so a Server Action can hand it to the client without leaking allocation internals.
@@ -25,7 +27,14 @@ export type ProductDetail = {
   name: string;
   quantity: number;
   productTypeKey: string | null;
-  store: { id: string; slug: string; name: string; logoUrl: string | null };
+  store: {
+    id: string;
+    slug: string;
+    name: string;
+    logoUrl: string | null;
+    status: StoreStatus;
+    removalReason: StoreRemovalReason | null;
+  };
   currencyCode: string;
   lineTotal: number;
   unitPrice: number | null;

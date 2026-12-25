@@ -571,7 +571,7 @@ not a store surface. Where a referencing order shows its store, it renders a neu
 default, `"Esta tienda ya no está disponible"`, and sanction wording only when the
 `removalReason` is an abuse category (`FR-04-42`, `AC-04-22`, BR-04-23). The exact order-row
 pixel belongs to the order surfaces and is now documented in the FDD-05 design record
-([FDD-05 · §5.7 Removed-store tombstone](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md)),
+([FDD-05 · Removed store](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#removed-store)),
 delivered by [FRD-05 · BP-02 · WO-08](../frd-05-order-payment-shipment/bp-02-order-workspace-and-list-experience/work-orders/wo-08-order-side-removed-store-tombstone.md);
 it is intentionally **not** mocked in this prototype, which has no order-detail surface.
 
@@ -678,7 +678,7 @@ or reinvent system primitives.
 | `Select`                               | core   | list sort, channel-type select                                                                                                                                                  |
 | `Switch`                               | core   | "Perfil privado", "Tiene stock", "Recibe preórdenes"                                                                                                                            |
 | `Checkbox`                             | core   | terms acceptance (step 5)                                                                                                                                                       |
-| `FilterTriggerButton` + `FilterDrawer` | module | list filtering, with X/Esc dismissal and no outside-click dismissal (FR-04-13)                                                                                                            |
+| `FilterTriggerButton` + `FilterDrawer` | module | list filtering, with X/Esc dismissal and no outside-click dismissal (FR-04-13)                                                                                                  |
 | `AppliedFilterChip`                    | core   | removable active-filter chips                                                                                                                                                   |
 | `ListPagination` / `PerPageSelect`     | module | desktop summary + page-size select + numbered nav / mobile summary + "Cargar más" ([ADR 0018](../../../design/decisions/0018-list-pagination-page-size-and-desktop-summary.md)) |
 | `WizardAccordion` / `Stepper`          | module | 5-step create flow                                                                                                                                                              |

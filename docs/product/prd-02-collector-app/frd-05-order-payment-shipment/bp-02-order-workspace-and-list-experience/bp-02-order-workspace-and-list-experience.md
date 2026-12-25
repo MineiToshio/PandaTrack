@@ -11,7 +11,7 @@ children:
   - WO-06
   - WO-07
   - WO-08
-last_updated: 2026-12-22
+last_updated: 2026-12-25
 implementation_status: PARTIALLY_IMPLEMENTED
 ---
 
@@ -76,7 +76,7 @@ Legacy per-order components listed below are historical. Current modules include
   - `fxPending=true` maps to the derived FX-pending predicate (currency ≠ base currency AND the stored rate cannot convert into that base — missing, `<= 0`, or tagged with a different `exchangeRateBaseCode` — AND status ≠ `CANCELLED`). Handled by `parseOrderListingParams` in `src/app/[locale]/(app)/orders/_utils/orderListingParams.ts` and `buildFxPendingWhere` in `src/lib/data/orders/orderQueries.ts`, which composes the shared `buildNeedsFxReconciliationWhere` fragment from `src/lib/fx/reconciliation.ts` so the filter, its count, the modal rows and the dashboard rollup share one definition (ADR 0024)
   - `FxReconciliationModal` at `src/app/[locale]/(app)/orders/_components/FxReconciliationModal.tsx` is the reconciliation entry point (triggered from the orders list banner via `FxAnnouncer`); applying a rate there stores it together with the base currency it converts into, which is what takes the order out of the pending set. The Settings currency-change writes nothing to orders; it only moves the base the derivation compares against and offers an optional shortcut here to reconcile
 - read-model store shape:
-  - the list (`getOrdersList`) and detail (`getOrderDetail`) read models expose the referenced store as `{ id, name, slug, status, removalReason }`. The added `status` and `removalReason` fields let the order surfaces render the removed-store tombstone (`FR-04-42`) without a second query, consuming the values persisted by [FRD-04 · BP-01 · WO-09](../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md); see [`WO-08`](work-orders/wo-08-order-side-removed-store-tombstone.md)
+  - the store list (`getPendingProductsByStore`) and the product detail (`toProductDetail`) expose the referenced store with its `status` and `removalReason`. Both let Pedidos render the removed-store message (`FR-04-42`) and drop **Ver tienda** without a second query, consuming the values persisted by [FRD-04 · BP-01 · WO-09](../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md); see [`WO-08`](work-orders/wo-08-order-side-removed-store-tombstone.md)
 
 ## Operational Priorities
 
@@ -129,4 +129,4 @@ flowchart LR
 - `work-orders/wo-05-order-detail-view-private-note-payments-panel-and-action-menu.md`
 - `work-orders/wo-06-orders-list-filters-expansion-rows-and-overdue-payment-signals.md`
 - `work-orders/wo-07-currency-reconciliation-filter-and-bulk-fx-reconciliation.md`
-- `work-orders/wo-08-order-side-removed-store-tombstone.md` (planned cross-FRD follow-up: renders the order-side tombstone for a removed store; consumes `Store.removalReason` and the `REJECTED` status from [FRD-04 · BP-01 · WO-09](../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md))
+- `work-orders/wo-08-order-side-removed-store-tombstone.md` (cross-FRD: the removed-store message in the store group header and the product detail window; consumes `Store.removalReason` and the `REJECTED` status from [FRD-04 · BP-01 · WO-09](../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md))

@@ -6,6 +6,7 @@ import Button from "@/components/core/Button/Button";
 import ViewTransitionLink from "@/components/core/ViewTransitionLink";
 import { ROUTES } from "@/lib/constants";
 import { hasProductsToPay } from "@/lib/orders/storePaymentPresentation";
+import { resolveStoreTombstone } from "@/lib/store/storeTombstone";
 import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
 
 type StoreGroupActionsProps = {
@@ -25,6 +26,8 @@ export default function StoreGroupActions({
 }: StoreGroupActionsProps) {
   const t = useTranslations("orderListing");
   const canRegisterPayment = Boolean(onRegisterPayment) && hasProductsToPay(debts);
+  // The public page of a removed store answers not found.
+  const hasPublicPage = !resolveStoreTombstone(store).isRemoved;
   const storeHref = `/${locale}${ROUTES.stores}/${store.slug}`;
 
   return (
@@ -42,18 +45,20 @@ export default function StoreGroupActions({
         {t("storeView.registerPayment")}
       </Button>
 
-      <ViewTransitionLink
-        href={storeHref}
-        viewTransitionEntity="store"
-        // `min-h-11` rather than a `::before`: this cluster's neighbours are other controls at
-        // `gap-2`, and two pseudo-expansions closer than their insets hand the whole contested
-        // band to the later one in the DOM (`interface-patterns.md` §12). A real 44px box cannot
-        // mis-target. Dropped back to the compact height from `md` up, where the pointer is
-        // precise and the row is denser.
-        className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] px-2 [font-size:var(--text-caption)] [color:var(--text-secondary)] hover:[color:var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)] md:min-h-9"
-      >
-        {t("storeView.viewStore")}
-      </ViewTransitionLink>
+      {hasPublicPage && (
+        <ViewTransitionLink
+          href={storeHref}
+          viewTransitionEntity="store"
+          // `min-h-11` rather than a `::before`: this cluster's neighbours are other controls at
+          // `gap-2`, and two pseudo-expansions closer than their insets hand the whole contested
+          // band to the later one in the DOM (`interface-patterns.md` §12). A real 44px box cannot
+          // mis-target. Dropped back to the compact height from `md` up, where the pointer is
+          // precise and the row is denser.
+          className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] px-2 [font-size:var(--text-caption)] [color:var(--text-secondary)] hover:[color:var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)] md:min-h-9"
+        >
+          {t("storeView.viewStore")}
+        </ViewTransitionLink>
+      )}
     </div>
   );
 }

@@ -4,8 +4,10 @@ import { ChevronDown, Store as StoreIcon, Truck, User as UserIcon } from "lucide
 import { useTranslations } from "next-intl";
 import StoreAvatar from "@/components/core/StoreAvatar";
 import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
+import { resolveStoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
+import StoreTombstoneNotice from "./share/StoreTombstoneNotice";
 
 type StoreGroupHeaderProps = {
   store: PendingProductsByStoreGroup["store"];
@@ -99,6 +101,8 @@ export default function StoreGroupHeader({
       ? tStores("create.sellerTypeProxy")
       : tStores("create.sellerTypeRetailer");
   const bodyId = `store-group-body-${store.id}`;
+  const tombstone = resolveStoreTombstone(store);
+  const tombstoneId = `store-group-removed-${store.id}`;
 
   const figures = resolveDebtFigures(debts);
   // Already received with no payment recorded. It is not debt, so it is named apart from it.
@@ -135,7 +139,12 @@ export default function StoreGroupHeader({
   return (
     // `relative` is load-bearing: it is what the disclosure's `::after` overlay resolves `inset-0`
     // against, and therefore what makes the whole padded row the target instead of just the text.
-    <div className="relative flex items-center gap-3 p-4 md:gap-4 md:p-5">
+    <div
+      className={cn(
+        "relative flex items-center gap-3 p-4 md:gap-4 md:p-5",
+        tombstone.isRemoved && "flex-wrap gap-y-2 md:gap-y-2",
+      )}
+    >
       {/*
         The APG disclosure shape: a heading that wraps the button, so the list of stores has a real
         heading structure and each group's control announces the store it opens. The heading level
@@ -147,6 +156,7 @@ export default function StoreGroupHeader({
           onClick={onToggleExpand}
           aria-expanded={isExpanded}
           aria-controls={bodyId}
+          aria-describedby={tombstone.isRemoved ? tombstoneId : undefined}
           // The whole row is the target, padding and chevron included, bought with an `::after`
           // overlay at `inset-0` of the `relative` row above. Without it the button's box stops at
           // the identity block, and the card's own padding and its chevron are dead pixels: press
@@ -272,6 +282,13 @@ export default function StoreGroupHeader({
           className={cn("transition-transform duration-200", isExpanded && "rotate-180")}
         />
       </span>
+
+      {/* A line of its own at full width: beside the name there are about 130px on a phone, and the
+          sentence would truncate. Indented by the avatar and its gap so it starts under the name,
+          and inside the row so the overlay keeps the whole header one target. */}
+      {tombstone.isRemoved && (
+        <StoreTombstoneNotice id={tombstoneId} tone={tombstone.tone} className="basis-full pl-11 md:pl-12" />
+      )}
     </div>
   );
 }

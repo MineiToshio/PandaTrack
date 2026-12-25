@@ -15,7 +15,15 @@ import { getPendingProductsByStore } from "../pendingProductsByStoreQueries";
 const today = new Date("2026-06-01T00:00:00Z");
 
 function projectedStore(id: string) {
-  return { id, slug: id, name: `Store ${id}`, logoUrl: null, sellerType: "RETAILER", status: "APPROVED" } as const;
+  return {
+    id,
+    slug: id,
+    name: `Store ${id}`,
+    logoUrl: null,
+    sellerType: "RETAILER",
+    status: "APPROVED",
+    removalReason: null,
+  } as const;
 }
 
 /** A pending product as `readProducts` projects it. */
@@ -104,5 +112,22 @@ describe("getPendingProductsByStore with history in scope", () => {
   it("never reads history for the late filter, since nothing resolved can be late", async () => {
     await getPendingProductsByStore("u", { views: ["pending", "received"], overdue: true, today });
     expect(readProductHistory).toHaveBeenCalledWith("u", expect.objectContaining({ kinds: [] }));
+  });
+});
+
+describe("getPendingProductsByStore and a store removed by moderation", () => {
+  const removed = { status: "REJECTED", removalReason: "ABUSE" } as const;
+
+  it("still lists the store and carries why it was removed, from pending and history alike", async () => {
+    const pending = product("p", "s1");
+    const received = historyEntry();
+    readProducts.mockResolvedValue([{ ...pending, store: { ...pending.store, ...removed } }]);
+    readProductHistory.mockResolvedValue([{ ...received, store: { ...received.store, ...removed } }]);
+
+    const groups = await getPendingProductsByStore("u", { views: ["pending", "received"], today });
+    expect(groups.map(({ store }) => store)).toEqual([
+      expect.objectContaining({ id: "s1", ...removed }),
+      expect.objectContaining({ id: "s2", ...removed }),
+    ]);
   });
 });

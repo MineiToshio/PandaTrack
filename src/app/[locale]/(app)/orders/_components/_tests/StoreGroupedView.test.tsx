@@ -180,6 +180,7 @@ function makeGroup(overrides: Partial<PendingProductsByStoreGroup> = {}): Pendin
       logoUrl: null,
       sellerType: "RETAILER",
       status: "APPROVED",
+      removalReason: null,
     },
     openOrdersCount: 2,
     pendingProducts: [
@@ -285,6 +286,7 @@ describe("StoreGroupedView", () => {
           logoUrl: null,
           sellerType: "PERSON",
           status: "APPROVED",
+          removalReason: null,
         },
       });
     const expandedStates = () => groupTriggers().map((trigger) => trigger.getAttribute("aria-expanded"));
@@ -349,6 +351,7 @@ describe("StoreGroupedView", () => {
         logoUrl: null,
         sellerType: "PERSON",
         status: "APPROVED",
+        removalReason: null,
       },
     });
     renderView({ groups: [makeGroup(), groupB] });
@@ -535,6 +538,17 @@ describe("StoreGroupedView", () => {
       expect(tokens, "touch slot under the 44px floor").toContain("min-h-11");
       expect(tokens, "compact box comes back where the pointer is precise").toContain("md:min-h-9");
       expect(tokens.some((token) => token.startsWith("before:"))).toBe(false);
+    });
+
+    it("drops 'Ver tienda' for a store removed by moderation, whose page is gone, and keeps paying it", () => {
+      const { store } = makeGroup();
+      renderView({
+        groups: [makeGroup({ store: { ...store, status: "REJECTED", removalReason: "CLOSED_OR_INACTIVE" } })],
+      });
+
+      expect(screen.getByText("Akiba Books")).toBeInTheDocument();
+      expect(screen.queryByText("storeView.viewStore")).not.toBeInTheDocument();
+      expect(screen.getAllByText("storeView.registerPayment").length).toBeGreaterThan(0);
     });
   });
 
@@ -873,6 +887,7 @@ describe("StoreGroupedView", () => {
             logoUrl: null,
             sellerType: "PERSON",
             status: "APPROVED",
+            removalReason: null,
           },
           openOrdersCount: 1,
           debts: [],
