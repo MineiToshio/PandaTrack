@@ -182,3 +182,7 @@ only one this screen can actually observe, since all five gestures arrive as one
 **Building the same thing for the manual create form.** Out of scope with volume measured at zero
 since 2026-07-22, and building the server half "for later" is the unused persistence code ADR 0023
 rejected in writing.
+
+## Update 2026-12-24
+
+Since 2026-12-24, the order-scoped breakdown control is replaced by a "Pagado" column in the single add form ([ADR 0047](0047-single-add-purchase-form.md)). Lines are still sent only when exact; when they are not, the server splits the payment and marks it `≈`.

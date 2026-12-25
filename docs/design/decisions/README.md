@@ -62,6 +62,9 @@ These decisions originated in the redesign subproject (historical context) and w
 
 | [0045](0045-pay-products.md) | Pay products with explicit amounts and recoverable attempts | accepted | Dedicated payment screen, per-product ceilings, durable attempt closure and guarded undo. |
 | [0046](0046-price-required-on-entry.md) | Require a price for every new product, or a real share of the total | accepted | One coverage rule shared by screens and server, gifts at zero, an optional approximate mark and no migration. |
+| [0047](0047-single-add-purchase-form.md) | One form to add a purchase | accepted | Photos fill the form instead of replacing it, what was paid is a per-product column, and split/merge and the method chooser are gone. Partially supersedes 0021 and 0023. |
+| [0048](0048-correct-and-undo-an-arrival.md) | Correct and undo an arrival | accepted | A received delivery is corrected in place or cancelled without deleting; only the payments that arrival created are reverted. |
+| [0049](0049-orders-home-and-figures-match-their-list.md) | Pedidos as home; figures match their list | accepted | Orders is the entrance, the dashboard is "Resumen", linked figures share the list's predicate and debt is overdue from the window's last day. |
 
 ## Status legend
 

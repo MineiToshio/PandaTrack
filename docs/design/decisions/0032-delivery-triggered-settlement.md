@@ -329,3 +329,7 @@ record of what this ADR originally approved; the two-amount replacement copy tha
   and `Delivery` gains a `Restrict` dependency that will refuse deletions the product currently
   allows.
 - One question stays open (§12) and blocks nothing in the five "Ya me llegó" launchers.
+
+## Update 2026-12-24
+
+Since 2026-12-24, the arrival window has no settlement disclosure for cost or dispatch date, the settlement shows one total per currency, and reopening is no longer how a received delivery is fixed: it is corrected or undone ([ADR 0048](0048-correct-and-undo-an-arrival.md)). The editable payment date of §7 stays, as "Cambiar fecha".

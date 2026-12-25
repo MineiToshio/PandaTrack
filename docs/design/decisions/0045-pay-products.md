@@ -60,3 +60,7 @@ The former store payment sheet started from a transfer total and then asked the 
 
 - [ADR 0025](0025-store-level-payments-declared-allocations.md), [ADR 0033](0033-store-debt-scoped-to-open-orders.md) and [ADR 0044](0044-direct-product-allocations.md).
 - [PayProducts module](../../../src/components/modules/PayProducts), [payment mutations](../../../src/lib/data/orders/productPaymentMutations.ts) and [delivery mutations](../../../src/lib/data/deliveries/deliveryMutations.ts).
+
+## Update 2026-12-24
+
+Since 2026-12-24, Pagar productos is also reached from the "Registrar pago" action of the received-without-payment notice, with those products preselected.

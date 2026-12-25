@@ -542,3 +542,7 @@ does.
 | Join `Delivery` for completeness                             | 0 pending products in transit, 0 deliveries in transit (§4).                                                                                                                                                                                                                                                                |
 | `overflow-hidden` on the line-1 `<p>`                        | Turns an overflow into a chip cropped in half (§5b).                                                                                                                                                                                                                                                                        |
 | Keep the order date beside the window                        | Line 2 has no element that truncates; window + date + chip overflow it by 45–93px at 375px, and the component already carries a comment recording that this exact failure once wrapped 63 of 67 rows.                                                                                                                       |
+
+## Update 2026-12-24
+
+Since 2026-12-24, the arrival window field of the add form no longer offers the quick presets ("este mes", "el próximo mes", "próximos 30 días"). The rendering rules of this decision are unchanged.

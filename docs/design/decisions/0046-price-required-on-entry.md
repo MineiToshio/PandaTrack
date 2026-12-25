@@ -42,3 +42,7 @@ A purchase total is split across its products. When a price was missing and the 
 - The collector sees which products need a price before the request leaves the screen.
 - The same rule can refuse a direct call to the mutation, so a stale client cannot bypass it.
 - A hand-entered purchase known only by its total needs approximate prices per product.
+
+## Update 2026-12-24
+
+Since 2026-12-24, the optional "approximate prices" box was removed; `≈` is only set by the system. The price coverage rule is unchanged, and it is now enforced by the single add form ([ADR 0047](0047-single-add-purchase-form.md)).
