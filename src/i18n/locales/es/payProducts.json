@@ -63,7 +63,8 @@
     "settled": "sin saldo por pagar",
     "noPrice": "sin precio",
     "otherCurrency": "otra moneda",
-    "limit": "un pago admite hasta 200"
+    "limit": "un pago admite hasta 200",
+    "available": "disponible en la lista"
   },
   "changed": "Se desmarcó porque cambió: {names}.",
   "conflictTitle": "Algo cambió. No se guardó nada.",

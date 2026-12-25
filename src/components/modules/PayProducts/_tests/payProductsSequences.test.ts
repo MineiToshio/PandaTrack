@@ -11,6 +11,8 @@ import {
   buildPaymentInput,
   evaluateDraft,
   filterProducts,
+  groupSections,
+  isSettled,
   parseLineAmount,
   setDraftAmount,
   setDraftDate,
@@ -141,7 +143,10 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
     seed,
   });
 
-  /** What may be ticked. Being on screen unticked ends it: from then on only the collector ticks it. */
+  /**
+   * What may be ticked. Being on screen unticked ends it, and so does the collector's first move or
+   * a read that unticks something: from then on only the collector ticks.
+   */
   const asked = new Set(requested);
   let amounts = new Map<string, string>();
   const visibleIds = () => {
@@ -163,6 +168,11 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
       for (const productId of draft.changedIds) if (!lines.has(productId)) asked.delete(productId);
       return;
     }
+    for (const { title, products } of groupSections(store.products, store.receivedIds)) {
+      // A title speaks for what can still be paid under it.
+      const states = new Set(products.filter((product) => !isSettled(product)).map((product) => product.isReceived));
+      if (states.size > 0) expect(title).toBe(states.size === 2 ? "mixed" : states.has(true) ? "received" : "pending");
+    }
     const shown = store.products.map((product) => product.id);
     expect(new Set(shown).size).toBe(shown.length);
     for (const productId of shown) if (!lines.has(productId)) asked.delete(productId);
@@ -178,6 +188,12 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
     if (input) expect(input.lines.reduce((total, line) => total + line.amountMinor, 0)).toBe(view.totalMinor);
   }
 
+  const currencyOf = () => screen().draft?.lines[0]?.currencyCode ?? null;
+  const onlyWhatIsTicked = () => {
+    for (const productId of asked)
+      if (!screen().draft?.lines.some((line) => line.productId === productId)) asked.delete(productId);
+  };
+
   check(false);
   for (const action of steps) {
     const before = { store: screen().store, phase: screen().phase, visible: visibleIds() };
@@ -189,12 +205,14 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
         const wasTicked = hadLine(action.id);
         controller.editDraft((draft, { products }) => toggleDraftProduct(draft, products, action.id));
         if (!wasTicked && hadLine(action.id)) asked.add(action.id);
+        if (wasTicked !== hadLine(action.id)) onlyWhatIsTicked();
         isByHand = true;
         break;
       }
       case "write":
         if (!hadLine(action.id)) break;
         controller.editDraft((draft) => setDraftAmount(draft, action.id, action.raw));
+        onlyWhatIsTicked();
         isByHand = true;
         break;
       case "search":
@@ -219,11 +237,16 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
         break;
       }
       case "readArrives":
-      case "readFails":
+      case "readFails": {
+        const currency = currencyOf();
+        const ticked = screen().draft?.lines.map((line) => line.productId) ?? [];
         answerRead(
           action.do === "readFails" ? { ok: false, error: "server_error" } : { ok: true, store: readStore(server) },
         );
         await settle();
+        if (currency !== null) expect([currency, null]).toContain(currencyOf());
+        const left = screen().draft?.lines.map((line) => line.productId) ?? [];
+        if (ticked.some((productId) => !left.includes(productId))) expect(ticked).toEqual(expect.arrayContaining(left));
         controller.retryRefresh();
         if (before.phase === "editing" && before.store && screen().store && screen().phase === "editing") {
           // No row moves and none leaves, searching or not.
@@ -232,11 +255,13 @@ async function run({ seeded, requested, steps }: typeof scenario extends fc.Arbi
           expect(visibleIds().slice(0, before.visible.length)).toEqual(before.visible);
         }
         break;
+      }
       case "save": {
         const view = screen().store && screen().draft && evaluateDraft(screen().draft!, screen().store!);
         const count = sent.length;
         controller.save();
         await settle();
+        if (sent.length > count) onlyWhatIsTicked();
         if (sent.length > count)
           expect(sent.at(-1)!.lines.reduce((total, line) => total + line.amountMinor, 0)).toBe(view!.totalMinor);
         break;

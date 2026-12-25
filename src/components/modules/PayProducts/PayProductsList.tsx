@@ -173,29 +173,31 @@ export default function PayProductsList({
         </div>
       </div>
 
-      {sections.map(({ isReceived, isMixed, products }, index) => {
+      {sections.map(({ isReceived, title, products }, index) => {
         if (products.length === 0) return null;
-        // A section never changes its position, so its rows keep their fields and the focus.
+        // A section never changes its position nor its elements, so its rows keep their fields and the focus.
         const id = `${headingId}-${index}`;
-        if (!isReceived && index === 0)
-          return (
-            <ul key={id} aria-label={t("productsLabel", { store: store.store.name })}>
+        // The list starts with what is still to come, which needs no title.
+        const hasTitle = isReceived || index > 0 || title !== "pending";
+        return (
+          <section key={id} aria-labelledby={hasTitle ? id : undefined}>
+            {hasTitle && (
+              <h3
+                id={id}
+                className={cn(
+                  "px-4 pt-5 pb-2 [font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [font-weight:var(--font-weight-title)] [color:var(--text-secondary)] [border-bottom:1px_solid_var(--border)]",
+                  index === firstShown && "pt-3",
+                )}
+              >
+                {t(`${title}Heading`)} · {products.filter((product) => !isSettled(product)).length}
+              </h3>
+            )}
+            <ul
+              aria-labelledby={hasTitle ? id : undefined}
+              aria-label={hasTitle ? undefined : t("productsLabel", { store: store.store.name })}
+            >
               {products.map(renderRow)}
             </ul>
-          );
-        return (
-          <section key={id} aria-labelledby={id}>
-            <h3
-              id={id}
-              className={cn(
-                "px-4 pt-5 pb-2 [font-size:var(--text-caption)] [line-height:var(--text-caption--line-height)] [font-weight:var(--font-weight-title)] [color:var(--text-secondary)] [border-bottom:1px_solid_var(--border)]",
-                index === firstShown && "pt-3",
-              )}
-            >
-              {t(isMixed ? "mixedHeading" : isReceived ? "receivedHeading" : "pendingHeading")} ·{" "}
-              {products.filter((product) => !isSettled(product)).length}
-            </h3>
-            <ul aria-labelledby={id}>{products.map(renderRow)}</ul>
           </section>
         );
       })}

@@ -12,9 +12,11 @@ import {
   getUnassignedNotices,
   groupSections,
   hasUnsavedWork,
+  listSkipped,
   MAX_PAYMENT_LINES,
   needsSearch,
   parseLineAmount,
+  type PayProductsDraft,
   preselectProducts,
   reconcileDraft,
   setDraftAmount,
@@ -242,12 +244,19 @@ describe("products chosen elsewhere", () => {
       product("free", { lineTotalMinor: null, balanceMinor: 0 }),
     ];
     const requested = ["a", "usd", "free", "paid"].map((id) => ({ id, name: id }));
-    const { draft, skipped } = preselectProducts(createPayDraft(TODAY), list, requested);
+    const draft = preselectProducts(createPayDraft(TODAY), list, requested);
     expect(draft.lines.map((line) => line.productId)).toEqual(["a"]);
-    expect(skipped).toEqual([
-      { name: "usd", reason: "otherCurrency" },
-      { name: "free", reason: "noPrice" },
-      { name: "paid", reason: "settled" },
+    const reasons = (current: PayProductsDraft) =>
+      listSkipped(current, list, requested).map(({ id, reason }) => [id, reason]);
+    expect(reasons(draft)).toEqual([
+      ["usd", "otherCurrency"],
+      ["free", "noPrice"],
+      ["paid", "settled"],
+    ]);
+    // With nothing ticked no currency is in the way.
+    expect(reasons(createPayDraft(TODAY)).slice(0, 2)).toEqual([
+      ["a", "available"],
+      ["usd", "available"],
     ]);
   });
 });

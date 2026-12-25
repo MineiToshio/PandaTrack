@@ -243,17 +243,11 @@ function PayProductsDialog({
   };
 
   const describeNotice = (notice: PayNotice): string => {
-    switch (notice.kind) {
-      case "notMarked":
-        return describeSkipped(notice.skipped);
-      case "changed":
-        return [
-          t("changed", { names: formatNames(notice.names, locale) }),
-          ...(notice.skipped.length > 0 ? [describeSkipped(notice.skipped)] : []),
-        ].join(" ");
-      default:
-        return t(notice.kind);
-    }
+    const skipped = describeSkipped(notice.skipped ?? []);
+    if (notice.kind === "notMarked") return skipped;
+    const news =
+      notice.kind === "changed" ? t("changed", { names: formatNames(notice.names, locale) }) : t(notice.kind);
+    return [news, skipped].filter(Boolean).join(" ");
   };
 
   const describeLoadError = (error: PayLoadError): string => {
@@ -520,7 +514,7 @@ function PayProductsDialog({
             view={view}
             query={screen.query}
             heldRows={screen.heldRows}
-            isLoadingMore={store.isUnread && refreshProblemText === null}
+            isLoadingMore={store.isUnread && screen.isReading}
             locale={locale}
             formatMoney={formatMoney}
             getDetailHref={(productId) => productDetailHref(locale, { id: productId, storeId: store.store.id })}

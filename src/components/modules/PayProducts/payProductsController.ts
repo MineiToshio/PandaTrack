@@ -4,6 +4,7 @@ import {
   draftFromReceipt,
   dropProducts,
   filterProducts,
+  listSkipped,
   hasUnsavedWork,
   nameConflicts,
   preselectProducts,
@@ -67,12 +68,11 @@ export type PayRefresh = "idle" | "slow" | "failed" | "signedOut";
 export type PayNotice =
   | { kind: "notMarked"; skipped: SkippedProduct[] }
   | { kind: "changed"; names: string[]; skipped: SkippedProduct[] }
-  | { kind: "notSaved" }
-  | { kind: "signedOut" }
-  | { kind: "dateRefused" }
-  | { kind: "undone" }
-  /** A payment from before a reload, whose selection is gone. */
-  | { kind: "earlierNotSaved" };
+  | {
+      /** `earlierNotSaved`: a payment from before a reload, whose selection is gone. */
+      kind: "notSaved" | "signedOut" | "dateRefused" | "undone" | "earlierNotSaved";
+      skipped?: SkippedProduct[];
+    };
 
 /** No name yet when the screen belongs to a payment recovered after a reload. */
 type ScreenRequest = Omit<OpenPaymentRequest, "storeName" | "seed"> & { storeName?: string };
@@ -87,6 +87,10 @@ export type PayScreen = {
    * has been seen, only the collector ticks it, so nothing they left out can come back by itself.
    */
   awaited: readonly RequestedProduct[];
+  /** The collector ticked, unticked, wrote or sent something: from then on a read only names. */
+  hasActed: boolean;
+  /** A read of the store is on its way. */
+  isReading: boolean;
   refresh: PayRefresh;
   notice: PayNotice | null;
   conflicts: NamedConflict[];
@@ -152,11 +156,9 @@ export type PayProductsEffects = {
 /** The screen as the list behind can fill it: ready to edit, with what it knows already ticked. */
 function openFromSeed(seed: ShownStore, requested: readonly RequestedProduct[]): Partial<PayScreen> {
   const shownIds = new Set(seed.products.map((product) => product.id));
-  const { draft, skipped } = preselectProducts(
-    createPayDraft(seed.today),
-    seed.products,
-    requested.filter((product) => shownIds.has(product.id)),
-  );
+  const known = requested.filter((product) => shownIds.has(product.id));
+  const draft = preselectProducts(createPayDraft(seed.today), seed.products, known);
+  const skipped = listSkipped(draft, seed.products, known);
   return {
     phase: "editing",
     store: seed,
@@ -225,11 +227,22 @@ export function createPayProductsController(
   let isDisposed = false;
   const listeners = new Set<() => void>();
 
+  function setReading(next: AbortController | null): void {
+    reading = next;
+    if (next === null) clearTimeout(slowReadTimer);
+    if (state.screen && state.screen.isReading !== (next !== null)) patch({ isReading: next !== null });
+  }
+
+  function startReading(): AbortController {
+    const next = new AbortController();
+    setReading(next);
+    return next;
+  }
+
   function cancelRead(): void {
     readToken += 1;
     reading?.abort();
-    reading = null;
-    clearTimeout(slowReadTimer);
+    setReading(null);
   }
 
   function setState(next: PayProductsState): void {
@@ -251,6 +264,8 @@ export function createPayProductsController(
         store: null,
         draft: null,
         awaited: request.products ?? [],
+        hasActed: false,
+        isReading: false,
         refresh: "idle",
         notice: null,
         conflicts: [],
@@ -290,7 +305,7 @@ export function createPayProductsController(
     if (!state.screen) return;
     cancelRead();
     const token = readToken;
-    const { signal } = (reading = new AbortController());
+    const { signal } = startReading();
     if (state.screen.store?.isUnread) slowReadTimer = setTimeout(() => patch({ refresh: "slow" }), SLOW_READ_MS);
     let result: PayableProductsResult;
     try {
@@ -302,9 +317,8 @@ export function createPayProductsController(
       result = { ok: false, error: "server_error" };
     }
     if (token !== readToken) return;
-    reading = null;
-    clearTimeout(slowReadTimer);
-    const { phase, store: shown, awaited, draft: previousDraft, notice: previousNotice } = state.screen;
+    setReading(null);
+    const { phase, store: shown, awaited, hasActed, draft: previousDraft, notice: previousNotice } = state.screen;
     const heldRows = holdRows(state.screen);
     if (!result.ok) {
       const isSignedOut = result.error === "unauthorized";
@@ -326,13 +340,16 @@ export function createPayProductsController(
       draft = reconciled.draft;
     }
     if (store && draft) {
-      ({ draft, skipped } = preselectProducts(followToday(draft, store.today), products, awaited));
+      draft = followToday(draft, store.today);
+      // Late choices join only a selection nobody has worked on, the collector or this read. So they
+      // never replace what was being paid, and a read never changes the currency of a payment.
+      if (!hasActed && droppedNames.length === 0) draft = preselectProducts(draft, products, awaited);
+      // What was said before is explained again: its reason may be another by now.
+      skipped = listSkipped(draft, products, [...(previousNotice?.skipped ?? []), ...awaited]);
     }
     let notice = previousNotice;
-    // Still unread, what was said on opening goes with the rest.
-    if (notice?.kind === "notMarked") skipped = [...notice.skipped, ...skipped];
     if (droppedNames.length > 0) notice = { kind: "changed", names: droppedNames, skipped };
-    else if (skipped.length > 0 && (!notice || notice.kind === "notMarked")) notice = { kind: "notMarked", skipped };
+    else if (skipped.length > 0) notice = { ...(notice ?? { kind: "notMarked" }), skipped };
     if (!store || products.length === 0) {
       patch({
         store: null,
@@ -512,8 +529,7 @@ export function createPayProductsController(
     patch({
       phase: "saving",
       refresh: "idle",
-      // The collector has settled what this payment holds: nothing joins it afterwards.
-      awaited: [],
+      hasActed: true,
       isEarlierPayment: false,
       notice: null,
       hasTriedSaving: false,
@@ -591,9 +607,7 @@ export function createPayProductsController(
     if (screen?.phase !== "editing" || !screen.draft || !screen.store) return;
     const draft = change(screen.draft, screen.store);
     if (draft === screen.draft) return;
-    // Emptying the selection takes back what was chosen before opening too.
-    const isEmptied = screen.draft.lines.length > 0 && draft.lines.length === 0;
-    patch({ draft, notice: null, ...(isEmptied ? { awaited: [] } : {}) });
+    patch({ draft, notice: null, hasActed: screen.hasActed || draft.lines !== screen.draft.lines });
   }
 
   function setQuery(query: string): void {

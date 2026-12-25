@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { toPayableRow, toProductDetail } from "@/app/[locale]/(app)/orders/_utils/productDetail";
+import { toLatestProduct, toProductDetail } from "@/app/[locale]/(app)/orders/_utils/productDetail";
 import type { PayableProduct } from "@/lib/orders/payProducts.types";
 import { buildPaySeed } from "@/lib/orders/payProductsSeed";
 import { showReadStore } from "@/lib/orders/payProductsShownStore";
@@ -126,7 +126,7 @@ describe("what the list knows about paying a store, next to what the server read
         serve(products, cash);
         const latest = (await readProducts(USER, { id }))[0];
         if (latest.cancelledAt) return;
-        const seed = buildPaySeed(stale, today, toPayableRow(toProductDetail(latest, [])));
+        const seed = buildPaySeed(stale, today, toLatestProduct(toProductDetail(latest, [])));
         const { read } = await readBoth({ views: EVERYTHING });
         const find = (list?: PayableProduct[]) => list?.find((product) => product.id === id);
         expect(find(seed?.products)).toEqual(find(read?.products));
@@ -187,6 +187,18 @@ describe("what the list knows about paying a store, next to what the server read
         { currencyCode: "USD", owedMinor: 900, unrecordedMinor: 0, unassignedMinor: 0 },
       ],
     });
+  });
+
+  it("states the store's money only while the product read later agrees about it", async () => {
+    serve([{ id: "a", total: 10000 }], [{ amount: 10000 }]);
+    const [group] = await getPendingProductsByStore(USER, { views: EVERYTHING, today });
+    const [latest] = await readProducts(USER, { id: "a" });
+    const credit = { storeId: "s1", currencyCode: "PEN", paymentId: "c", paymentDate: today, remainderMinor: 10000 };
+    const known = (credits: (typeof credit)[]) =>
+      buildPaySeed(group, today, toLatestProduct(toProductDetail(latest, credits)))?.areFiguresKnown;
+    expect(known([credit])).toBe(true);
+    // The credit was removed after the list loaded: it must not be said to cover the debt.
+    expect(known([])).toBe(false);
   });
 
   it("holds the figures back while the list leaves out something with a balance", async () => {

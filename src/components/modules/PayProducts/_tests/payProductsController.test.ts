@@ -235,7 +235,7 @@ describe("opening from the list", () => {
     it("explains it when the read does not bring it either, next to what changed", async () => {
       const context = openSeeded(request);
       await context.arrive(buildStore(without("a", "b")));
-      const skipped = [{ name: "Going Merry", reason: "settled" }];
+      const skipped = [{ id: "b", name: "Going Merry", reason: "settled" }];
       expect(context.screen().notice).toEqual({ kind: "changed", names: ["Chopper"], skipped });
     });
 
@@ -244,7 +244,55 @@ describe("opening from the list", () => {
       tick(context, "a");
       await context.arrive();
       expect(linesOf(context)).toEqual([]);
-      expect(context.screen().notice).toBeNull();
+      expect(context.screen().notice).toEqual({ kind: "notMarked", skipped: [available] });
+    });
+
+    const available = { id: "b", name: "Going Merry", reason: "available" };
+    it.each<[string, (context: ReturnType<typeof openSeeded>) => void]>([
+      ["wrote an amount", ({ controller }) => controller.editDraft((draft) => setDraftAmount(draft, "a", "35"))],
+      ["ticked another", (context) => tick(context, "r")],
+      ["unticked one and ticked it again", (context) => [1, 2].forEach(() => tick(context, "a"))],
+    ])("names it instead of ticking it once the collector %s", async (_name, act) => {
+      const context = openSeeded(request);
+      act(context);
+      const before = linesOf(context);
+      await context.arrive();
+      expect(linesOf(context)).toEqual(before);
+      expect(context.screen().notice).toEqual({ kind: "notMarked", skipped: [available] });
+    });
+
+    it("still ticks it when only the day was chosen", async () => {
+      const context = openSeeded(request);
+      context.controller.editDraft((draft) => setDraftDate(draft, "2026-12-20"));
+      await context.arrive();
+      expect(linesOf(context)?.map(([id]) => id)).toEqual(["a", "b"]);
+    });
+
+    it("names it instead of ticking it when the read unticked something", async () => {
+      const context = openSeeded(request);
+      await context.arrive(withBalance("a", 9000));
+      expect(linesOf(context)).toEqual([]);
+      expect(context.screen().notice).toEqual({ kind: "changed", names: ["Chopper"], skipped: [available] });
+    });
+
+    it("never trades the payment being written for one in another currency", async () => {
+      const products = [REQUEST.products[0], { id: "u", name: "Vinland Saga" }];
+      const context = openSeeded({ products, seed: buildSeed(without("u")) });
+      context.controller.editDraft((draft) => setDraftAmount(draft, "a", "15"));
+      await context.arrive(withBalance("a", 9000));
+      expect(linesOf(context)).toEqual([]);
+      const skipped = [{ id: "u", name: "Vinland Saga", reason: "available" }];
+      expect(context.screen().notice).toEqual({ kind: "changed", names: ["Chopper"], skipped });
+    });
+
+    it("names it next to a payment that was not saved", async () => {
+      const context = openSeeded(request);
+      context.api.pay.mockResolvedValueOnce({ ok: false, error: "validation" });
+      context.controller.save();
+      await settle();
+      await context.arrive();
+      expect(linesOf(context)?.map(([id]) => id)).toEqual(["a"]);
+      expect(context.screen().notice).toEqual({ kind: "notSaved", skipped: [available] });
     });
 
     it("does not mix it with another currency ticked meanwhile", async () => {
@@ -252,7 +300,7 @@ describe("opening from the list", () => {
       tick(context, "u");
       await context.arrive();
       expect(linesOf(context)?.map(([id]) => id)).toEqual(["u"]);
-      const skipped = [{ name: "Going Merry", reason: "otherCurrency" }];
+      const skipped = [{ id: "b", name: "Going Merry", reason: "otherCurrency" }];
       expect(context.screen().notice).toEqual({ kind: "notMarked", skipped });
     });
   });
@@ -391,7 +439,7 @@ describe("what the collector already touched", () => {
   it("says at once which chosen product on screen does not fit", () => {
     const context = setup({ read: vi.fn(never) });
     context.controller.open({ ...REQUEST, products, seed: buildSeed(LIST) });
-    const skipped = [{ name: "Vinland Saga", reason: "otherCurrency" }];
+    const skipped = [{ id: "u", name: "Vinland Saga", reason: "otherCurrency" }];
     expect(context.screen().notice).toEqual({ kind: "notMarked", skipped });
   });
 
@@ -411,7 +459,9 @@ describe("what the collector already touched", () => {
     answer({ ok: true, store });
     await settle();
     expect(linesOf(context)).toEqual([]);
-    expect(context.screen().notice).toMatchObject({ kind: "changed", names: ["Chopper"] });
+    // With nothing ticked, its currency is no longer what keeps it out.
+    const skipped = [{ id: "u", name: "Vinland Saga", reason: "available" }];
+    expect(context.screen().notice).toEqual({ kind: "changed", names: ["Chopper"], skipped });
   });
 
   it("does not bring back a product unticked by hand", async () => {

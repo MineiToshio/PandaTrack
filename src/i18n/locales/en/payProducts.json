@@ -63,7 +63,8 @@
     "settled": "nothing left to pay",
     "noPrice": "no price",
     "otherCurrency": "different currency",
-    "limit": "one payment takes up to 200"
+    "limit": "one payment takes up to 200",
+    "available": "available in the list"
   },
   "changed": "Unticked because it changed: {names}.",
   "conflictTitle": "Something changed. Nothing was saved.",

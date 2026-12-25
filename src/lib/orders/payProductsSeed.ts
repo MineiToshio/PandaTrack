@@ -64,6 +64,9 @@ function listRows({ pendingProducts, historyProducts = [] }: PendingProductsBySt
   return [...pending, ...received].filter((row) => !repeated.has(row.id));
 }
 
+/** One product read after the list, with what its store held without a product in that currency. */
+export type LatestProduct = { product: PayableRow; unassignedMinor: number };
+
 /** The money and the section of a product: what the figures of the store are made of. */
 function hasSameFigures(a: PayableRow, b: PayableRow): boolean {
   return (
@@ -72,6 +75,16 @@ function hasSameFigures(a: PayableRow, b: PayableRow): boolean {
     a.currencyCode === b.currencyCode &&
     a.isReceived === b.isReceived
   );
+}
+
+function isUpToDate(
+  { debts }: PendingProductsByStoreGroup,
+  listed: readonly PayableRow[],
+  { product, unassignedMinor }: LatestProduct,
+): boolean {
+  const row = listed.find(({ id }) => id === product.id);
+  const debt = debts.find(({ currencyCode }) => currencyCode === product.currencyCode);
+  return row !== undefined && hasSameFigures(row, product) && (debt?.unassignedMinor ?? 0) === unassignedMinor;
 }
 
 function addsUp(figures: readonly StoreFigure[], products: readonly PayableProduct[]): boolean {
@@ -93,18 +106,19 @@ function addsUp(figures: readonly StoreFigure[], products: readonly PayableProdu
  * own figures, those are held back until the read. Whether a price can still be edited is only known
  * to the server, so no product offers it.
  *
- * `latest` is a product read after the list. It replaces the list's own, and if they differ the list
- * is out of date and its figures wait too.
+ * `latest` replaces the list's own product. If they differ, or the money without a product does, the
+ * list is out of date and its figures wait too.
  */
 export function buildPaySeed(
   group: PendingProductsByStoreGroup,
   today: Date,
-  latest: PayableRow | null = null,
+  latest: LatestProduct | null = null,
 ): ShownStore | null {
   const listed = listRows(group);
-  const listedLatest = latest && listed.find((row) => row.id === latest.id);
-  const isListCurrent = !latest || (listedLatest != null && hasSameFigures(listedLatest, latest));
-  const rows = latest ? [...listed.filter((row) => row.id !== latest.id), { ...latest, canEditPrice: false }] : listed;
+  const isListCurrent = !latest || isUpToDate(group, listed, latest);
+  const rows = latest
+    ? [...listed.filter((row) => row.id !== latest.product.id), { ...latest.product, canEditPrice: false }]
+    : listed;
   const products = rows
     .map((row): PayableProduct => ({ ...row, balanceMinor: (row.lineTotalMinor ?? 0) - row.paidMinor }))
     .filter(({ lineTotalMinor, balanceMinor }) => (lineTotalMinor === null ? balanceMinor === 0 : balanceMinor > 0))

@@ -74,8 +74,8 @@ export type PayDraftView = {
   issue: PayDraftIssue | null;
 };
 
-export type SkippedReason = "settled" | "noPrice" | "otherCurrency" | "limit";
-export type SkippedProduct = { name: string; reason: SkippedReason };
+export type SkippedReason = "settled" | "noPrice" | "otherCurrency" | "limit" | "available";
+export type SkippedProduct = { id: string; name: string; reason: SkippedReason };
 
 const LINE_ERRORS = new Set<PayRowStatus["kind"]>(["empty", "malformed", "overBalance"]);
 
@@ -171,33 +171,40 @@ export function followToday(draft: PayProductsDraft, today: string): PayProducts
   return draft.hasChosenDate ? draft : { ...draft, paymentDate: today };
 }
 
-/** Ticks what the collector had already chosen elsewhere, and names whatever could not be ticked. */
+/** Why a requested product is not ticked, as things are now. `available`: only the collector's tick is missing. */
+function explainSkipped(
+  draft: PayProductsDraft,
+  products: readonly PayableProduct[],
+  { id, name }: { id: string; name: string },
+): SkippedProduct {
+  const product = findProduct(products, id);
+  const currency = getDraftCurrency(draft);
+  const explain = (reason: SkippedReason): SkippedProduct => ({ id, name, reason });
+  if (product?.lineTotalMinor === null) return explain("noPrice");
+  if (!product || !isPayable(product)) return explain("settled");
+  if (currency !== null && currency !== product.currencyCode) return explain("otherCurrency");
+  return explain(draft.lines.length >= MAX_PAYMENT_LINES ? "limit" : "available");
+}
+
+/** Names the requested products that are not ticked, each with its reason of the moment. */
+export function listSkipped(
+  draft: PayProductsDraft,
+  products: readonly PayableProduct[],
+  requested: readonly { id: string; name: string }[],
+): SkippedProduct[] {
+  return requested.filter(({ id }) => !isTicked(draft, id)).map((entry) => explainSkipped(draft, products, entry));
+}
+
+/** Ticks what the collector had already chosen elsewhere, as far as it fits in one payment. */
 export function preselectProducts(
   draft: PayProductsDraft,
   products: readonly PayableProduct[],
   requested: readonly { id: string; name: string }[],
-): { draft: PayProductsDraft; skipped: SkippedProduct[] } {
-  const skipped: SkippedProduct[] = [];
-  let next = draft;
-  for (const { id, name } of requested) {
-    if (isTicked(next, id)) continue;
-    const ticked = toggleDraftProduct(next, products, id);
-    if (ticked !== next) {
-      next = ticked;
-      continue;
-    }
-    const product = findProduct(products, id);
-    const reason: SkippedReason =
-      product?.lineTotalMinor === null
-        ? "noPrice"
-        : !product || !isPayable(product)
-          ? "settled"
-          : next.lines.length >= MAX_PAYMENT_LINES
-            ? "limit"
-            : "otherCurrency";
-    skipped.push({ name, reason });
-  }
-  return { draft: next, skipped };
+): PayProductsDraft {
+  return requested.reduce(
+    (next, { id }) => (isTicked(next, id) ? next : toggleDraftProduct(next, products, id)),
+    draft,
+  );
 }
 
 function purchaseDay(product: PayableProduct): string {
@@ -358,29 +365,33 @@ export function nameConflicts(
 }
 
 export type ProductSection = {
+  /** Where the rows were placed when they appeared. It does not change while the screen is open. */
   isReceived: boolean;
-  /** Some product changed sides since it was placed, so no heading may speak for all of them. */
-  isMixed: boolean;
+  /** What is true now of the products still to pay in it. */
+  title: "received" | "pending" | "mixed";
   products: PayableProduct[];
 };
 
 /**
- * The headings the list needs, without moving a product: the ones placed as received go under their
- * own. Usually they come last, but products read later can follow them.
+ * The sections the list needs, without moving a product: the ones placed as received go apart.
+ * Usually they come last, but products read later can follow them.
  */
 export function groupSections(products: readonly PayableProduct[], receivedIds: ReadonlySet<string>): ProductSection[] {
   const sections: ProductSection[] = [];
   for (const product of products) {
     const isReceived = receivedIds.has(product.id);
-    let section = sections.at(-1);
-    if (section?.isReceived !== isReceived) {
-      section = { isReceived, isMixed: false, products: [] };
-      sections.push(section);
-    }
-    section.products.push(product);
-    section.isMixed ||= product.isReceived !== isReceived;
+    const last = sections.at(-1);
+    if (last?.isReceived === isReceived) last.products.push(product);
+    else sections.push({ isReceived, title: "pending", products: [product] });
   }
-  return sections;
+  return sections.map((section) => ({ ...section, title: titleOf(section.products) }));
+}
+
+function titleOf(products: readonly PayableProduct[]): ProductSection["title"] {
+  const open = products.filter((product) => !isSettled(product));
+  const current = open.length > 0 ? open : products;
+  if (current.every((product) => product.isReceived)) return "received";
+  return current.some((product) => product.isReceived) ? "mixed" : "pending";
 }
 
 export function needsSearch(products: readonly PayableProduct[]): boolean {

@@ -134,7 +134,7 @@ describe("what the list can open the payment with", () => {
 
     it("takes the later data and stops trusting the figures of the list", () => {
       const latest = { ...known, lineTotalMinor: 4500, paidMinor: 1500 };
-      const seed = buildPaySeed(listed, TODAY, latest);
+      const seed = buildPaySeed(listed, TODAY, { product: latest, unassignedMinor: 0 });
       expect(seed?.products).toMatchObject([
         { id: "a", balanceMinor: 3000, lineTotalMinor: 4500 },
         { id: "b", balanceMinor: 2000 },
@@ -142,15 +142,28 @@ describe("what the list can open the payment with", () => {
       expect(seed?.areFiguresKnown).toBe(false);
     });
 
+    it("stops trusting the figures when the money without a product is another", () => {
+      const debts = [{ ...listed.debts[0], unassignedMinor: 5000 }];
+      const withCredit = { ...listed, debts };
+      expect(buildPaySeed(withCredit, TODAY, { product: known, unassignedMinor: 5000 })?.areFiguresKnown).toBe(true);
+      const seed = buildPaySeed(withCredit, TODAY, { product: known, unassignedMinor: 0 });
+      expect(seed).toMatchObject({ areFiguresKnown: false, products: [{ id: "a" }, { id: "b" }] });
+    });
+
     it("changes nothing when both agree", () => {
-      expect(buildPaySeed(listed, TODAY, known)).toEqual(buildPaySeed(listed, TODAY));
+      expect(buildPaySeed(listed, TODAY, { product: known, unassignedMinor: 0 })).toEqual(buildPaySeed(listed, TODAY));
     });
 
     it("adds it when the list left it out, and settles a product held twice", () => {
-      const other = buildPaySeed(group([row("b", 2000)], { owed: 5000 }), TODAY, known);
+      const other = buildPaySeed(group([row("b", 2000)], { owed: 5000 }), TODAY, {
+        product: known,
+        unassignedMinor: 0,
+      });
       expect(ids(other)?.sort()).toEqual(["a", "b"]);
       const twice = group([row("a", 9000)], { owed: 3000, historyProducts: [received("a")] });
-      expect(buildPaySeed(twice, TODAY, known)?.products).toMatchObject([{ id: "a", balanceMinor: 3000 }]);
+      expect(buildPaySeed(twice, TODAY, { product: known, unassignedMinor: 0 })?.products).toMatchObject([
+        { id: "a", balanceMinor: 3000 },
+      ]);
     });
   });
 
@@ -222,8 +235,8 @@ describe("a read landing under the list", () => {
     expect(ids(merged)).toEqual(["a", "r", "s"]);
     expect(merged.products[1]).toMatchObject({ isReceived: false, deliveryState: "open" });
     expect(groupSections(merged.products, merged.receivedIds)).toMatchObject([
-      { isReceived: false, isMixed: false },
-      { isReceived: true, isMixed: true, products: [{ id: "r" }, { id: "s" }] },
+      { title: "pending" },
+      { title: "mixed", products: [{ id: "r" }, { id: "s" }] },
     ]);
   });
 

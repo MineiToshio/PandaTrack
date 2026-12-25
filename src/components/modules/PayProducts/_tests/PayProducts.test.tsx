@@ -447,8 +447,44 @@ describe.each([
       ),
     );
     expect(rowNames()).toEqual(["a", "b", "n", "u", "r"]);
-    expect(screen.queryByRole("heading", { name: /Already received/ })).toBeNull();
-    expect(screen.getByRole("heading", { name: `${payProducts.mixedHeading} · 1` })).toBeInTheDocument();
+    // Its own heading stays, so nothing moves, and says what is true now.
+    expect(headings()).toEqual([`${payProducts.pendingHeading} · 1`]);
+  });
+
+  const headings = () => screen.queryAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+  const receive = (...ids: string[]) =>
+    PRODUCTS.map((product) =>
+      ids.includes(product.id) ? { ...product, isReceived: true, deliveryState: "delivered" as const } : product,
+    );
+
+  it("titles the first products once one of them is received, and keeps what was being written", async () => {
+    renderOpener(["b"], buildSeed());
+    expect(headings()).toEqual([`${payProducts.receivedHeading} · 1`]);
+    const field = amount("Going Merry");
+    field.focus();
+    fireEvent.change(field, { target: { value: "35" } });
+    await arrive(receive("a"));
+    expect(headings()).toEqual([`${payProducts.mixedHeading} · 4`, `${payProducts.receivedHeading} · 1`]);
+    expect(document.activeElement).toBe(field);
+    expect(field.value).toBe("35");
+  });
+
+  it("titles them as received when all of them are", async () => {
+    renderOpener([], buildSeed(without("r", "n", "u")));
+    await arrive(receive("a", "b").filter(({ id }) => id === "a" || id === "b"));
+    expect(headings()).toEqual([`${payProducts.receivedHeading} · 2`]);
+  });
+
+  it("does not say that it loads when the session ended and nothing is being read", async () => {
+    renderOpener(["b"], buildSeed(PRODUCTS, { hasSearch: true }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    actions.pay.mockResolvedValueOnce({ ok: false, error: "unauthorized" });
+    save();
+    await act(async () => {});
+    expect(screen.getByText(payProducts.loading)).toBeInTheDocument();
+    await act(async () => answer({ ok: false, error: "unauthorized" }));
+    expect(screen.queryByText(payProducts.loading)).toBeNull();
+    expect(screen.getByText(payProducts.noMatches)).toBeInTheDocument();
   });
 
   it("does not count as unrecorded what was paid meanwhile", async () => {
