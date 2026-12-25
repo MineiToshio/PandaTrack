@@ -518,7 +518,7 @@ export function createPayProductsController(
     if (!isReading) void load();
   }
 
-  /** Esc, the backdrop and the close button. `href` leaves the screen for another page. */
+  /** Esc and the close button. `href` leaves the screen for another page. */
   function requestClose(href: string | null = null): void {
     const { screen } = state;
     if (!state.isOpen || !screen) return;

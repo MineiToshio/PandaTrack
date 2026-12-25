@@ -62,13 +62,14 @@ A click or tap on the dimmed area around the modal, or dragging the mobile sheet
 
 Opt in with `closeOnOutsideClick` **only** for a surface that is looked at or answered yes/no: a viewed image, a celebration, a read-only summary, a plain confirm. A surface with any field, checkbox, radio, rating, file or picker never opts in. A modal that switches modes decides per mode (`ProductDetailModal` opts in only for its two plain confirms), and when in doubt it stays closed to loose gestures. `src/test/modal-outside-click-guard.test.ts` holds the reviewed list of files that opt in, with how many times: a new use fails until it is added there.
 
-`<Sheet>` takes the same prop with the opposite default (`true`), because its usual contents are menus and option lists. A sheet where the user types or picks something worth keeping passes `closeOnOutsideClick={false}` (`OrderAddProductSheet`). `<Sheet>` has no drag gesture; its handle is decorative.
+`<Sheet>` takes the same prop with the opposite default (`true`), because its usual contents are menus and option lists. A sheet where the user types or picks something worth keeping passes `closeOnOutsideClick={false}` (`OrderAddProductSheet`). `<Sheet>` has no drag gesture; its handle is decorative. The same guard lists every `<Sheet>` that keeps the outside press: a new one must pass `closeOnOutsideClick={false}` or be added there.
 
 ## Esc reaches only the topmost layer (`useEscapeLayer`)
 
 Anything that opens over the page or over a window and closes with Esc (a modal, a sheet, a calendar, an option list, a tooltip) registers with `useEscapeLayer(isOpen, onEscape)` from `src/lib/a11y/useEscapeLayer.ts`. The last one opened gets the key and nobody else hears it, so Esc on an open calendar closes the calendar and leaves the window and its typed data alone.
 
 - Do not add a `keydown` listener for Esc, nor handle Esc in the `onKeyDown` of a popup: inside a modal that code never runs, because the key goes to the topmost registered layer before React or Radix see it. An unregistered popup means Esc closes the window underneath.
+- Known exceptions, which keep their own `keydown` listener and are not in the stack: `ShellAccountMenu`, and `useFocusScope` (used by `AppNavDrawer` and `BurgerMenu`). They are page chrome that never opens over a window; while any registered layer is open, the key does not reach them.
 - `src/components/modules/Modal/_tests/ModalEscape.test.tsx` runs every floating component over the real modal on both widths. Add the new one to its list.
 
 ## Submit dismissal — Optimistic Confirmation

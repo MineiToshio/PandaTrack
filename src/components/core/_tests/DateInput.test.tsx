@@ -95,3 +95,17 @@ describe("DateInput — disabled state", () => {
     expect(screen.getByRole("button")).toBeDisabled();
   });
 });
+
+describe("DateInput, Esc", () => {
+  it("closes the calendar and returns the focus to the trigger", () => {
+    render(<DateInput value={null} onChange={vi.fn()} placeholder="Pick date" />);
+    const trigger = screen.getByRole("button", { name: /pick date/i });
+    fireEvent.click(trigger);
+    screen.getByRole("button", { name: /next month/i }).focus();
+
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+});

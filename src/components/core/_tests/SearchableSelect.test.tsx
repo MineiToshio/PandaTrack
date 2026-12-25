@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import SearchableSelect from "@/components/core/SearchableSelect";
 
@@ -99,5 +99,21 @@ describe("SearchableSelect — selection and clearing", () => {
     fireEvent.change(input, { target: { value: "chi" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(onChange).toHaveBeenCalledWith("CL");
+  });
+});
+
+describe("SearchableSelect, Esc", () => {
+  it("returns the focus to the value button after closing the list", () => {
+    vi.useFakeTimers();
+    render(<SearchableSelect {...BASE_PROPS} value="AR" onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Argentina" }));
+    act(() => vi.advanceTimersToNextFrame());
+    expect(screen.getByRole("combobox")).toHaveFocus();
+
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Argentina" })).toHaveFocus();
+    vi.useRealTimers();
   });
 });

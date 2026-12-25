@@ -273,6 +273,23 @@ describe.each([
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("closes only the calendar while Escape is held down", () => {
+    const onClose = vi.fn();
+    render(
+      <Modal isOpen onClose={onClose} title="Payment">
+        <DatePickerInput id="field" value={null} onChange={noop} placeholder="Day" />
+      </Modal>,
+    );
+    const closedCount = dialogCount();
+    clickTrigger();
+
+    pressEscape();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape", repeat: true });
+
+    expect(dialogCount()).toBe(closedCount);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("leaves the modal below alone when the one on top cannot be dismissed", () => {
     const onClose = vi.fn();
     const onCloseTop = vi.fn();

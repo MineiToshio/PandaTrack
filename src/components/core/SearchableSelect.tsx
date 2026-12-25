@@ -2,7 +2,7 @@
 
 import { ChevronDown, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEscapeLayer } from "@/lib/a11y/useEscapeLayer";
 import { cn } from "@/lib/styles";
 import { foldSearchText } from "@/lib/strings/foldSearchText";
@@ -60,6 +60,8 @@ export default function SearchableSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
+  const valueTriggerRef = useRef<HTMLButtonElement>(null);
+  const shouldRefocusTriggerRef = useRef(false);
 
   const selected = useMemo(() => options.find((o) => o.value === value) ?? null, [options, value]);
 
@@ -131,10 +133,19 @@ export default function SearchableSelect({
   };
 
   useEscapeLayer(isOpen, () => {
+    shouldRefocusTriggerRef.current = true;
     setQuery("");
     setIsOpen(false);
     setActiveIndex(-1);
   });
+
+  // With a value selected, closing swaps the focused input for the value button, which only exists
+  // after the re-render. Without one the input stays and keeps the focus by itself.
+  useEffect(() => {
+    if (isOpen || !shouldRefocusTriggerRef.current) return;
+    shouldRefocusTriggerRef.current = false;
+    valueTriggerRef.current?.focus({ preventScroll: true });
+  }, [isOpen]);
 
   const handleOpenList = useCallback(() => {
     setQuery("");
@@ -165,6 +176,7 @@ export default function SearchableSelect({
       >
         {showClosedValueTrigger ? (
           <button
+            ref={valueTriggerRef}
             type="button"
             id={id}
             disabled={disabled}

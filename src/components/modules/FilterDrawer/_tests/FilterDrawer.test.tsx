@@ -225,3 +225,13 @@ describe("FilterDrawer — a11y and keyboard", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe("FilterDrawer, focus", () => {
+  it("leaves the focus where it is when the parent re-renders", () => {
+    const view = render(<FilterDrawer {...BASE_PROPS} onOpenChange={() => {}} />);
+    const chosen = screen.getByRole("checkbox", { name: "Cerrado" });
+    chosen.focus();
+    view.rerender(<FilterDrawer {...BASE_PROPS} onOpenChange={() => {}} />);
+    expect(chosen).toHaveFocus();
+  });
+});

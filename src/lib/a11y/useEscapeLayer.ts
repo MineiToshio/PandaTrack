@@ -11,6 +11,8 @@ function handleKeyDown(event: KeyboardEvent) {
   if (event.key !== "Escape") return;
   event.preventDefault();
   event.stopPropagation();
+  // A held key repeats: one press closes one layer, not the list and then the window under it.
+  if (event.repeat) return;
   openLayers[openLayers.length - 1]?.();
 }
 
@@ -23,6 +25,10 @@ function handleKeyDown(event: KeyboardEvent) {
  * `document` in capture: a popup that waited for its own `onKeyDown` would hear about the key after
  * the sheet had already closed. For the same reason an `onKeyDown` cannot handle Escape inside a
  * window: register a layer instead.
+ *
+ * The stack follows the order in which effects run. Two layers that register in the same React commit
+ * (both mounted already open) come out upside down, because a child's effect runs before its
+ * parent's: the child ends up under the parent. Open the child after its parent is on screen.
  *
  * A window that must not close still registers, with a callback that does nothing: it owns the key,
  * and the layers below stay put.

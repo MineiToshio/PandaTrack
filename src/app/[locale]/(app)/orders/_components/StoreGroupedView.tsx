@@ -250,10 +250,9 @@ export default function StoreGroupedView({
 
   /**
    * `Escape` clears the selection, and it is bound to the group's own subtree rather than to the
-   * document on purpose: `Modal` already listens for `Escape` at document level, so a single press
-   * meant to dismiss the arrival dialog would otherwise also wipe the selection behind it — the
-   * 28 checkboxes the collector would then have to mark again. Dismissing the modal keeps the
-   * selection intact, which is what makes a second look at the dialog free.
+   * document on purpose: only a press made inside this group should wipe it. A dialog open over the
+   * page takes the key first (`useEscapeLayer`), so dismissing it keeps the selection intact (the
+   * 28 checkboxes the collector would otherwise mark again), which makes a second look free.
    */
   const handleGroupKeyDown = (event: React.KeyboardEvent<HTMLElement>, storeId: string) => {
     if (event.key !== "Escape") return;

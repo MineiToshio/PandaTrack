@@ -111,6 +111,7 @@ export default function DateRangePickerInput({
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   // Position the popup relative to the trigger using `position: fixed`. Renders via Portal
   // to escape any `overflow: hidden` ancestor (e.g. the FilterDrawer scroll container).
@@ -171,7 +172,10 @@ export default function DateRangePickerInput({
     };
   }, [isOpen]);
 
-  useEscapeLayer(isOpen, () => setIsOpen(false));
+  useEscapeLayer(isOpen, () => {
+    setIsOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  });
 
   const openPicker = () => {
     setStep("from");
@@ -243,6 +247,7 @@ export default function DateRangePickerInput({
         )}
       >
         <button
+          ref={triggerRef}
           id={id}
           type="button"
           disabled={disabled}

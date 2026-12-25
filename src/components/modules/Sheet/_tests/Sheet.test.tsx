@@ -44,3 +44,24 @@ describe("Sheet, press outside", () => {
     expect(screen.getByLabelText("Name")).toHaveFocus();
   });
 });
+
+describe("Sheet, Esc and focus", () => {
+  it("does not close with Esc when it cannot be dismissed", () => {
+    const onOpenChange = renderSheet({ dismissible: false });
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves the focus where it is when the parent re-renders", () => {
+    const sheet = () => (
+      <Sheet open title="Actions" onOpenChange={() => {}}>
+        <input aria-label="Name" />
+        <input aria-label="Note" />
+      </Sheet>
+    );
+    const view = render(sheet());
+    screen.getByLabelText("Note").focus();
+    view.rerender(sheet());
+    expect(screen.getByLabelText("Note")).toHaveFocus();
+  });
+});
