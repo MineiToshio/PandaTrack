@@ -15,7 +15,7 @@ implementation_status: IMPLEMENTED
 
 ## Summary
 
-Implement Better Auth, public auth entry pages, Google sign-in, and dashboard redirect behavior for authenticated users.
+Implement Better Auth, public auth entry pages, Google sign-in, and the private entry redirect for authenticated users.
 
 ## In Scope
 
@@ -51,4 +51,4 @@ Implement Better Auth, public auth entry pages, Google sign-in, and dashboard re
 ## E2E Acceptance Tests
 
 - Anonymous users can access sign-up and sign-in
-- Authenticated users are redirected away from auth entry pages to the dashboard
+- Authenticated users are redirected to their valid `returnTo` or to Pedidos (`/{locale}/orders?view=pending`)

@@ -15,7 +15,7 @@ implementation_status: IMPLEMENTED
 
 # BP-01 Collector Workspace Shell
 
-> **Update 2026-12-24.** `navigationConfig` orders Pedidos, Resumen, Entregas, Tiendas, Progreso, Ajustes; `BottomNav` is the primary mobile navigation below `lg`; the header's fallback title is Orders. Current behavior: [FRD-03 · Orders as home](../frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24).
+> **Update 2026-12-24.** `navigationConfig` orders desktop links as Pedidos, Resumen, Entregas, Tiendas, Progreso, Ajustes; `BottomNav` is the primary mobile navigation below `lg`; the header's fallback title is Orders. Current behavior: [FRD-03 · Orders as home](../frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24).
 
 ## Purpose
 
@@ -27,14 +27,15 @@ Describe the client-side shell that wraps private collector routes and gives Pan
 - `src/app/[locale]/(app)/_components/AppLayout/AppLayout.tsx` (client shell root; owns `--sidebar-current-w`, drawer state, `ShellIdentityContext`, `ToastProvider`, `HeaderTitleProvider`)
 - `src/components/modules/Sidebar.tsx` (desktop sidebar; PUSH toggle + FLOAT hover/focus expand)
 - `src/components/modules/Header.tsx` (top bar: burger + breadcrumb + presentational title + lang/theme — the only header the shell mounts; the `_components/AppLayout/ContentHeader.tsx` sibling variant was unreferenced and has been deleted)
-- `src/app/[locale]/(app)/_components/AppLayout/AppNavDrawer.tsx` (mobile burger drawer; focus-scoped)
+- `src/app/[locale]/(app)/_components/AppLayout/AppNavDrawer.tsx` (mobile drawer opened by Más or the header menu button; focus-scoped)
+- `src/app/[locale]/(app)/_components/AppLayout/BottomNav.tsx` (daily destinations below `lg`)
 - `src/app/[locale]/(app)/_components/AppLayout/ShellAccountMenu.tsx` (lower-shell account trigger + menu, shared desktop/drawer)
 - `src/app/[locale]/(app)/_components/AppLayout/navigationConfig.ts` (nav item set + active-route + curated entry-point hrefs)
 - `src/app/[locale]/(app)/_utils/pageHeader.ts` (breadcrumb + title derivation)
 - `src/app/[locale]/(app)/_components/AppLayout/HeaderTitleContext.tsx` + `SetHeaderTitle.tsx` (dynamic title / middle-crumb injection)
 - `src/hooks/useSidebarState.ts` (pinned expand/collapse persistence)
 - `src/hooks/useIsMobile.ts` (SSR-safe viewport hook)
-- `src/app/[locale]/(app)/dashboard/page.tsx` (the landing surface itself is owned by FRD-06; the shell only guarantees the route exists. The former `AppPlaceholderPage` + `AppComingSoonCard` placeholder pair has been removed.)
+- `src/lib/constants.ts` (`ROUTES.appHome` points to pending Orders)
 - `src/app/[locale]/(app)/error.tsx` + `not-found.tsx` (shell boundaries)
 - locale copy in `src/i18n/locales/{es,en}/app-layout.json` (`appLayout.*`) and `dashboard.json`
 - shell tests in `src/app/[locale]/(app)/_components/AppLayout/_tests/*` and `_utils/_tests/pageHeader.test.ts`
@@ -44,7 +45,7 @@ Describe the client-side shell that wraps private collector routes and gives Pan
 - route protection is enforced at the server layout boundary before the shell renders; the same boundary runs the email-verification gate (`blocked` → redirect, `grace` → banner + offset)
 - the app shell itself is a client component for interactive sidebar, hover-FLOAT, drawer, and live-identity state
 - the manual collapse/expand toggle PUSHes the content (drives `--sidebar-current-w`); hover/focus-expand FLOATs (overlay, never persisted)
-- the shell keeps the dashboard as the stable entry surface (a placeholder for the MVP) while later domains attach under it
+- the shell uses pending Orders for private entry and keeps Resumen available at `/dashboard`
 
 ## Linked Work Orders
 

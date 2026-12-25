@@ -55,8 +55,8 @@ Deliver the reminders themselves: thin due-soon / overdue candidate queries, a `
 
 ## Cross-domain notes
 
-- The three candidate queries reuse the _definitions_ established by [`FRD-06 dashboard`](../../../frd-06-dashboard/frd-06-dashboard.md) (`buildUpcomingPayments`, `upcomingArrivals`, `overdueArrivals` in `src/lib/data/dashboard/dashboardAggregation.ts`) and the delivery overdue notion from [`FRD-08 delivery management`](../../../frd-08-delivery-management/frd-08-delivery-management.md) (`getDeliveriesList` `overdueOnly`), but must be implemented as thin queries. The dispatcher must not call `getDashboardData` (`BR-09-04`).
-- Store reminders open the filtered pending list in Orders. Delivery subjects open the localized delivery detail.
+- The three candidate queries use dedicated windows: payment and upcoming arrival use the first date; overdue arrival uses the last date or only date.
+- Both product and in-transit delivery candidates group by store, currency, type, and date. Scheduled links open localized pending Orders filtered to that store, with balance or late-arrival filters where relevant.
 
 ## Analytics
 
@@ -71,8 +71,8 @@ Deliver the reminders themselves: thin due-soon / overdue candidate queries, a `
 
 ## Assumptions
 
-- **Locale resolution.** `User` carries no `locale` column today, so every dispatched payload is composed in `routing.defaultLocale` (`es`). The candidate queries expose a nullable `locale` extension point on each candidate and the dispatcher resolves it through `resolveReminderLocale`, which falls back to the default locale when the value is absent. Follow-up: once a `User.locale` (or a locale-capture prompt) ships, select it in the candidate queries and the per-collector localization becomes live with no dispatcher change. This mirrors the existing `User.timezone` `UTC`-fallback gap.
-- **Timezone resolution.** Windows and the "today" boundary are computed per collector from `User.timezone`, reusing `resolveTimeZone` and `getTodayStart` (the same civil-day helpers the dashboard and budget cycles use, `BR-09-03`). Because `User.timezone` still has no settings UI, most collectors fall back to `UTC`; a window can therefore shift by up to a day at the edges, which is the accepted MVP tradeoff already noted in the FRD open questions.
+- **Locale resolution.** The candidate query reads `User.locale`. The dispatcher falls back to `routing.defaultLocale` (`es`) when absent.
+- **Timezone resolution.** The dispatcher resolves the collector’s civil day from `User.timezone`, falling back to `UTC`. Upcoming reminders qualify from today through two days ahead. Late arrivals qualify once their deadline is before today.
 - **Window constants.** `REMINDER_PAYMENT_LEAD_DAYS = 3` and `REMINDER_ARRIVAL_LEAD_DAYS = 3` live in `src/lib/notifications/reminderConstants.ts`. Three days is the FRD's suggested "a few days" starting point; the values are internal tuning constants and become collector-configurable in a later extension. A coarse `REMINDER_COARSE_WINDOW_PADDING_DAYS = 1` pads the SQL pre-filter so no candidate is missed at a timezone edge; the authoritative window gate then runs per collector in the pure dispatcher.
 - **Candidate queries.** Select subscribed collectors within the date windows and project balances from direct product allocations without calling `getDashboardData`. Exclude received products from payment reminders. For arrivals, use products awaiting store readiness without an active delivery and parcels in transit. Group by collector, store, currency, type and day. Only the store name enters the translated description.
 - **Cron transport.** Vercel Cron issues a `GET` with an `Authorization: Bearer ${CRON_SECRET}` header when `CRON_SECRET` is set. The route therefore accepts both `GET` (production cron) and `POST` (manual invocation) and validates the bearer identically before any query or send. `CRON_SECRET` already exists in `.env.example`; no new environment variable is introduced.
@@ -94,7 +94,7 @@ Deliver the reminders themselves: thin due-soon / overdue candidate queries, a `
 
 ## Technical Notes
 
-- Candidate queries: `src/lib/data/notifications/reminderCandidateQueries.ts` (ADR 0015 shape, `prisma` singleton only) expose `getPaymentDueCandidates`, `getArrivalDueCandidates`, `getArrivalOverdueCandidates`, each returning `ReminderCandidate[]` (userId, type, subjectType, subjectId, dueDate, descriptor = store name, locale extension point, timezone). The SQL windows are coarse; precise per-collector windowing is the dispatcher's job.
+- Candidate queries: `src/lib/data/notifications/reminderCandidateQueries.ts` (ADR 0015 shape, `prisma` singleton only) expose `getPaymentDueCandidates`, `getArrivalDueCandidates`, `getArrivalOverdueCandidates`, each returning `ReminderCandidate[]` (userId, type, subjectType, subjectId, dueDate, descriptor = store name, stored locale, stored timezone). The SQL windows are coarse; precise per-collector windowing is the dispatcher's job.
 - Pure windowing helpers: `src/lib/notifications/reminderWindows.ts` compute the timezone-resolved `today` boundary and the due/overdue predicates. Pure and unit-tested without a database.
 - Dispatcher core: `src/lib/notifications/reminderDispatch.ts` is dependency-injected (`DispatchDeps`: candidate loader, preference/subscription lookups, dedup check, delivery recorder, push sender, pruner, translator factory) so it is exercised in isolation with mocked data-layer collaborators. It caches per-collector preferences and subscriptions across a run and never imports the dashboard aggregation.
 - Route handler: `src/app/api/notifications/dispatch/route.ts` wires the real deps, exports `GET` and `POST`, and is the only secret-guarded entry point.

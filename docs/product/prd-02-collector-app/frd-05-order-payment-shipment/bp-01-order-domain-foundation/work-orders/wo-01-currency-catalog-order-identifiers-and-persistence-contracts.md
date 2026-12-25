@@ -250,7 +250,7 @@ All query and mutation functions accept `userId` as an explicit parameter and sc
 
 ## Assumptions
 
-- The `Delivery` model will carry a `status` field that includes a `DELIVERED` state, defined in [`FRD-08`](../../../../frd-08-delivery-management/frd-08-delivery-management.md). The delete and cancel rules in this WO depend on that field being queryable at mutation time.
+- The `Delivery` model will carry a `status` field that includes a `DELIVERED` state, defined in [`FRD-08`](../../../frd-08-delivery-management/frd-08-delivery-management.md). The delete and cancel rules in this WO depend on that field being queryable at mutation time.
 - The `DeliveryOrderItem` join table already present in the schema is the authoritative link between deliveries and order items. Cascade logic operates on this table.
 - Currency i18n keys follow the existing pattern `currencies.{code}` already used in user settings locale files.
 

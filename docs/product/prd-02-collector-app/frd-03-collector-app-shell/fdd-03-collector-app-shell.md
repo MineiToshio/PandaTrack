@@ -38,13 +38,12 @@ demo_anchors:
 The Collector App Shell is **not a screen — it is the chrome every other collector
 workspace inherits.** It is the stable app frame that wraps every authenticated `(app)`
 route: a left navigation **sidebar**, a **top bar**, and a single **content column**. When
-FRD-05 (Orders), FRD-08 (Deliveries), FRD-09 (Stores), and Settings render their list /
+FRD-05 (Orders), FRD-08 (Deliveries), FRD-04 (Stores), and Settings render their list /
 detail / wizard grammar, they render _inside this shell_. The shell's job is to disappear:
 clarity over novelty, one predictable frame so a returning user always knows where
 navigation, breadcrumbs, language, theme, and their account live.
 
-The collector lands on **Pedidos** (`/{locale}/orders?view=pending`) after signing in, from the
-installed app and from the "go home" actions of the error and not-found pages (`FR-03-13`). The
+The collector lands on **Pedidos** (`/{locale}/orders?view=pending`) after signing in without a destination, on opening the installed app with a session, and from the "go home" actions of the error and not-found pages (`FR-03-13`). The
 shell has no content of its own; the prototype frames it around the `#dashboard` sketch, whose
 content belongs to [FDD-06](../frd-06-dashboard/fdd-06-dashboard.md).
 
@@ -113,8 +112,7 @@ so the frame slides predictably. **Accepted divergence (Sergio confirmed 2026-06
 shell intentionally reflects only the pinned `expanded` state into `--sidebar-current-w` (so the
 toggle = PUSH), while hover/focus-expand is FLOAT (overlay). This is the desired behavior — the
 prototype/ADR 0003 PUSH-on-hover is superseded by the shipped FLOAT-on-hover; no change to `src/`.
-See `frd-03-collector-app-shell.md · FR-03-03`. The collapse state **persists per
-user**; FR-03-07 reflects it through the shared `--sidebar-current-w` CSS variable on the
+See `frd-03-collector-app-shell.md · FR-03-03`. The pinned collapse state **persists in the browser**; FR-03-07 reflects it through the shared `--sidebar-current-w` CSS variable on the
 content grid.
 
 ### 2.2 The top bar (`.app-topbar`)
@@ -157,7 +155,7 @@ touch device. It sits above the safe-area inset, and the floating add button (Re
 sits above it.
 
 **Drawer** (`AppNavDrawer`): a left panel dialog with backdrop listing Pedidos, Resumen, Entregas,
-Tiendas and Progreso, then preferences and the account affordance, where **Ajustes** lives
+Tiendas and Progreso (if visible), then preferences and the account affordance, where **Ajustes** lives
 (BR-03-05, BR-03-06). Closing it returns focus to whatever opened it. The header's `[☰]` opens it
 on the screens without a bottom bar.
 
@@ -254,8 +252,7 @@ to the design system and to the individual workspace FDDs, not to FRD-03.
 
 ### 5.2 Navigation & active state
 
-- The current route's `app-nav-link` carries `is-active`; only one nav row is active at a
-  time. Hover applies the shared state-layer mix; focus shows `--focus-ring`.
+- The current route's `app-nav-link` carries `is-active`; at most one collector nav row is active at a time. Hover applies the shared state-layer mix; focus shows `--focus-ring`.
 - The breadcrumb chain updates per route (ancestors as links, current as plain text); at the
   root only the presentational title is shown.
 

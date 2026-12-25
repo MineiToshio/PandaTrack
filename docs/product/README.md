@@ -20,14 +20,16 @@ It follows a hierarchical 80/90-style documentation model:
 
 ## Active Product Tree
 
-PandaTrack is one product with two durable surfaces, one PRD each. They coexist; they are not sequential phases.
+PandaTrack documents its public, collector, and administrative surfaces in separate PRDs.
 
 - `prd-01-public-landing/`
-  - Documents PandaTrack's public-facing surface: the landing, early-interest/waitlist capture, and the public-web foundations.
-  - Covers the landing, waitlist capture, analytics, observability, localization, SEO, and legal transparency layers. It began as a pre-release validation surface and remains the public entry point.
+  - Documents PandaTrack's public-facing surface: the landing, sign-up entry points, and the public-web foundations.
+  - Covers the landing, sign-up conversion, analytics, observability, localization, SEO, and legal transparency layers. It began as a pre-release validation surface and remains the public entry point.
 - `prd-02-collector-app/`
   - Documents the authenticated collector application. Its current release is an MVP, but the PRD identity is the app, not the MVP stage.
-  - Covers account access and recovery, testing baseline, app shell, store domain, and the collector workflow domains that feed the dashboard experience.
+  - Covers account access, Pedidos as the home screen, store discovery, payments, arrivals, and monthly reporting in Resumen.
+- `prd-03-admin-and-moderation/`
+  - Documents administrator access, the moderation console, and the audit log.
 
 ## Naming Standard
 

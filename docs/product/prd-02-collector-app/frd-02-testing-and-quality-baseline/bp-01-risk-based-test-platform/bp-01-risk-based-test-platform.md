@@ -26,7 +26,7 @@ Describe how PandaTrack chooses test types, organizes test files, and validates 
 - `src/test/setup.ts` — RTL global cleanup setup file
 - `src/test/createTestUserData.ts` — shared Prisma `UserCreateInput` factory for integration tests
 - `src/test/design-token-guard.test.ts` — static scan guard for theme-blind colors and oklch/oklab neutral-token misuse (FR-02-07)
-- `e2e/_helpers/auth.ts` — `shouldSkipAuthenticatedE2E()` guard and `signInAndLandOnDashboard()` helper
+- `e2e/_helpers/auth.ts` — `shouldSkipAuthenticatedE2E()` guard and `signInAndLandOnHome()` and `signInAndLandOnDashboard()` helpers
 - `e2e/` domain-based specs (7 spec files across landing, auth, app-layout, settings, stores, store-listing, deliveries)
 - colocated `_tests/` folders inside feature modules
 - strategy doc: `docs/development/testing.md`

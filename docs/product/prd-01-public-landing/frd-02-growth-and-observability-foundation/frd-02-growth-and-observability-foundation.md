@@ -108,7 +108,7 @@ The Sentry configuration hardening items were reviewed and resolved during the F
 
 The capture-point inventory of record lives in `docs/development/sentry.md`.
 
-## PostHog Event Taxonomy (snapshot 2026-12-11)
+## PostHog Event Taxonomy (snapshot 2026-12-25)
 
 `src/lib/constants.ts` `POSTHOG_EVENTS` — **194 events across 13 categories**. This is a snapshot for product traceability; the code is authoritative if it diverges. The naming enforcement rules (declarative `data-ph-event` / `data-ph-props` for simple clicks, two-level `module_action` naming, snake_case non-PII properties) are defined in `.agents/rules/posthog-events.mdc`.
 
@@ -130,7 +130,7 @@ The capture-point inventory of record lives in `docs/development/sentry.md`.
 
 Two corrections against the previous (2026-06-16) snapshot, both verified against the code:
 
-- `ORDER.VIEW_STORE_CLICKED` (`order_view_store_clicked`) was listed as unwired. It **is** emitted, declaratively, from `src/app/[locale]/(app)/orders/[id]/_components/OrderActionsCard.tsx` (`posthogEvent={POSTHOG_EVENTS.ORDER.VIEW_STORE_CLICKED}` with `posthogProps={{ source: "actions_card" }}`).
+- `order_view_store_clicked` had an emitter in the former order detail. The product-centric workspace retired that detail and the constant.
 - `APP_SHELL.MASCOT_SHOWN` (`app_shell_mascot_shown`) and `app_shell_mascot_hidden` were listed as declared. Both were **deleted** from `POSTHOG_EVENTS` together with the `MascotBubble` component and no longer exist.
 
 ### Capture audit (2026-12-11)
@@ -145,9 +145,9 @@ These proposed events are excluded from the active registry until their flows ar
 
 | Event | Capture point |
 | ----- | ------------- |
-| `IMAGE_INTAKE.INTAKE_OPENED` | On entry to the photo intake screen. Count a screen visit once, including direct and share-target entry. |
+| `IMAGE_INTAKE.INTAKE_OPENED` | Proposed signal for opening the photo block in **Agregar compra**, including share-target entry. |
 | `ORDER.CREATE_DISCARDED` | On a confirmed exit from an unsaved create draft. Define that signal on the create surface before wiring it. The old callsite was removed in the form split (`e048f439`). |
-| `IMAGE_INTAKE.COMPLETED_MANUALLY_CLICKED` | When the intake's manual completion action navigates to the manual form. |
+| `IMAGE_INTAKE.COMPLETED_MANUALLY_CLICKED` | Historical proposal for the retired photo review screen. Typing and photo intake now share one form. |
 | `ORDER.LIST_PAGE_CHANGED` | On an explicit order list pagination action. |
 | `SETTINGS.ACCOUNT_EMAIL_CHANGE_MODAL_OPENED`, `ACCOUNT_EMAIL_CHANGE_SUBMITTED` | On opening the email-change modal and submitting its form. |
 | `SETTINGS.ACCOUNT_PASSWORD_CHANGE_SUBMITTED`, `ACCOUNT_PASSWORD_SET_SUBMITTED` | On submitting the change-password or set-password form, respectively. |

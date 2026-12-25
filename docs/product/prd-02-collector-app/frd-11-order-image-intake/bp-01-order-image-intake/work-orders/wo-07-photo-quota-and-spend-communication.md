@@ -16,16 +16,16 @@ last_updated: 2026-07-29
 
 ## Summary
 
-Ship the user-facing side of consumption: a monthly bag of 20 photos, a permanent passive counter, exactly one interruption, an honest exhausted state that routes to the always-free manual method, and a per-user override an administrator can grant.
+The quota card states formats, the daily limit and monthly balance. Overflow disables **Leer**. Exhaustion shows the renewal date; typing remains available. The ledger resets by UTC day and month.
 
-The global spend cut-off already shipped in WO-01. This slice is the product decision, not the liability control.
+The scope and implementation notes below retain the original delivery record.
 
 ## In Scope
 
 - Prisma aggregate `ImageIntakePeriod` (unique on `userId` plus `periodKey`) with `usedPhotos` and cost, so the quota check is a single indexed read, plus the migration.
 - Optional `User.aiMonthlyPhotoLimit` as the per-user override.
 - **Reservation**: reserve the photos for the whole submission inside a transaction **before** the provider call. Either every photo fits or none is processed; half a submission is never processed. Release the reservation on provider failure or timeout so a failed submission consumes nothing.
-- Quota rules: 20 photos per calendar month resetting on day 1 in the user's timezone (consistent with `budgetResetDayOfMonth`), a daily cap of 10 photos, no per-submission photo cap beyond the technical ceiling and the remaining balance, pasted text consuming nothing, and the manual form always unlimited.
+- Quota rules: 20 photos per calendar month resetting on day 1 in UTC, a daily cap of 10 photos, no per-submission photo cap beyond the technical ceiling and the remaining balance, pasted text consuming nothing, and the manual form always unlimited.
 - Reset is implicit through the period key. **No scheduled job may be created.**
 - **Administrators**: no photo or submission cap, but consumption is still recorded and the global cut-off still applies. Admin identity resolved through `getIsAdmin` / `requireAdmin`, never by reading `ADMIN_EMAILS` directly.
 - **Override console control** in the moderation console for setting `aiMonthlyPhotoLimit`, audited through the existing admin audit log.
@@ -61,15 +61,9 @@ The global spend cut-off already shipped in WO-01. This slice is the product dec
 
 ## E2E Acceptance Tests
 
-- The upload surface shows the remaining-photo counter permanently, and no pre-confirmation dialog appears at any point.
-- The first-time explainer appears once and never again.
-- Attaching 5 photos with 3 remaining shows the overflow message, processes nothing, and the counter is unchanged; removing 2 photos lets the submission proceed.
-- With 0 photos left, the image method shows the exhausted message with the renewal date, the image card is disabled, and the manual method still creates an order without restriction.
-- A provider timeout leaves the counter unchanged.
-- Two concurrent submissions cannot together exceed the remaining balance.
-- An administrator has no cap, and their submissions still write ledger rows.
-- An administrator can set a per-user override from the moderation console, the affected user's counter reflects the new limit, and the change appears in the audit log.
-- Crossing into a new calendar month resets the balance with no job having run.
+- Attaching five photos with three left shows the inline overflow and disables reading. Removing two enables it.
+- A daily overflow shows the daily message. At zero monthly balance the block gives the renewal date and the purchase form works by hand.
+- A provider failure restores any reserved photos. Concurrent reservations respect quota.
 
 ## Implementation Notes
 

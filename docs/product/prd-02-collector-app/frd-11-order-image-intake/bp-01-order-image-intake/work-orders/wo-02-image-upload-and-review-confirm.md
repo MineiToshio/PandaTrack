@@ -16,11 +16,9 @@ last_updated: 2026-12-22
 
 ## Summary
 
-Turn the foundation into the feature: a user attaches one or more photos, watches them being read, reviews the result on a single unskippable screen, and saves a real order.
+In **Agregar compra**, attach photos and press **Leer**. An editable result fills the same form. A failure keeps attachments. Saving returns to pending Orders. Read values have no separate review page, group editor or hand-off.
 
-This is the spine of FRD-11. Everything after it is either an enrichment of this screen or another door into it.
-
-**Amended 2026-10-29:** Review initialization uses stable ascending natural product order within groups and group-by-first order before positional breakdown state exists. The reviewed traversal is also the saved order. Untouched positive full payments default to the shared select-all breakdown, conditional on a legal date and sufficient balance; partial payments remain unselected, and collector edits or clearing are preserved. Opening/folding is not an edit. Per-row splits restore natural product order within the group while preserving sibling metadata and collector-owned categories. All structural edits, including the section add-product action and deleting a final row together with its group, use the same positional breakdown reset to re-derive untouched defaults without a cleared notice. Idempotent retries ask to redo only edited or legacy breakdowns. Saved default allocations carry the same item-edit guards as manual ones, so the collector may clear the default before saving. See the owning FRD's review-order amendment and payment breakdown requirement, and the FDD payment breakdown section for unpriced products and undetailed residuals.
+The scope and implementation notes below retain the original delivery record.
 
 ## In Scope
 
@@ -72,15 +70,10 @@ This is the spine of FRD-11. Everything after it is either an enrichment of this
 
 ## E2E Acceptance Tests
 
-- A signed-in user attaches a chat screenshot, sees the processing steps, lands on "Revisa y confirma", and saves an order that appears in the orders list with the expected store, products, total, and payment.
-- No code path saves an order without passing through the review screen: submitting the extraction alone creates nothing.
-- A user with no base currency configured is asked for it before extraction runs; setting it lets the same submission proceed.
-- A draft with an assumed currency renders the assumed marker, and the value is editable; a draft with a read currency uses the same editable control without a provenance marker.
-- A draft with a group of 50 products arrives collapsed with the summary row; a group of 3 arrives expanded; a group with a row-level doubt arrives expanded regardless of size.
-- A draft implying more than 200 products shows the ceiling message and saves nothing.
-- "Completar a mano" opens the manual form prefilled with the read values and never empty.
-- A provider timeout shows the error surface and creates nothing.
-- The saved order's detail screen is identical to a manually created order's, with no AI marker anywhere.
+- Attaching leaves the form editable. Pressing **Leer foto** starts progress and fills the form on success.
+- A missing base currency shows **Primero elige tu moneda base** while leaving the form usable by hand.
+- A failure keeps attachments. An assumed currency remains editable.
+- Pressing **Guardar** registers the products and payment, then opens pending Orders.
 
 ## Notes
 

@@ -25,7 +25,7 @@ source_features:
 
 ## Purpose
 
-Own PandaTrack's public-facing surface: the landing that explains the product, the early-interest/waitlist capture, and the localization, SEO, legal, analytics, and observability foundations of the public web.
+Own PandaTrack's public-facing surface: the landing that explains the product, entry points for account creation and sign-in, and the localization, SEO, legal, analytics, and observability foundations of the public web.
 
 This is a durable product surface, not a one-time phase. It began as a pre-release validation surface that tested demand before the collector app existed, and it remains the public entry point that runs alongside the collector app (PRD-02).
 
@@ -56,7 +56,7 @@ Without a credible public entry point, PandaTrack would have no clean way to:
 Deliver a public PandaTrack surface that:
 
 - explains the collector problem clearly
-- converts visitors into waitlist interest
+- converts interested visitors into collector sign-ups
 - captures enough analytics to validate traction
 - remains localized for Spanish and English users
 - presents compliant privacy and terms pages
@@ -83,8 +83,7 @@ A curious early adopter who may not sign up immediately, but needs enough clarit
 
 ### In scope
 
-- Public landing narrative and waitlist capture
-- Waitlist submission handling with Kit and optional Google Sheets append
+- Public landing narrative and links to localized sign-up and sign-in
 - Public-web localization for `es` and `en`
 - SEO metadata, sitemap, robots, OG image support, and canonical URLs
 - Privacy policy and terms of service public pages
@@ -94,9 +93,9 @@ A curious early adopter who may not sign up immediately, but needs enough clarit
 ### Out of scope
 
 - Authenticated collector workflows
-- Private dashboard, stores, orders, payments, shipments, or budgets
+- Private Summary, stores, orders, payments, deliveries, or budgets
 - Full CMS or dynamic marketing content management
-- Complex product analytics beyond the pre-release conversion surface
+- Complex product analytics beyond public acquisition and sign-up
 
 ## Core User Flows
 
@@ -106,11 +105,11 @@ A curious early adopter who may not sign up immediately, but needs enough clarit
 2. Visitor reads the hero, problem framing, feature framing, and FAQ content.
 3. Visitor decides whether PandaTrack feels relevant.
 
-### Join the waitlist
+### Enter the collector app
 
-1. Visitor clicks a CTA.
-2. Visitor submits email and optional context.
-3. System validates, submits, and transitions the UI into a success/share state.
+1. Visitor selects a sign-up CTA or the sign-in link.
+2. The localized auth page starts the corresponding flow.
+3. A signed-in collector visiting the localized home goes to Pedidos (`/{locale}/orders?view=pending`).
 
 ### Understand public trust and compliance
 
@@ -121,7 +120,7 @@ A curious early adopter who may not sign up immediately, but needs enough clarit
 ## Release-Level Success Criteria
 
 - The public landing explains the collector value proposition clearly.
-- Waitlist submissions work reliably without exposing secrets or fragile UX.
+- Visitors can reach localized account creation and sign-in from the landing.
 - Public pages are localized, indexable, and shareable.
 - Public interactions and failures are observable through analytics and monitoring.
 

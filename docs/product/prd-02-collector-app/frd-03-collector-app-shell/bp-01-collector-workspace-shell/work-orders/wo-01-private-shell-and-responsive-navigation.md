@@ -13,17 +13,17 @@ implementation_status: IMPLEMENTED
 
 # WO-01 Private Shell and Responsive Navigation
 
-> **Update 2026-12-24.** The shell gained a bottom bar below `lg`; the drawer is now what **Más** opens. Current behavior: [FRD-03 · Orders as home](../../frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24).
+> **Update 2026-12-24.** The shell gained a bottom bar below `lg`; **Más** and the header menu button both open the drawer. Current behavior: [FRD-03 · Orders as home](../../frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24).
 
 ## Summary
 
-Build the private collector shell with desktop sidebar behavior and touch-friendly drawer navigation.
+Build the private collector shell with desktop sidebar behavior and touch-friendly bottom navigation and drawer.
 
 ## In Scope
 
 - desktop shell
 - expanded and collapsed sidebar
-- drawer navigation for touch devices
+- bottom bar below `lg` on eligible routes and drawer navigation for touch devices
 
 ## Out of Scope
 
@@ -34,6 +34,7 @@ Build the private collector shell with desktop sidebar behavior and touch-friend
 - `FR-03-01`
 - `FR-03-03`
 - `FR-03-04`
+- `FR-03-15`
 
 ## Blueprints
 
@@ -42,4 +43,4 @@ Build the private collector shell with desktop sidebar behavior and touch-friend
 ## E2E Acceptance Tests
 
 - Signed-in private routes render inside the shell
-- Mobile and tablet navigation uses the drawer pattern
+- Mobile and tablet show the bottom bar on eligible routes. **Más** opens the drawer. The header menu button opens it on the other routes.

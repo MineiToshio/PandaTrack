@@ -171,7 +171,7 @@
   <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó" value="">
   <button type="button" aria-label="Filtrar">Filtrar <b>1</b></button>
   <select aria-label="Ordenar por"><option>Llegada más próxima</option><option>Más recientes</option><option>Más antiguas</option><option>Tienda A–Z</option><option>Tienda Z–A</option><option>Total: mayor</option></select>
-  <a class="btn primary" href="#agregar">+ Agregar</a>
+  <a class="btn primary" href="#agregar">Agregar</a>
 </div>
         <div class="chips"><button type="button" class="chip" aria-label="Quitar filtro Pendientes">Pendientes ×</button><button type="button" id="expand">Expandir todo</button></div>
         <details class="group" open>
@@ -204,7 +204,7 @@
   <input type="search" aria-label="Buscar tiendas o productos" placeholder="Tienda o producto, incluso lo que ya llegó" value="cometa">
   <button type="button" aria-label="Filtrar">Filtrar <b>2</b></button>
   <select aria-label="Ordenar por"><option>Llegada más próxima</option><option>Más recientes</option><option>Más antiguas</option><option>Tienda A–Z</option><option>Tienda Z–A</option><option>Total: mayor</option></select>
-  <a class="btn primary" href="#agregar">+ Agregar</a>
+  <a class="btn primary" href="#agregar">Agregar</a>
 </div>
         <div class="chips"><button type="button" class="chip" aria-label="Quitar búsqueda cometa">"cometa" ×</button><small role="status">3 productos encontrados</small></div>
         <details class="group" open>
@@ -232,7 +232,7 @@
       <div class="screen" id="vacio">
         <div class="heading"><h1>Pedidos</h1><small>5 activos · 3 cerrados</small></div>
         <div class="empty"><h2>Sin productos pendientes</h2><p>Todo lo que compraste ya llegó o se canceló.</p><a class="btn" href="#busqueda">Ver lo que ya llegó</a></div>
-        <p><a class="btn primary" href="#agregar">+ Agregar</a></p>
+        <p><a class="btn primary" href="#agregar">Agregar</a></p>
       </div>
       <div class="screen" id="agregar">
         <a class="back" href="#pedidos">← Volver a Pedidos</a>
@@ -248,22 +248,22 @@
 <label>Tienda <em>*</em><input placeholder="Buscar tienda" value="Tienda Aurora"></label>
 <label>Moneda <em>*</em><select><option>PEN</option></select></label>
 <label>Fecha de compra<input value="24 dic 2026"></label>
-<label>Llegada estimada<input placeholder="Elegir fecha" value="5 ene al 10 ene"></label>
+<label>Llegada estimada<input placeholder="Elegir fecha" value="5 ene – 10 ene 2027"></label>
 </div></div></section><section class="card"><header><h2>Productos</h2></header><div class="pad"><p class="muted">Agrega cada producto con su precio. Si es un regalo, escribe 0.</p>
 <div class="line"><label class="n"><span>Nombre</span><input value="Figura Cometa"></label><label><span>Cant.</span><input value="1" inputmode="numeric"></label><label><span>Precio unit. (PEN)</span><input class="unit" value="100.00" inputmode="decimal"></label><label><span>Pagado (PEN)</span><input class="got" value="20.00" inputmode="decimal"></label></div>
 <div class="line"><label class="n"><span>Nombre</span><input value="Manga Aurora, tomo 4"></label><label><span>Cant.</span><input value="1" inputmode="numeric"></label><label><span>Precio unit. (PEN)</span><input class="unit" value="40.00" inputmode="decimal"></label><label><span>Pagado (PEN)</span><input class="got" value="8.00" inputmode="decimal"></label></div>
-<p><button type="button">+ Agregar producto</button></p>
+<p><button type="button">Agregar producto</button></p>
 <div class="paidq" role="group" aria-label="¿Cuánto pagaste?"><span>¿Cuánto pagaste?</span>
-<button type="button" data-pct="0">Nada</button><button type="button" data-pct="10">10%</button><button type="button" data-pct="20" aria-pressed="true">20%</button><button type="button" data-pct="50">50%</button><button type="button" data-pct="100">Todo</button>
+<button type="button" data-pct="0">Nada</button><button type="button" data-pct="10">10 %</button><button type="button" data-pct="20" aria-pressed="true">20 %</button><button type="button" data-pct="50">50 %</button><button type="button" data-pct="100">Todo</button>
 <span class="free"><input id="pct" aria-label="Otro porcentaje" inputmode="decimal" size="5"><button type="button" aria-pressed="true" aria-label="En porcentaje">%</button><button type="button" aria-label="En dinero">S/</button></span></div>
 <dl class="totals" aria-live="polite"><div><dt>Total</dt><dd data-t>S/ 140.00</dd></div><div><dt>Pagado</dt><dd data-p>S/ 28.00</dd></div><div class="strong"><dt>Te falta pagar</dt><dd data-r>S/ 112.00</dd></div></dl></div></section>
-            <div class="footer"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">✓ Guardar</button></div>
+            <div class="footer"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">Guardar</button></div>
           </div>
           <aside class="sum" aria-label="Resumen"><small class="eyebrow">Resumen</small><dl>
             <div><dt>Tienda</dt><dd>Tienda Aurora</dd></div><div><dt>Fecha</dt><dd>24 dic 2026</dd></div><div><dt>Productos</dt><dd>2</dd></div>
             <div><dt>Total</dt><dd data-st>S/ 140.00</dd></div><div><dt>Pagado al comprar</dt><dd data-sp>S/ 28.00</dd></div><div><dt>Te falta pagar</dt><dd data-sr>S/ 112.00</dd></div>
           </dl></aside>
-          <div class="sticky" role="toolbar" aria-label="Agregar compra"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">✓ Guardar</button></div>
+          <div class="sticky" role="toolbar" aria-label="Agregar compra"><a class="btn" href="#pedidos">Volver</a><button type="button" class="primary">Guardar</button></div>
         </form>
       </div>
     </main>

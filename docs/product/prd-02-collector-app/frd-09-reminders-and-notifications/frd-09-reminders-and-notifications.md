@@ -16,7 +16,7 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 > **Update 2026-12-24.** Reminders did not change with the last-day overdue rule of [ADR 0049](../../../design/decisions/0049-orders-home-and-figures-match-their-list.md): upcoming-payment and upcoming-arrival reminders still count from the first day of the window, the late reminder already used the last day, and the deduplication key still includes the date.
 
-> Payment reminders use pending product balances and active delivery links. Only store and delivery subjects are supported. Store reminders open the localized pending list filtered by store. The currency remains part of the deduplication key.
+> Payment reminders use positive balances on products awaiting receipt. Scheduled reminders use store subjects, including candidates from in-transit deliveries. Store and currency form the subject ID. The payload can still open delivery detail for a delivery subject.
 
 ## Product model in development
 
@@ -42,7 +42,7 @@ Give collectors dependable, low-noise reminders so they stop relying on chats, s
 
 - The authenticated app registers a service worker and serves a web app manifest and PWA icons (`92739d21`). The Web Push foundation includes subscription, preference, and send-log models and a VAPID-backed `web-push` wrapper (`77c4e8b2`).
 - Settings mounts `SettingsNotificationsSection.tsx` with master opt-in and opt-out, per-type preferences, and a test notification action (`c31eeec1`). Enabling requires browser permission and a successfully persisted subscription.
-- The guarded `/api/notifications/dispatch` endpoint and the daily 09:00 UTC Vercel cron landed on main on 2026-07-14 (`b74d8418`). Dedicated queries select upcoming payments, upcoming arrivals, and overdue arrivals. Dispatch uses the collector's stored locale and timezone, with the app's default locale and UTC as fallbacks (`fc5715c8`, `3fbfc078`). Sends are deduplicated and link to the relevant order or delivery.
+- The guarded `/api/notifications/dispatch` endpoint and the daily 09:00 UTC Vercel cron landed on main on 2026-07-14 (`b74d8418`). Dedicated queries select upcoming payments, upcoming arrivals, and overdue arrivals. Dispatch uses the collector's stored locale and timezone, with the app's default locale and UTC as fallbacks (`fc5715c8`, `3fbfc078`). Sends are deduplicated and open Pedidos filtered to the relevant store.
 - Store rejection and removal trigger a separate opt-in push from the moderation action after the state change (`5545ee6b`).
 
 ### Production verification
@@ -94,7 +94,7 @@ As a collector, I want to turn reminders on or off and choose which kinds I get,
 - `FR-09-15`: Reminder windowing must be timezone-aware using `User.timezone`, falling back to `UTC` when it is not set, mirroring the budget-cycle rule in [`FRD-07 · FR-07-34`](../frd-07-user-settings/frd-07-user-settings.md#functional-requirements).
 - `FR-09-16`: Each reminder must be sent at most once. Deduplication must be keyed by the tuple (`userId`, reminder `type`, subject id, due date) and recorded in a send-log so a repeated daily run does not resend an already-sent reminder.
 - `FR-09-17`: Notification copy must be localized to the collector's own locale using the next-intl `notifications` namespace, resolved server-side at dispatch time (not with a React hook).
-- `FR-09-18`: Open the localized pending store view for a store reminder, filtered by balance for payment or lateness for an overdue arrival. A delivery subject opens delivery detail.
+- `FR-09-18`: Open localized Pedidos with `view=pending` and the store filter. Add `balance=true` for payment or `delLate=true` for overdue arrival. A legacy delivery subject opens delivery detail.
 - `FR-09-19`: A push endpoint that reports itself gone (HTTP `410 Gone`, and `404 Not Found`) during a send must be pruned server-side. An expired subscription is an expected outcome, not a monitored failure.
 - `FR-09-20`: The dispatch route handler must be guarded by a `CRON_SECRET` bearer check. A request without the correct secret must be rejected with `401` before any query or send runs.
 - `FR-09-21`: The dispatcher must load candidates through thin, dedicated due-soon / overdue queries (who has a payment or arrival inside the window), not by running the full `getDashboardData` aggregation per collector.
@@ -254,7 +254,7 @@ As a collector, I want to turn reminders on or off and choose which kinds I get,
 - Per-type preferences are stored server-side. The Blueprint decides and justifies whether they live on `PushSubscription`, on `User`, or on a dedicated `NotificationPreference` model.
 - `WO-07` extends this platform for `STORE_REJECTED`: it adds the enum values to `NotificationType` / `NotificationSubjectType`, adds `storeRejectedEnabled` to `NotificationPreference`, and reuses the same `PushSubscription` / `NotificationDelivery` rows and the same `web-push` send path. Unlike `WO-04`'s three types, it is not produced by the cron dispatcher: it is called directly from the store-moderation mutation in [`PRD-02 FRD-04`](../frd-04-store-domain/frd-04-store-domain.md) at the moment of the decision, and it must never throw into or block that mutation.
 - Scheduled dispatch is a `vercel.json` cron entry hitting a route handler at `src/app/api/notifications/dispatch/route.ts`, guarded by a `CRON_SECRET` bearer check. Cadence is daily and windowing is timezone-aware from `User.timezone`.
-- The dispatcher must reuse the _definitions_ of upcoming payment, upcoming arrival, and overdue arrival from the dashboard aggregation ([`FRD-06 dashboard`](../frd-06-dashboard/frd-06-dashboard.md)) and the delivery overdue notion from [`FRD-08`](../frd-08-delivery-management/frd-08-delivery-management.md), but implement them as thin dedicated queries. Loading `getDashboardData` per collector would be disproportionate for a batch job.
+- The dispatcher runs dedicated candidate queries. Payment and upcoming-arrival reminders use the estimate’s start date, from today through two days ahead. Late arrivals use the estimate’s end date (or its only date); it must be before today. Subscribed collectors’ civil dates use the stored timezone.
 - Notification copy is localized via a new next-intl `notifications` namespace registered in `src/i18n/request.ts`, resolved with `getTranslations` (framework function, not a React hook) at dispatch time.
 - The timezone capture (`FR-09-23`) is a client effect mounted in the authenticated app shell next to the service-worker registration, calling a narrow shell-owned server action. The server component that renders the shell already loads the collector preferences snapshot (which already selects `timezone`) and hands the stored value down, so the action is only called when the browser's zone is absent from or different than the stored one: the steady state performs no call. The write is a narrow single-column data-layer writer next to the locale writer, not a pass through the collector-preferences patch pipeline, which would revalidate an entire preferences state the shell has no business supplying.
 - `Reminder` appears in the PRD's core entity list; in this design the persisted artifact of a reminder is the `NotificationDelivery` dedup record, not a user-managed reminder object. There is no user-authored reminder in MVP.
@@ -280,7 +280,7 @@ Notification events are namespaced under `POSTHOG_EVENTS.NOTIFICATIONS` in `src/
 
 ## Screens and Data Contract
 
-All authenticated surfaces are scoped to the session user via `getSession`. A subject that does not belong to the user resolves to `404` (not `403`) on any deep link, matching the enumeration-safe rule used across the collector app.
+All authenticated surfaces are scoped to the session user via `getSession`. A legacy delivery detail outside the session user’s records resolves to `404`. A store reminder opens the collector’s own filtered list.
 
 ### Notifications section: `/{locale}/settings`
 

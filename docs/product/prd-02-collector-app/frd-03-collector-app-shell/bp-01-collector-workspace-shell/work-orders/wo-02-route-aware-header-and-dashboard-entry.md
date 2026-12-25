@@ -2,7 +2,7 @@
 id: WO-02
 type: WORK_ORDER
 slug: route-aware-header-and-dashboard-entry
-title: Route-aware Header and Dashboard Entry
+title: Route-aware Header and Orders Entry
 status: ACTIVE
 parent: BP-01
 last_updated: 2026-03-21
@@ -11,17 +11,17 @@ source_features:
 implementation_status: IMPLEMENTED
 ---
 
-# WO-02 Route-aware Header and Dashboard Entry
+# WO-02 Route-aware Header and Orders Entry
 
 > **Update 2026-12-24.** The dashboard is no longer the entry: `ROUTES.appHome` (pending orders) is. The dashboard stays as **Resumen**. Current behavior: [FRD-03 · Orders as home](../../frd-03-collector-app-shell.md#orders-as-home-and-bottom-bar-2026-12-24).
 
 ## Summary
 
-Make the dashboard the default private entry and support route-aware page context in the shell header.
+Use pending Orders as the default private entry and show route-aware context in the shell header.
 
 ## In Scope
 
-- dashboard-first entry
+- Orders-first entry
 - first-level titles
 - nested-route contextual chrome
 
@@ -32,9 +32,8 @@ Make the dashboard the default private entry and support route-aware page contex
 
 ## Requirements
 
-- `FR-03-02`
+- `FR-03-13`
 - `FR-03-05`
-- `BR-03-01`
 
 ## Blueprints
 
@@ -42,5 +41,5 @@ Make the dashboard the default private entry and support route-aware page contex
 
 ## E2E Acceptance Tests
 
-- Dashboard opens as the collector landing route
+- Signing in without a destination opens pending Orders
 - Header adapts between first-level and nested routes

@@ -25,9 +25,13 @@ implementation_status: PARTIALLY_IMPLEMENTED
 
 ## Purpose
 
+Pedidos is the signed-in home at `/orders?view=pending`. The cash strip and its shortcuts are account-wide. The shared form saves to pending Orders. Product details open over the list; edits return to their originating scope.
+
 Define how collectors create, inspect, edit, filter, and act on orders across the private workspace.
 
 ## Runtime Components
+
+Legacy per-order components listed below are historical. Current modules include `StoreGroupedView`, `CashStrip`, `ProductDetailProvider` and `ProductForm` under `src/app/[locale]/(app)/orders/_components/`.
 
 - order routes under `src/app/[locale]/(app)/orders`
 - order detail route and route-level components
