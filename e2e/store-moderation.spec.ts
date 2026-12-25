@@ -7,12 +7,12 @@ import {
   skipUnlessConfiguredUserIsNonAdmin,
 } from "./_helpers/auth";
 import { deleteStoresBySlug } from "./_helpers/dbCleanup";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./_helpers/hydration";
 
 const CONTINUE = /^(continue|continuar)$/i;
 // `(?!new)` excludes the wizard's own `/en/stores/new` URL, which otherwise also satisfies
 // `[a-z0-9-]+` and lets this assertion resolve before the post-create redirect actually lands.
 const STORE_DETAIL_URL = /\/en\/stores\/(?!new)[a-z0-9-]+$/;
-const HYDRATION_RETRY_MS = 250;
 
 /**
  * Stores created by the current test, tracked so `afterEach` can hard-delete them (cascading to
@@ -37,13 +37,11 @@ test.afterEach(async () => {
 async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promise<string> {
   await page.goto("/en/stores/new");
 
-  // Step 1 (Type) — RETAILER is the default; advance. Retry the first click (can precede hydration).
+  // Step 1 (Type) — RETAILER is the default; advance.
   const nameField = page.getByLabel(/store name|nombre de la tienda/i);
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await page.getByRole("button", { name: CONTINUE }).first().click();
-    if (await nameField.isVisible()) break;
-    await page.waitForTimeout(HYDRATION_RETRY_MS);
-  }
+  const firstContinue = page.getByRole("button", { name: CONTINUE }).first();
+  await waitForReactHydration(firstContinue);
+  await firstContinue.click();
   await expect(nameField).toBeVisible({ timeout: 10_000 });
 
   // Step 2 (Identity) — name + country are required.
@@ -74,7 +72,7 @@ async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promi
     await confirmAnyway.click();
   }
 
-  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 15_000 });
+  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   const url = page.url();
   createdStoreSlugs.push(url.split("/").pop()!);
   return url;
@@ -110,7 +108,7 @@ async function fileNameChangeRequest(page: Page, detailUrl: string, newName: str
   await nameField.fill(newName);
   await page.getByRole("button", { name: /submit change request|enviar solicitud/i }).click();
   // A successful submission leaves the edit route and returns to the store detail.
-  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 15_000 });
+  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
 }
 
 test.describe("Store moderation", () => {
@@ -167,12 +165,15 @@ test.describe("Store moderation", () => {
     await page.getByRole("button", { name: /view summary/i }).click();
     const summaryDialog = page.getByRole("dialog", { name: /reports and suggestions/i });
     await expect(summaryDialog).toBeVisible();
+    // The notice leaves optimistically; reloading before the Server Action answers would abort it.
+    const resolved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/stores/"));
     await summaryDialog
       .getByRole("button", { name: /^resolve$/i })
       .first()
       .click();
     // Optimistic: the notice goes with the report row, before the reload confirms it.
     await expect(page.getByText(/reports pending review/i)).toHaveCount(0, { timeout: 10_000 });
+    await resolved;
 
     await page.reload();
     await expect(page.getByText(/reports pending review/i)).toHaveCount(0);
@@ -195,7 +196,7 @@ test.describe("Store moderation", () => {
     await dialog.getByRole("button", { name: /remove store/i }).click();
 
     // The removed store leaves every public surface, so the admin is routed back to the listing.
-    await expect(page).toHaveURL(/\/en\/stores(\/)?(\?.*)?$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/en\/stores(\/)?(\?.*)?$/, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   });
 
   test("an admin resolves an open report from the governance panel (AC-04-24)", async ({ page }) => {

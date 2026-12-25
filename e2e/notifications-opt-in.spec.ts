@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 import { deletePushSubscriptionsByEndpointPrefix } from "./_helpers/dbCleanup";
+import { waitForReactHydration } from "./_helpers/hydration";
 
 /**
  * Push opt-in from the Settings Notifications section.
@@ -73,7 +74,9 @@ test.describe("Notifications opt-in", () => {
 
     await page.goto("/en/settings");
     const tablist = page.getByRole("tablist", { name: /settings sections|secciones de ajustes/i }).first();
-    await tablist.getByRole("tab", { name: /preferences|preferencias/i }).click();
+    const preferencesTab = tablist.getByRole("tab", { name: /preferences|preferencias/i });
+    await waitForReactHydration(preferencesTab);
+    await preferencesTab.click();
 
     await expect(page.getByRole("heading", { name: /notifications|notificaciones/i })).toBeVisible();
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAsAdmin, skipUnlessAdminEnv } from "./_helpers/auth";
 import { deleteStoresBySlug } from "./_helpers/dbCleanup";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./_helpers/hydration";
 
 // Column headers come from the `admin` namespace, asserted per locale so the test proves the viewer
 // is localized rather than hard-wired to one language.
@@ -34,7 +35,9 @@ const STORE_DETAIL_URL = /\/en\/stores\/(?!new)[a-z0-9-]+$/;
 async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promise<string> {
   await page.goto("/en/stores/new");
 
-  await page.getByRole("button", { name: CONTINUE }).first().click();
+  const firstContinue = page.getByRole("button", { name: CONTINUE }).first();
+  await waitForReactHydration(firstContinue);
+  await firstContinue.click();
 
   const nameField = page.getByLabel(/store name|nombre de la tienda/i);
   await expect(nameField).toBeVisible({ timeout: 10_000 });
@@ -55,7 +58,7 @@ async function createBusinessStoreAndOpenDetail(page: Page, name: string): Promi
 
   await page.getByRole("button", { name: /create store|crear tienda/i }).click();
 
-  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: 15_000 });
+  await expect(page).toHaveURL(STORE_DETAIL_URL, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   const url = page.url();
   createdStoreSlugs.push(url.split("/").pop()!);
   return url;
@@ -94,6 +97,8 @@ async function assertLocalizedViewer(page: Page, path: string, headers: RegExp[]
   await expect(page).toHaveURL(new RegExp(`${path}$`));
 
   const table = page.getByRole("table");
+  // `count()` does not wait, so let one of the two states render before choosing a branch.
+  await expect(table.or(page.getByText(emptyCopy)).first()).toBeVisible();
   if ((await table.count()) > 0) {
     for (const name of headers) {
       await expect(page.getByRole("columnheader", { name })).toBeVisible();
@@ -161,7 +166,7 @@ test.describe("Audit log viewer", () => {
     const rows = page.locator("tbody tr[data-created-at]");
     // At least the two rows this test just wrote; a hard assertion rather than a skip, since the
     // setup above is what guarantees it.
-    expect(await rows.count()).toBeGreaterThanOrEqual(2);
+    await expect(rows.nth(1)).toBeVisible();
 
     const timestamps = await rows.evaluateAll((els) => els.map((el) => el.getAttribute("data-created-at") ?? ""));
     // ISO strings sort lexicographically; newest first means descending order.

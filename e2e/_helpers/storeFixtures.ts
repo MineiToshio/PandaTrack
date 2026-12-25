@@ -1,11 +1,14 @@
 import { expect, type Page } from "@playwright/test";
+import { DEV_NAVIGATION_TIMEOUT_MS, waitForReactHydration } from "./hydration";
 
 /** Creates the spec's own store through the create wizard. Returns its slug from the detail URL. */
 export async function createFixtureStore(page: Page, name: string): Promise<string> {
   await page.goto("/en/stores/new");
 
   // Step 1 — Type. "Retailer" is the default and needs no interaction.
-  await page.getByRole("button", { name: /^continue$/i }).click();
+  const firstContinue = page.getByRole("button", { name: /^continue$/i });
+  await waitForReactHydration(firstContinue);
+  await firstContinue.click();
 
   // Step 2 — Identity: name + country.
   await page.getByLabel(/store name|nombre de la tienda/i).fill(name);
@@ -24,7 +27,7 @@ export async function createFixtureStore(page: Page, name: string): Promise<stri
   // Step 5 — Review and confirm.
   await page.getByRole("button", { name: /^create store$/i }).click();
 
-  await expect(page).toHaveURL(/\/en\/stores\/(?!new$)[a-z0-9-]+$/i, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/en\/stores\/(?!new$)[a-z0-9-]+$/i, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
   const slug = page.url().split("/").pop()!;
   expect(slug).not.toBe("new");
   return slug;

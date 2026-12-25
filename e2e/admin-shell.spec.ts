@@ -6,6 +6,7 @@ import {
   skipUnlessAuthenticatedEnv,
   skipUnlessConfiguredUserIsNonAdmin,
 } from "./_helpers/auth";
+import { DEV_NAVIGATION_TIMEOUT_MS } from "./_helpers/hydration";
 
 const MODERATION_NAV_LABEL = /moderación|moderation/i;
 const ADMIN_SECTION_LABEL = /administración|administration/i;
@@ -48,13 +49,14 @@ test.describe("Admin space shell and gating", () => {
     await expect(moderationLink).toBeVisible();
 
     // The entry leads to /[locale]/admin and the English console renders from the admin namespace.
+    // Scoped to the page: after a client-side navigation Next's route announcer repeats the title.
     await moderationLink.click();
-    await expect(page).toHaveURL(EN_ADMIN_URL);
-    await expect(page.getByText(EN_LANDING_COPY)).toBeVisible();
+    await expect(page).toHaveURL(EN_ADMIN_URL, { timeout: DEV_NAVIGATION_TIMEOUT_MS });
+    await expect(page.getByRole("main").getByText(EN_LANDING_COPY)).toBeVisible();
 
     // AC-02-06: the same space renders localized copy under /es/admin.
     await page.goto("/es/admin");
     await expect(page).toHaveURL(ES_ADMIN_URL);
-    await expect(page.getByText(ES_LANDING_COPY)).toBeVisible();
+    await expect(page.getByRole("main").getByText(ES_LANDING_COPY)).toBeVisible();
   });
 });

@@ -84,6 +84,7 @@ test.describe("Rangos ladder", () => {
 
   test("centers the summit aura behind its emblem instead of beside it", async ({ page }) => {
     await page.goto(LADDER_URL);
+    await expect(page.locator('figure[data-rank="10"]').first()).toBeVisible();
 
     const centers = await page.evaluate(() => {
       const plate = document.querySelector('figure[data-rank="10"]')!;
@@ -119,6 +120,12 @@ test.describe("Rangos ladder", () => {
     expect(overflow.horizontal).toBeLessThanOrEqual(0);
   });
 });
+
+/** `page.evaluate` reads whatever is there right now, so wait for a drawn piece before reading. */
+async function waitForPieces(page: import("@playwright/test").Page, selector: string) {
+  const drawn = page.locator(selector).filter({ visible: true, has: page.locator("img") });
+  await expect(drawn.first()).toBeVisible();
+}
 
 /** Every visible piece on the page: its box, the box its artwork actually fills, and how it is drawn. */
 async function readPieces(page: import("@playwright/test").Page, selector: string) {
@@ -167,6 +174,7 @@ test.describe("Progreso artwork", () => {
       [ALBUM_URL, "figure[data-medal]"],
     ]) {
       await page.goto(url);
+      await waitForPieces(page, selector);
       // Only the pieces that actually draw artwork: a catalogue row with no `imageKey` renders the
       // placeholder glyph, which has no box of its own to compare against.
       const pieces = (await readPieces(page, selector)).filter((piece) => piece.hasArt);
@@ -189,6 +197,7 @@ test.describe("Progreso artwork", () => {
 
   test("drains a locked piece through a filter that answers to the theme", async ({ page }) => {
     await page.goto(ALBUM_URL);
+    await waitForPieces(page, "figure[data-medal]");
 
     const readByTheme = async (theme: string) => {
       await page.evaluate((value) => document.documentElement.setAttribute("data-theme", value), theme);

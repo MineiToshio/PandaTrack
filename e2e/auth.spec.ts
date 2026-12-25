@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { waitForReactHydration } from "./_helpers/hydration";
 
 test.describe("Auth critical flows", () => {
   test("dashboard access redirects unauthenticated users to sign-in and preserves returnTo", async ({ page }) => {
@@ -16,6 +17,7 @@ test.describe("Auth critical flows", () => {
 
   test("sign-in shows inline validation and exposes password recovery entry", async ({ page }) => {
     await page.goto("/en/sign-in");
+    await waitForReactHydration(page.getByRole("button", { name: "Sign in" }));
 
     await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -40,6 +42,7 @@ test.describe("Auth critical flows", () => {
     });
 
     await page.goto("/en/forgot-password");
+    await waitForReactHydration(page.getByRole("button", { name: "Send link" }));
     await page.getByLabel("Email").fill("collector@example.com");
     await page.getByRole("button", { name: "Send link" }).click();
 
@@ -73,6 +76,7 @@ test.describe("Auth critical flows", () => {
     });
 
     await page.goto("/en/reset-password?token=valid-token");
+    await waitForReactHydration(page.getByRole("button", { name: "Save password" }));
     await page.getByLabel("New password").fill("new-password-123");
     await page.getByLabel("Repeat password").fill("new-password-123");
     await page.getByRole("button", { name: "Save password" }).click();
@@ -94,6 +98,7 @@ test.describe("Auth critical flows", () => {
     });
 
     await page.goto("/en/sign-up");
+    await waitForReactHydration(page.getByRole("button", { name: "Create account" }));
     await page.getByLabel("Email").fill("collector@example.com");
     await page.locator('input[name="password"]').fill("correct horse battery staple");
     await page.getByRole("button", { name: "Create account" }).click();

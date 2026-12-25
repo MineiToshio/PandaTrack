@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAndLandOnDashboard, skipUnlessAuthenticatedEnv } from "./_helpers/auth";
 import { deleteDefaultProgressionSettings } from "./_helpers/dbCleanup";
+import { waitForReactHydration } from "./_helpers/hydration";
 
 /**
  * The collector's switch over the whole progression layer (`FR-12-38`, `AC-12-13`).
@@ -50,7 +51,9 @@ function hideProgressionSwitch(page: Page) {
 async function openPreferencesPane(page: Page): Promise<void> {
   await page.goto("/en/settings");
   const tablist = page.getByRole("tablist", { name: SETTINGS_TABLIST_NAME_REGEX }).first();
-  await tablist.getByRole("tab", { name: PREFERENCES_TAB_NAME_REGEX }).click();
+  const preferencesTab = tablist.getByRole("tab", { name: PREFERENCES_TAB_NAME_REGEX });
+  await waitForReactHydration(preferencesTab);
+  await preferencesTab.click();
   await expect(hideProgressionSwitch(page)).toBeVisible();
 }
 
