@@ -2,6 +2,7 @@ import { ROUTES } from "@/lib/constants";
 import { toListingSearchParams } from "@/lib/listingSearchParams";
 import type { ProductView } from "@/lib/data/orders/pendingProductsByStoreQueries";
 
+import { parsePaymentDue } from "@/lib/orders/paymentDue";
 import { DEFAULT_STORE_VIEW_SORT, type StoreViewSort } from "@/lib/orders/storeViewSort";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -11,10 +12,19 @@ function listParam(value: string | string[] | undefined): string[] {
   return [...new Set(values.map((item) => item.trim()).filter(Boolean))];
 }
 
-/** A calendar day from the URL (`YYYY-MM-DD`), or `""` when absent or malformed. */
+/** A calendar day from the URL (`YYYY-MM-DD`), or `""` when absent, malformed or not a real day. */
 function dayParam(value: string | string[] | undefined): string {
   const day = Array.isArray(value) ? value[0] : value;
-  return day && ISO_DAY.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00.000Z`)) ? day : "";
+  if (!day || !ISO_DAY.test(day)) return "";
+  // `Date.parse` rolls "2026-02-31" over to March instead of refusing it.
+  const time = Date.parse(`${day}T00:00:00.000Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day) ? day : "";
+}
+
+/** `overdue`, `none` or `YYYY-MM`, or `""` when absent or unknown. */
+function dueParam(value: string | string[] | undefined): string {
+  const due = (Array.isArray(value) ? value[0] : value) ?? "";
+  return parsePaymentDue(due) ? due : "";
 }
 
 /** Every product state, in the order the list shows them. */
@@ -65,8 +75,13 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
   const balance = raw.balance === "true";
   const overdue = raw.delLate === "true" || raw.delOverdue === "true";
   const fx = raw.fxPending === "true";
+  const ready = raw.ready === "true";
+  const due = dueParam(raw.due);
+  const paidFrom = dayParam(raw.paidFrom);
+  const paidTo = dayParam(raw.paidTo);
   const views = readProductViews(raw);
-  const defaultViews = query && !balance && !overdue && !fx ? PRODUCT_VIEWS : DEFAULT_VIEWS;
+  const isRefined = balance || overdue || fx || ready || due || paidFrom || paidTo;
+  const defaultViews = query && !isRefined ? PRODUCT_VIEWS : DEFAULT_VIEWS;
   return {
     views: views.length ? views : [...defaultViews],
     query,
@@ -81,6 +96,12 @@ export function parseProductListing(raw: Record<string, string | string[] | unde
     // Pending state itself, so the only arrival shortcut left is the one that says "late".
     overdue,
     fx,
+    /** Pending and waiting at the store. */
+    ready,
+    /** Open balances by when the money is needed: `overdue`, `none`, `YYYY-MM`, or `""`. */
+    due,
+    paidFrom,
+    paidTo,
   };
 }
 
@@ -99,8 +120,12 @@ export function canonicalProductListingHref(
   const previousViews = params.getAll("view");
   writeProductViews(params, filters.views);
   const canonicalViews = params.getAll("view");
-  if (!params.has("status") && previousViews.length === canonicalViews.length &&
-      previousViews.every((view, index) => view === canonicalViews[index])) return null;
+  if (
+    !params.has("status") &&
+    previousViews.length === canonicalViews.length &&
+    previousViews.every((view, index) => view === canonicalViews[index])
+  )
+    return null;
   params.delete("status");
   return `/${locale}${ROUTES.orders}?${params}`;
 }
@@ -117,7 +142,10 @@ export function countProductListingFilters(filters: ProductListingFilters): numb
     (filters.arrivalFrom || filters.arrivalTo ? 1 : 0) +
     (filters.overdue ? 1 : 0) +
     (filters.balance ? 1 : 0) +
-    (filters.fx ? 1 : 0)
+    (filters.fx ? 1 : 0) +
+    (filters.ready ? 1 : 0) +
+    (filters.due ? 1 : 0) +
+    (filters.paidFrom || filters.paidTo ? 1 : 0)
   );
 }
 
@@ -153,6 +181,10 @@ export function productListingHref(
   if (filters.balance) params.set("balance", "true");
   if (filters.overdue) params.set("delLate", "true");
   if (filters.fx) params.set("fxPending", "true");
+  if (filters.ready) params.set("ready", "true");
+  if (filters.due) params.set("due", filters.due);
+  if (filters.paidFrom) params.set("paidFrom", filters.paidFrom);
+  if (filters.paidTo) params.set("paidTo", filters.paidTo);
   if (sort !== DEFAULT_STORE_VIEW_SORT) params.set("sort", sort);
   const query = params.toString();
   return `/${locale}${ROUTES.orders}${query ? `?${query}` : ""}`;

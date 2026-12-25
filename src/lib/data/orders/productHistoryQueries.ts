@@ -38,6 +38,9 @@ export type ProductHistoryScope = {
   productTypes?: readonly string[];
   purchaseFrom?: Date | null;
   purchaseTo?: Date | null;
+  /** Inclusive days: keeps products with at least one payment assigned to them dated in the range. */
+  paidFrom?: Date | null;
+  paidTo?: Date | null;
 };
 
 export type ProductHistoryEntry = {
@@ -81,6 +84,20 @@ function scopeWhere(userId: string, scope: ProductHistoryScope): Prisma.Purchase
           purchaseDate: {
             ...(scope.purchaseFrom ? { gte: scope.purchaseFrom } : {}),
             ...(scope.purchaseTo ? { lte: scope.purchaseTo } : {}),
+          },
+        }
+      : {}),
+    ...(scope.paidFrom || scope.paidTo
+      ? {
+          paymentAllocations: {
+            some: {
+              payment: {
+                paymentDate: {
+                  ...(scope.paidFrom ? { gte: scope.paidFrom } : {}),
+                  ...(scope.paidTo ? { lte: scope.paidTo } : {}),
+                },
+              },
+            },
           },
         }
       : {}),

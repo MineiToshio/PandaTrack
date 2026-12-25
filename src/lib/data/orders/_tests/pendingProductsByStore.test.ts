@@ -4,7 +4,7 @@ import type { ProductHistoryEntry } from "../productHistoryQueries";
 const readProducts = vi.hoisted(() => vi.fn());
 const readProductHistory = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
-vi.mock("../productQueries", () => ({ readProducts }));
+vi.mock("../productQueries", async (importOriginal) => ({ ...(await importOriginal<object>()), readProducts }));
 vi.mock("../productHistoryQueries", () => ({ readProductHistory }));
 vi.mock("../storePaymentQueries", () => ({
   getStoreDebtByCurrency: async () => [{ storeId: "s2", currencyCode: "PEN", debtMinor: 0, openOrderDebtMinor: 0 }],

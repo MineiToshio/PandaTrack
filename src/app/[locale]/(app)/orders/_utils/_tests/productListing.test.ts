@@ -61,6 +61,32 @@ describe("Orders list scope in the URL", () => {
     });
   });
 
+  it("reads, counts and writes back the filters the money figures link to", () => {
+    const filters = parseProductListing({
+      view: ["pending", "received"],
+      ready: "true",
+      due: "2026-08",
+      paidFrom: "2026-07-01",
+      paidTo: "2026-07-31",
+    });
+    expect(filters).toMatchObject({ ready: true, due: "2026-08", paidFrom: "2026-07-01", paidTo: "2026-07-31" });
+    // Two states, ready, due and one payment range.
+    expect(countProductListingFilters(filters)).toBe(5);
+    const params = new URL(productListingHref("es", filters), "https://x.test").searchParams;
+    expect(parseProductListing({ ...Object.fromEntries(params), view: params.getAll("view") })).toEqual(filters);
+    for (const due of ["overdue", "none"]) expect(parseProductListing({ due }).due).toBe(due);
+  });
+
+  it("ignores invalid values of those filters, so the list stays as if they were not there", () => {
+    for (const raw of [
+      { ready: "yes", due: "august", paidFrom: "yesterday", paidTo: "2026-02-31" },
+      { due: "2026-13" },
+      { due: "2026-08-01", paidTo: "" },
+    ]) {
+      expect(parseProductListing(raw)).toEqual(parseProductListing({}));
+    }
+  });
+
   it("writes and counts the pending filter on the default list", () => {
     expect(countProductListingFilters(parseProductListing({}))).toBe(1);
     expect(productListingHref("es", parseProductListing({}))).toBe("/es/orders?view=pending");
@@ -101,6 +127,10 @@ describe("Estado filter and the effective scope", () => {
     expect(scopeOf({ sq: "chainsaw", balance: "true" })).toEqual(["pending"]);
     expect(scopeOf({ sq: "chainsaw", delLate: "true" })).toEqual(["pending"]);
     expect(scopeOf({ sq: "chainsaw", fxPending: "true" })).toEqual(["pending"]);
+    expect(scopeOf({ sq: "chainsaw", ready: "true" })).toEqual(["pending"]);
+    expect(scopeOf({ sq: "chainsaw", due: "overdue" })).toEqual(["pending"]);
+    expect(scopeOf({ sq: "chainsaw", paidFrom: "2026-07-01" })).toEqual(["pending"]);
+    expect(scopeOf({ sq: "chainsaw", due: "nonsense" })).toEqual(["pending", "received", "cancelled"]);
     expect(scopeOf({ view: "received", balance: "true" })).toEqual(["received"]);
   });
 
@@ -143,6 +173,19 @@ describe("filter drawer values", () => {
   it("round-trips the applied scope through the drawer, keeping the search outside it", () => {
     const filters = parseProductListing({ store: "s1", sq: "gojo", deliveryFrom: "2026-03-01", balance: "true" });
     expect(filtersFromDrawerValues(drawerValuesFromFilters(filters), filters)).toEqual(filters);
+  });
+
+  it("keeps the filters that have no section when another one changes, and clears them with the rest", () => {
+    const filters = parseProductListing({
+      ready: "true",
+      due: "overdue",
+      paidFrom: "2026-07-01",
+      paidTo: "2026-07-31",
+    });
+    const values = drawerValuesFromFilters(filters);
+    expect(filtersFromDrawerValues(values, filters)).toEqual(filters);
+    expect(filtersFromDrawerValues({ ...values, stores: ["s1"] }, filters)).toEqual({ ...filters, stores: ["s1"] });
+    expect(countProductListingFilters(clearedProductListingFilters(filters))).toBe(0);
   });
 
   it("lets the late shortcut replace an explicit arrival range", () => {

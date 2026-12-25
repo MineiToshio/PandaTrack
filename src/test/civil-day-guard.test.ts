@@ -136,7 +136,7 @@ describe("civil-day guard", () => {
   it("shares the server day between product filtering and the store summary", () => {
     expect(readSource(ORDERS_PAGE)).toContain("today={today}");
     expect(readSource(ORDERS_PAGE)).toMatch(/getPendingProductsByStore\(userId, \{[\s\S]*?today,/);
-    expect(readSource(STORE_LIST_QUERY)).toContain("}, today)");
+    expect(readSource(STORE_LIST_QUERY)).toContain("resolveArrivalState(arrival, today)");
     expect(readSource(STORE_GROUP)).toContain(
       "countOverdueProducts(group.pendingProducts.filter((product) => !product.isCancelled), today)",
     );

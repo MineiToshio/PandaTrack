@@ -161,6 +161,12 @@ export function projectProduct(row: ProductRow) {
 
 export type Product = ReturnType<typeof projectProduct>;
 
+/** Neither received nor cancelled: the products the Orders list calls pending and debt is owed on. */
+export const OPEN_PRODUCT_WHERE = {
+  cancelledAt: null,
+  deliveryItems: { none: { delivery: { status: "DELIVERED" } } },
+} as const satisfies Prisma.PurchasedProductWhereInput;
+
 export async function readProducts(
   userId: string,
   where: Prisma.PurchasedProductWhereInput = {},
@@ -220,6 +226,7 @@ export function projectDebtProduct(row: DebtProductRow, allocatedByPaymentId: Re
   }
   assertCapacity(row, paid);
   return {
+    id: row.id,
     storeId: row.storeId,
     currencyCode: row.currencyCode,
     cancelledAt: row.cancelledAt,

@@ -5,6 +5,11 @@ import { isAllProductViews, normalizeProductViews, PRODUCT_VIEWS, type ProductLi
 /** Switch values of the drawer's Payment and Exchange-rate sections. */
 export const BALANCE_FLAG = "withBalance";
 export const FX_FLAG = "fxPending";
+/**
+ * Refinements that arrive by link and have no section in the drawer. They travel with its values so
+ * applying another section keeps them and clearing the drawer drops them.
+ */
+const READY_FLAG = "ready";
 /** The expected-arrival section's one quick state: the window has passed and nothing arrived. */
 export const ARRIVAL_LATE_CHOICE = "late";
 
@@ -52,6 +57,9 @@ export function drawerValuesFromFilters(filters: ProductListingFilters): FilterD
       : { from: filters.arrivalFrom || undefined, to: filters.arrivalTo || undefined },
     paymentFlags: filters.balance ? [BALANCE_FLAG] : [],
     fxFlags: filters.fx ? [FX_FLAG] : [],
+    readyFlags: filters.ready ? [READY_FLAG] : [],
+    due: filters.due ? [filters.due] : [],
+    paidRange: { from: filters.paidFrom || undefined, to: filters.paidTo || undefined },
   };
 }
 
@@ -73,6 +81,7 @@ export function filtersFromDrawerValues(
 ): ProductListingFilters {
   const purchase = dayRange(values.purchaseRange);
   const arrival = dayRange(values.arrivalRange);
+  const paid = dayRange(values.paidRange);
   const late = arrival.choice === ARRIVAL_LATE_CHOICE;
   const views = normalizeProductViews(strings(values.state));
   return {
@@ -87,6 +96,10 @@ export function filtersFromDrawerValues(
     overdue: late,
     balance: strings(values.paymentFlags).includes(BALANCE_FLAG),
     fx: strings(values.fxFlags).includes(FX_FLAG),
+    ready: strings(values.readyFlags).includes(READY_FLAG),
+    due: strings(values.due)[0] ?? "",
+    paidFrom: paid.from ?? "",
+    paidTo: paid.to ?? "",
   };
 }
 

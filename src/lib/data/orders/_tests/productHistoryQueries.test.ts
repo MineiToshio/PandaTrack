@@ -76,6 +76,16 @@ describe("readProductHistory", () => {
     ]);
   });
 
+  it("filters by payment day in the database without narrowing what each product has paid", async () => {
+    const from = new Date("2026-07-01T00:00:00Z");
+    const to = new Date("2026-07-31T00:00:00Z");
+    await readProductHistory("u", { kinds: ["received"], paidFrom: from, paidTo: to });
+    const { where } = db.purchasedProduct.findMany.mock.calls[0][0];
+    expect(where.paymentAllocations).toEqual({ some: { payment: { paymentDate: { gte: from, lte: to } } } });
+    const sums = db.paymentAllocation.groupBy.mock.calls[0][0];
+    expect(Object.keys(sums.where)).toEqual(["userId", "purchasedProduct"]);
+  });
+
   it("skips the payment sums when only cancelled products are asked for", async () => {
     db.purchasedProduct.findMany.mockResolvedValue([]);
     await readProductHistory("u", { kinds: ["cancelled"] });
