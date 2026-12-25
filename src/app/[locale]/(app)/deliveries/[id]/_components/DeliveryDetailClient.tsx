@@ -77,7 +77,7 @@ export default function DeliveryDetailClient({
 }: DeliveryDetailClientProps) {
   const router = useRouter();
   const t = useTranslations("deliveries");
-  const tArrival = useTranslations("orders.detail.quickArrival");
+  const tArrival = useTranslations("quickArrival");
   const tPayment = useTranslations("orders.detail.storePayment");
   const { addToast } = useToast();
   const { announceProgression } = useProgressionFeedback();

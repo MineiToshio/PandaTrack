@@ -47,7 +47,7 @@ const BASE_PROPS = {
   orderId: "order-1",
   humanReadableId: "ORD-20260716-03",
   storeName: "AmiAmi",
-  items: [{ id: "item-1", name: "Nendoroid Miku" }],
+  items: [{ id: "item-1", name: "Nendoroid Miku", quantity: 1 }],
   baseCurrencyCode: "PEN",
   locale: "es",
   listKey: "overdue",
@@ -87,7 +87,7 @@ describe("DashboardActivityQuickArrival", () => {
     render(<DashboardActivityQuickArrival {...BASE_PROPS} />);
 
     await userEvent.click(screen.getByRole("button", { name: "activity.quickArrival.ariaLabel" }));
-    const confirm = screen.getByRole("button", { name: "detail.quickArrival.confirm" });
+    const confirm = screen.getByRole("button", { name: "confirm" });
     await waitFor(() => expect(confirm).toBeEnabled());
     await userEvent.click(confirm);
 
@@ -102,10 +102,7 @@ describe("DashboardActivityQuickArrival", () => {
     );
     // Server-derived lists: the row disappears on refresh rather than being patched locally.
     expect(refreshMock).toHaveBeenCalled();
-    expect(addToastMock).toHaveBeenCalledWith(
-      "detail.quickArrival.toast.success",
-      expect.objectContaining({ variant: "success" }),
-    );
+    expect(addToastMock).toHaveBeenCalledWith("toast.success", expect.objectContaining({ variant: "success" }));
   });
 
   it("surfaces a refusal as an error toast and does not refresh", async () => {
@@ -113,12 +110,12 @@ describe("DashboardActivityQuickArrival", () => {
     render(<DashboardActivityQuickArrival {...BASE_PROPS} />);
 
     await userEvent.click(screen.getByRole("button", { name: "activity.quickArrival.ariaLabel" }));
-    const confirm = screen.getByRole("button", { name: "detail.quickArrival.confirm" });
+    const confirm = screen.getByRole("button", { name: "confirm" });
     await waitFor(() => expect(confirm).toBeEnabled());
     await userEvent.click(confirm);
 
     expect(addToastMock).toHaveBeenCalledWith(
-      "detail.quickArrival.error.PRODUCT_NOT_ELIGIBLE",
+      "error.PRODUCT_NOT_ELIGIBLE",
       expect.objectContaining({ variant: "error" }),
     );
     expect(refreshMock).not.toHaveBeenCalled();

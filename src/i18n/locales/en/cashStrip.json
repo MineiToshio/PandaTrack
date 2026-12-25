@@ -1,0 +1,9 @@
+{
+  "notice": {
+    "label": "Received with no payment recorded",
+    "body": "<strong>{amount}</strong> for things you already received, with no payment recorded.",
+    "notDebt": "It does not count as debt. That is why You owe and Paid do not add up to Product value.",
+    "chooseStore": "Pick the store and record its payment.",
+    "register": "Record payment"
+  }
+}

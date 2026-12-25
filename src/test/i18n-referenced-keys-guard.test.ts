@@ -56,7 +56,7 @@ const CATALOGS: Record<string, Set<string>> = Object.fromEntries(LOCALES.map((lo
  *
  * Each entry is hand-traced from a `` t(`<prefix>.${code}`) `` call site back to the union that can
  * produce that code, because every action in between widens `error` to `string`. Adding a dynamic
- * error surface under `orders` without adding an entry here fails the coverage test below.
+ * error surface under `orders` or `quickArrival` without adding an entry here fails the coverage test below.
  */
 const REFUSAL_UNIONS: Array<{ file: string; type: string; prefix: string }> = [
   { file: "src/lib/data/orders/orderMutations.ts", type: "CreateOrderResult", prefix: "orders.error" },
@@ -69,12 +69,12 @@ const REFUSAL_UNIONS: Array<{ file: string; type: string; prefix: string }> = [
   {
     file: "src/lib/data/deliveries/deliveryMutations.ts",
     type: "CreateDeliveryResult",
-    prefix: "orders.detail.quickArrival.error",
+    prefix: "quickArrival.error",
   },
   { file: "src/lib/orders/payProducts.types.ts", type: "PayConflictReason", prefix: "payProducts.conflict" },
 ];
 
-/** `` `error.${x}` `` / `` `detail.quickArrival.error.${x}` `` — the static half of a dynamic key. */
+/** `` `error.${x}` `` / `` `detail.storePayment.error.${x}` `` — the static half of a dynamic key. */
 const DYNAMIC_ERROR_TEMPLATE = /`((?:[A-Za-z]\w*\.)*error)\.\$\{/g;
 
 describe("i18n referenced keys", () => {
@@ -129,7 +129,7 @@ describe("i18n referenced keys", () => {
     ).toEqual([]);
   });
 
-  it("has a registered union behind every dynamic error surface in the orders namespace", () => {
+  it("has a registered union behind every dynamic error surface in the orders and arrival namespaces", () => {
     const registeredPrefixes = new Set(REFUSAL_UNIONS.map((entry) => entry.prefix));
     const unregistered: string[] = [];
 
@@ -138,7 +138,7 @@ describe("i18n referenced keys", () => {
       const namespaces = [...boundNamespaces(maskComments(source)).values()]
         .filter((value): value is Set<string> => value !== null)
         .flatMap((value) => [...value]);
-      if (!namespaces.some((namespace) => namespace === "orders" || namespace.startsWith("orders."))) continue;
+      if (!namespaces.some((namespace) => /^(?:orders|quickArrival)(?:\.|$)/.test(namespace))) continue;
 
       DYNAMIC_ERROR_TEMPLATE.lastIndex = 0;
       let match: RegExpExecArray | null;

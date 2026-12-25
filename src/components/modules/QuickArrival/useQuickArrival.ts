@@ -51,7 +51,7 @@ type UseQuickArrivalParams = {
  * offers `Retry` and persists its intent so the affordance survives navigation to delivery detail.
  */
 export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuickArrivalParams) {
-  const t = useTranslations("orders");
+  const t = useTranslations("quickArrival");
   // Shared store-payment error copy (MAJOR F7, 2026-08-20 review): a "refused" money outcome carries
   // a `SettlementPaymentError` code, and this namespace already has copy for every one of them
   // (`orders.detail.storePayment.error.*`), so a refusal reuses it instead of a second, drifting set.
@@ -83,12 +83,12 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
       }).then(
         (result) => {
           if (!result.ok) {
-            addToast(t("detail.quickArrival.error.server_error"), { variant: "error" });
+            addToast(t("error.server_error"), { variant: "error" });
             return;
           }
           if (result.noLongerPending) {
             clearPendingSettlement(deliveryId);
-            addToast(t("detail.quickArrival.settlement.noLongerPending"), { variant: "neutral" });
+            addToast(t("settlement.noLongerPending"), { variant: "neutral" });
             return;
           }
 
@@ -101,7 +101,7 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
             clearPendingSettlement(deliveryId);
             const key = `error.${refusedOutcome.error}` as const;
             addToast(
-              t("detail.quickArrival.settlement.refused", {
+              t("settlement.refused", {
                 reason: tPayment.has(key as never) ? tPayment(key as never) : tPayment("error.server_error"),
               }),
               { variant: "error" },
@@ -111,10 +111,10 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
 
           const stillPending = result.outcomes.some((outcome) => outcome.status === "pending");
           if (stillPending) {
-            addToast(t("detail.quickArrival.settlement.retryFailed"), {
+            addToast(t("settlement.retryFailed"), {
               variant: "error",
               action: {
-                label: t("detail.quickArrival.settlement.retry"),
+                label: t("settlement.retry"),
                 onClick: () => retryPendingRef.current(deliveryId, entry),
               },
             });
@@ -123,9 +123,7 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
           clearPendingSettlement(deliveryId);
           const settledLabel = formatSettledTotals(result.outcomes, locale);
           addToast(
-            settledLabel
-              ? t("detail.quickArrival.settlement.confirmation", { amount: settledLabel })
-              : t("detail.quickArrival.toast.success", { count: 1 }),
+            settledLabel ? t("settlement.confirmation", { amount: settledLabel }) : t("toast.success", { count: 1 }),
             { variant: "success" },
           );
           router.refresh();
@@ -136,7 +134,7 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
           // established pattern in `StoreGroupedView.handleSubmitArrival`), never a chained `catch`,
           // which would also swallow whatever the success handler throws. The pending entry is left
           // in place so the collector can retry again from the same toast action.
-          addToast(t("detail.quickArrival.error.server_error"), { variant: "error" });
+          addToast(t("error.server_error"), { variant: "error" });
         },
       );
     },
@@ -154,8 +152,8 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
         (result) => {
           if (!result.ok) {
             if (result.error === "STALE_PREVIEW") return "STALE_PREVIEW" as const;
-            const key = `detail.quickArrival.error.${result.error}` as const;
-            addToast(t.has(key as never) ? t(key as never) : t("detail.quickArrival.error.server_error"), {
+            const key = `error.${result.error}` as const;
+            addToast(t.has(key as never) ? t(key as never) : t("error.server_error"), {
               variant: "error",
             });
             return;
@@ -171,10 +169,10 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
           // included, so each of them announces what it credited after raising its own toast. Only
           // one branch ever runs, so the collector sees the announcement exactly once.
           if (refusedOutcome) {
-            addToast(t("detail.quickArrival.toast.success", { count: result.productCount }), { variant: "success" });
+            addToast(t("toast.success", { count: result.productCount }), { variant: "success" });
             const key = `error.${refusedOutcome.error}` as const;
             addToast(
-              t("detail.quickArrival.settlement.refused", {
+              t("settlement.refused", {
                 reason: tPayment.has(key as never) ? tPayment(key as never) : tPayment("error.server_error"),
               }),
               { variant: "error" },
@@ -198,10 +196,10 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
               createdAt: new Date().toISOString(),
             };
             writePendingSettlement(entry);
-            addToast(t("detail.quickArrival.toast.success", { count: input.productIds.length }), {
+            addToast(t("toast.success", { count: input.productIds.length }), {
               variant: "success",
               action: {
-                label: t("detail.quickArrival.settlement.retry"),
+                label: t("settlement.retry"),
                 onClick: () => retryPending(result.deliveryId, entry),
               },
             });
@@ -213,12 +211,12 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
           const settledLabel = formatSettledTotals(result.moneyOutcomes, locale);
           addToast(
             settledLabel
-              ? t("detail.quickArrival.settlement.confirmation", { amount: settledLabel })
-              : t("detail.quickArrival.toast.success", { count: input.productIds.length }),
+              ? t("settlement.confirmation", { amount: settledLabel })
+              : t("toast.success", { count: input.productIds.length }),
             {
               variant: "success",
               action: {
-                label: t("detail.quickArrival.toast.viewDelivery"),
+                label: t("toast.viewDelivery"),
                 onClick: () => router.push(`/${locale}${ROUTES.deliveries}/${result.deliveryId}`),
               },
             },
@@ -231,7 +229,7 @@ export function useQuickArrival({ orderId, locale, source, sourceList }: UseQuic
           // is not a refusal the server described, it is no answer at all. Deliberately the SECOND
           // argument of `then`, never a chained `.catch`, which would also swallow whatever the success
           // handler above throws.
-          addToast(t("detail.quickArrival.error.server_error"), { variant: "error" });
+          addToast(t("error.server_error"), { variant: "error" });
         },
       );
     },

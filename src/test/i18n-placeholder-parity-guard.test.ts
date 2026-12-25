@@ -224,9 +224,9 @@ describe("i18n placeholder parity", () => {
       const t = useTranslations("orders");
       function Row() {
         return [
-          t("detail.quickArrival.title", vars),
+          t("detail.storePayment.title", vars),
           t.rich("detail.items.title", { strong: (chunks) => chunks }),
-          t("detail.quickArrival.title", { ...rest }),
+          t("detail.storePayment.title", { ...rest }),
         ];
       }
     `;

@@ -1,0 +1,9 @@
+{
+  "notice": {
+    "label": "Recibido sin pago registrado",
+    "body": "<strong>{amount}</strong> de algo que ya te llegó, sin pago registrado.",
+    "notDebt": "No cuenta como deuda. Por eso Debes y Pagado no llegan a sumar el Valor de productos.",
+    "chooseStore": "Elige la tienda y registra su pago.",
+    "register": "Registrar pago"
+  }
+}

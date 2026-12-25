@@ -59,9 +59,9 @@ vi.mock("@/components/modules/Modal/Modal", () => ({
 }));
 
 const ITEMS = [
-  { id: "item-1", name: "Nendoroid Miku" },
-  { id: "item-2", name: "Figma Rem" },
-  { id: "item-3", name: "Scale Figure Asuka" },
+  { id: "item-1", name: "Nendoroid Miku", quantity: 1 },
+  { id: "item-2", name: "Figma Rem", quantity: 1 },
+  { id: "item-3", name: "Scale Figure Asuka", quantity: 1 },
 ];
 
 function renderModal(overrides: Partial<React.ComponentProps<typeof QuickArrivalModal>> = {}) {
@@ -90,7 +90,7 @@ describe("QuickArrivalModal", () => {
   it("preselects every eligible product so the whole-box case is one tap", async () => {
     const { onSubmit, onClose } = renderModal();
 
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirmCount/ }));
+    await userEvent.click(screen.getByRole("button", { name: /confirmCount/ }));
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0].productIds).toEqual(["item-1", "item-2", "item-3"]);
@@ -110,7 +110,7 @@ describe("QuickArrivalModal", () => {
     const { onSubmit } = renderModal();
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Figma Rem" }));
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirmCount/ }));
+    await userEvent.click(screen.getByRole("button", { name: /confirmCount/ }));
 
     expect(onSubmit.mock.calls[0][0].productIds).toEqual(["item-1", "item-3"]);
   });
@@ -118,17 +118,23 @@ describe("QuickArrivalModal", () => {
   it("refuses to submit with nothing selected", async () => {
     const { onSubmit, onClose } = renderModal();
 
-    await userEvent.click(screen.getByRole("button", { name: "detail.quickArrival.selectNone" }));
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirmCount/ }));
+    await userEvent.click(screen.getByRole("button", { name: "selectNone" }));
+    await userEvent.click(screen.getByRole("button", { name: /confirmCount/ }));
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
 
   it("renders no product picker for a single-product order", () => {
-    renderModal({ items: [ITEMS[0]] });
+    renderModal({ items: [ITEMS[0]], orderId: "order-1" });
 
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("lists a store-scoped selection of one product without being asked to", () => {
+    renderModal({ items: [ITEMS[0]] });
+
+    expect(screen.getByRole("checkbox", { name: "Nendoroid Miku" })).toBeInTheDocument();
   });
 
   it("keeps the count and the list for a hand-picked selection of exactly one product", () => {
@@ -139,14 +145,14 @@ describe("QuickArrivalModal", () => {
     renderModal({ items: [ITEMS[0]], alwaysListItems: true });
 
     expect(screen.getByRole("checkbox", { name: "Nendoroid Miku" })).toBeInTheDocument();
-    expect(screen.getByText(/detail\.quickArrival\.selectedCount/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /detail\.quickArrival\.confirmCount/ })).toBeInTheDocument();
+    expect(screen.getByText(/selectedCount/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /confirmCount/ })).toBeInTheDocument();
   });
 
   it("defaults the arrival date to today and records no shipping cost", async () => {
     const { onSubmit } = renderModal();
 
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirmCount/ }));
+    await userEvent.click(screen.getByRole("button", { name: /confirmCount/ }));
 
     const payload = onSubmit.mock.calls[0][0];
     const today = new Date();
@@ -161,7 +167,7 @@ describe("QuickArrivalModal", () => {
   it("states the collapsed defaults on screen instead of applying them silently", () => {
     renderModal();
 
-    expect(screen.getByText("detail.quickArrival.shipping.defaultsNotice")).toBeInTheDocument();
+    expect(screen.getByText("shipping.defaultsNotice")).toBeInTheDocument();
   });
 
   it("keeps the shipping details collapsed until asked for", async () => {
@@ -169,12 +175,9 @@ describe("QuickArrivalModal", () => {
 
     expect(screen.queryByLabelText(/quickArrival.costLabel/)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "detail.quickArrival.shipping.show" }));
+    await userEvent.click(screen.getByRole("button", { name: "shipping.show" }));
 
-    expect(screen.getByRole("button", { name: "detail.quickArrival.shipping.hide" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "shipping.hide" })).toHaveAttribute("aria-expanded", "true");
   });
 });
 
@@ -187,19 +190,19 @@ describe("QuickArrivalModal products it cannot offer", () => {
   it("states how many products already shipped or arrived", () => {
     renderModal({ settledItemCount: 1 });
 
-    expect(screen.getByText(/detail\.quickArrival\.settledNotListed/)).toBeInTheDocument();
+    expect(screen.getByText(/settledNotListed/)).toBeInTheDocument();
   });
 
   it("says nothing when every product is still offerable", () => {
     renderModal({ settledItemCount: 0 });
 
-    expect(screen.queryByText(/detail\.quickArrival\.settledNotListed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/settledNotListed/)).not.toBeInTheDocument();
   });
 
   it("says nothing when the caller does not know the count", () => {
     renderModal();
 
-    expect(screen.queryByText(/detail\.quickArrival\.settledNotListed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/settledNotListed/)).not.toBeInTheDocument();
   });
 });
 
@@ -211,9 +214,9 @@ describe("QuickArrivalModal products it cannot offer", () => {
  */
 describe("QuickArrivalModal over a store-scoped selection", () => {
   const CROSS_ORDER_ITEMS = [
-    { id: "item-1", name: "Nendoroid Miku", orderLabel: "PED-001" },
-    { id: "item-2", name: "Figma Rem", orderLabel: "PED-002" },
-    { id: "item-3", name: "Scale Figure Asuka", orderLabel: "PED-001" },
+    { id: "item-1", name: "Nendoroid Miku", quantity: 1, orderLabel: "PED-001" },
+    { id: "item-2", name: "Figma Rem", quantity: 1, orderLabel: "PED-002" },
+    { id: "item-3", name: "Scale Figure Asuka", quantity: 1, orderLabel: "PED-001" },
   ];
 
   beforeEach(() => {
@@ -246,8 +249,8 @@ describe("QuickArrivalModal over a store-scoped selection", () => {
     // Named groups only: the picker's own <fieldset> also carries the implicit `group` role.
     const groups = screen.getAllByRole("group", { name: /orderGroupLabel/ });
     expect(groups).toHaveLength(2);
-    expect(groups[0]).toHaveAccessibleName('detail.quickArrival.orderGroupLabel|{"code":"PED-001"}');
-    expect(groups[1]).toHaveAccessibleName('detail.quickArrival.orderGroupLabel|{"code":"PED-002"}');
+    expect(groups[0]).toHaveAccessibleName('orderGroupLabel|{"code":"PED-001"}');
+    expect(groups[1]).toHaveAccessibleName('orderGroupLabel|{"code":"PED-002"}');
     // Order preserved inside each group, and every product still reachable as its own checkbox.
     expect(
       within(groups[0])
@@ -260,14 +263,14 @@ describe("QuickArrivalModal over a store-scoped selection", () => {
   it("warns that a single delivery will be created, with the product count", () => {
     renderModal({ items: CROSS_ORDER_ITEMS });
 
-    expect(screen.getByText('detail.quickArrival.multiOrderNotice|{"count":3}')).toBeInTheDocument();
+    expect(screen.getByText('multiOrderNotice|{"count":3}')).toBeInTheDocument();
   });
 
   it("does not group or warn when every selected product comes from the same order", () => {
     renderModal({
       items: [
-        { id: "item-1", name: "Nendoroid Miku", orderLabel: "PED-001" },
-        { id: "item-2", name: "Figma Rem", orderLabel: "PED-001" },
+        { id: "item-1", name: "Nendoroid Miku", quantity: 1, orderLabel: "PED-001" },
+        { id: "item-2", name: "Figma Rem", quantity: 1, orderLabel: "PED-001" },
       ],
     });
 
@@ -316,12 +319,12 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
     getSettlementContextActionMock.mockResolvedValueOnce(preview(5000, "a")).mockResolvedValue(preview(6500, "b"));
     const submit = vi.fn().mockResolvedValueOnce("STALE_PREVIEW").mockResolvedValue(undefined);
     const { onClose } = renderModal({ items: SINGLE_ITEM, orderId: "order-1", onSubmit: submit });
-    const confirm = () => screen.getByRole("button", { name: /detail\.quickArrival\.confirm/ });
+    const confirm = () => screen.getByRole("button", { name: /confirm/ });
 
     await screen.findByText(/settlement\.detail.*50/);
     await userEvent.click(confirm());
     await screen.findByText(/settlement\.detail.*65/);
-    expect(screen.getByRole("alert")).toHaveTextContent("detail.quickArrival.error.STALE_PREVIEW");
+    expect(screen.getByRole("alert")).toHaveTextContent("error.STALE_PREVIEW");
     expect(onClose).not.toHaveBeenCalled();
     expect(submit).toHaveBeenCalledTimes(1);
     expect(getSettlementContextActionMock.mock.calls[1][0]).toEqual(getSettlementContextActionMock.mock.calls[0][0]);
@@ -329,7 +332,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
     await userEvent.click(confirm());
     expect(submit.mock.calls[1][0].settlementIntents[0].previewVersion).toBe("b".repeat(64));
   });
-  const SINGLE_ITEM = [{ id: "item-1", name: "Nendoroid Miku", orderId: "order-1" }];
+  const SINGLE_ITEM = [{ id: "item-1", name: "Nendoroid Miku", quantity: 1, orderId: "order-1" }];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -353,9 +356,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
     renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
     await waitFor(() => expect(getSettlementContextActionMock).toHaveBeenCalled());
-    expect(
-      screen.queryByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "settlement.checkboxLabel" })).not.toBeInTheDocument();
   });
 
   it("pre-marks the checkbox when the arrival closes the order and no unassigned money exists", async () => {
@@ -375,7 +376,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    const checkbox = await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
+    const checkbox = await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
     expect(checkbox).toBeChecked();
   });
 
@@ -396,7 +397,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    const checkbox = await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
+    const checkbox = await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
     expect(checkbox).toBeChecked();
     expect(screen.getByText(/settlement\.appliedUnassigned/)).toBeInTheDocument();
   });
@@ -418,7 +419,7 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    const checkbox = await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
+    const checkbox = await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
     expect(checkbox).not.toBeChecked();
   });
 
@@ -439,8 +440,8 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     renderModal({ items: SINGLE_ITEM, orderId: "order-1", storeName: "AmiAmi" });
 
-    await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
-    await userEvent.click(screen.getByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" }));
+    await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+    await userEvent.click(screen.getByRole("checkbox", { name: "settlement.checkboxLabel" }));
     expect(screen.getByText(/settlement\.unassignedNotice/)).toBeInTheDocument();
   });
 
@@ -461,10 +462,10 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
-    expect(screen.getByText("detail.quickArrival.settlement.reasonMissingPrice")).toBeInTheDocument();
+    await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+    expect(screen.getByText("settlement.reasonMissingPrice")).toBeInTheDocument();
     expect(screen.getByText(/settlement\.reference/)).toBeInTheDocument();
-    const amountInput = screen.getByPlaceholderText("detail.quickArrival.costPlaceholder");
+    const amountInput = screen.getByPlaceholderText("costPlaceholder");
     expect(amountInput).toHaveValue("");
   });
 
@@ -485,8 +486,8 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     const { onSubmit } = renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirm/ }));
+    await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+    await userEvent.click(screen.getByRole("button", { name: /confirm/ }));
 
     expect(onSubmit).not.toHaveBeenCalled();
   });
@@ -508,12 +509,12 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     const { onSubmit } = renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
-    await userEvent.type(screen.getByPlaceholderText("detail.quickArrival.costPlaceholder"), amount);
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirm/ }));
+    await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+    await userEvent.type(screen.getByPlaceholderText("costPlaceholder"), amount);
+    await userEvent.click(screen.getByRole("button", { name: /confirm/ }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("detail.quickArrival.settlement.validation.amountRequired")).toBeVisible();
+    expect(screen.getByText("settlement.validation.amountRequired")).toBeVisible();
   });
 
   it("submits the computed amount's order id as a settlement intent, with the settlement date defaulted to the arrival date", async () => {
@@ -534,8 +535,8 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     const { onSubmit } = renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirm/ }));
+    await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+    await userEvent.click(screen.getByRole("button", { name: /confirm/ }));
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     const payload = onSubmit.mock.calls[0][0];
@@ -564,9 +565,9 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     const { onSubmit } = renderModal({ items: SINGLE_ITEM, orderId: "order-1" });
 
-    await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
-    await userEvent.click(screen.getByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" }));
-    await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirm/ }));
+    await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+    await userEvent.click(screen.getByRole("checkbox", { name: "settlement.checkboxLabel" }));
+    await userEvent.click(screen.getByRole("button", { name: /confirm/ }));
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
     const payload = onSubmit.mock.calls[0][0];
@@ -583,8 +584,8 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
   // figure for every eligible product regardless of what was actually still checked.
   it("re-fetches the settlement preview with the NARROWED selection when a product is deselected", async () => {
     const MULTI_ITEMS = [
-      { id: "item-1", name: "Nendoroid Miku", orderId: "order-1" },
-      { id: "item-2", name: "Figma Rem", orderId: "order-1" },
+      { id: "item-1", name: "Nendoroid Miku", quantity: 1, orderId: "order-1" },
+      { id: "item-2", name: "Figma Rem", quantity: 1, orderId: "order-1" },
     ];
     getSettlementContextActionMock.mockResolvedValue({
       ok: true,
@@ -630,15 +631,13 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     await waitFor(() => expect(getSettlementContextActionMock).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
-    expect(
-      screen.queryByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "settlement.checkboxLabel" })).not.toBeInTheDocument();
   });
 
   it("shows the loading state instead of a stale figure while the debounced re-fetch is pending", async () => {
     const MULTI_ITEMS = [
-      { id: "item-1", name: "Nendoroid Miku", orderId: "order-1" },
-      { id: "item-2", name: "Figma Rem", orderId: "order-1" },
+      { id: "item-1", name: "Nendoroid Miku", quantity: 1, orderId: "order-1" },
+      { id: "item-2", name: "Figma Rem", quantity: 1, orderId: "order-1" },
     ];
     getSettlementContextActionMock.mockResolvedValue({
       ok: true,
@@ -659,15 +658,15 @@ describe("QuickArrivalModal settlement on arrival (WO-08)", () => {
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Figma Rem" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent("detail.quickArrival.settlement.loading");
+    expect(screen.getByRole("status")).toHaveTextContent("settlement.loading");
   });
 });
 
 it.each(["90071992547410", "10000000"])("refuses an out-of-range shipping cost %s", async (value) => {
   const { onSubmit } = renderModal();
-  await userEvent.click(screen.getByRole("button", { name: "detail.quickArrival.shipping.show" }));
-  await userEvent.type(screen.getByPlaceholderText("detail.quickArrival.costPlaceholder"), value);
-  await userEvent.click(screen.getByRole("button", { name: /detail\.quickArrival\.confirmCount/ }));
+  await userEvent.click(screen.getByRole("button", { name: "shipping.show" }));
+  await userEvent.type(screen.getByPlaceholderText("costPlaceholder"), value);
+  await userEvent.click(screen.getByRole("button", { name: /confirmCount/ }));
   expect(onSubmit).not.toHaveBeenCalled();
-  expect(screen.getByText("detail.quickArrival.validation.costInvalid")).toBeInTheDocument();
+  expect(screen.getByText("validation.costInvalid")).toBeInTheDocument();
 });

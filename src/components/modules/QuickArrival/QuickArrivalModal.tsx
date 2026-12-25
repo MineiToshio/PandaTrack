@@ -25,6 +25,8 @@ import type { QuickArrivalSubmitInput } from "./useQuickArrival";
 export type QuickArrivalItem = {
   id: string;
   name: string;
+  /** Units bought of this product. */
+  quantity: number;
   /**
    * Source order code (`PED-*`), set only when the selection can span more than one order (the
    * store-scoped arrival). Absent on the per-order launchers, where every product shares the order
@@ -56,7 +58,8 @@ export type QuickArrivalModalProps = {
    */
   settledItemCount?: number;
   /**
-   * Keeps the count and the full list on screen even for a single product.
+   * Keeps the count and the full list on screen even for a single product. No launcher sets it: a
+   * store-scoped selection, which has no `orderId`, gets it by default.
    *
    * The per-order launchers preselect every eligible product themselves, so with one product the
    * list is a checkbox the collector has no reason to touch and the sentence naming the product
@@ -134,15 +137,15 @@ export default function QuickArrivalModal({
   subtitle,
   items,
   settledItemCount = 0,
-  alwaysListItems = false,
   initiallySettled = true,
   baseCurrencyCode,
   locale,
   orderId,
+  alwaysListItems = !orderId,
   storeName,
   onSubmit,
 }: QuickArrivalModalProps) {
-  const t = useTranslations("orders");
+  const t = useTranslations("quickArrival");
   const tCurrencies = useTranslations("orders.currencies");
 
   const isSingleItem = items.length === 1 && !alwaysListItems;
@@ -292,30 +295,30 @@ export default function QuickArrivalModal({
 
   const validate = useCallback((): boolean => {
     const next: Record<string, string | null> = {};
-    if (selectedIds.length === 0) next.items = t("detail.quickArrival.validation.itemsRequired");
-    if (!receivedDate) next.receivedDate = t("detail.quickArrival.validation.receivedRequired");
+    if (selectedIds.length === 0) next.items = t("validation.itemsRequired");
+    if (!receivedDate) next.receivedDate = t("validation.receivedRequired");
     if (receivedDate && shippedDate && shippedDate > receivedDate) {
-      next.shippedDate = t("detail.quickArrival.validation.shippedAfterReceived");
+      next.shippedDate = t("validation.shippedAfterReceived");
     }
     if (showShippingDetails) {
       if (!deliveryCostSchema.safeParse(costMinor).success) {
-        next.cost = t("detail.quickArrival.validation.costInvalid");
+        next.cost = t("validation.costInvalid");
       }
       if (cost.trim() !== "" && !currencyCode) {
-        next.currencyCode = t("detail.quickArrival.validation.currencyRequired");
+        next.currencyCode = t("validation.currencyRequired");
       }
       if (showExchangeRate && cost.trim() !== "" && !isValidRate(exchangeRate)) {
-        next.exchangeRate = t("detail.quickArrival.validation.fxRequired");
+        next.exchangeRate = t("validation.fxRequired");
       }
     }
     if (settleRemainder) {
       // MINOR fix J, 2026-08-20 review: its own key, not the arrival date's `receivedRequired` —
       // "¿Cuándo llegó?" is the wrong question under a field asking when the collector paid.
-      if (!settlementDate) next.settlementDate = t("detail.quickArrival.validation.settlementDateRequired");
+      if (!settlementDate) next.settlementDate = t("validation.settlementDateRequired");
       for (const context of manualSettlementContexts) {
         const raw = manualAmounts[context.orderId] ?? "";
         if ((parseDecimalToMinorUnits(raw, context.currencyCode) ?? 0) <= 0) {
-          next[`manualAmount-${context.orderId}`] = t("detail.quickArrival.settlement.validation.amountRequired");
+          next[`manualAmount-${context.orderId}`] = t("settlement.validation.amountRequired");
         }
       }
     }
@@ -425,7 +428,7 @@ export default function QuickArrivalModal({
   const itemGroups = useMemo(() => groupItemsByOrder(items), [items]);
   const spansSeveralOrders = itemGroups.length > 1;
   const summaryLabel = useMemo(
-    () => (showShippingDetails ? t("detail.quickArrival.shipping.hide") : t("detail.quickArrival.shipping.show")),
+    () => (showShippingDetails ? t("shipping.hide") : t("shipping.show")),
     [showShippingDetails, t],
   );
 
@@ -433,7 +436,7 @@ export default function QuickArrivalModal({
     <Modal
       isOpen={isVisible}
       onClose={handleClose}
-      title={t("detail.quickArrival.title")}
+      title={t("title")}
       subtitle={subtitle}
       icon={<PackageCheck />}
       tone="success"
@@ -442,23 +445,21 @@ export default function QuickArrivalModal({
         // Whenever the picker is on screen the collector can change what gets logged, so the
         // button has to declare the quantity it is about to write. A single-product arrival has
         // no picker and already names the product, so the count would only repeat it.
-        label: isSingleItem
-          ? t("detail.quickArrival.confirm")
-          : t("detail.quickArrival.confirmCount", { count: selectedCount }),
+        label: isSingleItem ? t("confirm") : t("confirmCount", { count: selectedCount }),
         onClick: handleConfirm,
         disabled: needsFreshPreview || (isLoadingSettlement && selectedCount > 0),
         variant: "success",
       }}
-      secondaryAction={{ label: t("detail.quickArrival.cancel"), onClick: handleClose }}
+      secondaryAction={{ label: t("cancel"), onClick: handleClose }}
     >
       <div className="space-y-4">
-        {previewRefreshCount > 0 && <FieldErrorMsg>{t("detail.quickArrival.error.STALE_PREVIEW")}</FieldErrorMsg>}
+        {previewRefreshCount > 0 && <FieldErrorMsg>{t("error.STALE_PREVIEW")}</FieldErrorMsg>}
         {needsFreshPreview && !isLoadingSettlement && settlementContexts?.length === 0 && (
-          <FieldErrorMsg>{t("detail.quickArrival.error.server_error")}</FieldErrorMsg>
+          <FieldErrorMsg>{t("error.server_error")}</FieldErrorMsg>
         )}
         {isSingleItem ? (
           <p className="rounded-xl px-3 py-2.5 text-[13px] [color:var(--text-secondary)] [background:var(--surface-elevated)] [border:1px_solid_var(--border)]">
-            {t.rich("detail.quickArrival.singleItem", {
+            {t.rich("singleItem", {
               name: items[0]?.name ?? "",
               strong: (chunks) => <strong className="[color:var(--text-primary)]">{chunks}</strong>,
             })}
@@ -467,25 +468,25 @@ export default function QuickArrivalModal({
           <fieldset className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-3">
               <legend className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]">
-                {t("detail.quickArrival.itemsLabel")}
+                {t("itemsLabel")}
               </legend>
               <button
                 type="button"
                 onClick={handleToggleAll}
                 className="text-[12.5px] [font-weight:var(--font-weight-medium-body)] [color:var(--accent)] hover:underline"
               >
-                {allSelected ? t("detail.quickArrival.selectNone") : t("detail.quickArrival.selectAll")}
+                {allSelected ? t("selectNone") : t("selectAll")}
               </button>
             </div>
-            <p className="text-[11.5px] [color:var(--text-muted)]">{t("detail.quickArrival.itemsHelper")}</p>
+            <p className="text-[11.5px] [color:var(--text-muted)]">{t("itemsHelper")}</p>
             {settledItemCount > 0 && (
               <p className="text-[11.5px] [color:var(--text-muted)]">
-                {t("detail.quickArrival.settledNotListed", { count: settledItemCount })}
+                {t("settledNotListed", { count: settledItemCount })}
               </p>
             )}
             {spansSeveralOrders && (
               <p className="text-[11.5px] [color:var(--text-muted)]">
-                {t("detail.quickArrival.multiOrderNotice", { count: items.length })}
+                {t("multiOrderNotice", { count: items.length })}
               </p>
             )}
             <div className="max-h-56 space-y-2 overflow-y-auto rounded-xl p-1.5 [background:var(--surface-elevated)] [border:1px_solid_var(--border)]">
@@ -520,7 +521,7 @@ export default function QuickArrivalModal({
                       id={groupHeadingId}
                       className="px-2 pt-1 pb-0.5 text-[11.5px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-muted)]"
                     >
-                      {t("detail.quickArrival.orderGroupLabel", { code: group.orderLabel })}
+                      {t("orderGroupLabel", { code: group.orderLabel })}
                     </p>
                     {list}
                   </div>
@@ -531,7 +532,7 @@ export default function QuickArrivalModal({
               <FieldErrorMsg>{errors.items}</FieldErrorMsg>
             ) : (
               <p className="text-[11.5px] [color:var(--text-muted)]">
-                {t("detail.quickArrival.selectedCount", { count: selectedCount, total: items.length })}
+                {t("selectedCount", { count: selectedCount, total: items.length })}
               </p>
             )}
           </fieldset>
@@ -542,7 +543,7 @@ export default function QuickArrivalModal({
             htmlFor="quick-arrival-received"
             className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
           >
-            {t("detail.quickArrival.receivedLabel")} <span className="[color:var(--destructive)]">*</span>
+            {t("receivedLabel")} <span className="[color:var(--destructive)]">*</span>
           </label>
           <DatePickerInput
             id="quick-arrival-received"
@@ -554,7 +555,7 @@ export default function QuickArrivalModal({
               if (!settlementDateTouched) setSettlementDate(date);
               setErrors((prev) => (prev.receivedDate ? { ...prev, receivedDate: null } : prev));
             }}
-            placeholder={t("detail.quickArrival.receivedPlaceholder")}
+            placeholder={t("receivedPlaceholder")}
             locale={locale}
             disableFuture
             popupAlign="end"
@@ -562,13 +563,13 @@ export default function QuickArrivalModal({
           {errors.receivedDate ? (
             <FieldErrorMsg>{errors.receivedDate}</FieldErrorMsg>
           ) : (
-            <p className="text-[11.5px] [color:var(--text-muted)]">{t("detail.quickArrival.receivedHelper")}</p>
+            <p className="text-[11.5px] [color:var(--text-muted)]">{t("receivedHelper")}</p>
           )}
         </div>
 
         {isLoadingSettlement && (
           <p className="text-[11.5px] [color:var(--text-muted)]" role="status">
-            {t("detail.quickArrival.settlement.loading")}
+            {t("settlement.loading")}
           </p>
         )}
 
@@ -578,12 +579,10 @@ export default function QuickArrivalModal({
               id="quick-arrival-settle-remainder"
               checked={settleRemainder}
               onChange={() => setSettleRemainder((current) => !current)}
-              label={t("detail.quickArrival.settlement.checkboxLabel")}
+              label={t("settlement.checkboxLabel")}
               size="sm"
             />
-            <p className="pl-[26px] text-[11.5px] [color:var(--text-muted)]">
-              {t("detail.quickArrival.settlement.help")}
-            </p>
+            <p className="pl-[26px] text-[11.5px] [color:var(--text-muted)]">{t("settlement.help")}</p>
 
             {settleRemainder && (
               <div className="space-y-3 pl-[26px]">
@@ -592,7 +591,7 @@ export default function QuickArrivalModal({
                     htmlFor="quick-arrival-settlement-date"
                     className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
                   >
-                    {t("detail.quickArrival.settlement.dateLabel")}
+                    {t("settlement.dateLabel")}
                   </label>
                   <DatePickerInput
                     id="quick-arrival-settlement-date"
@@ -602,7 +601,7 @@ export default function QuickArrivalModal({
                       setSettlementDate(date);
                       setErrors((prev) => (prev.settlementDate ? { ...prev, settlementDate: null } : prev));
                     }}
-                    placeholder={t("detail.quickArrival.receivedPlaceholder")}
+                    placeholder={t("receivedPlaceholder")}
                     locale={locale}
                     disableFuture
                     popupAlign="end"
@@ -623,12 +622,12 @@ export default function QuickArrivalModal({
                     <div key={context.orderId} className="space-y-1.5">
                       {amountLabel && (
                         <p className="text-[12.5px] [color:var(--text-secondary)]">
-                          {t("detail.quickArrival.settlement.detail", { amount: amountLabel, date: dateLabel })}
+                          {t("settlement.detail", { amount: amountLabel, date: dateLabel })}
                         </p>
                       )}
                       {context.plan.kind === "computedPartial" && (
                         <p className="text-[11.5px] [color:var(--text-muted)]">
-                          {t("detail.quickArrival.settlement.partialCoverage", {
+                          {t("settlement.partialCoverage", {
                             count:
                               settlementOrderGroups.find((group) => group.orderId === context.orderId)?.itemIds
                                 .length ?? 0,
@@ -639,7 +638,7 @@ export default function QuickArrivalModal({
                         context.plan.kind === "computedFull" &&
                         context.plan.appliedUnassignedMinor > 0 && (
                           <p className="text-[11.5px] [color:var(--text-muted)]">
-                            {t("detail.quickArrival.settlement.appliedUnassigned", {
+                            {t("settlement.appliedUnassigned", {
                               amount: formatAmountWithSymbol(
                                 context.plan.appliedUnassignedMinor,
                                 context.currencyCode,
@@ -650,7 +649,7 @@ export default function QuickArrivalModal({
                         )}
                       {!context.closesOrder && context.unassignedMinor > 0 && (
                         <p className="text-[11.5px] [color:var(--text-muted)]">
-                          {t("detail.quickArrival.settlement.unassignedNotice", {
+                          {t("settlement.unassignedNotice", {
                             store: storeName ?? "",
                             amount: formatAmountWithSymbol(context.unassignedMinor, context.currencyCode, locale),
                           })}
@@ -661,8 +660,8 @@ export default function QuickArrivalModal({
                           <p className="text-[11.5px] [color:var(--text-muted)]">
                             {t(
                               context.plan.reasonCode === "missingPrice"
-                                ? "detail.quickArrival.settlement.reasonMissingPrice"
-                                : "detail.quickArrival.settlement.reasonUndetailedMoney",
+                                ? "settlement.reasonMissingPrice"
+                                : "settlement.reasonUndetailedMoney",
                             )}
                           </p>
                           <Input
@@ -670,7 +669,7 @@ export default function QuickArrivalModal({
                             type="text"
                             inputMode="decimal"
                             value={manualAmounts[context.orderId] ?? ""}
-                            placeholder={t("detail.quickArrival.costPlaceholder")}
+                            placeholder={t("costPlaceholder")}
                             error={Boolean(errors[`manualAmount-${context.orderId}`])}
                             onChange={(event) => {
                               const sanitized = sanitizeDecimalInput(event.target.value, context.currencyCode);
@@ -686,7 +685,7 @@ export default function QuickArrivalModal({
                             <FieldErrorMsg>{errors[`manualAmount-${context.orderId}`]}</FieldErrorMsg>
                           )}
                           <p className="text-[11.5px] [color:var(--text-muted)]">
-                            {t("detail.quickArrival.settlement.reference", {
+                            {t("settlement.reference", {
                               amount: formatAmountWithSymbol(
                                 context.plan.referenceAmountMinor,
                                 context.currencyCode,
@@ -726,7 +725,7 @@ export default function QuickArrivalModal({
 
           {!showShippingDetails && (
             <p className="px-3 pb-2.5 text-[11.5px] leading-relaxed [color:var(--text-muted)]">
-              {t("detail.quickArrival.shipping.defaultsNotice")}
+              {t("shipping.defaultsNotice")}
             </p>
           )}
 
@@ -737,9 +736,9 @@ export default function QuickArrivalModal({
                   htmlFor="quick-arrival-shipped"
                   className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
                 >
-                  {t("detail.quickArrival.shippedLabel")}{" "}
+                  {t("shippedLabel")}{" "}
                   <span className="text-[11px] [font-weight:var(--font-weight-regular)] [color:var(--text-muted)]">
-                    {t("detail.quickArrival.optional")}
+                    {t("optional")}
                   </span>
                 </label>
                 <DatePickerInput
@@ -749,7 +748,7 @@ export default function QuickArrivalModal({
                     setShippedDate(date);
                     setErrors((prev) => (prev.shippedDate ? { ...prev, shippedDate: null } : prev));
                   }}
-                  placeholder={t("detail.quickArrival.shippedPlaceholder")}
+                  placeholder={t("shippedPlaceholder")}
                   locale={locale}
                   disableFuture
                   popupAlign="end"
@@ -763,9 +762,9 @@ export default function QuickArrivalModal({
                     htmlFor="quick-arrival-cost"
                     className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
                   >
-                    {t("detail.quickArrival.costLabel")}{" "}
+                    {t("costLabel")}{" "}
                     <span className="text-[11px] [font-weight:var(--font-weight-regular)] [color:var(--text-muted)]">
-                      {t("detail.quickArrival.optional")}
+                      {t("optional")}
                     </span>
                   </label>
                   <Input
@@ -773,7 +772,7 @@ export default function QuickArrivalModal({
                     type="text"
                     inputMode="decimal"
                     value={cost}
-                    placeholder={t("detail.quickArrival.costPlaceholder")}
+                    placeholder={t("costPlaceholder")}
                     error={Boolean(errors.cost)}
                     onChange={(event) => {
                       setCost(sanitizeDecimalInput(event.target.value, currencyCode));
@@ -788,7 +787,7 @@ export default function QuickArrivalModal({
                     htmlFor="quick-arrival-currency"
                     className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
                   >
-                    {t("detail.quickArrival.currencyLabel")}
+                    {t("currencyLabel")}
                   </label>
                   <Select
                     id="quick-arrival-currency"
@@ -800,7 +799,7 @@ export default function QuickArrivalModal({
                     error={Boolean(errors.currencyCode)}
                     showChevron
                   >
-                    <option value="">{t("detail.quickArrival.currencyPlaceholder")}</option>
+                    <option value="">{t("currencyPlaceholder")}</option>
                     {(ALLOWED_COLLECTOR_BASE_CURRENCY_CODES as readonly string[]).map((code) => (
                       <option key={code} value={code}>
                         {code} · {tCurrencies(code as never)}
@@ -817,14 +816,14 @@ export default function QuickArrivalModal({
                     htmlFor="quick-arrival-fx"
                     className="text-[13px] [font-weight:var(--font-weight-medium-body)] [color:var(--text-secondary)]"
                   >
-                    {t("detail.quickArrival.fxLabel")}
+                    {t("fxLabel")}
                   </label>
                   <Input
                     id="quick-arrival-fx"
                     type="text"
                     inputMode="decimal"
                     value={exchangeRate}
-                    placeholder={t("detail.quickArrival.fxPlaceholder")}
+                    placeholder={t("fxPlaceholder")}
                     error={Boolean(errors.exchangeRate)}
                     onChange={(event) => {
                       setExchangeRate(sanitizeRateInput(event.target.value));
@@ -835,7 +834,7 @@ export default function QuickArrivalModal({
                     <FieldErrorMsg>{errors.exchangeRate}</FieldErrorMsg>
                   ) : (
                     <p className="text-[11.5px] [color:var(--text-muted)]">
-                      {t("detail.quickArrival.fxHelper", { from: currencyCode, to: baseCurrencyCode ?? "" })}
+                      {t("fxHelper", { from: currencyCode, to: baseCurrencyCode ?? "" })}
                     </p>
                   )}
                 </div>

@@ -847,7 +847,7 @@ describe("StoreGroupedView", () => {
         screen.getByRole("button", { name: 'storeView.selection.storeArrivalAriaLabel:{"store":"Akiba Books"}' }),
       );
       // The modal's own primary action; it dismisses synchronously (Optimistic Confirmation).
-      const confirm = await screen.findByRole("button", { name: /detail\.quickArrival\.confirmCount/ });
+      const confirm = await screen.findByRole("button", { name: /confirmCount/ });
       await waitFor(() => expect(confirm).toBeEnabled());
       fireEvent.click(confirm);
     }
@@ -1115,12 +1115,12 @@ describe("StoreGroupedView", () => {
       // on disk are the only thing that can tell the mapping from a typo.
       for (const locale of ["es", "en"]) {
         const catalog = JSON.parse(
-          readFileSync(join(process.cwd(), "src", "i18n", "locales", locale, "orders.json"), "utf8"),
-        ) as { detail: { quickArrival: { error: Record<string, string> } } };
-        const copy = catalog.detail.quickArrival.error.SELECTION_ORDER_CANCELLED;
+          readFileSync(join(process.cwd(), "src", "i18n", "locales", locale, "quickArrival.json"), "utf8"),
+        ) as { error: Record<string, string> };
+        const copy = catalog.error.SELECTION_ORDER_CANCELLED;
 
-        expect(copy, `${locale}: orders.detail.quickArrival.error.SELECTION_ORDER_CANCELLED`).toBeTruthy();
-        expect(copy).not.toBe(catalog.detail.quickArrival.error.ORDER_CANCELLED);
+        expect(copy, `${locale}: quickArrival.error.SELECTION_ORDER_CANCELLED`).toBeTruthy();
+        expect(copy).not.toBe(catalog.error.ORDER_CANCELLED);
       }
     });
 
@@ -1181,8 +1181,8 @@ describe("StoreGroupedView", () => {
       // before confirming, or a slow CI run can click "confirm" while `showSettlementBlock` is
       // still false (nothing fetched yet) and submit with `settleRemainder: false` regardless of
       // what `SETTLEMENT_CONTEXT` says — a test race, not the behavior under test.
-      await screen.findByRole("checkbox", { name: "detail.quickArrival.settlement.checkboxLabel" });
-      fireEvent.click(await screen.findByRole("button", { name: /detail\.quickArrival\.confirm/ }));
+      await screen.findByRole("checkbox", { name: "settlement.checkboxLabel" });
+      fireEvent.click(await screen.findByRole("button", { name: /confirm/ }));
     }
 
     it("refreshes a stale settlement before allowing the same product to be received", async () => {
@@ -1198,8 +1198,8 @@ describe("StoreGroupedView", () => {
       await confirmArrivalSingle();
 
       const dialog = await screen.findByRole("dialog");
-      await within(dialog).findByText("detail.quickArrival.error.STALE_PREVIEW");
-      const confirm = within(dialog).getByRole("button", { name: /detail\.quickArrival\.confirm/ });
+      await within(dialog).findByText("error.STALE_PREVIEW");
+      const confirm = within(dialog).getByRole("button", { name: /confirm/ });
       await waitFor(() => expect(confirm).toBeEnabled());
       expect(within(dialog).getByRole("checkbox", { name: "Alpha" })).toBeChecked();
       fireEvent.click(confirm);

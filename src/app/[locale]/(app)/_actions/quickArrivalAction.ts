@@ -23,11 +23,11 @@ export type QuickArrivalActionInput = {
   productIds: string[];
   receivedDate: Date;
   /** Omitted when the collector does not know when the store dispatched it. */
-  shippedDate: Date | null;
+  shippedDate?: Date | null;
   /** Minor units, already parsed by the client form. */
-  cost: number;
-  currencyCode: string;
-  exchangeRate: number | null;
+  cost?: number;
+  currencyCode?: string;
+  exchangeRate?: number | null;
   /** Settlement on arrival (`WO-08`, `ADR 0032`). */
   settleRemainder: boolean;
   settlementDate?: Date;

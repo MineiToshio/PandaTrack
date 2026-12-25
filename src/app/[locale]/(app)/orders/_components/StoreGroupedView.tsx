@@ -115,7 +115,7 @@ export default function StoreGroupedView({
 }: StoreGroupedViewProps) {
   const t = useTranslations("orderListing");
   const tPayment = useTranslations("orders.detail.storePayment");
-  const tArrival = useTranslations("orders.detail.quickArrival");
+  const tArrival = useTranslations("quickArrival");
   const tActions = useTranslations("orders.detail.actions");
   const router = useRouter();
   const { addToast } = useToast();
@@ -278,6 +278,7 @@ export default function StoreGroupedView({
       selectedProducts.map((product) => ({
         id: product.itemId,
         name: product.name,
+        quantity: product.quantity,
         orderId: product.itemId,
       })),
     [selectedProducts],
@@ -811,10 +812,6 @@ export default function StoreGroupedView({
           // that isolation is what keeps an id from leaking back into the batch.
           subtitle={selectionGroup.store.name}
           items={arrivalItems}
-          // The collector hand-picked these rows, so the confirmation echoes the whole selection
-          // back whatever its size. The per-order launchers preselect everything themselves and
-          // keep their single-product sentence.
-          alwaysListItems
           baseCurrencyCode={baseCurrencyCode}
           locale={locale}
           storeName={selectionGroup.store.name}

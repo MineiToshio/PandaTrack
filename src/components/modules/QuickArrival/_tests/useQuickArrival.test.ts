@@ -154,11 +154,11 @@ describe("useQuickArrival", () => {
 
       expect(writePendingSettlementMock).not.toHaveBeenCalled();
       expect(addToastMock).toHaveBeenCalledWith(
-        'orders.detail.quickArrival.settlement.refused|{"reason":"orders.detail.storePayment.error.AMOUNT_INVALID"}',
+        'quickArrival.settlement.refused|{"reason":"orders.detail.storePayment.error.AMOUNT_INVALID"}',
         expect.objectContaining({ variant: "error" }),
       );
       expect(addToastMock).toHaveBeenCalledWith(
-        'orders.detail.quickArrival.toast.success|{"count":1}',
+        'quickArrival.toast.success|{"count":1}',
         expect.objectContaining({ variant: "success" }),
       );
       // No retry action attached: this is a dismissable notice, not the persisted Retry banner.
@@ -192,7 +192,7 @@ describe("useQuickArrival", () => {
       await waitFor(() => expect(addToastMock).toHaveBeenCalled());
 
       expect(addToastMock).toHaveBeenCalledWith(
-        'orders.detail.quickArrival.settlement.refused|{"reason":"orders.detail.storePayment.error.server_error"}',
+        'quickArrival.settlement.refused|{"reason":"orders.detail.storePayment.error.server_error"}',
         expect.objectContaining({ variant: "error" }),
       );
     });
@@ -248,7 +248,7 @@ describe("useQuickArrival", () => {
 
       await waitFor(() =>
         expect(addToastMock).toHaveBeenCalledWith(
-          "orders.detail.quickArrival.error.server_error",
+          "quickArrival.error.server_error",
           expect.objectContaining({ variant: "error" }),
         ),
       );
@@ -271,7 +271,7 @@ describe("useQuickArrival", () => {
 
       await waitFor(() =>
         expect(addToastMock).toHaveBeenCalledWith(
-          "orders.detail.quickArrival.error.server_error",
+          "quickArrival.error.server_error",
           expect.objectContaining({ variant: "error" }),
         ),
       );
