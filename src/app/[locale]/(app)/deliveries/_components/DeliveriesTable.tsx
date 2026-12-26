@@ -5,10 +5,12 @@ import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import StatusChip from "@/components/core/StatusChip";
 import StoreAvatar from "@/components/core/StoreAvatar";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
 import { formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { ROUTES } from "@/lib/constants";
+import { resolveStoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 import {
   formatArrivalWindow,
@@ -78,6 +80,9 @@ export default function DeliveriesTable({
           const detailHref = `/${locale}${ROUTES.deliveries}/${delivery.id}?returnTo=${encodeURIComponent(returnTo)}`;
           const arrivalWindow = formatArrivalWindow(delivery.expectedArrivalFrom, delivery.expectedArrivalTo, locale);
 
+          const tombstone = resolveStoreTombstone(delivery.store);
+          const tombstoneId = `delivery-row-removed-${delivery.id}`;
+
           // Delivered rows show the received date; cancelled rows show nothing.
           let arrivalLabel = "—";
           if (delivery.status === "DELIVERED") {
@@ -102,6 +107,7 @@ export default function DeliveriesTable({
                 "transition-[background-color] [transition-duration:var(--motion-fast)]",
                 "hover:[background:color-mix(in_oklch,var(--text-primary)_3%,transparent)]",
                 delivery.status === "CANCELLED" && "opacity-[0.6]",
+                tombstone.isRemoved && "gap-y-1",
               )}
               style={{ viewTransitionName: `dlv-${delivery.id}` }}
             >
@@ -109,6 +115,7 @@ export default function DeliveriesTable({
                 href={detailHref}
                 viewTransitionEntity="delivery"
                 aria-label={`${delivery.store.name} · ${delivery.humanReadableId}`}
+                aria-describedby={tombstone.isRemoved ? tombstoneId : undefined}
                 className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
               />
 
@@ -178,6 +185,16 @@ export default function DeliveriesTable({
                   className={cn("transition-transform duration-200", isExpanded && "rotate-90")}
                 />
               </button>
+
+              {/* A line of its own from the name to the end of the row: the store column alone would
+                  break the sentence into three or four. */}
+              {tombstone.isRemoved && (
+                <StoreTombstoneNotice
+                  id={tombstoneId}
+                  tone={tombstone.tone}
+                  className="pointer-events-none relative [grid-column:2/-1]"
+                />
+              )}
 
               {/* Expanded items — flat list with no source-order grouping, no
                   secondary metadata. Traceability by order lives in the detail screen. */}

@@ -69,9 +69,17 @@ vi.mock("@/lib/deliveries/pendingSettlementStore", async () => {
   };
 });
 
-vi.mock("../DeliveryDetailHero", () => ({ default: () => <div data-testid="hero" /> }));
+vi.mock("../DeliveryDetailHero", () => ({
+  default: (props: { delivery: { storeTombstone: object } }) => (
+    <div data-testid="hero">{JSON.stringify(props.delivery.storeTombstone)}</div>
+  ),
+}));
 vi.mock("../DeliveryProductsCard", () => ({ default: () => <div data-testid="products" /> }));
-vi.mock("../DeliverySummaryCard", () => ({ default: () => <div data-testid="summary" /> }));
+vi.mock("../DeliverySummaryCard", () => ({
+  default: (props: { delivery: { storeTombstone: object } }) => (
+    <div data-testid="summary">{JSON.stringify(props.delivery.storeTombstone)}</div>
+  ),
+}));
 vi.mock("../DeliveryActionsSheet", () => ({ default: () => null }));
 vi.mock("../MarkDeliveredModal", () => ({ default: () => null }));
 vi.mock("../DeliveryCancelModal", () => ({ default: () => null }));
@@ -107,7 +115,7 @@ const BASE_DELIVERY = {
   needsExchangeRateUpdate: false,
   note: null,
   updatedAt: new Date("2026-05-02T00:00:00.000Z"),
-  store: { id: "store-1", name: "AmiAmi", slug: "amiami", logoUrl: null },
+  store: { id: "store-1", name: "AmiAmi", slug: "amiami", logoUrl: null, status: "APPROVED", removalReason: null },
   productCount: 2,
   sourceOrders: [],
 };
@@ -232,7 +240,9 @@ describe("DeliveryDetailClient: undo an arrival", () => {
     expect(reopenDeliveryActionMock).not.toHaveBeenCalled();
     expect(pushMock).toHaveBeenCalledWith("/en/deliveries?status=DELIVERED");
     expect(addToastMock).toHaveBeenCalledTimes(1);
-    expect(addToastMock.mock.lastCall![0]).toMatch(/^detail\.toast\.arrivalUndoneWithPayment\|(?!.*earlierPaymentsStay).*50\.00/);
+    expect(addToastMock.mock.lastCall![0]).toMatch(
+      /^detail\.toast\.arrivalUndoneWithPayment\|(?!.*earlierPaymentsStay).*50\.00/,
+    );
     expect(clearPendingSettlementMock).toHaveBeenCalledWith("delivery-1");
   });
 
@@ -429,5 +439,19 @@ describe("DeliveryDetailClient: pending payment", () => {
       ),
     );
     expect(screen.getByRole("button", { name: "detail.settlement.retry" })).not.toBeDisabled();
+  });
+});
+
+describe("DeliveryDetailClient: a store removed by moderation", () => {
+  it.each([
+    ["APPROVED", null, { isRemoved: false, tone: "neutral" }],
+    ["PENDING", null, { isRemoved: false, tone: "neutral" }],
+    ["REJECTED", "DUPLICATE", { isRemoved: true, tone: "neutral" }],
+    ["REJECTED", "ABUSE", { isRemoved: true, tone: "sanction" }],
+  ])("tells the hero and both copies of the summary: %s, %s", (status, removalReason, tombstone) => {
+    renderClient({ ...BASE_DELIVERY, store: { ...BASE_DELIVERY.store, status, removalReason } });
+    const told = [...screen.getAllByTestId("hero"), ...screen.getAllByTestId("summary")];
+    expect(told).toHaveLength(3);
+    for (const node of told) expect(node).toHaveTextContent(JSON.stringify(tombstone));
   });
 });

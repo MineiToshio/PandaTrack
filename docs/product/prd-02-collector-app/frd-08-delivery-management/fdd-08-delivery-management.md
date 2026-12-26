@@ -70,9 +70,9 @@ arrive, not a money amount.** Cost is a caption, shown only when known.
 | 5   | Delivery detail · `IN_TRANSIT` | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail`                |
 | 6   | Delivery detail · `DELIVERED`  | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-delivered`      |
 | 7   | Delivery detail · `CANCELLED`  | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-cancelled`      |
-| 8 | Detail · undone arrival | `/{locale}/deliveries/[id]` | `#s9-delivery-detail-undone` |
-| 9 | Correct an arrival | `/{locale}/deliveries/[id]/edit` | `#s9-delivery-correct` |
-| 10 | Modal · quick arrival | (Pedidos or Resumen overlay) | `#s9-quick-arrival` |
+| 8   | Detail · undone arrival        | `/{locale}/deliveries/[id]`       | `#s9-delivery-detail-undone`         |
+| 9   | Correct an arrival             | `/{locale}/deliveries/[id]/edit`  | `#s9-delivery-correct`               |
+| 10  | Modal · quick arrival          | (Pedidos or Resumen overlay)      | `#s9-quick-arrival`                  |
 | 11  | Edit delivery                  | `/{locale}/deliveries/[id]/edit`  | `#s9-delivery-edit`                  |
 | 12  | Modal · mark delivered         | (detail overlay)                  | `#s9-delivery-mark-delivered-modal`  |
 | 13  | Modal · cancel delivery        | (detail overlay)                  | `#s9-delivery-cancel-modal`          |
@@ -175,6 +175,23 @@ The temporal bar is the shared `ProgressBar`
 row has an item-type icon, the product name (a link to the product), an item-state chip, `"Compra
 {date}"` and the quantity. There is no grouping by source order: every product is its own purchase.
 
+### Removed store
+
+When moderation removed the store of a delivery (`FR-08-56`), the list and the detail add the line
+described in
+[FDD-05 · Removed store](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#removed-store):
+same sentences, icons and colors. It is visible text that wraps and never truncates.
+
+- **Card:** under the code, aligned with the store name.
+- **Table row:** a second line from the store column to the end of the row. Inside the store column
+  alone the sentence would break into three or four lines.
+- **Detail hero:** right under the store name, in every state.
+- **Summary card:** the store name becomes plain text instead of a link. It does not repeat the
+  message the hero already gives.
+
+The windows opened from the detail name the store in their subtitle without repeating the message.
+The edit and correction form does not show it. The prototype does not draw this state.
+
 ### 2.3 Edit and correct (`#s9-delivery-edit`)
 
 One route, two forms, both as stacked section cards with **Guardar cambios**, **Descartar
@@ -252,6 +269,7 @@ existing components**; it must not fork or reinvent any of them.
 | -------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Sidebar`, `Header`                    | module | App shell chrome (PUSH sidebar, breadcrumbs/lang/theme topbar)                                                                                                                  |
 | `StoreAvatar`                          | core   | s32 in list rows, s56 in detail hero                                                                                                                                            |
+| `StoreTombstoneNotice`                 | module | line that says moderation removed the store ([Removed store](#removed-store))                                                                                                   |
 | `MonoCode`                             | core   | `DLV-…` and `ORD-…` identifiers                                                                                                                                                 |
 | `StatusChip`                           | core   | Delivery + item status, per [ADR 0002](../../../design/decisions/0002-status-chip-mapping.md)                                                                                   |
 | `Button`                               | core   | primary / ghost / destructive-ghost hierarchy                                                                                                                                   |
@@ -444,6 +462,8 @@ matters specifically here:
 
 - **Status never by color alone**: every delivery/item chip is icon + label
   ([ADR 0006](../../../design/decisions/0006-color-blindness-icon-label-contract.md)).
+- **Removed store**: in the list the message is the accessible description of the link that opens
+  the delivery.
 - **Expandable rows**: `aria-expanded` on the chevron; expansion is keyboard-operable.
 - **Actions explain their effect**: undoing, reopening and an undone arrival carry a text helper
   beside the buttons.

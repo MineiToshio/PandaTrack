@@ -7,6 +7,8 @@ import Eyebrow from "@/components/core/Eyebrow";
 import ProgressBar from "@/components/core/ProgressBar";
 import StatusChip from "@/components/core/StatusChip";
 import StoreAvatar from "@/components/core/StoreAvatar";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
+import type { StoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
@@ -19,6 +21,7 @@ type DeliveryDetailHeroProps = {
     humanReadableId: string;
     storeName: string;
     storeLogoUrl: string | null;
+    storeTombstone: StoreTombstone;
     deliveryDate: Date;
     expectedArrivalFrom: Date | null;
     expectedArrivalTo: Date | null;
@@ -158,6 +161,9 @@ export default function DeliveryDetailHero({
           <h1 className="text-text-title text-[17px] leading-tight [font-weight:var(--font-weight-title)]">
             {delivery.storeName}
           </h1>
+          {delivery.storeTombstone.isRemoved && (
+            <StoreTombstoneNotice tone={delivery.storeTombstone.tone} className="mt-1" />
+          )}
           <div className="mt-1 flex flex-wrap items-center gap-2.5">
             <CodeCopyButton
               code={delivery.humanReadableId}

@@ -16,6 +16,7 @@ import Modal from "@/components/modules/Modal/Modal";
 import type { ModalProps } from "@/components/modules/Modal/Modal.types";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { keepTogether } from "@/components/modules/PayProducts/payProductsFormat";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
 import { formatAmountSymbolOnly } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { eligibleCredit } from "@/lib/deliveries/settlementOrder";
@@ -28,7 +29,6 @@ import { cn } from "@/lib/styles";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { ProductDetail, ProductDetailPreview } from "../../_types/productDetail";
 import { ArrivalMeta } from "../share/ArrivalMeta";
-import StoreTombstoneNotice from "../share/StoreTombstoneNotice";
 import ProductNoteField, { type ProductNoteFieldState } from "./ProductNoteField";
 
 export type ProductCancelChoice = "lost" | "credit";

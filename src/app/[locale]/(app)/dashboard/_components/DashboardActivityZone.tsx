@@ -123,6 +123,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
             humanReadableId={order.humanReadableId}
             storeName={order.storeName}
             storeLogoUrl={order.storeLogoUrl}
+            storeTombstone={order.storeTombstone}
             href={productHref(order)}
             ariaLabel={rowLabel(order)}
             listKey="recent"
@@ -154,6 +155,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
             humanReadableId={order.humanReadableId}
             storeName={order.storeName}
             storeLogoUrl={order.storeLogoUrl}
+            storeTombstone={order.storeTombstone}
             href={productHref(order)}
             ariaLabel={rowLabel(order)}
             listKey="upcoming"
@@ -182,6 +184,7 @@ export default async function DashboardActivityZone({ data, locale }: DashboardA
             humanReadableId={order.humanReadableId}
             storeName={order.storeName}
             storeLogoUrl={order.storeLogoUrl}
+            storeTombstone={order.storeTombstone}
             href={productHref(order, true)}
             ariaLabel={rowLabel(order)}
             listKey="overdue"

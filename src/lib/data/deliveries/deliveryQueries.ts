@@ -4,9 +4,28 @@ import { needsFxReconciliation } from "@/lib/fx/reconciliation";
 import { getCollectorPreferencesSnapshot } from "@/lib/data/user-settings/userSettingsQueries";
 import { getTodayStart } from "@/lib/data/dashboard/dashboardPeriods";
 import { OrderItemDeliveryState, type OrderStatus } from "@/types/productStatus";
-import { type DeliveryStatus } from "../../../../generated/prisma/client";
+import type { DeliveryStatus, StoreRemovalReason, StoreStatus } from "../../../../generated/prisma/client";
 import { DEFAULT_DELIVERY_LIST_SORT, type DeliveryListSort } from "@/lib/deliveries/deliveryListSort";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/constants";
+
+/** The store of a delivery. It carries its moderation state because a removed store has no page to link to. */
+export type DeliveryStore = {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  status: StoreStatus;
+  removalReason: StoreRemovalReason | null;
+};
+
+const deliveryStoreSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  logoUrl: true,
+  status: true,
+  removalReason: true,
+} as const;
 
 export type EligibleStore = {
   storeId: string;
@@ -124,7 +143,7 @@ export type DeliveriesListPageItem = {
   status: DeliveryStatus;
   cost: number;
   currencyCode: string;
-  store: { id: string; name: string; slug: string; logoUrl: string | null };
+  store: DeliveryStore;
   /** Sum of quantities across linked order items ("N productos"). */
   productCount: number;
   items: Array<{
@@ -283,7 +302,7 @@ export async function getDeliveriesList(
         status: true,
         cost: true,
         currencyCode: true,
-        store: { select: { id: true, name: true, slug: true, logoUrl: true } },
+        store: { select: deliveryStoreSelect },
         purchasedProducts: {
           select: {
             purchasedProduct: { select: { id: true, name: true, quantity: true, productTypeKey: true } },
@@ -385,7 +404,7 @@ export type DeliveryDetail = {
   needsExchangeRateUpdate: boolean;
   note: string | null;
   updatedAt: Date;
-  store: { id: string; name: string; slug: string; logoUrl: string | null };
+  store: DeliveryStore;
   /** Sum of quantities across linked items ("N productos"). */
   productCount: number;
   /** Items grouped by source order, ordered by order date. */
@@ -410,7 +429,7 @@ export async function getDeliveryDetail(deliveryId: string, userId: string): Pro
       exchangeRateBaseCode: true,
       note: true,
       updatedAt: true,
-      store: { select: { id: true, name: true, slug: true, logoUrl: true } },
+      store: { select: deliveryStoreSelect },
       purchasedProducts: {
         select: {
           purchasedProduct: {

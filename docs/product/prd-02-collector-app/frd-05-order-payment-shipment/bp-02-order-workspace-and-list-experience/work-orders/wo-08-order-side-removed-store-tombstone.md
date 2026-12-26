@@ -35,9 +35,8 @@ This slice is the order-domain half of a cross-FRD requirement. The store-side m
 - The store-side moderation actions, the `REJECTED` transition, the `Store.removalReason` column and `StoreRemovalReason` enum, and `isSanctionRemovalReason`: all owned by [FRD-04 · BP-01 · WO-09](../../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md).
 - The public store surfaces (listing, search, store detail): a `REJECTED` store already 404s there by design; this slice touches only order surfaces.
 - The Pay Products window. It is only an action on a store the collector already chose; the group header and the product detail that lead to it carry the message, and `FR-04-42` asks for it where an order surfaces its store.
-- Delivery and dashboard surfaces that also render a store name (`DeliveryCard`, `DeliveriesTable`, `DeliveryDetailHero`, `DeliverySummaryCard`, `DashboardActivityRow` / `DashboardActivityZone`, `DashboardCollectionZone`). `FR-04-42` is scoped to collector orders; those other surfaces would show a stale store name for a removed store and are a documented sibling follow-up that will reuse the same `resolveStoreTombstone` helper and the same `stores.json` copy. See Dependencies and the Cross-domain notes in [FRD-04](../../../frd-04-store-domain/frd-04-store-domain.md) and [FRD-05](../../frd-05-order-payment-shipment.md).
-- Links that still lead to not-found for a removed store: the one on the Deliveries card and the one in the dashboard top-stores list.
-- The product edit page: it shows the store name without the message.
+- Entregas and Resumen. They were the pending sibling follow-up of this slice and show the message since 2026-12-25, with the same `resolveStoreTombstone` helper, notice component and `stores.json` copy. Their behavior is documented where each screen is owned: [FRD-08 · `FR-08-56`](../../../frd-08-delivery-management/frd-08-delivery-management.md) and [FRD-06 · `FR-06-30`](../../../frd-06-dashboard/frd-06-dashboard.md).
+- The product edit page and the delivery edit page: they show the store name, never as a link, without the message.
 - Any change to order lifecycle, payments, deliveries, or filters.
 
 ## Requirements
@@ -71,8 +70,8 @@ Neutral vs sanction:
 
 Copy placement (`stores.json`, not `orders.json`):
 
-- The copy is semantically about a store. A single `orderTombstone` group in `stores.json` is read by every order surface via `useTranslations("stores")` and by the future delivery and dashboard follow-ups.
-- Keys: `orderTombstone.neutral` and `orderTombstone.sanction`.
+- The copy is semantically about a store. A single `orderTombstone` group in `stores.json` is read by every order surface via `useTranslations("stores")`, and by Entregas and Resumen.
+- Keys: `orderTombstone.neutral` and `orderTombstone.sanction`. `orderTombstone.short.*` holds the few-word version that only Resumen uses.
   - `neutral` (es): `"Esta tienda ya no está disponible."` / (en): `"This store is no longer available."` (reuses the existing store-side wording).
   - `sanction` (es): `"Esta tienda fue retirada por incumplir nuestras políticas."` / (en): `"This store was removed for violating our policies."` The exact sanction wording is subject to copywriting review; the two-variant structure is fixed. The sanction copy never exposes the reporter identity or any report free text.
 
@@ -81,7 +80,7 @@ Copy placement (`stores.json`, not `orders.json`):
 - Read models: `productInclude` (`productQueries.ts`) and `historySelect` (`productHistoryQueries.ts`) select `status` and `removalReason`; `getPendingProductsByStore` and `toProductDetail` pass both on.
 - Types: `PendingProductsByStoreGroup["store"]`, `HistoryStoreSummary` and `ProductDetail["store"]` require both fields, so a client path that rebuilds the store without them does not compile.
 - Variant helper: a pure function `resolveStoreTombstone(store)` in `src/lib/store/` (next to `removalReason.ts`) that returns whether the store is removed and which variant (`neutral` | `sanction`) applies, reusing `isSanctionRemovalReason`. It must never re-derive the abuse classification; it only reads the `removalReason` value that WO-09 persisted. This keeps the neutral-vs-sanction decision in one tested place shared by all surfaces.
-- Shared presentation component: the route-level `StoreTombstoneNotice` in `src/app/[locale]/(app)/orders/_components/share/`, which takes the resolved `tone`. It is listed in `docs/design/components.md` under the route-scoped composites. If the delivery and dashboard follow-ups adopt it, it is promoted to `src/components/modules` at that point.
+- Shared presentation component: `StoreTombstoneNotice`, which takes the resolved `tone`. It started in the Orders route and moved to `src/components/modules/` when Entregas and Resumen adopted it. It is listed in `docs/design/components.md`.
 - Data boundary: the fields are read in the data layer, never queried from the components, per `.agents/rules/prisma-data-layer.mdc`.
 
 ## Accessibility Notes
@@ -96,7 +95,7 @@ Copy placement (`stores.json`, not `orders.json`):
 ## Dependencies
 
 - [FRD-04 · BP-01 · WO-09](../../../frd-04-store-domain/bp-01-store-public-trust-system/work-orders/wo-09-store-approval-and-removal.md) is already implemented: it introduced the `REJECTED` status, the `Store.removalReason` enum, and the `isSanctionRemovalReason` helper that this slice reads. The dependency is satisfied, so this slice can be implemented now.
-- Sibling follow-up (not blocking): the delivery and dashboard surfaces that render a store name should later show the same tombstone marker, reusing `resolveStoreTombstone` and the `stores.json` copy this slice introduces. Tracked as a documented gap, not part of this slice.
+- Sibling follow-up, delivered 2026-12-25: Entregas and Resumen show the same message (see Out of Scope for where it is documented).
 
 ## Affected Surfaces
 
@@ -110,7 +109,7 @@ Copy placement (`stores.json`, not `orders.json`):
 - Unit (required): `resolveStoreTombstone` variant selection across a non-removed store, each neutral reason (`DUPLICATE`, `CLOSED_OR_INACTIVE`, `FALSE_INFO`), and the sanction reason (`ABUSE`).
 - Component (required): `StoreGroupHeader` and `ProductDetailModal` show the matching message for a `REJECTED` store, neutral and sanction, and nothing for an available one; a removed store has no **Ver tienda** and keeps its payment action.
 - Read models (required): both product reads select the two fields, and the list and the detail projection pass them on.
-- E2E (deferred, documented): a full cross-domain scenario (create an order, remove its store as an admin, then view the order as the collector) is disproportionate for a passive render that does not depend on routing, redirects, or form submission. `e2e/store-moderation.spec.ts` and `signInAsAdmin` exist but the moderation spec does not create orders, so the scenario would need a new seeded order-plus-store fixture. Coverage is provided at the unit and component level for this slice; the end-to-end path is a documented follow-up to add alongside the delivery and dashboard tombstone work.
+- E2E (deferred, documented): a full cross-domain scenario (create an order, remove its store as an admin, then view the order as the collector) is disproportionate for a passive render that does not depend on routing, redirects, or form submission. `e2e/store-moderation.spec.ts` and `signInAsAdmin` exist but the moderation spec does not create orders, so the scenario would need a new seeded order-plus-store fixture. Coverage is provided at the unit and component level for this slice; the end-to-end path remains a documented follow-up, for Pedidos, Entregas and Resumen alike.
 
 ## Notes
 

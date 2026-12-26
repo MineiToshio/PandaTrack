@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import StoreAvatar from "@/components/core/StoreAvatar";
 import ViewTransitionLink from "@/components/core/ViewTransitionLink";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
 import { POSTHOG_EVENTS } from "@/lib/constants";
+import type { StoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 
 export type DashboardActivityRowProps = {
@@ -9,6 +11,7 @@ export type DashboardActivityRowProps = {
   humanReadableId: string;
   storeName: string;
   storeLogoUrl: string | null;
+  storeTombstone: StoreTombstone;
   href: string;
   ariaLabel: string;
   /** Which list the row belongs to, sent with the click event. */
@@ -32,12 +35,16 @@ export default function DashboardActivityRow({
   humanReadableId,
   storeName,
   storeLogoUrl,
+  storeTombstone,
   href,
   ariaLabel,
   listKey,
   meta,
   action,
 }: DashboardActivityRowProps) {
+  // One product can be in two lists at once, so the list is part of the id.
+  const tombstoneId = `dashboard-${listKey}-removed-${orderId}`;
+
   return (
     <li className="[&:not(:first-child)]:[border-top:1px_solid_var(--border)]">
       <div
@@ -50,6 +57,7 @@ export default function DashboardActivityRow({
           href={href}
           viewTransitionEntity="order"
           aria-label={ariaLabel}
+          aria-describedby={storeTombstone.isRemoved ? tombstoneId : undefined}
           style={{ viewTransitionName: `order-${orderId}` }}
           data-ph-event={POSTHOG_EVENTS.DASHBOARD.ACTIVITY_ITEM_CTA_CLICKED}
           data-ph-props={JSON.stringify({ list: listKey })}
@@ -72,6 +80,12 @@ export default function DashboardActivityRow({
           <p className="truncate [font-family:var(--font-mono)] [font-size:11.5px] [color:var(--text-muted)]">
             {humanReadableId}
           </p>
+          {/* A few words, not the sentence: several rows in a list can share the store, and beside
+              the amount or the chip a phone would break the sentence into three lines on each. The
+              row opens Orders, where the whole sentence is. */}
+          {storeTombstone.isRemoved && (
+            <StoreTombstoneNotice id={tombstoneId} tone={storeTombstone.tone} isCompact className="mt-0.5" />
+          )}
           {/* Narrow + actionable: the store name and the order code are the only way to tell rows
               apart, and a status chip next to a trailing control leaves them ~18px on a 375px
               screen. Below `sm` the chip drops under the code instead of competing for the line.

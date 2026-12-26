@@ -5,10 +5,12 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import StatusChip from "@/components/core/StatusChip";
 import StoreAvatar from "@/components/core/StoreAvatar";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
 import { getStoreProductTypeIcon } from "@/lib/catalog/storeProductTypeIcons";
 import { formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { ROUTES } from "@/lib/constants";
+import { resolveStoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 import {
   formatArrivalWindow,
@@ -34,6 +36,9 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
   const overdueDays = delivery.status === "IN_TRANSIT" ? getDeliveryOverdueDays(delivery, today) : 0;
   const detailHref = `/${locale}${ROUTES.deliveries}/${delivery.id}?returnTo=${encodeURIComponent(returnTo)}`;
   const arrivalWindow = formatArrivalWindow(delivery.expectedArrivalFrom, delivery.expectedArrivalTo, locale);
+
+  const tombstone = resolveStoreTombstone(delivery.store);
+  const tombstoneId = `delivery-card-removed-${delivery.id}`;
 
   let arrivalLabel: string | null = null;
   if (delivery.status === "DELIVERED") {
@@ -69,6 +74,7 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
         href={detailHref}
         viewTransitionEntity="delivery"
         aria-label={`${delivery.store.name} · ${delivery.humanReadableId}`}
+        aria-describedby={tombstone.isRemoved ? tombstoneId : undefined}
         className="absolute inset-0 rounded-[var(--radius-2xl)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
       />
 
@@ -90,6 +96,7 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
             {hasKnownDispatchDate(delivery) &&
               ` · ${t("list.table.shipped", { date: formatDomainDate(delivery.deliveryDate, locale) })}`}
           </p>
+          {tombstone.isRemoved && <StoreTombstoneNotice id={tombstoneId} tone={tombstone.tone} className="mt-1" />}
         </div>
       </div>
 

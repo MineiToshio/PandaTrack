@@ -5,6 +5,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
 }));
 
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+
 import DashboardActivityRow from "../DashboardActivityRow";
 
 const BASE_PROPS = {
@@ -12,6 +14,7 @@ const BASE_PROPS = {
   humanReadableId: "ORD-20260716-03",
   storeName: "AmiAmi",
   storeLogoUrl: null,
+  storeTombstone: { isRemoved: false, tone: "neutral" as const },
   href: "/es/orders/order-1",
   ariaLabel: "Pedido ORD-20260716-03 de AmiAmi",
   listKey: "overdue",
@@ -78,5 +81,33 @@ describe("DashboardActivityRow", () => {
 
     const link = container.querySelector("a");
     expect(link?.className).toContain("absolute");
+  });
+
+  it("says in a few words that the store was removed, and still opens the product", () => {
+    renderRow({ storeTombstone: { isRemoved: true, tone: "sanction" } });
+
+    expect(screen.getByText("orderTombstone.short.sanction")).toBeVisible();
+    const link = screen.getByRole("link", { name: BASE_PROPS.ariaLabel });
+    expect(link).toHaveAttribute("href", BASE_PROPS.href);
+    // The link's own label replaces the row's text, so the message is attached to it.
+    expect(link).toHaveAccessibleDescription("orderTombstone.short.sanction");
+  });
+
+  it("keeps the message ids apart when one product is in two lists", () => {
+    const { container } = render(
+      <ul>
+        {["recent", "overdue"].map((listKey) => (
+          <DashboardActivityRow
+            key={listKey}
+            {...BASE_PROPS}
+            listKey={listKey}
+            storeTombstone={{ isRemoved: true, tone: "neutral" }}
+          />
+        ))}
+      </ul>,
+    );
+    const ids = [...container.querySelectorAll("p[id]")].map((node) => node.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
   });
 });

@@ -374,6 +374,21 @@ title `"El panorama completo"`, a `"Ver tiendas →"` link (`FR-06-11`, `FR-06-2
   name sits in a fixed-width column so every bar starts at the same x and spans the remaining
   width; long names truncate with a native `title` tooltip for the full text.
 
+### Removed store
+
+When moderation removed a store (`FR-06-30`), the rows that name it add one line under the
+existing text, with the icons and colors of
+[FDD-05 · Removed store](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#removed-store).
+Nothing else in the row moves, and a row of any other store is untouched.
+
+| Surface                                              | What it adds                                                                                                  | Why                                                                                                                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity rows (three tabs) and upcoming payment rows | **Tienda no disponible** / **Tienda retirada** (`Store unavailable` / `Store removed`) under the product name | Up to five rows can share the store, and beside the amount or the chip a phone would break the sentence into two or three lines in each. The row opens Pedidos, which has the sentence. |
+| **Tiendas top**                                      | The full sentence on its own line, aligned with the store name                                                | Each store fills one row, so nothing repeats, and the line has the full width. The row is no longer a link, since the store's page answers not found.                                   |
+
+It is always visible text, never a tooltip, and it wraps instead of truncating. The prototype does
+not draw this state.
+
 ### 2.3 State variants
 
 - **Empty / first-run** (`#d6-dashboard-empty`): see §5.1 and §5.2 — every zone in a calm
@@ -469,6 +484,7 @@ components**; it must not fork or reinvent any of them.
 | `MonoCode`                              | core   | `ORD-…` identifiers in activity/payment lists                                                                                               |
 | `Button` (`link` / `primary` / `ghost`) | core   | "Ver pedidos →" links, empty-state CTAs, "Configurar presupuesto"                                                                           |
 | `ViewTransitionLink`                    | core   | activity/payment row / zone link → owning surface                                                                                           |
+| `StoreTombstoneNotice`                  | module | Line that says moderation removed the store of a row ([Removed store](#removed-store))                                                      |
 | `Skeleton`                              | core   | loading-state silhouettes                                                                                                                   |
 | `EmptyState`                            | module | empty/first-run zone states, no-budget configure block                                                                                      |
 
@@ -591,29 +607,29 @@ Dashboard keeps the canonical glossary (`pedido ↔ order`, `entrega ↔ deliver
 
 Key strings (es), by surface and tone:
 
-| Surface               | Tone                   | String                                                                                                                                    |
-| --------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Greeting              | warm, personal         | `"Hola, Alex"` + meta `"jueves 18 jun · todo en S/ (soles)"`                                                                              |
-| Cash zone title       | direct, plain          | `"Lo que tienes que tener listo"`                                                                                                         |
+| Surface               | Tone                   | String                                                                                                                                      |
+| --------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Greeting              | warm, personal         | `"Hola, Alex"` + meta `"jueves 18 jun · todo en S/ (soles)"`                                                                                |
+| Cash zone title       | direct, plain          | `"Lo que tienes que tener listo"`                                                                                                           |
 | A pagar — overdue sub | concrete               | `"Incluye S/ 520,00 ya atrasados de productos cuya llegada estimada ya pasó."`                                                              |
 | Deuda sin fecha note  | reassuring             | `"Además, S/ 760,00 en productos sin fecha de llegada estimada, informativo y fuera de los totales por mes."`                               |
-| Budget OK chip        | encouraging            | `"65% · vas bien"` + `"Quedan S/ 710"`                                                                                                    |
-| Budget over chip      | factual, not scolding  | `"122% · pasado"` + `"S/ 430 de más"`                                                                                                     |
-| Budget cycle helper   | clarifying             | `"Consumido en el ciclo actual."` (the reset date moved to the card's foot)                                                               |
-| Budget foot           | concrete, forward      | `"Hasta S/ 30.76 por día para no pasarte"` + `"Reinicia el 1 ene, en 13 días."` → `"Ajustar presupuesto"`                                 |
-| No-budget CTA         | inviting               | `"Pon un tope mensual y te avisamos con color cuando te acerques."` → `"Configurar presupuesto"`                                          |
-| Punctuality helper    | plain                  | `"1 llegada sin fecha estimada o sin entrega registrada queda fuera del cálculo."`                                                                      |
-| Trends scope note     | clarifying             | `"El rango de la derecha aplica solo a estos gráficos."`                                                                                  |
-| Trends clamped window | matter-of-fact         | `"Tu historial empieza en {month}, así que los gráficos parten de ahí."`                                                                  |
+| Budget OK chip        | encouraging            | `"65% · vas bien"` + `"Quedan S/ 710"`                                                                                                      |
+| Budget over chip      | factual, not scolding  | `"122% · pasado"` + `"S/ 430 de más"`                                                                                                       |
+| Budget cycle helper   | clarifying             | `"Consumido en el ciclo actual."` (the reset date moved to the card's foot)                                                                 |
+| Budget foot           | concrete, forward      | `"Hasta S/ 30.76 por día para no pasarte"` + `"Reinicia el 1 ene, en 13 días."` → `"Ajustar presupuesto"`                                   |
+| No-budget CTA         | inviting               | `"Pon un tope mensual y te avisamos con color cuando te acerques."` → `"Configurar presupuesto"`                                            |
+| Punctuality helper    | plain                  | `"1 llegada sin fecha estimada o sin entrega registrada queda fuera del cálculo."`                                                          |
+| Trends scope note     | clarifying             | `"El rango de la derecha aplica solo a estos gráficos."`                                                                                    |
+| Trends clamped window | matter-of-fact         | `"Tu historial empieza en {month}, así que los gráficos parten de ahí."`                                                                    |
 | Comprometido card     | plain, non-accounting  | `"Comprometido por mes"` + `"El valor de los productos que hiciste cada mes, los pagues cuando los pagues."` + `"Comprometido en el rango"` |
-| FX warning            | calm, actionable       | `"… Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales."` → `"Reconciliar tipo de cambio"`   |
-| Overdue activity chip | neutral-urgent         | `"atrasado 12 d"`                                                                                                                         |
-| Nearest payment chip  | gentle-urgent          | `"vence pronto"`                                                                                                                          |
-| Empty · cash          | reassuring             | `"No debes nada por ahora"`                                                                                                               |
+| FX warning            | calm, actionable       | `"… Sus saldos quedan fuera de estos totales hasta reconciliarlos, así que las cifras son parciales."` → `"Reconciliar tipo de cambio"`     |
+| Overdue activity chip | neutral-urgent         | `"atrasado 12 d"`                                                                                                                           |
+| Nearest payment chip  | gentle-urgent          | `"vence pronto"`                                                                                                                            |
+| Empty · cash          | reassuring             | `"No debes nada por ahora"`                                                                                                                 |
 | Empty · movimiento    | encouraging            | `"Todavía no registraste productos"` → `"Agregar productos"`                                                                                |
-| Empty · colección     | inviting               | `"Tu colección aparecerá aquí"` → `"Explorar tiendas"`                                                                                    |
-| Collection zone title | celebratory-restrained | `"El panorama completo"`                                                                                                                  |
-| Order-value KPI label | distinct from spend    | `"Valor de productos"` (+ tooltip: `"Suma del valor de todos tus productos activos: lo que ya pagaste más lo que aún debes."`)                |
+| Empty · colección     | inviting               | `"Tu colección aparecerá aquí"` → `"Explorar tiendas"`                                                                                      |
+| Collection zone title | celebratory-restrained | `"El panorama completo"`                                                                                                                    |
+| Order-value KPI label | distinct from spend    | `"Valor de productos"` (+ tooltip: `"Suma del valor de todos tus productos activos: lo que ya pagaste más lo que aún debes."`)              |
 
 Use factual copy for money figures and encouragement for first-run states. Quick arrival uses the shared arrival copy.
 
@@ -665,6 +681,9 @@ specifically here:
   panes toggle `is-active`; the overdue count is a real text `badge`, not a dot.
 - **Activity / payment links** expose a meaningful accessible name (store + identifier) and a
   visible focus ring; the whole row is a single focusable link.
+- **Removed store**: in the activity and payment rows the message is the accessible description of
+  the row link, whose own label replaces the row text. A top store without a link keeps its amount
+  and product count as text for screen readers.
 - **Loading**: the content column sets `aria-busy="true"` while skeletons are shown.
 - **Read-only is honest**: nothing that looks actionable mutates; every actionable control either
   navigates or re-renders local presentation, so there are no hidden side effects for AT users.

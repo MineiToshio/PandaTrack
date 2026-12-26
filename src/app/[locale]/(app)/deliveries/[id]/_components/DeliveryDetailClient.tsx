@@ -27,6 +27,7 @@ import {
   type PendingSettlementEntry,
 } from "@/lib/deliveries/pendingSettlementStore";
 import { trackBalanceWrite } from "@/lib/orders/balanceWrites";
+import { resolveStoreTombstone } from "@/lib/store/storeTombstone";
 import DeliveryDetailHero from "./DeliveryDetailHero";
 import DeliveryProductsCard from "./DeliveryProductsCard";
 import DeliverySummaryCard from "./DeliverySummaryCard";
@@ -416,6 +417,7 @@ export default function DeliveryDetailClient({
 
   // A cancelled delivery that did arrive is an arrival that was undone, never one to reopen.
   const isUndoneArrival = status === "CANCELLED" && receivedDate !== null;
+  const storeTombstone = resolveStoreTombstone(delivery.store);
   const editHref = withRelativeReturnTo(`/${locale}${ROUTES.deliveries}/${delivery.id}/edit`, returnTo);
 
   const summaryCard = (
@@ -429,6 +431,7 @@ export default function DeliveryDetailClient({
         exchangeRate: delivery.exchangeRate,
         needsExchangeRateUpdate: delivery.needsExchangeRateUpdate,
         store: { name: delivery.store.name, slug: delivery.store.slug },
+        storeTombstone,
       }}
       status={status}
       receivedDate={receivedDate}
@@ -466,6 +469,7 @@ export default function DeliveryDetailClient({
             humanReadableId: delivery.humanReadableId,
             storeName: delivery.store.name,
             storeLogoUrl: delivery.store.logoUrl,
+            storeTombstone,
             deliveryDate: delivery.deliveryDate,
             expectedArrivalFrom: delivery.expectedArrivalFrom,
             expectedArrivalTo: delivery.expectedArrivalTo,

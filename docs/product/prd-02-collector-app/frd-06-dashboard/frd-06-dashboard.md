@@ -129,6 +129,7 @@ As a collector, I want charts of monthly spend, what I committed to each month, 
 - `FR-06-28`: **Pagos que no registraste** sums positive balances on received products in base currency, subject to the FX exclusions in `FR-06-13`. It renders only when it is greater than 0 and links to `/{locale}/orders?view=received&balance=true`, where the missing payment can be recorded. It never enters disbursed spend nor changes a historical rollup.
 
 - `FR-06-29`: For [FRD-05 · Pay Products](../frd-05-order-payment-shipment/frd-05-order-payment-shipment.md#pay-products), attribute each direct allocation to its product and the transfer's payment date under the existing currency and FX rules. A recorded payment reduces the targeted open balance or the received-product diagnostic according to that product's state. Unassigned cash is separate and leaves both figures intact until applied to a product. An undone payment is removed from derived totals. A store's net debt does not cap these allocations.
+- `FR-06-30` **(added 2026-12-25):** When moderation removed a store ([FRD-04 · `FR-04-42`](../frd-04-store-domain/frd-04-store-domain.md)), every Resumen row that names it must say so in visible text, neutral by default and with the sanction wording only for the abuse reason. The rows of **Movimiento de productos** and **Lo que toca pagar** use a few words and keep their link to Pedidos. In **Tiendas top** the row carries the full sentence and is not a link, because the store's public page answers not found. Rows of any other store, including one pending approval or private, do not change. No figure, ranking or list membership depends on it.
 
 ## Business Rules
 
@@ -274,6 +275,14 @@ The precise computation for each surface. All amounts are in minor units and bas
 - Given an arrival dated on its estimated deadline and another without an estimate
 - When Resumen renders punctuality
 - Then the first counts as **En plazo** and the second is counted in the exclusion note.
+
+### `AC-06-14`
+
+- Given products bought from an available store, from a store removed as closed and from a store removed for abuse
+- When the collector opens Resumen
+- Then the activity and upcoming payment rows of the removed stores say **Tienda no disponible** and **Tienda retirada** respectively, and still open Pedidos
+- And in **Tiendas top** their rows show the full sentence and are not links
+- And the rows of the available store look and link as before.
 
 ## Implementation Notes
 

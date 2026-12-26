@@ -1,7 +1,11 @@
 {
   "orderTombstone": {
     "neutral": "This store is no longer available.",
-    "sanction": "This store was removed for violating our policies."
+    "sanction": "This store was removed for violating our policies.",
+    "short": {
+      "neutral": "Store unavailable",
+      "sanction": "Store removed"
+    }
   },
   "create": {
     "heroEyebrow": "Add a store",

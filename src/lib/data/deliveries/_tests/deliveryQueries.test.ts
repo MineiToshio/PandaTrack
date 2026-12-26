@@ -108,6 +108,26 @@ describe("getDeliveryDetail", () => {
   });
 });
 
+describe("a delivery's store", () => {
+  const store = { id: "s", name: "Store", slug: "store", logoUrl: null, status: "REJECTED", removalReason: "ABUSE" };
+  const row = { id: "d", currencyCode: "PEN", cost: 0, exchangeRate: null, store, purchasedProducts: [] };
+  const moderation = { status: true, removalReason: true };
+
+  it("reaches the list with whether moderation removed it, and why", async () => {
+    findMany.mockResolvedValueOnce([row]);
+    const { deliveries } = await getDeliveriesList("user-1", { page: 1, pageSize: 25 });
+    expect(findMany.mock.lastCall![0].select.store.select).toMatchObject(moderation);
+    expect(deliveries[0].store).toEqual(store);
+  });
+
+  it("reaches the detail with the same", async () => {
+    findFirst.mockResolvedValueOnce(row);
+    const delivery = await getDeliveryDetail("d", "user-1");
+    expect(findFirst.mock.lastCall![0].select.store.select).toMatchObject(moderation);
+    expect(delivery?.store).toEqual(store);
+  });
+});
+
 describe("getArrivalPaymentsByProduct", () => {
   it("reads only the money this arrival recorded and keeps currencies apart", async () => {
     const line = (purchasedProductId: string, amountMinor: number, currencyCode: string) => ({

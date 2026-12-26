@@ -573,7 +573,10 @@ default, `"Esta tienda ya no está disponible"`, and sanction wording only when 
 pixel belongs to the order surfaces and is now documented in the FDD-05 design record
 ([FDD-05 · Removed store](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#removed-store)),
 delivered by [FRD-05 · BP-02 · WO-08](../frd-05-order-payment-shipment/bp-02-order-workspace-and-list-experience/work-orders/wo-08-order-side-removed-store-tombstone.md);
-it is intentionally **not** mocked in this prototype, which has no order-detail surface.
+it is intentionally **not** mocked in this prototype, which has no order-detail surface. Entregas
+([FDD-08 · Removed store](../frd-08-delivery-management/fdd-08-delivery-management.md#removed-store))
+and Resumen ([FDD-06 · Removed store](../frd-06-dashboard/fdd-06-dashboard.md#removed-store)) show the
+same message on their own surfaces.
 
 **Admin governance panel** (`#s6-store-detail-admin-governance`). The public
 reports-and-suggestions summary (§5.6) has an admin superset: the same modal shell lists each
@@ -757,7 +760,8 @@ least one open report, alongside whichever lifecycle chip applies, and it disapp
 open report is resolved (`FR-04-43`, §2.4). It is deliberately **not** rendered on list cards
 (`WO-13` D6): the notice is a detail-page surface, and a listing signal would require a
 denormalized counter the data layer does not keep. `REJECTED` has no chip because it stays a public
-404 **by design** and surfaces only as an order-side tombstone (§2.4, `FR-04-42`). There is **no**
+404 **by design** and surfaces only as a message on the collector's own orders, deliveries and
+dashboard rows (§2.4, `FR-04-42`). There is **no**
 "Envía a N países" chip anywhere. Person stores omit the contact/presence chips entirely.
 
 ### 5.4 Detail actions by viewer role (§2.2 aside)

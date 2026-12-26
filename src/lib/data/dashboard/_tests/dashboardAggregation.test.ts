@@ -17,7 +17,14 @@ function makeOrder(overrides: Partial<DashboardOrderInput> & { id: string }): Da
     exchangeRateBaseCode: "USD",
     totalCost: 0,
     status: "OPEN",
-    store: { id: "store-1", name: "Store One", slug: "store-one", logoUrl: null },
+    store: {
+      id: "store-1",
+      name: "Store One",
+      slug: "store-one",
+      logoUrl: null,
+      status: "APPROVED",
+      removalReason: null,
+    },
     items: [],
     payments: [],
     openBalanceMinor: 0,
@@ -1001,7 +1008,14 @@ describe("buildDashboardData - activity and collection", () => {
       makeOrder({
         id: "o1",
         totalCost: 3000,
-        store: { id: "store-a", name: "Store A", slug: "store-a", logoUrl: null },
+        store: {
+          id: "store-a",
+          name: "Store A",
+          slug: "store-a",
+          logoUrl: null,
+          status: "APPROVED",
+          removalReason: null,
+        },
         items: [
           {
             id: "item-9",
@@ -1209,26 +1223,54 @@ describe("buildDashboardData - activity and collection", () => {
     const data = build([
       makeOrder({
         id: "a1",
-        store: { id: "store-a", name: "Store A", slug: "store-a", logoUrl: null },
+        store: {
+          id: "store-a",
+          name: "Store A",
+          slug: "store-a",
+          logoUrl: null,
+          status: "APPROVED",
+          removalReason: null,
+        },
         totalCost: 2000,
         items: [item],
       }),
       makeOrder({
         id: "a2",
-        store: { id: "store-a", name: "Store A", slug: "store-a", logoUrl: null },
+        store: {
+          id: "store-a",
+          name: "Store A",
+          slug: "store-a",
+          logoUrl: null,
+          status: "APPROVED",
+          removalReason: null,
+        },
         totalCost: 2000,
         items: [item],
       }),
       makeOrder({
         id: "b1",
-        store: { id: "store-b", name: "Store B", slug: "store-b", logoUrl: null },
+        store: {
+          id: "store-b",
+          name: "Store B",
+          slug: "store-b",
+          logoUrl: null,
+          status: "APPROVED",
+          removalReason: null,
+        },
         totalCost: 2000,
         items: [item],
       }),
       makeOrder({
         id: "cancelled",
         status: "CANCELLED",
-        store: { id: "store-c", name: "Store C", slug: "store-c", logoUrl: null },
+        store: {
+          id: "store-c",
+          name: "Store C",
+          slug: "store-c",
+          logoUrl: null,
+          status: "APPROVED",
+          removalReason: null,
+        },
         totalCost: 9999,
         items: [item],
       }),
@@ -1244,12 +1286,26 @@ describe("buildDashboardData - activity and collection", () => {
     const data = build([
       makeOrder({
         id: "small",
-        store: { id: "store-a", name: "Store A", slug: "store-a", logoUrl: null },
+        store: {
+          id: "store-a",
+          name: "Store A",
+          slug: "store-a",
+          logoUrl: null,
+          status: "APPROVED",
+          removalReason: null,
+        },
         totalCost: 1000,
       }),
       makeOrder({
         id: "big",
-        store: { id: "store-b", name: "Store B", slug: "store-b", logoUrl: null },
+        store: {
+          id: "store-b",
+          name: "Store B",
+          slug: "store-b",
+          logoUrl: null,
+          status: "APPROVED",
+          removalReason: null,
+        },
         totalCost: 9000,
       }),
     ]);

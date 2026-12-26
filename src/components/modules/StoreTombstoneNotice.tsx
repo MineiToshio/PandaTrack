@@ -7,6 +7,8 @@ import type { StoreTombstoneTone } from "@/lib/store/storeTombstone";
 
 type StoreTombstoneNoticeProps = {
   tone: StoreTombstoneTone;
+  /** A few words instead of the sentence, for lists where the same store can fill several short rows. */
+  isCompact?: boolean;
   id?: string;
   className?: string;
 };
@@ -17,9 +19,9 @@ const TONE_ICON = { neutral: Ban, sanction: ShieldAlert } as const;
 /**
  * Says that moderation removed the store named beside it. It accompanies the store name, never
  * replaces it. The message is always visible text rather than a tooltip: a phone has no hover, and
- * a tooltip trigger cannot live inside the store header, which is itself one button.
+ * a tooltip trigger cannot live inside a header or a row that is itself one button or link.
  */
-export default function StoreTombstoneNotice({ tone, id, className }: StoreTombstoneNoticeProps) {
+export default function StoreTombstoneNotice({ tone, isCompact = false, id, className }: StoreTombstoneNoticeProps) {
   const t = useTranslations("stores");
   const Icon = TONE_ICON[tone];
 
@@ -33,7 +35,7 @@ export default function StoreTombstoneNotice({ tone, id, className }: StoreTombs
       )}
     >
       <Icon size={14} aria-hidden className="mt-0.5 shrink-0" />
-      <span className="min-w-0">{t(`orderTombstone.${tone}`)}</span>
+      <span className="min-w-0">{t(isCompact ? `orderTombstone.short.${tone}` : `orderTombstone.${tone}`)}</span>
     </p>
   );
 }

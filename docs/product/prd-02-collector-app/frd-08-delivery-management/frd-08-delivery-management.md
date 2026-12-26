@@ -7,7 +7,7 @@ status: ACTIVE
 parent: PRD-02
 children:
   - BP-01
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 source_features:
   - FEAT-0015
 implementation_status: PARTIALLY_IMPLEMENTED
@@ -46,6 +46,10 @@ Product owner decisions of 2026-12-24 ([ADR 0048](../../../design/decisions/0048
 - `FR-08-54`: Undoing an arrival cancels the delivery without deleting it, keeping its received date, returns its products to pending and removes only the payments it created. A toast offers **Deshacer** for a few seconds. Using it brings the same payments back and earns no points again, so an imported arrival that never earned points does not earn them then. It is refused when one of its products is cancelled or already in another delivery. An undone arrival offers only **Eliminar**; if the products arrived after all, the arrival is recorded again from Pedidos.
 - `FR-08-55`: The list without a status filter shows everything except cancelled deliveries, and both the navigation and a bare `/deliveries` open that list (`status=all`). A search keeps the status that was chosen. The products of a delivery, in its detail and in the correction form, are one flat list with the purchase date of each: every product is its own purchase, so grouping by order would repeat its name. A cancelled parcel (no received date) can still be reopened.
 
+### Removed store (2026-12-25)
+
+- `FR-08-56`: When moderation removed the store of a delivery ([FRD-04 · `FR-04-42`](../frd-04-store-domain/frd-04-store-domain.md)), the delivery stays listed with its store name, and the list (cards and desktop table) and the detail must say so in visible text: neutral by default, with the sanction wording only for the abuse reason. The detail does not link to the store's public page, which answers not found. This holds in every delivery state, and the delivery's actions do not change. A store that was not removed, including one pending approval or private, keeps its link and shows no message. The edit and correction form shows the store name without the message.
+
 Superseded: `FR-08-05` and `FR-08-37` for quick arrival (now always the arrival date), the cost and currency inputs of `FR-08-36` and `FR-08-38`, the reopening of a received delivery in `FR-08-23`, the `status=IN_TRANSIT` default and the search widening of `FR-08-30`, the grouping by source order of `FR-08-18`, and the undo clauses of `BR-08-11` about reopening.
 
 ### `AC-08-17` Undoing an arrival returns only what it took
@@ -53,6 +57,14 @@ Superseded: `FR-08-05` and `FR-08-37` for quick arrival (now always the arrival 
 - Given a product with an advance paid at purchase and the rest paid by "Ya me llegó"
 - When the collector undoes that arrival
 - Then the product is pending again, the advance is still applied, the rest is owed again, and the delivery remains as cancelled
+
+### `AC-08-18` A delivery whose store was removed
+
+- Given a delivery from a store that moderation removed
+- When the collector opens Entregas and then that delivery
+- Then the row and the detail keep the store name and say **Esta tienda ya no está disponible.**, or **Esta tienda fue retirada por incumplir nuestras políticas.** when the reason was abuse
+- And the store name in the summary is plain text
+- And a delivery from any other store shows no message and links to the store as before
 
 ## Overview
 

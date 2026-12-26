@@ -5,6 +5,7 @@ import Button from "@/components/core/Button/Button";
 import StatusChip from "@/components/core/StatusChip";
 import StoreAvatar from "@/components/core/StoreAvatar";
 import EmptyState from "@/components/modules/EmptyState";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
 import { POSTHOG_EVENTS, ROUTES } from "@/lib/constants";
 import { listAuthoredStoreProductTypeNamesCached } from "@/lib/data/catalog/storeProductTypeQueries";
 import {
@@ -28,6 +29,11 @@ export type DashboardCollectionZoneProps = {
 };
 
 const COLLECTION_TITLE_ID = "dashboard-collection-title";
+
+const TOP_STORE_ROW_CLASS =
+  "-mx-1 grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[var(--radius-md)] px-1 py-[7px]";
+
+const TOP_STORE_LINK_CLASS = `${TOP_STORE_ROW_CLASS} transition-colors hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]`;
 
 /** Categorical palette, applied in rank order. A long tail folds into the neutral "other" slice. */
 const CATEGORY_COLORS = ["var(--accent)", "var(--accent-cool)", "var(--accent-warm)", "var(--success)"];
@@ -363,19 +369,14 @@ export default async function DashboardCollectionZone({ data, locale, storesHref
                 {t("collection.topStoresLabel")}
               </p>
               <ul role="list" className="flex flex-col">
-                {collection.topStores.map((store) => (
-                  <li key={store.storeId}>
-                    <Link
-                      href={`/${locale}${ROUTES.stores}/${store.storeSlug}`}
-                      aria-label={t("collection.storeRowLabel", {
-                        store: store.storeName,
-                        amount: money(store.committedMinor),
-                        count: store.orderCount,
-                      })}
-                      data-ph-event={POSTHOG_EVENTS.DASHBOARD.TOP_STORE_CTA_CLICKED}
-                      data-ph-props={JSON.stringify({ source: "top_stores", store_id: store.storeId })}
-                      className="-mx-1 grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[var(--radius-md)] px-1 py-[7px] transition-colors hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]"
-                    >
+                {collection.topStores.map((store) => {
+                  const rowLabel = t("collection.storeRowLabel", {
+                    store: store.storeName,
+                    amount: money(store.committedMinor),
+                    count: store.orderCount,
+                  });
+                  const rowContent = (
+                    <>
                       <span className="flex min-w-0 items-center gap-1.5">
                         {store.storeLogoUrl ? (
                           <StoreAvatar
@@ -401,9 +402,38 @@ export default async function DashboardCollectionZone({ data, locale, storesHref
                       <span className="[font-size:12.5px] [font-weight:var(--font-weight-title)] [color:var(--text-primary)] tabular-nums">
                         {money(store.committedMinor)}
                       </span>
-                    </Link>
-                  </li>
-                ))}
+                    </>
+                  );
+
+                  // The public page of a removed store answers not found, so its row is plain text.
+                  // A store fills one row here, so the whole sentence fits on a line of its own.
+                  if (store.storeTombstone.isRemoved) {
+                    return (
+                      <li key={store.storeId} className="relative">
+                        <span className="sr-only">{rowLabel}</span>
+                        <div aria-hidden className={TOP_STORE_ROW_CLASS}>
+                          {rowContent}
+                        </div>
+                        {/* Starts under the name: the avatar and its gap. */}
+                        <StoreTombstoneNotice tone={store.storeTombstone.tone} className="pb-[7px] pl-[30px]" />
+                      </li>
+                    );
+                  }
+
+                  return (
+                    <li key={store.storeId}>
+                      <Link
+                        href={`/${locale}${ROUTES.stores}/${store.storeSlug}`}
+                        aria-label={rowLabel}
+                        data-ph-event={POSTHOG_EVENTS.DASHBOARD.TOP_STORE_CTA_CLICKED}
+                        data-ph-props={JSON.stringify({ source: "top_stores", store_id: store.storeId })}
+                        className={TOP_STORE_LINK_CLASS}
+                      >
+                        {rowContent}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           </div>

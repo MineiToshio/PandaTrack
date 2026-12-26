@@ -4,6 +4,7 @@ import Chip from "@/components/core/Chip";
 import StoreAvatar from "@/components/core/StoreAvatar";
 import ViewTransitionLink from "@/components/core/ViewTransitionLink";
 import EmptyState from "@/components/modules/EmptyState";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
 import { formatAmountSymbolOnly } from "@/lib/currency";
 import { formatDomainShortDate } from "@/lib/domainDate";
 import { DASHBOARD_ACTIVITY_LIST_LIMIT } from "@/lib/data/dashboard/dashboardConstants";
@@ -76,6 +77,7 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
             const ChipIcon =
               payment.dueState === "overdue" ? AlarmClock : payment.dueState === "soon" ? CalendarClock : Calendar;
             const chipVariant = payment.dueState === "scheduled" ? "info" : "warning";
+            const tombstoneId = `dashboard-payment-removed-${payment.orderId}`;
             const detailHref = `${ordersHref}&${new URLSearchParams({ q: payment.humanReadableId, balance: "true" })}`;
 
             return (
@@ -88,6 +90,7 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
                     code: payment.humanReadableId,
                     amount,
                   })}
+                  aria-describedby={payment.storeTombstone.isRemoved ? tombstoneId : undefined}
                   style={{ viewTransitionName: `order-${payment.orderId}` }}
                   className={cn(
                     "flex items-center gap-3 rounded-[var(--radius-md)] px-1 py-2.5 transition-colors",
@@ -110,6 +113,15 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
                     <p className="truncate [font-family:var(--font-mono)] [font-size:11.5px] [color:var(--text-muted)]">
                       {payment.humanReadableId}
                     </p>
+                    {/* A few words for the same reason as in the activity rows. */}
+                    {payment.storeTombstone.isRemoved && (
+                      <StoreTombstoneNotice
+                        id={tombstoneId}
+                        tone={payment.storeTombstone.tone}
+                        isCompact
+                        className="mt-0.5"
+                      />
+                    )}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
                     <span className="[font-size:13.5px] [font-weight:var(--font-weight-title)] [color:var(--text-primary)] tabular-nums">

@@ -17,7 +17,7 @@ type TombstoneStoreInput = {
 };
 
 /**
- * Pure resolver shared by every order surface that renders a store name. It reports whether the
+ * Pure resolver shared by every collector surface that renders a store name. It reports whether the
  * referenced store was removed and, if so, which tombstone register to show. It never re-derives
  * the abuse classification: it reads the `removalReason` persisted by the store-side moderation
  * flow through `isSanctionRemovalReason`, keeping the neutral-vs-sanction decision in one place.

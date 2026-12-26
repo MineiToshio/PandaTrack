@@ -16,6 +16,7 @@ const BASE_DELIVERY = {
   exchangeRate: 1.1,
   needsExchangeRateUpdate: false,
   store: { name: "Acme", slug: "acme" },
+  storeTombstone: { isRemoved: false, tone: "neutral" as const },
 };
 
 describe("DeliverySummaryCard — FX reconciliation", () => {
@@ -94,5 +95,29 @@ describe("DeliverySummaryCard: only what was really said", () => {
   it("does not expect an undone arrival any more", () => {
     renderSummary({ cost: 0 }, "CANCELLED", day("2026-05-05"));
     expect(labels()).toEqual(["store"]);
+  });
+});
+
+describe("DeliverySummaryCard: the store's page", () => {
+  const renderStore = (isRemoved: boolean) =>
+    render(
+      <DeliverySummaryCard
+        delivery={{ ...BASE_DELIVERY, storeTombstone: { isRemoved, tone: "neutral" } }}
+        status="IN_TRANSIT"
+        receivedDate={null}
+        baseCurrencyCode="USD"
+        locale="en"
+      />,
+    );
+
+  it("links to it while the store is there", () => {
+    renderStore(false);
+    expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute("href", "/en/stores/acme");
+  });
+
+  it("leaves a removed store's name as plain text, because its page answers not found", () => {
+    renderStore(true);
+    expect(screen.getByText("Acme")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

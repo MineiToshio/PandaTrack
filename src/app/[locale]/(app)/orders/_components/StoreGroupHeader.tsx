@@ -3,11 +3,11 @@
 import { ChevronDown, Store as StoreIcon, Truck, User as UserIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import StoreAvatar from "@/components/core/StoreAvatar";
+import StoreTombstoneNotice from "@/components/modules/StoreTombstoneNotice";
 import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
 import { resolveStoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 import type { PendingProductsByStoreGroup } from "@/lib/data/orders/pendingProductsByStoreQueries";
-import StoreTombstoneNotice from "./share/StoreTombstoneNotice";
 
 type StoreGroupHeaderProps = {
   store: PendingProductsByStoreGroup["store"];

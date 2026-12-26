@@ -30,6 +30,7 @@ import {
 } from "@/lib/orders/paymentDue";
 import { resolveProductArrival } from "@/lib/orders/productArrivalWindow";
 import { needsFxReconciliation } from "@/lib/fx/reconciliation";
+import { resolveStoreTombstone, type StoreTombstone } from "@/lib/store/storeTombstone";
 import {
   computeOutstandingMinor,
   computePaidMinor,
@@ -128,6 +129,7 @@ function buildOrderSummary(
     humanReadableId: order.input.humanReadableId,
     storeName: order.input.store.name,
     storeLogoUrl: order.input.store.logoUrl,
+    storeTombstone: resolveStoreTombstone(order.input.store),
     orderDate: order.input.orderDate,
     expectedDeliveryFrom: order.input.expectedDeliveryFrom,
     expectedDeliveryTo: order.input.expectedDeliveryTo,
@@ -287,6 +289,7 @@ function buildUpcomingPayments(
         humanReadableId: order.input.humanReadableId,
         storeName: order.input.store.name,
         storeLogoUrl: order.input.store.logoUrl,
+        storeTombstone: resolveStoreTombstone(order.input.store),
         dueDate: resolveUpcomingPaymentDate(order.input, todayStart),
         currencyCode: order.input.currencyCode,
         outstandingMinor: order.openBalanceMinor,
@@ -799,6 +802,7 @@ function buildTopStores(
       storeName: string;
       storeSlug: string;
       storeLogoUrl: string | null;
+      storeTombstone: StoreTombstone;
       committedMinor: number;
       orderCount: number;
     }
@@ -810,6 +814,7 @@ function buildTopStores(
       storeName: order.input.store.name,
       storeSlug: order.input.store.slug,
       storeLogoUrl: order.input.store.logoUrl,
+      storeTombstone: resolveStoreTombstone(order.input.store),
       committedMinor: 0,
       orderCount: 0,
     };

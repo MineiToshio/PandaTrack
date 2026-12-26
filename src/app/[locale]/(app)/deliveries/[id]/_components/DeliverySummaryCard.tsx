@@ -7,6 +7,7 @@ import Eyebrow from "@/components/core/Eyebrow";
 import { formatAmountSymbolOnly, formatAmountWithSymbol } from "@/lib/currency";
 import { formatDomainDate } from "@/lib/domainDate";
 import { ROUTES } from "@/lib/constants";
+import type { StoreTombstone } from "@/lib/store/storeTombstone";
 import { cn } from "@/lib/styles";
 import { hasKnownDispatchDate } from "../../_utils/deliveryDates";
 import type { DeliveryStatus } from "../../../../../../../generated/prisma/client";
@@ -21,6 +22,7 @@ type DeliverySummaryCardProps = {
     exchangeRate: number | null;
     needsExchangeRateUpdate: boolean;
     store: { name: string; slug: string };
+    storeTombstone: StoreTombstone;
   };
   status: DeliveryStatus;
   receivedDate: Date | null;
@@ -61,7 +63,10 @@ export default function DeliverySummaryCard({
     {
       key: "store",
       label: t("detail.summary.store"),
-      value: (
+      // The public page of a removed store answers not found. The hero already says it was removed.
+      value: delivery.storeTombstone.isRemoved ? (
+        delivery.store.name
+      ) : (
         <Link href={`/${locale}${ROUTES.stores}/${delivery.store.slug}`} className="text-accent hover:underline">
           {delivery.store.name}
         </Link>

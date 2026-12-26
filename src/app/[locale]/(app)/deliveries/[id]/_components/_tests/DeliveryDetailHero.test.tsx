@@ -16,6 +16,7 @@ function renderHero(status: "IN_TRANSIT" | "DELIVERED" | "CANCELLED", receivedDa
         humanReadableId: "DLV-1",
         storeName: "Store",
         storeLogoUrl: null,
+        storeTombstone: { isRemoved: false, tone: "neutral" },
         deliveryDate: day("2026-05-05"),
         expectedArrivalFrom: null,
         expectedArrivalTo: null,
@@ -64,5 +65,23 @@ describe("DeliveryDetailHero", () => {
     const { container } = renderHero("IN_TRANSIT", null, { expectedArrivalTo: day("2026-05-25") });
     expect(screen.getByText("detail.hero.windowEndsIn")).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/windowEndsIn·/);
+  });
+
+  it("says nothing about a store that is still there", () => {
+    renderHero("IN_TRANSIT", null);
+    expect(screen.queryByText(/orderTombstone/)).toBeNull();
+  });
+
+  it.each([
+    ["IN_TRANSIT", null, "neutral"],
+    ["DELIVERED", day("2026-05-08"), "sanction"],
+    ["CANCELLED", null, "neutral"],
+    ["CANCELLED", day("2026-05-08"), "sanction"],
+  ] as const)("says under the name that the store was removed: %s, %s, %s", (status, receivedDate, tone) => {
+    renderHero(status, receivedDate, { storeTombstone: { isRemoved: true, tone } });
+    expect(screen.getByText(`orderTombstone.${tone}`)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Store" }).nextElementSibling).toHaveTextContent(
+      `orderTombstone.${tone}`,
+    );
   });
 });

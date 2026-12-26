@@ -43,7 +43,14 @@ function paidOrder(amountMinor: number): DashboardOrderInput {
     exchangeRateBaseCode: "USD",
     totalCost: 100000,
     status: "OPEN",
-    store: { id: "store-1", name: "Store One", slug: "store-one", logoUrl: null },
+    store: {
+      id: "store-1",
+      name: "Store One",
+      slug: "store-one",
+      logoUrl: null,
+      status: "APPROVED",
+      removalReason: null,
+    },
     items: [],
     payments: [{ amount: amountMinor, paymentDate: utc(2026, 6, 10) }],
 

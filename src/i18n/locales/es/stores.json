@@ -1,7 +1,11 @@
 {
   "orderTombstone": {
     "neutral": "Esta tienda ya no está disponible.",
-    "sanction": "Esta tienda fue retirada por incumplir nuestras políticas."
+    "sanction": "Esta tienda fue retirada por incumplir nuestras políticas.",
+    "short": {
+      "neutral": "Tienda no disponible",
+      "sanction": "Tienda retirada"
+    }
   },
   "create": {
     "heroEyebrow": "Agregar tienda",

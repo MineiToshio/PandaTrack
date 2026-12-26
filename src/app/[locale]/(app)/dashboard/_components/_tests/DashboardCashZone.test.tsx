@@ -26,7 +26,14 @@ function makeOrder(overrides: Partial<DashboardOrderInput> & { id: string }): Da
     exchangeRateBaseCode: "USD",
     totalCost: 0,
     status: "OPEN",
-    store: { id: "store-1", name: "Store One", slug: "store-one", logoUrl: null },
+    store: {
+      id: "store-1",
+      name: "Store One",
+      slug: "store-one",
+      logoUrl: null,
+      status: "APPROVED",
+      removalReason: null,
+    },
     items: [],
     payments: [],
 

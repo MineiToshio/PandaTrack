@@ -1,6 +1,7 @@
 import type { ParcelWindow } from "@/lib/orders/productArrivalWindow";
 import type { OrderItemDeliveryState, OrderStatus } from "@/types/productStatus";
-import type { DeliveryStatus } from "../../../../generated/prisma/client";
+import type { StoreTombstone } from "@/lib/store/storeTombstone";
+import type { DeliveryStatus, StoreRemovalReason, StoreStatus } from "../../../../generated/prisma/client";
 
 /** Half-open time interval `[start, end)`. All boundaries are UTC-midnight instants. */
 export type DateRange = {
@@ -51,7 +52,14 @@ export type DashboardOrderInput = {
   exchangeRateBaseCode: string | null;
   totalCost: number;
   status: OrderStatus;
-  store: { id: string; name: string; slug: string; logoUrl: string | null };
+  store: {
+    id: string;
+    name: string;
+    slug: string;
+    logoUrl: string | null;
+    status: StoreStatus;
+    removalReason: StoreRemovalReason | null;
+  };
   items: Array<{
     id: string;
     name: string;
@@ -110,6 +118,8 @@ export type UpcomingPayment = {
   humanReadableId: string;
   storeName: string;
   storeLogoUrl: string | null;
+  /** Whether moderation removed the store, so its row says so and links to no store page. */
+  storeTombstone: StoreTombstone;
   /** First day of the expected window, or its last day once the window has started. */
   dueDate: Date;
   currencyCode: string;
@@ -236,6 +246,8 @@ export type OrderSummary = {
   humanReadableId: string;
   storeName: string;
   storeLogoUrl: string | null;
+  /** Whether moderation removed the store, so its row says so and links to no store page. */
+  storeTombstone: StoreTombstone;
   orderDate: Date;
   expectedDeliveryFrom: Date | null;
   expectedDeliveryTo: Date | null;
@@ -318,6 +330,8 @@ export type TopStore = {
   storeName: string;
   storeSlug: string;
   storeLogoUrl: string | null;
+  /** Whether moderation removed the store, so its row says so and links to no store page. */
+  storeTombstone: StoreTombstone;
   committedMinor: number;
   orderCount: number;
 };
