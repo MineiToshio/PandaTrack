@@ -96,6 +96,7 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
                     "flex items-center gap-3 rounded-[var(--radius-md)] px-1 py-2.5 transition-colors",
                     "hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)]",
                     "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
+                    payment.storeTombstone.isRemoved && "flex-wrap gap-y-0.5",
                   )}
                 >
                   {payment.storeLogoUrl ? (
@@ -113,15 +114,6 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
                     <p className="truncate [font-family:var(--font-mono)] [font-size:11.5px] [color:var(--text-muted)]">
                       {payment.humanReadableId}
                     </p>
-                    {/* A few words for the same reason as in the activity rows. */}
-                    {payment.storeTombstone.isRemoved && (
-                      <StoreTombstoneNotice
-                        id={tombstoneId}
-                        tone={payment.storeTombstone.tone}
-                        isCompact
-                        className="mt-0.5"
-                      />
-                    )}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
                     <span className="[font-size:13.5px] [font-weight:var(--font-weight-title)] [color:var(--text-primary)] tabular-nums">
@@ -131,6 +123,17 @@ export default async function DashboardUpcomingPaymentsZone({ data, locale }: Da
                       {chipLabel}
                     </Chip>
                   </div>
+                  {/* A few words for the same reason as in the activity rows, but on a line of their
+                      own: the date chip leaves a phone's name column narrower than one of the words.
+                      The padding is the avatar and its gap, so the line starts under the name. */}
+                  {payment.storeTombstone.isRemoved && (
+                    <StoreTombstoneNotice
+                      id={tombstoneId}
+                      tone={payment.storeTombstone.tone}
+                      isCompact
+                      className="basis-full pl-11"
+                    />
+                  )}
                 </ViewTransitionLink>
               </li>
             );

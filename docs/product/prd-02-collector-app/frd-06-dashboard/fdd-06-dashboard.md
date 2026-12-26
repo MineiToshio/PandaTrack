@@ -386,8 +386,12 @@ Nothing else in the row moves, and a row of any other store is untouched.
 | Activity rows (three tabs) and upcoming payment rows | **Tienda no disponible** / **Tienda retirada** (`Store unavailable` / `Store removed`) under the product name | Up to five rows can share the store, and beside the amount or the chip a phone would break the sentence into two or three lines in each. The row opens Pedidos, which has the sentence. |
 | **Tiendas top**                                      | The full sentence on its own line, aligned with the store name                                                | Each store fills one row, so nothing repeats, and the line has the full width. The row is no longer a link, since the store's page answers not found.                                   |
 
-It is always visible text, never a tooltip, and it wraps instead of truncating. The prototype does
-not draw this state.
+In **Lo que toca pagar** the line takes the full width of the row, below the name and the date chip
+and aligned with the name: the chip leaves the name column of a phone narrower than one of the words.
+
+It is always visible text, never a tooltip, and it wraps instead of truncating. The quick-arrival
+window opened from an activity row names the store in its subtitle without the message. The prototype
+does not draw this state.
 
 ### 2.3 State variants
 

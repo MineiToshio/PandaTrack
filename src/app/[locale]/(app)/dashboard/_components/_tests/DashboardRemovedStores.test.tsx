@@ -29,8 +29,8 @@ const { neutral, sanction, short } = stores.orderTombstone;
 const ANY_MESSAGE = [neutral, sanction, short.neutral, short.sanction];
 type StoreState = Pick<DashboardOrderInput["store"], "status" | "removalReason">;
 
-/** One open product, late and with a balance: it is in every list of the screen that names a store. */
-function order(store: StoreState): DashboardOrderInput {
+/** One open product with a balance, late unless it is given another date. */
+function order(store: StoreState, overrides: Partial<DashboardOrderInput> = {}): DashboardOrderInput {
   return {
     id: "p1",
     humanReadableId: "Saber figure",
@@ -56,8 +56,18 @@ function order(store: StoreState): DashboardOrderInput {
     ],
     payments: [],
     openBalanceMinor: 5000,
+    ...overrides,
   };
 }
+
+/** The same purchase, due in five days instead of late. */
+const upcomingOrder = (store: StoreState) =>
+  order(store, {
+    id: "p2",
+    humanReadableId: "Rin figure",
+    expectedDeliveryFrom: new Date("2026-07-20T00:00:00Z"),
+    expectedDeliveryTo: new Date("2026-07-25T00:00:00Z"),
+  });
 
 const ZONES = {
   activity: DashboardActivityZone,
@@ -67,7 +77,8 @@ const ZONES = {
 
 async function renderZone(zone: keyof typeof ZONES, store: StoreState) {
   const data = buildDashboardData({
-    orders: [order(store)],
+    // The activity zone has one list for what is late and another for what is about to arrive.
+    orders: zone === "activity" ? [order(store), upcomingOrder(store)] : [order(store)],
     deliveries: [],
     now: new Date("2026-07-15T12:00:00Z"),
     timezone: "UTC",
@@ -100,13 +111,16 @@ describe.each([
 ])("Resumen: a store removed for %s", (removalReason, words, sentence) => {
   const removed = { status: "REJECTED", removalReason } as const;
 
-  it("is named in a few words in the recent and the late lists", async () => {
+  it.each([
+    ["recent", 2],
+    ["upcoming", 1],
+    ["overdue", 1],
+  ])("is named in a few words in the %s list", async (list, rows) => {
     const { container } = await renderZone("activity", removed);
-    // One per list the product is in; the hidden tab is mounted too.
-    expect(screen.getAllByText(words)).toHaveLength(2);
     expect(screen.queryByText(sentence)).toBeNull();
-    const links = [...container.querySelectorAll('a[aria-label="Saber figure, Akiba Books"]')];
-    expect(links).toHaveLength(2);
+    // Every tab is mounted, the hidden ones too.
+    const links = [...container.querySelectorAll(`a[data-ph-props='{"list":"${list}"}']`)];
+    expect(links).toHaveLength(rows);
     for (const link of links) {
       expect(link).toHaveAttribute("href", expect.stringContaining("/en/orders"));
       expect(link).toHaveAccessibleDescription(words);
@@ -119,6 +133,11 @@ describe.each([
     const link = screen.getByRole("link", { name: /Akiba Books/ });
     expect(link).toHaveAttribute("href", expect.stringContaining("/en/orders"));
     expect(link).toHaveAccessibleDescription(words);
+    // On a line of its own: beside the date chip, a phone's name column is narrower than one word.
+    const notice = screen.getByText(words).closest("p");
+    expect(notice?.parentElement).toBe(link);
+    expect(notice).toHaveClass("basis-full");
+    expect(link).toHaveClass("flex-wrap");
   });
 
   it("has the whole sentence and no link in the top stores", async () => {
@@ -138,4 +157,23 @@ it("links a top store that is still there to its page", async () => {
     "href",
     "/en/stores/akiba-books",
   );
+});
+
+// The owner wants these rows exactly as they are, hover and focus included.
+describe("Resumen: the look of a row whose store is still there", () => {
+  const available = { status: "APPROVED", removalReason: null } as const;
+
+  it("does not change in the top stores", async () => {
+    await renderZone("topStores", available);
+    expect(within(topStores()).getByRole("link", { name: /Akiba Books/ }).className).toBe(
+      "-mx-1 grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[var(--radius-md)] px-1 py-[7px] transition-colors hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
+    );
+  });
+
+  it("does not change in the upcoming payments", async () => {
+    await renderZone("payments", available);
+    expect(screen.getByRole("link", { name: /Akiba Books/ }).className).toBe(
+      "flex items-center gap-3 rounded-[var(--radius-md)] px-1 py-2.5 transition-colors hover:[background:color-mix(in_oklab,var(--text-primary)_4%,transparent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:[outline-color:var(--focus-ring)]",
+    );
+  });
 });

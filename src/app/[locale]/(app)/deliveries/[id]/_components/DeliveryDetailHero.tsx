@@ -129,6 +129,8 @@ export default function DeliveryDetailHero({
     }
   }
 
+  // Fading the whole head would take the removed-store message below AA, so its parts fade instead.
+  const isDimmedAroundNotice = isCancelled && delivery.storeTombstone.isRemoved;
   const eyebrowLabel = t("detail.hero.eyebrow", { count: delivery.productCount });
 
   return (
@@ -143,21 +145,34 @@ export default function DeliveryDetailHero({
       )}
       style={{ viewTransitionName: `dlv-${delivery.id}` }}
     >
-      <div className={cn("mb-[18px] flex flex-wrap items-center gap-3", isCancelled && "opacity-80")}>
+      <div
+        className={cn(
+          "mb-[18px] flex flex-wrap items-center gap-3",
+          isCancelled && !isDimmedAroundNotice && "opacity-80",
+        )}
+      >
         {delivery.storeLogoUrl ? (
           <StoreAvatar
             store={{ name: delivery.storeName, logo: { src: delivery.storeLogoUrl, aspect: "square" } }}
             size={56}
-            className={cn("shrink-0 [&]:rounded-[14px]", isCancelled && "[filter:grayscale(0.6)]")}
+            className={cn(
+              "shrink-0 [&]:rounded-[14px]",
+              isCancelled && "[filter:grayscale(0.6)]",
+              isDimmedAroundNotice && "opacity-80",
+            )}
           />
         ) : (
           <StoreAvatar
             store={{ name: delivery.storeName }}
             size={56}
-            className={cn("shrink-0 [&]:rounded-[14px]", isCancelled && "[filter:grayscale(0.6)]")}
+            className={cn(
+              "shrink-0 [&]:rounded-[14px]",
+              isCancelled && "[filter:grayscale(0.6)]",
+              isDimmedAroundNotice && "opacity-80",
+            )}
           />
         )}
-        <div className="min-w-0 flex-1">
+        <div className={cn("min-w-0 flex-1", isDimmedAroundNotice && "[&>*:not([data-store-notice])]:opacity-80")}>
           <h1 className="text-text-title text-[17px] leading-tight [font-weight:var(--font-weight-title)]">
             {delivery.storeName}
           </h1>

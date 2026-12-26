@@ -104,6 +104,48 @@ describe("a delivery whose store was removed by moderation", () => {
     });
   });
 
+  /** The nearest element that fades this one, itself included. */
+  const fadedBy = (node: Element | null) => node?.closest('[class~="opacity-[0.6]"]') ?? null;
+  const FADES_ALL_BUT_THE_NOTICE = "[&>*:not([data-store-notice])]:opacity-[0.6]";
+  const cancelled = { status: "CANCELLED", receivedDate: null } as const;
+
+  describe.each([
+    ["card", "article"],
+    ["table", "li"],
+  ] as const)("cancelled, in the %s", (surface, row) => {
+    it.each(["CLOSED_OR_INACTIVE", "ABUSE"] as const)("fades everything but the message: %s", (removalReason) => {
+      const { container } = render(surfaces[surface](fromStore({ status: "REJECTED", removalReason }, cancelled)));
+      const rowElement = container.querySelector(row);
+      const notice = screen.getByText(/orderTombstone/).closest("p");
+      expect(fadedBy(notice)).toBeNull();
+      expect(rowElement).toHaveClass(FADES_ALL_BUT_THE_NOTICE);
+      // The rule reaches direct children only, and it skips this one by its attribute.
+      expect(notice?.parentElement).toBe(rowElement);
+      expect(notice).toHaveAttribute("data-store-notice");
+    });
+
+    it("fades the whole row when the store is still there", () => {
+      const { container } = render(surfaces[surface](fromStore({}, cancelled)));
+      const rowElement = container.querySelector(row);
+      expect(rowElement).toHaveClass("opacity-[0.6]");
+      expect(rowElement).not.toHaveClass(FADES_ALL_BUT_THE_NOTICE);
+    });
+  });
+
+  it.each(["card", "table"] as const)("lets a press on the message open the delivery, in the %s", (surface) => {
+    render(surfaces[surface](fromStore({ status: "REJECTED" })));
+    expect(screen.getByText(/orderTombstone/).closest("p")).toHaveClass("pointer-events-none");
+  });
+
+  it("does not change the look of a table row whose store is still there", () => {
+    const NORMAL_ROW =
+      "relative grid items-center gap-3 px-4 py-3 [grid-template-columns:40px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_24px] [border-top:1px_solid_var(--border)] transition-[background-color] [transition-duration:var(--motion-fast)] hover:[background:color-mix(in_oklch,var(--text-primary)_3%,transparent)]";
+    const { container, rerender } = render(surfaces.table(fromStore({})));
+    expect(container.querySelector("li")?.className).toBe(NORMAL_ROW);
+    rerender(surfaces.table(fromStore({}, cancelled)));
+    expect(container.querySelector("li")?.className).toBe(`${NORMAL_ROW} opacity-[0.6]`);
+  });
+
   it("keeps the ids of the card and the table apart, since both are in the page", () => {
     const delivery = fromStore({ status: "REJECTED" });
     const { container } = render(

@@ -84,4 +84,20 @@ describe("DeliveryDetailHero", () => {
       `orderTombstone.${tone}`,
     );
   });
+
+  it("fades the head of a cancelled delivery but not the removed-store message", () => {
+    const FADES_ALL_BUT_THE_NOTICE = "[&>*:not([data-store-notice])]:opacity-80";
+    const { unmount } = renderHero("CANCELLED", null, { storeTombstone: { isRemoved: true, tone: "neutral" } });
+    const notice = screen.getByText("orderTombstone.neutral").closest("p");
+    expect(notice?.closest(".opacity-80")).toBeNull();
+    expect(notice).toHaveAttribute("data-store-notice");
+    expect(notice?.parentElement).toHaveClass(FADES_ALL_BUT_THE_NOTICE);
+    expect(notice?.parentElement?.previousElementSibling).toHaveClass("opacity-80");
+    unmount();
+
+    renderHero("CANCELLED", null);
+    const names = screen.getByRole("heading", { name: "Store" }).parentElement;
+    expect(names).not.toHaveClass(FADES_ALL_BUT_THE_NOTICE);
+    expect(names?.parentElement).toHaveClass("opacity-80");
+  });
 });

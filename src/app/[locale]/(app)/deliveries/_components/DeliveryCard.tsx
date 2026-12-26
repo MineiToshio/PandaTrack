@@ -20,6 +20,18 @@ import {
 } from "../_utils/deliveryDates";
 import type { DeliveriesListPageItem } from "@/lib/data/deliveries/deliveryQueries";
 
+/**
+ * A cancelled card is faded as a whole. When it also says its store was removed, each part is faded
+ * by the same 60% instead, surface and borders included, so the message keeps its full contrast.
+ */
+const DIMMED_CARD_CLASS = "opacity-[0.6]";
+const DIMMED_AROUND_NOTICE_CLASS = cn(
+  "[&>*:not([data-store-notice])]:opacity-[0.6]",
+  "[background:color-mix(in_oklab,var(--surface-elevated)_60%,transparent)]",
+  "[border:1px_solid_color-mix(in_oklab,var(--border)_60%,transparent)]",
+  "hover:[border-color:color-mix(in_oklab,color-mix(in_oklch,var(--accent)_28%,var(--border))_60%,transparent)]",
+);
+
 type DeliveryCardProps = {
   delivery: DeliveriesListPageItem;
   locale: string;
@@ -66,7 +78,7 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
         "p-4 [border:1px_solid_var(--border)]",
         "transition-[box-shadow,border-color] [transition-duration:var(--motion-fast)]",
         "hover:[border-color:color-mix(in_oklch,var(--accent)_28%,var(--border))]",
-        delivery.status === "CANCELLED" && "opacity-[0.6]",
+        delivery.status === "CANCELLED" && (tombstone.isRemoved ? DIMMED_AROUND_NOTICE_CLASS : DIMMED_CARD_CLASS),
       )}
       style={{ viewTransitionName: `dlv-${delivery.id}` }}
     >
@@ -96,9 +108,17 @@ export default function DeliveryCard({ delivery, locale, today, returnTo, isExpa
             {hasKnownDispatchDate(delivery) &&
               ` · ${t("list.table.shipped", { date: formatDomainDate(delivery.deliveryDate, locale) })}`}
           </p>
-          {tombstone.isRemoved && <StoreTombstoneNotice id={tombstoneId} tone={tombstone.tone} className="mt-1" />}
         </div>
       </div>
+
+      {/* Close under the code and aligned with the name: the avatar and its gap. */}
+      {tombstone.isRemoved && (
+        <StoreTombstoneNotice
+          id={tombstoneId}
+          tone={tombstone.tone}
+          className="pointer-events-none relative -mt-2 pl-[52px]"
+        />
+      )}
 
       <div className="pointer-events-none relative flex flex-wrap items-center gap-2">
         <StatusChip

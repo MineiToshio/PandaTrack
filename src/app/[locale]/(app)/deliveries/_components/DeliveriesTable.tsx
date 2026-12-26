@@ -36,6 +36,17 @@ const GRID_COLS =
 const GRID_COLS_WITHOUT_COST =
   "[grid-template-columns:40px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_24px]";
 
+/**
+ * A cancelled row is faded as a whole. When it also says its store was removed, each part is faded
+ * by the same 60% instead, borders and hover included, so the message keeps its full contrast.
+ */
+const DIMMED_ROW_CLASS = "opacity-[0.6]";
+const DIMMED_AROUND_NOTICE_CLASS = cn(
+  "[&>*:not([data-store-notice])]:opacity-[0.6]",
+  "[border-top:1px_solid_color-mix(in_oklab,var(--border)_60%,transparent)]",
+  "hover:[background:color-mix(in_oklch,var(--text-primary)_1.8%,transparent)]",
+);
+
 const HEADER_CELL_CLASS =
   "[font-family:var(--font-mono)] [font-size:11px] [letter-spacing:0.06em] uppercase [color:var(--text-muted)]";
 
@@ -106,7 +117,8 @@ export default function DeliveriesTable({
                 "[border-top:1px_solid_var(--border)]",
                 "transition-[background-color] [transition-duration:var(--motion-fast)]",
                 "hover:[background:color-mix(in_oklch,var(--text-primary)_3%,transparent)]",
-                delivery.status === "CANCELLED" && "opacity-[0.6]",
+                delivery.status === "CANCELLED" &&
+                  (tombstone.isRemoved ? DIMMED_AROUND_NOTICE_CLASS : DIMMED_ROW_CLASS),
                 tombstone.isRemoved && "gap-y-1",
               )}
               style={{ viewTransitionName: `dlv-${delivery.id}` }}

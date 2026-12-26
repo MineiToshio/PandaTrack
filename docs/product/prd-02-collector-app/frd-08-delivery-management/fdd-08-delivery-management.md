@@ -116,7 +116,9 @@ column disappears when no row on the page has a cost.
   secondary text, followed by `· enviada {fecha}` only when the dispatch date is known.
 - **Llegó**: `"Recibida {fecha}"` for a received delivery (FR-08-31), `"llega {rango}"` or
   `"esperada {rango}"` (overdue) for a parcel in transit, `"—"` otherwise.
-- **Cancelled rows** (including undone arrivals) are dimmed to `opacity: 0.6`.
+- **Cancelled rows** (including undone arrivals) are dimmed to `opacity: 0.6`. The line that says
+  the store was removed is the one part that is not, so it keeps its AA contrast (see
+  [Removed store](#removed-store)).
 
 The row links to the detail; its chevron expands an inline **flat** product list (no
 source-order grouping — FR-08-32) ending in an `"Abrir detalle →"` link. The
@@ -180,7 +182,9 @@ row has an item-type icon, the product name (a link to the product), an item-sta
 When moderation removed the store of a delivery (`FR-08-56`), the list and the detail add the line
 described in
 [FDD-05 · Removed store](../frd-05-order-payment-shipment/fdd-05-order-payment-shipment.md#removed-store):
-same sentences, icons and colors. It is visible text that wraps and never truncates.
+same sentences, icons and colors. It is visible text that wraps and never truncates. When the
+delivery is cancelled, everything around it is dimmed as in any other cancelled delivery (0.6 in the
+list, 0.8 in the head of the detail) and the line stays at full strength.
 
 - **Card:** under the code, aligned with the store name.
 - **Table row:** a second line from the store column to the end of the row. Inside the store column
